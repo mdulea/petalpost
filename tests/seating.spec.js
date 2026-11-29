@@ -4,7 +4,7 @@
 // Run: pnpm test:browser tests/seating.spec.js
 import { expect, test } from '@playwright/test';
 import { readCredential, viewLink, viewLinkSecret } from '../public/js/rsvp.js';
-import { newBrowser } from './browser-setup.js';
+import { newHost, newBrowser } from './browser-setup.js';
 
 // The table rows of the seating plan. Each table row has a heading with the table name; its party rows have none.
 const tableRows = (plan) => plan.getByRole('listitem').filter({ has: plan.page().getByRole('heading') });
@@ -55,7 +55,7 @@ for (const lang of ['en', 'ro']) {
 
   test(`in ${lang}, the host seats a party and edits and removes its table`, async ({ browser }) => {
     const touch = lang === 'ro';
-    const { page, problems } = await newBrowser(
+    const { page, problems } = await newHost(
       browser,
       touch ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : {},
     );
@@ -116,7 +116,7 @@ for (const lang of ['en', 'ro']) {
 // Opens the tracker of a new guest-list invitation with table 7 for 5 and Familia Radu, who accepted for 3 people.
 async function trackerWithTable(browser, options = {}) {
   const words = COPY.en;
-  const host = await newBrowser(browser, options);
+  const host = await newHost(browser, options);
   const { page } = host;
   await page.goto(words.editor);
   await page.check('input[name="mode"][value="guestList"]');
@@ -208,7 +208,7 @@ for (const lang of ['en', 'ro']) {
   const words = COPY[lang];
 
   test(`in ${lang}, only a published plan shows a seated party its table on the personal link`, async ({ browser }) => {
-    const { page, problems } = await newBrowser(browser);
+    const { page, problems } = await newHost(browser);
     await page.goto(words.editor);
     await page.check('input[name="mode"][value="guestList"]');
     await page.fill('#title', 'Daria');

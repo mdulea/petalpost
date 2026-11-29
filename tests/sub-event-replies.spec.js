@@ -8,7 +8,7 @@
 // Run: pnpm test:browser tests/sub-event-replies.spec.js
 import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
-import { newBrowser } from './browser-setup.js';
+import { newHost, newBrowser } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding' },
@@ -50,7 +50,7 @@ for (const { lang, editor } of LANGS) {
   test(`in ${lang}, an open-mode guest answers each sub-event and the management page shows the answers and totals`, async ({
     browser,
   }) => {
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     await host.page.goto(editor);
     await host.page.fill('#title', 'Ana & Mihai');
     await addSubEvent(host.page, civil);
@@ -92,7 +92,7 @@ for (const { lang, editor } of LANGS) {
   test(`in ${lang}, a guest-list party answers each sub-event and the host edits the answers in the tracker`, async ({
     browser,
   }) => {
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     await host.page.goto(editor);
     await addSubEvent(host.page, civil);
     await addSubEvent(host.page, church);
@@ -144,7 +144,7 @@ test('a reply saved before the host added sub-events shows no answer to them unt
   browser,
 }) => {
   const copy = UI.en.subEventReplies;
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   await host.page.goto('editor.html?t=wedding');
   await host.page.click('#publish');
   await expect(host.page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);

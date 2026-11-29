@@ -1,17 +1,17 @@
 // Fails when, at any tested viewport in Chromium or WebKit, the landing, template feed, editor, guest, sample guest,
-// invitation, management, privacy, terms, About, guide, occasion or account page, or an English page showing the
-// Romanian language banner, scrolls sideways, a form control leaves its panel, single-line inputs differ in height,
-// fields sharing a row differ in top, height or overlap horizontally, the spacing between stacked fields is uneven, the
-// floating Preview button leaves the panels' right edge, a control is smaller than its target size, or the Preview
-// button covers a control that has keyboard focus.
-// Target sizes: 44px where the primary pointer is touch, which is iOS's minimum, and 24px elsewhere, which is
-// WCAG 2.2 Target Size (Minimum). Links inside a sentence are exempt, as WCAG allows. A stretched link is measured by
-// the card it covers.
-// The widths are both sides of every width breakpoint in css/styles.css plus common phone, tablet and desktop widths,
-// so a new breakpoint is tested without editing this file.
+// invitation, management, privacy, terms, About, guide, occasion, account or My invitations page, or an English page
+// showing the Romanian language banner, scrolls sideways, a form control leaves its panel, single-line inputs differ in
+// height, fields sharing a row differ in top, height or overlap horizontally, the spacing between stacked fields is
+// uneven, the floating Preview button leaves the panels' right edge, a control is smaller than its target size, or the
+// Preview button covers a control that has keyboard focus. Target sizes: 44px where the primary pointer is touch, which
+// is iOS's minimum, and 24px elsewhere, which is WCAG 2.2 Target Size (Minimum). Links inside a sentence are exempt, as
+// WCAG allows. A stretched link is measured by the card it covers. The widths are both sides of every width breakpoint
+// in css/styles.css plus common phone, tablet and desktop widths, so a new breakpoint is tested without editing this
+// file.
 // Run: pnpm test:browser
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { publish, signIn } from './browser-setup.js';
 
 const CSS = readFileSync(new URL('../public/css/styles.css', import.meta.url), 'utf8');
 const BREAKPOINTS = [...CSS.matchAll(/\((max|min)-width:\s*(\d+)px\)/g)].flatMap(([, side, px]) =>
@@ -211,6 +211,16 @@ test('the account pages fit every viewport', async ({ page }) => {
   }
 });
 
+test('My invitations with a published invitation fits every viewport in English and Romanian', async ({ page }) => {
+  await signIn(page);
+  await publish(page, 'Zoe turns 30 and the whole street is invited to the garden party');
+  for (const path of ['my-invitations.html', 'ro/invitatiile-mele.html']) {
+    await page.goto(path);
+    await expect(page.locator('#myInvitationsList .feed-card')).toHaveCount(1);
+    await checkAllViewports(page);
+  }
+});
+
 test('the Romanian landing, editor, Botez and Moț occasion and two guide pages fit every viewport', async ({
   page,
 }) => {
@@ -231,6 +241,7 @@ test('the editor after publishing, the invitation with a saved reply and the man
   page,
   browser,
 }) => {
+  await signIn(page);
   await page.goto('editor.html?t=birthday');
   await page.click('#publish');
   await expect(page.locator('#published')).toBeVisible();

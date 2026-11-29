@@ -167,5 +167,7 @@ export function createClient(fetchFn = fetch, { lang = 'en', onEnded = undefined
     signOut: () => call('POST', '/api/account/sign-out', null, {}),
     // data is {email, verified} for a signed-in host; a signed-out one gets status 401.
     loadAccount: () => call('GET', '/api/account'),
+    // data is {invitations: [{id, t, d}]}, the published invitations the account owns, newest first.
+    loadInvitations: () => call('GET', '/api/account/invitations'),
   };
 }

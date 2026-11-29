@@ -5,7 +5,7 @@
 // Also checks the reminder queue, localized WhatsApp text and marks that last for the tab session.
 // Run: pnpm test:browser tests/personal-link.spec.js
 import { expect, test } from '@playwright/test';
-import { newBrowser } from './browser-setup.js';
+import { newHost, newBrowser } from './browser-setup.js';
 
 const COPY = {
   en: {
@@ -89,7 +89,7 @@ for (const lang of ['en', 'ro']) {
     const copy = COPY[lang];
     const otherLang = lang === 'en' ? 'ro' : 'en';
     const otherCopy = COPY[otherLang];
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     await host.page.goto(copy.editor);
     await host.page.check('input[name="mode"][value="guestList"]');
     await host.page.click('#publish');
@@ -147,7 +147,7 @@ for (const lang of ['en', 'ro']) {
     const copy = COPY[lang];
     const otherLang = lang === 'en' ? 'ro' : 'en';
     const otherCopy = COPY[otherLang];
-    const host = await newBrowser(browser, { permissions: ['clipboard-read', 'clipboard-write'] });
+    const host = await newHost(browser, { permissions: ['clipboard-read', 'clipboard-write'] });
     await host.page.goto(copy.editor);
     await host.page.check('input[name="mode"][value="guestList"]');
     await host.page.fill('#title', 'Daria');
@@ -323,7 +323,7 @@ for (const lang of ['en', 'ro']) {
     browser,
   }) => {
     const copy = COPY[lang];
-    const host = await newBrowser(browser, { permissions: ['clipboard-read', 'clipboard-write'] });
+    const host = await newHost(browser, { permissions: ['clipboard-read', 'clipboard-write'] });
     await host.page.goto(copy.editor);
     await host.page.check('input[name="mode"][value="guestList"]');
     await host.page.fill('#title', 'Daria');

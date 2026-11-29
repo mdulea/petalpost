@@ -7,21 +7,20 @@
 // note that keeps it; the stored note column's empty default and 300-character check; reply withdrawal, which leaves no
 // stored row or note, its stale version and its repeat; deletion with its replies; no secret, hash or reply id in any
 // response, and no-store on all; malformed paths, methods, ids, credentials, bodies, sizes and fields, including a
-// reply without an answer; the daily invitation and per-invitation reply quotas; simultaneous new replies at the reply
-// limit and simultaneous edits of one reply; the retention job, which deletes an invitation and its replies 91 days
-// after the later of the event date and the last change; a daily quota key that is not the IP hash and changes with the
-// day; unavailable storage; network failure; the API client's onEnded 410 callback; base64url round trips; private link
-// round trips; dynamic /e/{id} and /ro/e/{id} Open Graph metadata, escaping, HEAD, 404, 405 and 503 responses; the
-// template's link preview image at 1200 by 630 with the escaped title in its English or Romanian alt text, and the
-// generic image of the page language for a missing invitation, a storage error or an unknown template; Romanian link
-// helpers and localized API error messages via Accept-Language; the action totals that the README query reads: a new
-// invitation and a new reply each add 1 under the body's page language, en for a missing or unknown one and never the
-// Accept-Language one, and republishing, replays, reply changes, withdrawals, the daily quota, the reply limit and
-// other refused requests add nothing; /api/stats, which counts the five browser actions in en and ro and refuses other
-// actions, languages, bodies and methods; the browser counter, which posts the page language and ignores a failed send.
+// reply without an answer; the daily invitation limit of one account and the per-invitation reply quota; simultaneous
+// new replies at the reply limit and simultaneous edits of one reply; the retention job, which deletes an invitation
+// and its replies 91 days after the later of the event date and the last change; unavailable storage; network failure;
+// the API client's onEnded 410 callback; base64url round trips; private link round trips; dynamic /e/{id} and
+// /ro/e/{id} Open Graph metadata, escaping, HEAD, 404, 405 and 503 responses; the template's link preview image at 1200
+// by 630 with the escaped title in its English or Romanian alt text, and the generic image of the page language for a
+// missing invitation, a storage error or an unknown template; Romanian link helpers and localized API error messages
+// via Accept-Language; the action totals that the README query reads: a new invitation and a new reply each add 1 under
+// the body's page language, en for a missing or unknown one and never the Accept-Language one, and republishing,
+// replays, reply changes, withdrawals, the daily quota, the reply limit and other refused requests add nothing;
+// /api/stats, which counts the five browser actions in en and ro and refuses other actions, languages, bodies and
+// methods; the browser counter, which posts the page language and ignores a failed send.
 // Each test uses fresh random ids and client IPs in the shared migrated in-memory PGlite database of
-// tests/api-setup.js, except the quota key and action count checks, which read the stored rows in a database of
-// their own.
+// tests/api-setup.js, except the action count checks, which read the stored rows in a database of their own.
 // Run: pnpm exec node tests/check-rsvp.js
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -44,7 +43,7 @@ import {
   toBase64url,
 } from '../public/js/rsvp.js';
 import { createEventPage } from '../server/event-page.js';
-import { guest, host, openDatabase, party, publishedEvent, setup } from './api-setup.js';
+import { guest, host, openDatabase, party, publishedEvent, setup, signedIn } from './api-setup.js';
 
 const ID = 'AAAAAAAAAAAAAAAAAAAAAA';
 const sha256 = (text) => createHash('sha256').update(text).digest('hex');
@@ -220,8 +219,8 @@ test('a publish with another secret cannot change the invitation', async () => {
   const cred = host();
   await client().publish(cred, party);
   const results = await Promise.all([
-    client().publish({ ...cred, secret: newSecret() }, edited),
-    client().publish({ ...cred, secret: newSecret(), version: 1 }, edited),
+    client(newId()).publish({ ...cred, secret: newSecret() }, edited),
+    client(newId()).publish({ ...cred, secret: newSecret(), version: 1 }, edited),
   ]);
   assert.deepEqual(
     { statuses: results.map((r) => r.status), opened: (await client().loadEvent(cred.id)).data },
@@ -542,47 +541,26 @@ test('malformed requests get their status and an error message', async () => {
   assert.deepEqual(results, expected);
 });
 
-test('the 21st invitation from one connection in a day gets 429 and is not stored', async () => {
-  const { client } = await setup();
-  const browser = client();
+test('the 21st invitation of one account in a day gets 429 and is not stored', async () => {
+  const api = await setup();
+  const browser = api.client();
   for (let i = 0; i < 20; i += 1) assert.equal((await browser.publish(host(), party)).status, 201);
   const refused = host();
   const result = await browser.publish(refused, party);
   assert.deepEqual(
     {
       refused: result.status,
+      message: result.message,
       stored: (await browser.loadEvent(refused.id)).status,
-      elsewhere: (await client(newId()).publish(host(), party)).status,
+      sameConnection: (await (await signedIn(api)).browser.publish(host(), party)).status,
     },
-    { refused: 429, stored: 404, elsewhere: 201 },
+    {
+      refused: 429,
+      message: 'You have published 20 invitations today. Try again tomorrow.',
+      stored: 404,
+      sameConnection: 201,
+    },
   );
-});
-
-// The quota tests read creation_quota directly, because its stored keys are the privacy contract.
-const quotaKeys = async (db) => (await db.query('select client from creation_quota', [])).rows;
-test('the daily invitation quota stores a key that is not the sha256 hash of the IP address', async () => {
-  const db = await openDatabase();
-  after(() => db.close());
-  const { client } = await setup(db);
-  await client('203.0.113.7').publish(host(), party);
-  const keys = await quotaKeys(db);
-  assert.deepEqual(
-    keys.map(({ client: key }) => [/^[0-9a-f]{64}$/.test(key), key === sha256('203.0.113.7')]),
-    [[true, false]],
-  );
-});
-
-test('a new day deletes the earlier counts and keys the same IP address differently', async () => {
-  const db = await openDatabase();
-  after(() => db.close());
-  const { client } = await setup(db);
-  await client('203.0.113.7').publish(host(), party);
-  const [yesterday] = await quotaKeys(db);
-  // Moves every stored day back by one, as if the first invitation was published yesterday.
-  for (const table of ['creation_quota', 'quota_salts']) await db.query(`update ${table} set day = day - 1`, []);
-  await client('203.0.113.7').publish(host(), party);
-  const keys = await quotaKeys(db);
-  assert.deepEqual({ rows: keys.length, rekeyed: keys[0].client !== yesterday.client }, { rows: 1, rekeyed: true });
 });
 
 // The action count tests read the totals with the query that the README Database section documents, each in a
@@ -610,8 +588,8 @@ test('a new published invitation and a new reply each add 1 under the language o
   const { db, client } = await countingSetup();
   const english = host();
   const romanian = host();
-  await client(newId(), 'en').publish(english, party);
-  await client(newId(), 'ro').publish(romanian, party);
+  await client(undefined, 'en').publish(english, party);
+  await client(undefined, 'ro').publish(romanian, party);
   await client(newId(), 'en').saveReply(english.id, guest(), sam);
   await client(newId(), 'ro').saveReply(romanian.id, guest(), ana);
   await client(newId(), 'ro').saveReply(romanian.id, guest(), lee);
@@ -662,12 +640,15 @@ test('the 201st reply to an invitation adds nothing', async () => {
 });
 
 test('the count language comes from the body, and a missing or unknown language counts as en', async () => {
-  const { db, raw } = await countingSetup();
+  const { db, raw, hostCookie } = await countingSetup();
   const publish = (lang, headers = {}) => {
     const cred = host();
     return raw(
       `/api/events/${cred.id}`,
-      put({ t: party.t, d: partyFields, lang }, { ...bearer(cred.secret), 'x-real-ip': newId(), ...headers }),
+      put(
+        { t: party.t, d: partyFields, lang },
+        { ...bearer(cred.secret), 'x-real-ip': newId(), cookie: hostCookie, ...headers },
+      ),
     );
   };
   const statuses = [
@@ -835,8 +816,8 @@ test('two simultaneous edits of one reply with the same version give one success
 
 test('a closed database gives 503 with the fixed message, and the client reports the failure', async () => {
   const db = await openDatabase();
-  await db.close();
   const { client } = await setup(db);
+  await db.close();
   const result = await client().publish(host(), party);
   assert.deepEqual(
     { ok: result.ok, status: result.status, message: result.message },

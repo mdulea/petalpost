@@ -7,7 +7,8 @@
 // list; a guest's note, which the edit link loads and the management page shows under its reply as text with its line
 // breaks; the replies CSV download with its byte order mark, file name, columns, answers, browser time zone times,
 // empty "Changed" cell, formula apostrophe and quoting, with no totals row, in English with commas and in Romanian with
-// semicolons; the invitation link and a guessed secret cannot open the management page; one guest's edit link cannot
+// semicolons; the invitation link and a guessed secret cannot open the management page, and the tracker link with the
+// invitation id alone sends a signed-out stranger to sign in and refuses a signed-in one; one guest's edit link cannot
 // load another's reply; a failed reply shows the failure and no confirmation, and its retry saves one reply; a reply
 // whose confirmation is lost loads again after a reload and its resend keeps one reply; a reply changed elsewhere loads
 // the latest answer; a confirmed withdrawal replaces the form with its panel and clears the address, Reply again shows
@@ -30,16 +31,16 @@
 // link or the invitation link on the management page; each of those actions with the same status and file when
 // navigator.sendBeacon throws; the page language in publish and reply bodies in English and Romanian; in English and
 // Romanian, an opened management link lists its invitation with its title, link and date under My invitations on both
-// home pages, without a cookie or a request that carries its secret, until Remove takes it off, and a deleted
-// invitation shows there as ended in the deleting browser and, after its load fails, in another; Send the link to
-// myself and Share with a co-host share the management link, ignore a cancelled share, copy the link after a failed
-// share or without navigator.share, and send no count; with storage blocked, the management page loads and both home
-// pages work without My invitations; no page breaks the Content-Security-Policy or throws.
+// home pages, without a cookie other than the sign-in session or a request that carries its secret, until Remove takes
+// it off, and a deleted invitation shows there as ended in the deleting browser and, after its load fails, in another;
+// Send the link to myself and Share with a co-host share the management link, ignore a cancelled share, copy the link
+// after a failed share or without navigator.share, and send no count; with storage blocked, the management page loads
+// and both home pages work without My invitations; no page breaks the Content-Security-Policy or throws.
 // Each test uses its own browser contexts for the host and every guest, so no test shares storage with another.
 // Run: pnpm test:browser
 import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
-import { newBrowser, publish, watch } from './browser-setup.js';
+import { newHost, newBrowser, publish, signIn, watch } from './browser-setup.js';
 
 // Records each Web Animations API call on an element that matches selector as {id, keyframes, duration} in
 // window.animations.
@@ -67,7 +68,7 @@ const RISE = [
 const panelOpening = (id) => ({ id, keyframes: RISE, duration: 250 });
 
 test('an invitation published in one browser opens in another', async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation } = await publish(host.page, 'Zoe turns 30');
   const guest = await newBrowser(browser);
   await guest.page.goto(invitation);
@@ -77,7 +78,7 @@ test('an invitation published in one browser opens in another', async ({ browser
 });
 
 test('a published invitation shows its guests the days left before the event', async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation } = await publish(host.page, 'Zoe turns 30', { date: '2026-12-12', time: '14:00' });
   const guest = await newBrowser(browser, { timezoneId: 'Europe/Bucharest' });
   await guest.page.clock.install({ time: new Date('2026-12-01T08:00:00Z') });
@@ -107,7 +108,7 @@ async function managed(page) {
 }
 
 test('a guest edits a reply through the edit link, and the host sees one reply and the totals', async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
   await sam.page.goto(invitation);
@@ -135,7 +136,7 @@ test('a guest edits a reply through the edit link, and the host sees one reply a
 test('a guest note loads through the edit link, and the host sees it under the reply as text with its line breaks', async ({
   browser,
 }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const note = 'No nuts, please.\n<b>We arrive at 3.</b>';
   const sam = await newBrowser(browser);
@@ -177,7 +178,7 @@ async function downloadCsv(page) {
 test('the host downloads every reply as a CSV file in the browser time zone', async ({ browser }) => {
   // A time zone 14 hours ahead of UTC, so a time in the server's UTC would show another hour.
   const timeZone = 'Pacific/Kiritimati';
-  const host = await newBrowser(browser, { timezoneId: timeZone });
+  const host = await newHost(browser, { timezoneId: timeZone });
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const start = Date.now();
   const sam = await newBrowser(browser);
@@ -213,7 +214,7 @@ test('the host downloads every reply as a CSV file in the browser time zone', as
 test('a guest withdraws a reply after confirming, and a new send makes a separate reply under a new link', async ({
   browser,
 }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
   await sam.page.goto(invitation);
@@ -248,7 +249,7 @@ test('a guest withdraws a reply after confirming, and a new send makes a separat
 });
 
 test('each confirmation panel fades in and rises with its heading and takes focus', async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   await recordAnimations(host.page, PANELS);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   await expect(host.page.locator('#published')).toBeFocused();
@@ -295,7 +296,7 @@ test('each confirmation panel fades in and rises with its heading and takes focu
 test('an invitation link reveals the invitation once, and sending or changing a reply does not replay it', async ({
   browser,
 }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
   await recordAnimations(sam.page, '#previewCard');
@@ -311,7 +312,7 @@ test('an invitation link reveals the invitation once, and sending or changing a 
 });
 
 test('under reduced motion the invitation and the confirmation panels open without animation', async ({ browser }) => {
-  const host = await newBrowser(browser, { reducedMotion: 'reduce' });
+  const host = await newHost(browser, { reducedMotion: 'reduce' });
   await recordAnimations(host.page, PANELS);
   const { invitation } = await publish(host.page, 'Zoe turns 30');
   await expect(host.page.locator('#published')).toBeFocused();
@@ -331,7 +332,7 @@ test('under reduced motion the invitation and the confirmation panels open witho
 });
 
 test('a withdrawn reply edit link says no reply is saved under it yet and can still send one', async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
   await sam.page.goto(invitation);
@@ -354,7 +355,7 @@ test('a withdrawn reply edit link says no reply is saved under it yet and can st
 });
 
 test('a withdrawal from a stale page fails and shows the latest answer', async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
   await sam.page.goto(invitation);
@@ -378,7 +379,7 @@ test('a withdrawal from a stale page fails and shows the latest answer', async (
 });
 
 test('the invitation link and a guessed secret cannot open the management page', async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
   await sam.page.goto(invitation);
@@ -386,11 +387,19 @@ test('the invitation link and a guessed secret cannot open the management page',
   const eventId = new URL(invitation).pathname.split('/').pop();
   const guessed = manage.replace(/\.[^.]+$/, `.${'x'.repeat(43)}`);
 
-  // A browser of its own for each link: a link that differs only after the # would not reload the page.
-  const strangers = [];
+  // A browser of its own for each link: a link that differs only after the # would not reload the page. The link
+  // with the id alone opens the tracker only for the owner's session, so a signed-out stranger goes to the sign-in
+  // page and a signed-in one is refused.
+  const accountLink = manage.replace(/#.*/, `#${eventId}`);
+  const signedOut = await newBrowser(browser);
+  await signedOut.page.goto(accountLink);
+  await expect(signedOut.page).toHaveURL(/\/sign-in\.html$/);
+  const strangers = [...signedOut.problems];
   const seen = [];
-  for (const link of [manage.replace(/#.*/, `#${eventId}`), guessed]) {
-    const stranger = await newBrowser(browser);
+  for (const [link, stranger] of [
+    [accountLink, await newHost(browser)],
+    [guessed, await newBrowser(browser)],
+  ]) {
     strangers.push(...stranger.problems);
     await stranger.page.goto(link);
     await expect(stranger.page.locator('#manageStatus')).not.toHaveText(/Loading|^$/);
@@ -400,17 +409,14 @@ test('the invitation link and a guessed secret cannot open the management page',
     ]);
   }
   expect(seen).toEqual([
-    [
-      'This management link is incomplete. Open the whole link from where you saved it.',
-      expect.not.stringContaining('Sam'),
-    ],
+    ['This link does not give access to this invitation.', expect.not.stringContaining('Sam')],
     ['This link does not give access to this invitation.', expect.not.stringContaining('Sam')],
   ]);
   expect([...host.problems, ...sam.problems, ...strangers]).toEqual([]);
 });
 
 test("one guest's edit link cannot load another guest's reply", async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
   await sam.page.goto(invitation);
@@ -432,7 +438,7 @@ test("one guest's edit link cannot load another guest's reply", async ({ browser
 test('a failed reply shows the failure without a confirmation, and the retry saves exactly one reply', async ({
   browser,
 }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
   await sam.page.goto(invitation);
@@ -461,7 +467,7 @@ test('a failed reply shows the failure without a confirmation, and the retry sav
 test('a reply whose confirmation is lost loads again after a reload, and the resend keeps one reply', async ({
   browser,
 }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
   await sam.page.goto(invitation);
@@ -487,7 +493,7 @@ test('a reply whose confirmation is lost loads again after a reload, and the res
 });
 
 test('a reply changed in another browser loads the latest answer and says so', async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
   await sam.page.goto(invitation);
@@ -514,7 +520,7 @@ test('a reply changed in another browser loads the latest answer and says so', a
 test('publishing again updates the invitation, and a stale tab is told before it replaces the changes', async ({
   browser,
 }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation } = await publish(host.page, 'Zoe turns 30');
   const staleTab = await host.page.context().newPage();
   const staleProblems = watch(staleTab);
@@ -536,7 +542,7 @@ test('publishing again updates the invitation, and a stale tab is told before it
 });
 
 test('a tab opened before the first publish publishes to the same invitation', async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const earlyTab = await host.page.context().newPage();
   const earlyProblems = watch(earlyTab);
   await earlyTab.goto('editor.html?t=birthday');
@@ -555,7 +561,7 @@ test('a tab opened before the first publish publishes to the same invitation', a
 test('deleting the invitation shows guests a missing message and lets the host publish a new one', async ({
   browser,
 }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const manager = await host.page.context().newPage();
   const managerProblems = watch(manager);
@@ -594,7 +600,7 @@ test('private secrets travel only in the Authorization header', async ({ browser
         auth: (await request.allHeaders()).authorization,
       }),
     );
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   record(host.page);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
@@ -617,7 +623,7 @@ test('private secrets travel only in the Authorization header', async ({ browser
 test('a publish whose confirmation is lost keeps its event identity, and the retry shows the links', async ({
   browser,
 }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const created = [];
   host.page.on('request', (request) => {
     if (request.method() === 'PUT') created.push(new URL(request.url()).pathname);
@@ -646,7 +652,7 @@ test('a publish whose confirmation is lost keeps its event identity, and the ret
 });
 
 test('analytics receives page addresses without the private part after the #', async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { manage } = await publish(host.page, 'Zoe turns 30');
   await host.page.goto(manage);
   const sent = await host.page.evaluate((url) => {
@@ -658,7 +664,7 @@ test('analytics receives page addresses without the private part after the #', a
 });
 
 test("the report link names the invitation link and never the guest's edit secret", async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation } = await publish(host.page, 'Zoe turns 30');
   const guest = await newBrowser(browser);
   await guest.page.goto(invitation);
@@ -679,7 +685,7 @@ test('published /e/{id} serves dynamic OG tags and legacy ?view=1&e= links still
   browser,
   request,
 }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   await host.page.goto('editor.html?t=birthday');
   await host.page.fill('#title', 'Zoe turns 30');
   await host.page.fill('#date', '2026-12-12');
@@ -707,7 +713,7 @@ test('published /e/{id} serves dynamic OG tags and legacy ?view=1&e= links still
 });
 
 test('a guest sees the free templates prompt once from page load, and the host never sees it', async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation } = await publish(host.page, 'Zoe turns 30');
   await expect(host.page.locator('#replyCta')).toBeHidden();
   const guest = await newBrowser(browser);
@@ -753,7 +759,7 @@ test('a host sends the invitation link on WhatsApp from the published panel and 
   browser,
   baseURL,
 }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const foreign = foreignRequests(host.page, new URL(baseURL).origin);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const expected = {
@@ -844,6 +850,7 @@ test('native navigator.share shares invitation links and PNG files, ignores abor
   await context.addInitScript(stubShare);
   const page = await context.newPage();
   const problems = watch(page);
+  await signIn(page);
   const { invitation } = await publish(page, 'Zoe turns 30');
 
   await expect(page.locator('#shareEventLink')).toBeVisible();
@@ -886,6 +893,7 @@ async function stubbedBrowser(browser, ...scripts) {
   const context = await browser.newContext();
   for (const script of [stubShare, ...scripts]) await context.addInitScript(script);
   const page = await context.newPage();
+  await signIn(page);
   return { page, problems: watch(page), counts: recordCounts(page) };
 }
 const failNext = (page, name) => page.evaluate((name) => /** @type {any} */ (window).__shareTest.failNext(name), name);
@@ -1025,7 +1033,7 @@ test('publish and reply requests carry the page language in English and Romanian
     ['en', 'editor.html?t=birthday'],
     ['ro', '/ro/editor.html?t=botez-porumbel'],
   ]) {
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     const published = record(host.page);
     await host.page.goto(editor);
     await host.page.click('#publish');
@@ -1044,7 +1052,7 @@ test('publish and reply requests carry the page language in English and Romanian
 });
 
 test('Romanian publishing, guest RSVP and management keep links and copy in Romanian', async ({ browser, request }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   await host.page.goto('/ro/editor.html?t=botez-porumbel');
   await host.page.fill('#title', 'Botezul lui Matei');
   await host.page.click('#publish');
@@ -1130,7 +1138,7 @@ test('Romanian publishing, guest RSVP and management keep links and copy in Roma
 });
 
 test('a Moț invitation publishes in Romanian and a guest replies through its link', async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   await host.page.goto('/ro/editor.html?t=mot-foarfeca');
   await host.page.click('#publish');
   await expect(host.page.locator('#eventLink')).toHaveValue(/\/ro\/e\/[A-Za-z0-9_-]{22}$/);
@@ -1166,7 +1174,7 @@ for (const { lang, editor, home, shareLabels } of [
   test(`in ${lang}, an opened management link lists its invitation under My invitations on both home pages until it is removed`, async ({
     browser,
   }) => {
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     const { manage } = await publishFrom(host.page, editor);
     const secret = manage.split('.').at(-1);
     const leaks = [];
@@ -1202,15 +1210,17 @@ for (const { lang, editor, home, shareLabels } of [
     await host.page.reload();
     await expect(host.page.locator('#gallery .card').first()).toBeVisible();
     await expect(host.page.locator('#invitations')).toBeHidden();
-    expect({ cookies: await host.page.context().cookies(), leaks, problems: host.problems }).toEqual({
-      cookies: [],
+    // The host's sign-in session is the only cookie, so the list itself sets none.
+    const cookies = (await host.page.context().cookies()).map((c) => c.name);
+    expect({ cookies, leaks, problems: host.problems }).toEqual({
+      cookies: ['__Host-session'],
       leaks: [],
       problems: [],
     });
   });
 
   test(`in ${lang}, a deleted invitation shows as ended in My invitations and can be removed`, async ({ browser }) => {
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     const { manage } = await publishFrom(host.page, editor);
     await host.page.goto(manage);
     await expect(host.page.locator('#manageContent')).toBeVisible();
@@ -1282,7 +1292,7 @@ for (const { lang, editor, home, shareLabels } of [
 test('with storage blocked, the management page loads and the home pages work without My invitations', async ({
   browser,
 }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { manage } = await publish(host.page, 'Zoe turns 30');
   const blocked = await newBrowser(browser);
   await blocked.page.addInitScript(() =>

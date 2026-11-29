@@ -21,6 +21,7 @@ import { newId, newSecret } from '../public/js/rsvp.js';
 import { createApi } from '../server/api.js';
 import { migrate } from '../server/migrate.js';
 import { hash } from '../server/routes/shared.js';
+import { setup } from './api-setup.js';
 
 const MIGRATIONS = new URL('../server/migrations/', import.meta.url);
 const GUEST_LISTS = '005_guest_lists.sql';
@@ -53,9 +54,10 @@ const client = (db) =>
 const record = { t: 'wedding', d: makeInviteData(getTemplate('wedding'), { title: 'Ana and Lee' }) };
 const reply = { name: 'Sam', attending: true, partySize: 3, note: 'No nuts' };
 
+// Publishes from the signed-in browser of a host of tests/api-setup.js.
 async function publish(db) {
   const cred = { id: newId(), secret: newSecret(), version: null };
-  assert.equal((await client(db).publish(cred, record)).status, 201);
+  assert.equal((await (await setup(db)).client().publish(cred, record)).status, 201);
   return cred;
 }
 
@@ -103,6 +105,7 @@ test('the guest-list migration keeps an earlier invitation and reply and their r
     '006_party_link_generation.sql',
     '007_ended_events.sql',
     '008_accounts.sql',
+    '009_invitation_owners.sql',
   ]);
   const responses = (await client(db).loadResponses(cred)).data;
   assert.deepEqual(

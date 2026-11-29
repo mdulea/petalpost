@@ -3,7 +3,7 @@
 // that personal links and view links show the latest update.
 // Run: pnpm test:browser tests/party-update.spec.js
 import { expect, test } from '@playwright/test';
-import { newBrowser } from './browser-setup.js';
+import { newHost, newBrowser } from './browser-setup.js';
 
 const COPY = {
   en: {
@@ -40,7 +40,7 @@ for (const lang of ['en', 'ro']) {
   test(`in ${lang}, a host sends an update to every party and both party links show it`, async ({ browser }) => {
     const copy = COPY[lang];
     const otherLang = lang === 'en' ? 'ro' : 'en';
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     await host.page.goto(copy.editor);
     await host.page.check('input[name="mode"][value="guestList"]');
     await host.page.fill('#title', 'Daria');

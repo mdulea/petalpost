@@ -8,7 +8,6 @@ import {
   newId,
   personalLink,
   SECRET_PATTERN,
-  signPartySecret,
   toBase64url,
   viewLink,
   viewLinkSecret,
@@ -343,13 +342,13 @@ export function readPublished(value) {
 // metadata.
 export const eventLink = (origin, id, lang = 'en') => `${origin}${normalizeLang(lang) === 'ro' ? '/ro' : ''}/e/${id}`;
 
-// Builds the party's current links in its language from a pre-imported HMAC signing key. Derives the preview lazily.
-export async function derivePartyLinks(origin, eventId, signingKey, party) {
+// Builds the party's current links in its language from party.secret, its personal secret. Derives the preview
+// lazily.
+export function partyLinks(origin, eventId, party) {
   const base = eventLink(origin, eventId, party.lang);
-  const secret = await signPartySecret(signingKey, party.id, 'personal', party.linkGeneration);
   return {
-    personal: personalLink(base, party.id, secret),
-    preview: async () => viewLink(base, party.id, await viewLinkSecret(secret, party.id)),
+    personal: personalLink(base, party.id, party.secret),
+    preview: async () => viewLink(base, party.id, await viewLinkSecret(party.secret, party.id)),
   };
 }
 

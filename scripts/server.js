@@ -81,12 +81,16 @@ async function toRequest(req, url) {
   return new Request(url, { method: req.method, headers, body });
 }
 
-/** @param {{port: number, memory?: boolean, dailyEvents?: number}} options */
-export async function startServer({ port, memory = false, dailyEvents }) {
+/** @param {{port: number, memory?: boolean, dailyEvents?: number, signUpsPerDay?: number}} options */
+export async function startServer({ port, memory = false, dailyEvents, signUpsPerDay }) {
   const db = memory ? new PGlite() : new PGlite(join(root, '.pglite'));
   await migrate(db);
   const outbox = createOutbox();
-  const api = createApi(db, { mailer: outbox, ...(dailyEvents ? { dailyEvents } : {}) });
+  const api = createApi(db, {
+    mailer: outbox,
+    ...(dailyEvents ? { dailyEvents } : {}),
+    ...(signUpsPerDay ? { signUpsPerDay } : {}),
+  });
   const eventPage = createEventPage(db);
 
   const server = createServer(async (req, res) => {
@@ -154,11 +158,22 @@ export async function startServer({ port, memory = false, dailyEvents }) {
 
 if (import.meta.main) {
   const { values } = parseArgs({
-    options: { port: { type: 'string' }, memory: { type: 'boolean' }, 'daily-events': { type: 'string' } },
+    options: {
+      port: { type: 'string' },
+      memory: { type: 'boolean' },
+      'daily-events': { type: 'string' },
+      'sign-ups': { type: 'string' },
+    },
   });
   const dailyEvents = values['daily-events'] ? Number(values['daily-events']) : undefined;
+  const signUpsPerDay = values['sign-ups'] ? Number(values['sign-ups']) : undefined;
   try {
-    const { url } = await startServer({ port: Number(values.port ?? 3000), memory: values.memory, dailyEvents });
+    const { url } = await startServer({
+      port: Number(values.port ?? 3000),
+      memory: values.memory,
+      dailyEvents,
+      signUpsPerDay,
+    });
     console.log(`Petalpost at ${url}`);
   } catch (error) {
     if (error.code !== 'EADDRINUSE') throw error;

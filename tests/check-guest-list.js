@@ -40,17 +40,17 @@ const { photoY: _photoY, mode: _mode, ...unmoded } = invitation('open').d;
 // Publishes the invitation in the mode in lang and returns the host's credentials and a guest's client in lang.
 async function published(mode, lang) {
   if (mode === 'guestList') return guestListEvent({ lang });
-  const { client, raw } = await setup();
+  const { client, raw, hostCookie } = await setup();
   const cred = host();
-  await client(newId(), lang).publish(cred, invitation(mode));
-  return { client, raw, cred, guests: client(newId(), lang) };
+  await client(undefined, lang).publish(cred, invitation(mode));
+  return { client, raw, hostCookie, cred, guests: client(newId(), lang) };
 }
 
-// A PUT of the hand-made invitation body with the host's secret.
-const putEvent = (raw, cred, body) =>
+// A PUT of the hand-made invitation body with the host's secret from the host's signed-in browser.
+const putEvent = ({ raw, hostCookie }, cred, body) =>
   raw(`/api/events/${cred.id}`, {
     method: 'PUT',
-    headers: { authorization: `Bearer ${cred.secret}`, 'content-type': 'application/json' },
+    headers: { authorization: `Bearer ${cred.secret}`, 'content-type': 'application/json', cookie: hostCookie },
     body: JSON.stringify(body),
   });
 
@@ -104,9 +104,10 @@ for (const lang of ['en', 'ro']) {
 }
 
 test('a publish without a mode makes an open invitation that takes replies', async () => {
-  const { raw, client } = await setup();
+  const api = await setup();
+  const { client } = api;
   const cred = host();
-  const created = await putEvent(raw, cred, { t: 'birthday', d: unmoded });
+  const created = await putEvent(api, cred, { t: 'birthday', d: unmoded });
   const saved = await client(newId()).saveReply(cred.id, guest(), sam);
   assert.deepEqual(
     { created: created.status, mode: (await client().loadEvent(cred.id)).data.d.mode, reply: saved.status },
@@ -121,9 +122,10 @@ test('an update keeps the stored mode whatever mode it sends or when it sends no
     ['guestList', undefined],
     ['open', 'guestList'],
   ]) {
-    const { raw, client, cred } = await published(stored, 'en');
+    const api = await published(stored, 'en');
+    const { client, cred } = api;
     const d = sent ? { ...unmoded, mode: sent, title: 'Changed' } : { ...unmoded, title: 'Changed' };
-    const updated = await putEvent(raw, cred, { t: 'birthday', d, version: 1 });
+    const updated = await putEvent(api, cred, { t: 'birthday', d, version: 1 });
     const { data } = await client().loadEvent(cred.id);
     kept[`${stored} sent ${sent}`] = [updated.status, data.d.title, data.d.mode];
   }
@@ -140,9 +142,10 @@ const DATE_REQUIRED = {
 };
 
 test('a publish with an unknown mode is refused and stores nothing', async () => {
-  const { raw, client } = await setup();
+  const api = await setup();
+  const { client } = api;
   const cred = host();
-  const refused = await putEvent(raw, cred, { t: 'birthday', d: { ...unmoded, mode: 'private' } });
+  const refused = await putEvent(api, cred, { t: 'birthday', d: { ...unmoded, mode: 'private' } });
   assert.deepEqual([refused.status, (await client().loadEvent(cred.id)).status], [400, 404]);
 });
 
@@ -166,7 +169,7 @@ test('300 maximum-length names fit across requests and a full guest list refuses
 for (const lang of ['en', 'ro']) {
   test(`in ${lang}, a guest-list invitation refuses a publish or update without a date`, async () => {
     const { client } = await setup();
-    const hostClient = client(newId(), lang);
+    const hostClient = client(undefined, lang);
     const missingDate = host();
     const refusedCreate = await hostClient.publish(missingDate, {
       t: 'birthday',
@@ -212,7 +215,7 @@ const EDIT_LINK_ENDED = {
 for (const lang of ['en', 'ro']) {
   test(`in ${lang}, switching an open invitation to guest-list mode keeps replies, blocks public replies and refuses switching back once parties exist`, async () => {
     const { client, cred, guests } = await published('open', lang);
-    const owner = client(newId(), lang);
+    const owner = client(undefined, lang);
     const edit = guest();
     const saved = await guests.saveReply(cred.id, edit, sam);
     assert.equal(saved.status, 201);
@@ -258,7 +261,7 @@ for (const lang of ['en', 'ro']) {
 
   test(`in ${lang}, attaching an earlier reply moves it to a party, keeps totals and shows it on the personal link`, async () => {
     const { client, cred, guests } = await published('open', lang);
-    const owner = client(newId(), lang);
+    const owner = client(undefined, lang);
     const editA = guest();
     const editB = guest();
     assert.equal(

@@ -7,7 +7,7 @@
 // Run: pnpm test:browser tests/meal-choices.spec.js
 import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
-import { newBrowser } from './browser-setup.js';
+import { newHost, newBrowser } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding' },
@@ -43,7 +43,7 @@ for (const { lang, editor } of LANGS) {
   test(`in ${lang}, an open-mode guest gives meal counts and the management page shows the counts and totals`, async ({
     browser,
   }) => {
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     await host.page.goto(editor);
     await host.page.fill('#title', 'Ana & Mihai');
     await addMenu(host.page, ['Standard', 'Vegetarian']);
@@ -88,7 +88,7 @@ for (const { lang, editor } of LANGS) {
   test(`in ${lang}, a guest-list party gives meal counts and the host changes them with the seats`, async ({
     browser,
   }) => {
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     await host.page.goto(editor);
     await addMenu(host.page, ['Standard', 'Child']);
     await host.page.check('input[name="mode"][value="guestList"]');
@@ -139,7 +139,7 @@ for (const { lang, editor } of LANGS) {
 }
 
 test('the editor stops at 6 menu options, and an invitation without them shows no meal counts', async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   await host.page.goto('editor.html?t=wedding');
   await addMenu(host.page, ['A', 'B', 'C', 'D', 'E', 'F']);
   await expect(host.page.locator('#addMenuOption')).toBeDisabled();

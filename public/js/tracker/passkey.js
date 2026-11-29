@@ -20,7 +20,7 @@ function passkeyRow(page, { id, createdAt }, index, format) {
   time.dateTime = createdAt;
   time.textContent = copy.savedOn(format.format(new Date(createdAt)));
   row.append(time);
-  if (page.signedIn) return row;
+  if (!page.managementLink) return row;
   const actions = document.createElement('div');
   const button = document.createElement('button');
   button.type = 'button';
@@ -64,7 +64,7 @@ async function refreshList(page) {
 
 function init(page) {
   const { lang, client, cred, runAction } = page;
-  if (page.signedIn) return;
+  if (!page.managementLink) return;
   document.getElementById('savePasskey').addEventListener('click', (e) => {
     const button = /** @type {HTMLButtonElement} */ (e.currentTarget);
     return runAction({
@@ -82,7 +82,7 @@ function init(page) {
 
 function show({ invite }, page) {
   heading = invite.title || page.copy.defaultHeading;
-  const canSave = !page.signedIn && passkeysSupported(globalThis);
+  const canSave = page.managementLink && passkeysSupported(globalThis);
   document.getElementById('passkeyHelp').hidden = !canSave;
   document.getElementById('savePasskey').hidden = !canSave;
   refreshList(page);

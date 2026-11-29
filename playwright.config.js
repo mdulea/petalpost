@@ -41,7 +41,7 @@ export default defineConfig({
   // scripts/server.js refuses the port with a message that names PORT_ENV, and its start line with the port marks it
   // ready.
   webServer: {
-    command: `node scripts/server.js --port ${port} --memory --daily-events 200`,
+    command: `node scripts/server.js --port ${port} --memory --daily-events 200 --sign-ups 1000`,
     wait: { stdout: new RegExp(`Petalpost at http://localhost:${port}/`) },
   },
 });

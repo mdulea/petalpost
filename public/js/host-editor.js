@@ -11,7 +11,7 @@ import {
   shareLinkNative,
   showOutcome,
 } from './editor-shared.js';
-import { UI, accentLabel, categoryLabel, localeOf } from './i18n.js';
+import { UI, accentLabel, categoryLabel, localeOf, pagePath } from './i18n.js';
 import {
   EDITABLE,
   FIELDS,
@@ -46,6 +46,7 @@ import { mountInvites } from './mount.js';
 import { resolvePublishResult } from './publish-recovery.js';
 import { attachCounter } from './reply-fields.js';
 import { editorPage, manageLink, newId, newSecret } from './rsvp.js';
+import { leaveFor } from './site-header.js';
 import { ACCENTS, categoriesFor, getTemplate, renderInvite, templatesFor } from './templates.js';
 
 const SUB_EVENT_INPUTS = { name: 'text', date: 'date', time: 'time', venue: 'text' };
@@ -491,6 +492,11 @@ export function initHostEditor({ state, storage, lang, locale }) {
           transition.outcome === 'published' ? editorCopy.publishedHeading : editorCopy.changesPublishedHeading,
         );
       }
+    } else if (transition.statusKind === 'signIn' || transition.statusKind === 'verify') {
+      // The draft stays in this browser, and the account pages return to this editor after sign-in or confirmation.
+      clearTimeout(saveTimer);
+      saveDraft(state, storage, lang);
+      leaveFor(pagePath(transition.statusKind === 'signIn' ? 'sign-in' : 'verify-email', lang), location.pathname);
     } else if (transition.action === 'forget') {
       rememberEvent(null);
       publishStatus.textContent = transition.statusKind === 'deleted' ? editorCopy.deletedOnServer : transition.message;

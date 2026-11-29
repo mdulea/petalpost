@@ -9,7 +9,7 @@ import { classifyGuestLink, resolveGuestLoad, shouldReloadOnHashChange } from '.
 import { resolvePublishResult } from '../public/js/publish-recovery.js';
 import { newId, newSecret } from '../public/js/rsvp.js';
 
-test('resolvePublishResult handles first publish, updates, 409 conflicts, 410 ended, 404 deleted, and other errors', () => {
+test('resolvePublishResult handles first publish, updates, 409 conflicts, 410 ended, 404 deleted, sign-in, email confirmation and other errors', () => {
   const first = { id: newId(), secret: newSecret(), version: null };
   const live = { ...first, version: 2 };
 
@@ -59,6 +59,26 @@ test('resolvePublishResult handles first publish, updates, 409 conflicts, 410 en
     statusKind: 'error',
     message: 'Missing.',
   });
+  // A signed-out or unconfirmed host keeps the pending credential, so the publish after sign-in creates it.
+  assert.deepEqual(resolvePublishResult(first, { ok: false, status: 401, data: null, message: 'Signed out.' }), {
+    action: 'keep',
+    nextCred: first,
+    outcome: null,
+    statusKind: 'signIn',
+    message: 'Signed out.',
+  });
+  const unconfirmed = { ok: false, status: 403, data: { error: 'Confirm.', verify: true }, message: 'Confirm.' };
+  assert.deepEqual(resolvePublishResult(first, unconfirmed), {
+    action: 'keep',
+    nextCred: first,
+    outcome: null,
+    statusKind: 'verify',
+    message: 'Confirm.',
+  });
+  assert.equal(
+    resolvePublishResult(live, { ok: false, status: 403, data: { error: 'No.' }, message: 'No.' }).statusKind,
+    'error',
+  );
   assert.deepEqual(resolvePublishResult(live, { ok: false, status: 503, data: null, message: 'Unavailable.' }), {
     action: 'keep',
     nextCred: live,

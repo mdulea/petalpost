@@ -6,7 +6,7 @@
 // Run: pnpm test:browser tests/party-sub-events.spec.js
 import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
-import { newBrowser } from './browser-setup.js';
+import { newHost, newBrowser } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding' },
@@ -34,7 +34,7 @@ for (const { lang, editor } of LANGS) {
   test(`in ${lang}, the host invites parties to some sub-events and their links show only those`, async ({
     browser,
   }) => {
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     await host.page.goto(editor);
     await addSubEvent(host.page, civil);
     await addSubEvent(host.page, church);

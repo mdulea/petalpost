@@ -108,7 +108,7 @@ for (const lang of ['en', 'ro']) {
     const cred = host();
     const record = wedding([civil, church, dinner], lang);
     const { photoY, ...published } = record.d;
-    assert.equal((await client(newId(), lang).publish(cred, record)).status, 201);
+    assert.equal((await client(undefined, lang).publish(cred, record)).status, 201);
     const opened = await client(newId(), lang).loadEvent(cred.id);
     assert.deepEqual(
       { status: opened.status, data: opened.data },
@@ -146,7 +146,7 @@ test('a malformed sub-event list is refused with 400 and stores nothing', async 
 });
 
 test('an invitation without sub-events and its replies behave as before, also after sub-events are added', async () => {
-  const { client, raw } = await setup();
+  const { client, raw, hostCookie } = await setup();
   const browser = client();
   const guests = client(newId());
   const cred = host();
@@ -158,7 +158,12 @@ test('an invitation without sub-events and its replies behave as before, also af
   const { photoY, ...d } = wedding(undefined).d;
   await raw(`/api/events/${empty.id}`, {
     method: 'PUT',
-    headers: { authorization: `Bearer ${empty.secret}`, 'content-type': 'application/json', 'x-real-ip': newId() },
+    headers: {
+      authorization: `Bearer ${empty.secret}`,
+      'content-type': 'application/json',
+      'x-real-ip': newId(),
+      cookie: hostCookie,
+    },
     body: JSON.stringify({ t: 'wedding', d: { ...d, subEvents: [] } }),
   });
   assert.deepEqual((await guests.loadEvent(empty.id)).data, { t: 'wedding', d });

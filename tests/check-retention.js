@@ -118,7 +118,7 @@ for (const lang of ['en', 'ro']) {
   test(`in ${lang}, every link and the tracker show "This invitation has ended" without event details after deletion`, async (t) => {
     const { db, client, raw, clock } = await withClock(t, '2026-06-15T12:00:00Z');
     const cred = host();
-    const browser = client(newId(), lang);
+    const browser = client(undefined, lang);
     const created = await browser.publish(cred, invite({ mode: 'guestList', date: '2026-06-15' }));
     const partyId = newId();
     await browser.addParty(cred, partyId, { name: 'Familia Radu', defaultSeats: 3 });
@@ -169,7 +169,7 @@ for (const lang of ['en', 'ro']) {
   test(`in ${lang}, open-mode reply edit link operations return 410 after an open invitation switches to guest-list mode and ends`, async (t) => {
     const { client, raw, clock } = await withClock(t, '2026-06-15T12:00:00Z');
     const cred = host();
-    const browser = client(newId(), lang);
+    const browser = client(undefined, lang);
     await browser.publish(cred, invite({ mode: 'open', date: '2026-06-15' }));
     const replyCred = guest();
     const saved = await browser.saveReply(cred.id, replyCred, { name: 'Sam', attending: true, partySize: 2, note: '' });

@@ -8,7 +8,8 @@
 // same instant across midnight and daylight saving changes; the tracker's
 // deadline countdown until the deadline passes, and its nudge in the last 7 days while a party has not replied; the
 // deletion countdown, counted from the latest sub-event date when there is one, and its nudge in the last 3 days and
-// until the retention run deletes the list; the English and Romanian countdown and nudge text.
+// until the retention run deletes the list; the English and Romanian countdown and nudge text; My invitations counts
+// an event as past from the day after its latest sub-event date in Europe/Bucharest time, and never without a date.
 // The checks run in the Europe/Bucharest time zone, which changes to summer time on 29 March 2026 at 03:00 and back
 // on 25 October 2026 at 04:00.
 // Run: pnpm exec node tests/check-countdown.js
@@ -24,6 +25,7 @@ const {
   deletionStart,
   eventStart,
   isDeadlinePassed,
+  isPastEvent,
   isValidDate,
   trackerDue,
 } = await import('../public/js/countdown.js');
@@ -34,6 +36,19 @@ const left = (date, time, now) => countdown(eventStart({ date, time }), new Date
 test('an event starts at its local date and time, or at noon without a time', () => {
   assert.equal(eventStart({ date: '2026-12-12', time: '14:00' }).toISOString(), '2026-12-12T12:00:00.000Z');
   assert.equal(eventStart({ date: '2026-07-12', time: '' }).toISOString(), '2026-07-12T09:00:00.000Z');
+});
+
+test('an event is past from the day after its latest date in Europe/Bucharest time, and never without a date', () => {
+  const day = { date: '2026-12-12', subEvents: [{ date: '2026-12-11' }, { date: '2026-12-13' }] };
+  assert.deepEqual(
+    [
+      isPastEvent(day, new Date('2026-12-13T21:59:00Z')),
+      isPastEvent(day, new Date('2026-12-13T22:00:00Z')),
+      isPastEvent({ date: '2026-12-12' }, new Date('2026-12-12T22:00:00Z')),
+      isPastEvent({ date: '' }, new Date('2099-01-01T00:00:00Z')),
+    ],
+    [false, true, true, false],
+  );
 });
 
 test('an invite without a date has no countdown', () => {

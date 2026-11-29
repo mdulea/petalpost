@@ -49,6 +49,7 @@ export const ROUTE_PAIRS = [
   { key: 'sign-in', en: 'sign-in.html', ro: 'ro/autentificare.html', indexed: false },
   { key: 'sign-up', en: 'sign-up.html', ro: 'ro/creare-cont.html', indexed: false },
   { key: 'verify-email', en: 'verify-email.html', ro: 'ro/confirmare-email.html', indexed: false },
+  { key: 'my-invitations', en: 'my-invitations.html', ro: 'ro/invitatiile-mele.html', indexed: false },
 ];
 
 /** @param {string} file */
@@ -57,6 +58,13 @@ export const canonicalPath = (file) => {
   if (file.endsWith('/index.html')) return `/${file.slice(0, -'index.html'.length)}`;
   return `/${file}`;
 };
+
+// The path of the page of route key in lang.
+/**
+ * @param {string} key
+ * @param {'en' | 'ro'} lang
+ */
+export const pagePath = (key, lang) => canonicalPath(ROUTE_PAIRS.find((r) => r.key === key)[lang]);
 
 /** @param {string} file */
 export const fileLang = (file) => (file.startsWith('ro/') ? 'ro' : 'en');
@@ -484,6 +492,12 @@ export const UI = {
       incompleteHeading: 'This management link is incomplete',
       incompleteMessage: 'This management link is incomplete. Open the whole link from where you saved it.',
     },
+    myInvitations: {
+      loading: 'Loading your invitations.',
+      untitled: 'Untitled invitation',
+      noUpcoming: 'You have no upcoming invitations. Make one in the editor and publish it.',
+      noPast: 'You have no past invitations.',
+    },
     account: {
       sent: (email) => `We sent an email to ${email}. Open the link in it to continue.`,
       signedIn: 'You are signed in.',
@@ -836,6 +850,12 @@ export const UI = {
       incompleteHeading: 'Acest link de administrare este incomplet',
       incompleteMessage: 'Acest link de administrare este incomplet. Deschide linkul întreg de unde l-ai salvat.',
     },
+    myInvitations: {
+      loading: 'Se încarcă invitațiile.',
+      untitled: 'Invitație fără titlu',
+      noUpcoming: 'Nu ai invitații care urmează. Creează una în editor și publică-o.',
+      noPast: 'Nu ai invitații trecute.',
+    },
     account: {
       sent: (email) => `Am trimis un email la ${email}. Deschide linkul din el ca să continui.`,
       signedIn: 'Te-ai conectat.',
@@ -938,7 +958,8 @@ export function apiMessages(
       eventChanged:
         'Această invitație a fost modificată în alt browser de la ultima publicare. O nouă publicare înlocuiește acele modificări.',
       replyChanged: 'Acest răspuns a fost modificat în alt browser. Este afișat cel mai recent răspuns.',
-      dailyEvents: `Această conexiune a publicat deja ${dailyEvents} invitații azi. Încearcă din nou mâine.`,
+      dailyEvents: `Ai publicat deja ${dailyEvents} invitații azi. Încearcă din nou mâine.`,
+      verifyFirst: 'Confirmă adresa de email înainte să publici prima invitație.',
       eventFull: `Această invitație are deja ${eventResponses} răspunsuri, limita maximă acceptată.`,
       guestListReply: 'Această invitație primește confirmări doar prin linkurile personale trimise de gazdă.',
       replyLinkUnavailable: UI.ro.guest.replyLinkUnavailable,
@@ -1007,7 +1028,8 @@ export function apiMessages(
     eventChanged:
       'This invitation changed in another browser since you last published. Publishing again replaces those changes.',
     replyChanged: 'This reply changed in another browser. The latest answer is shown.',
-    dailyEvents: `This connection has published ${dailyEvents} invitations today. Try again tomorrow.`,
+    dailyEvents: `You have published ${dailyEvents} invitations today. Try again tomorrow.`,
+    verifyFirst: 'Confirm your email address before you publish your first invitation.',
     eventFull: `This invitation already has ${eventResponses} replies, the most it can take.`,
     guestListReply: 'This invitation takes replies only through the personal links the host sends.',
     replyLinkUnavailable: UI.en.guest.replyLinkUnavailable,
