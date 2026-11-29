@@ -971,8 +971,31 @@ html {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--swatch);
   box-shadow: inset 0 0 0 1px rgba(43, 29, 23, 0.25);
+}
+[data-value='blush'] > .feed-swatch {
+  background: #e9b8b4;
+}
+[data-value='sage'] > .feed-swatch {
+  background: #9db592;
+}
+[data-value='blue'] > .feed-swatch {
+  background: #9fb4d6;
+}
+[data-value='lilac'] > .feed-swatch {
+  background: #bca9da;
+}
+[data-value='honey'] > .feed-swatch {
+  background: #e2bc72;
+}
+[data-value='terracotta'] > .feed-swatch {
+  background: #c9805f;
+}
+[data-value='ivory'] > .feed-swatch {
+  background: #f1e8d6;
+}
+[data-value='dark'] > .feed-swatch {
+  background: #2e3442;
 }
 .feed-results {
   grid-area: results;

@@ -1728,24 +1728,15 @@ export const ACCENTS = [
   { hex: '#2F3D35', name: 'Evergreen', light: '#A8D1B8' },
 ];
 
-// The template feed filters by these values of each template's style and color, in this order. hex is the swatch the
-// color filter shows. i18n.js holds their labels.
+// The template feed filters by these values of each template's style and color, in this order. i18n.js holds their
+// labels, and css/styles.css colors the swatch of each color filter.
 export const TEMPLATE_STYLES = ['playful', 'botanical', 'elegant', 'cozy'];
-export const TEMPLATE_COLORS = [
-  { key: 'blush', hex: '#E9B8B4' },
-  { key: 'sage', hex: '#9DB592' },
-  { key: 'blue', hex: '#9FB4D6' },
-  { key: 'lilac', hex: '#BCA9DA' },
-  { key: 'honey', hex: '#E2BC72' },
-  { key: 'terracotta', hex: '#C9805F' },
-  { key: 'ivory', hex: '#F1E8D6' },
-  { key: 'dark', hex: '#2E3442' },
-];
+export const TEMPLATE_COLORS = ['blush', 'sage', 'blue', 'lilac', 'honey', 'terracotta', 'ivory', 'dark'];
 
-// Whether a template passes every filter of the template feed. filters maps occasion, style and color to the
-// template's category, style or color key, or to 'all', which passes every template.
+// Whether a template, or a feed card's dataset, passes every filter of the template feed. filters maps occasion, style
+// and color to the template's category, style or color key, or to 'all', which passes every template.
 /**
- * @param {{ category: string, style: string, color: string }} template
+ * @param {{ category?: string, style?: string, color?: string }} template
  * @param {{ occasion: string, style: string, color: string }} filters
  */
 export const matchesFilters = (template, { occasion, style, color }) =>

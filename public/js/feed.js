@@ -65,8 +65,7 @@ function press(row, value) {
 // Shows the cards that match every filter, which fade in and rise 8px over 200ms, and counts them.
 function showMatches() {
   const shown = cards.filter((card) => {
-    const { occasion, style, color } = card.dataset;
-    card.hidden = !matchesFilters({ category: occasion, style, color }, filters);
+    card.hidden = !matchesFilters(card.dataset, filters);
     return !card.hidden;
   });
   count.textContent = copy.count(shown.length);

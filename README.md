@@ -267,7 +267,7 @@ A new feature adds its own group under `en` and under `ro`, with the same keys i
 
 ### Add a template
 
-1. Add an entry to `TEMPLATES` in `public/js/templates.js` with `id`, `name`, `category`, `style`, `color`, `tagline`, `frame`, `titleFont`, `colors`, `defaults` and `art`. `style` is a key of `TEMPLATE_STYLES` and `color` a key of `TEMPLATE_COLORS`, which the template feed filters by. A new style or color also needs its labels in `STYLE_LABELS` and `COLOR_LABELS` in `public/js/i18n.js`. Published invitations store the id, so never change it after release. Sample text that `defaults` leaves out comes from the category's first template.
+1. Add an entry to `TEMPLATES` in `public/js/templates.js` with `id`, `name`, `category`, `style`, `color`, `tagline`, `frame`, `titleFont`, `colors`, `defaults` and `art`. `style` is a value of `TEMPLATE_STYLES` and `color` a value of `TEMPLATE_COLORS`, which the template feed filters by. A new style or color also needs its labels in `STYLE_LABELS` and `COLOR_LABELS` in `public/js/i18n.js`, and a new color needs its swatch rule in `public/css/styles.css`. Published invitations store the id, so never change it after release. Sample text that `defaults` leaves out comes from the category's first template.
 2. For a template in one language only, set `locales`, such as `locales: ['ro']`, and write `name`, `tagline` and `defaults` in that language.
 3. For a template in both languages, add its Romanian `name`, `tagline` and `defaults` to `RO_TEMPLATE_COPY` in `public/js/templates-ro.js`, keyed by the id.
 4. For a new `frame` or `titleFont` value, add the `.frame-<frame>` or `.font-<titleFont>` rule to `public/css/styles.css`.

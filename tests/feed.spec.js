@@ -27,7 +27,7 @@ test('the template feed filters by occasion, style and color together and counts
   const total = templatesFor('en').length;
   await expect(cards).toHaveCount(total);
   await expect(page.locator('.feed-art .invite')).toHaveCount(total);
-  await expect(page.locator('#feedCount')).toHaveText(`Showing ${total} designs`);
+  await expect(page.locator('#feedCount')).toHaveText(`Showing ${total} templates`);
   await expect(cards.first().getByRole('link', { name: 'Balloon Bash' })).toHaveAttribute(
     'href',
     'editor.html?t=birthday',
@@ -36,10 +36,10 @@ test('the template feed filters by occasion, style and color together and counts
   await page.getByRole('button', { name: 'Wedding', exact: true }).click();
   await page.getByRole('button', { name: 'Dark', exact: true }).click();
   await expect(cards).toHaveCount(6);
-  await expect(page.locator('#feedCount')).toHaveText('Showing 6 designs');
+  await expect(page.locator('#feedCount')).toHaveText('Showing 6 templates');
   await page.getByRole('button', { name: 'Botanical', exact: true }).click();
   await expect(cards).toHaveCount(0);
-  await expect(page.locator('#feedCount')).toHaveText('Showing 0 designs');
+  await expect(page.locator('#feedCount')).toHaveText('Showing 0 templates');
   await page.getByRole('button', { name: 'Show all templates' }).click();
   await expect(cards).toHaveCount(total);
   await expect(page.locator('#feedEmpty')).toBeHidden();

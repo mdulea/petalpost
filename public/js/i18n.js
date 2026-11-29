@@ -202,7 +202,7 @@ export const UI = {
       occasion: 'Occasion',
       style: 'Style',
       color: 'Color',
-      count: (n) => `Showing ${n} design${n === 1 ? '' : 's'}`,
+      count: (n) => `Showing ${n} template${n === 1 ? '' : 's'}`,
       none: 'No template matches these filters.',
       clear: 'Show all templates',
     },

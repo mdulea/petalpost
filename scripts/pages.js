@@ -226,7 +226,7 @@ const feedGroup = (filter, title, options) => `
     <h2 class="feed-group-title" id="feed-${filter}">${title}</h2>
     <div class="feed-options" data-filter="${filter}">
       <span class="feed-capsule" aria-hidden="true"></span>
-      ${options.map(({ value, label, swatch }) => `<button class="feed-option" type="button" data-value="${value}" aria-pressed="${value === 'all'}">${swatch ? `<span class="feed-swatch" style="--swatch:${swatch}"></span>` : ''}${label}</button>`).join('')}
+      ${options.map(({ value, label, swatch }) => `<button class="feed-option" type="button" data-value="${value}" aria-pressed="${value === 'all'}">${swatch ? '<span class="feed-swatch"></span>' : ''}${label}</button>`).join('')}
     </div>
   </div>`;
 
@@ -240,7 +240,7 @@ const feed = (file) => {
   const all = { value: 'all', label: copy.all };
   const cards = templates.map(
     (t) => `
-    <li class="feed-card" data-occasion="${t.category}" data-style="${t.style}" data-color="${t.color}">
+    <li class="feed-card" data-category="${t.category}" data-style="${t.style}" data-color="${t.color}">
       <div class="feed-mat"><span class="feed-envelope" aria-hidden="true"></span><div class="feed-art" data-template="${t.id}"></div></div>
       <h2 class="feed-name"><a class="feed-link" href="${editorUrl(t.id, lang)}">${t.name}</a></h2>
       <p class="feed-occasion">${categoryLabel(t.category, lang)}</p>
@@ -252,7 +252,7 @@ const feed = (file) => {
     <p class="feed-filters-title" id="feed-filters-title">${copy.filters}</p>
     ${feedGroup('occasion', copy.occasion, [all, ...categoriesFor(lang).map((c) => ({ value: c, label: categoryLabel(c, lang) }))])}
     ${feedGroup('style', copy.style, [all, ...TEMPLATE_STYLES.map((s) => ({ value: s, label: STYLE_LABELS[lang][s] }))])}
-    ${feedGroup('color', copy.color, [all, ...TEMPLATE_COLORS.map(({ key, hex }) => ({ value: key, label: COLOR_LABELS[lang][key], swatch: hex }))])}
+    ${feedGroup('color', copy.color, [all, ...TEMPLATE_COLORS.map((c) => ({ value: c, label: COLOR_LABELS[lang][c], swatch: true }))])}
   </aside>
   <div class="feed-results">
     <p class="feed-count" id="feedCount" role="status">${copy.count(templates.length)}</p>
