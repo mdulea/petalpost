@@ -54,6 +54,14 @@ export async function signIn(page, { email = freshEmail(), verify = true, signUp
   return email;
 }
 
+// Signs in with email on the sign-in page, as a host does, which marks the browser as signed in.
+export async function signInOnPage(page, email) {
+  await page.goto('sign-in.html');
+  await page.fill('#accountEmail', email);
+  await page.fill('#accountPassword', PASSWORD);
+  await page.locator('#accountForm button[type="submit"]').click();
+}
+
 // A browser of its own, as newBrowser gives, whose host is signed in to a confirmed account of their own, with the
 // account's email address.
 export async function newHost(browser, options = {}) {

@@ -1,7 +1,8 @@
 // Host editor mode for editor.html and ro/editor.html. Initialized only when the page is opened by a host, so guest
 // visits skip editor form setup. The editor runs in the steps of STEPS: Design for the card text, its text style and
 // the accent, Details for the date, the place, the sub-events and the menu, and Review for the previews, the mode and
-// publishing. The live preview follows every control in every step.
+// publishing. The live preview follows every control in every step. drafts is a draft store of drafts.js, which keeps
+// every change in this browser or in the signed-in host's account.
 import { createClient, createCounter } from './api-client.js';
 import {
   RISE,
@@ -33,12 +34,9 @@ import {
   removeSubEvent,
   renameMenuOption,
   resetInvite,
-  saveDraft,
-  savePublishedEvent,
   setTextStyle,
   shareLink,
   slug,
-  storedPublishedEvent,
   updateInvite,
   updateSubEvent,
   whatsappLink,
@@ -72,7 +70,7 @@ function downloadDataUrl(dataUrl, filename) {
 // The editor steps in order. Each names the data-step-panel that holds its controls.
 const STEPS = ['design', 'details', 'review'];
 
-export function initHostEditor({ state, storage, lang, locale }) {
+export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
   const editorCopy = UI[lang].editor;
 
   const form = /** @type {HTMLFormElement} */ (document.getElementById('form'));
@@ -86,7 +84,7 @@ export function initHostEditor({ state, storage, lang, locale }) {
   let saveTimer;
   function save() {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => saveDraft(state, storage, lang), 250);
+    saveTimer = setTimeout(() => drafts.save(state), 250);
   }
 
   const main = document.getElementById('main');
@@ -448,7 +446,7 @@ export function initHostEditor({ state, storage, lang, locale }) {
 
   function rememberEvent(cred) {
     state.publishedEvent = cred;
-    const kept = savePublishedEvent(state, storage, lang);
+    const kept = drafts.keepEvent(state);
     showPublished();
     return kept;
   }
@@ -462,20 +460,29 @@ export function initHostEditor({ state, storage, lang, locale }) {
       document.getElementById('date').focus();
       return;
     }
-    state.publishedEvent ??= storedPublishedEvent(storage, lang);
+    state.publishedEvent ??= drafts.storedEvent();
     if (!state.publishedEvent) rememberEvent({ id: newId(), secret: newSecret(), version: null });
     const cred = state.publishedEvent;
     publishButton.disabled = true;
     publishStatus.textContent = editorCopy.publishing;
     setOutcome(publishedPanel, null);
-    let result = await client.publish(cred, state);
-    // An invitation published before accounts has no owner, and its secret is its management secret, so the editor
-    // claims it for the signed-in account and publishes again.
-    if (result.status === 403 && !result.data?.verify && cred.version !== null) {
-      const claimed = await client.claimInvitation(cred);
-      result = claimed.ok ? await client.publish(cred, state) : claimed;
-    }
+    clearTimeout(saveTimer);
+    drafts.save(state);
+    await drafts.publish(state, async (draftId) => {
+      let result = await client.publish(cred, state, draftId);
+      // An invitation published before accounts has no owner, and its secret is its management secret, so the editor
+      // claims it for the signed-in account and publishes again.
+      if (result.status === 403 && !result.data?.verify && cred.version !== null && cred.secret) {
+        const claimed = await client.claimInvitation(cred);
+        result = claimed.ok ? await client.publish(cred, state, draftId) : claimed;
+      }
+      showPublishResult(cred, result);
+      return result;
+    });
     publishButton.disabled = false;
+  });
+
+  function showPublishResult(cred, result) {
     const transition = resolvePublishResult(cred, result);
     if (transition.action === 'remember') {
       const kept = rememberEvent(transition.nextCred);
@@ -487,17 +494,18 @@ export function initHostEditor({ state, storage, lang, locale }) {
         );
       }
     } else if (transition.statusKind === 'signIn' || transition.statusKind === 'verify') {
-      // The draft stays in this browser, and the account pages return to this editor after sign-in or confirmation.
-      clearTimeout(saveTimer);
-      saveDraft(state, storage, lang);
-      leaveFor(pagePath(transition.statusKind === 'signIn' ? 'sign-in' : 'verify-email', lang), location.pathname);
+      // The draft stays where the store keeps it, and the account pages return to it after sign-in or confirmation.
+      leaveFor(
+        pagePath(transition.statusKind === 'signIn' ? 'sign-in' : 'verify-email', lang),
+        `${location.pathname}${drafts.returnAddress(state)}`,
+      );
     } else if (transition.action === 'forget') {
       rememberEvent(null);
       publishStatus.textContent = transition.statusKind === 'deleted' ? editorCopy.deletedOnServer : transition.message;
     } else {
       publishStatus.textContent = transition.message;
     }
-  });
+  }
 
   document.getElementById('copyEventLink').addEventListener('click', () =>
     copyLink(eventLinkInput.value, editorCopy.copyPrompt, () => {
@@ -527,4 +535,5 @@ export function initHostEditor({ state, storage, lang, locale }) {
   showPublished();
   fillForm();
   showStep(STEPS[0], { focus: false });
+  if (notice) setStatus(notice, { keep: true });
 }

@@ -1,6 +1,7 @@
 // Fails when publishing stops needing a confirmed account, the host loses the draft on the way through the account
 // pages, or My invitations stops opening the tracker in another browser. Checks: a signed-out host who publishes goes
-// to the sign-in page, comes back to the editor with the same draft after signing in, and publishes it; an
+// to the sign-in page, comes back to the editor with the same draft after signing in, which leaves no copy of it in
+// the browser, and publishes it; an
 // unconfirmed host who publishes goes to the confirmation page, comes back to the same draft after opening the email
 // link, and publishes it; the account menu links My invitations, which lists the host's invitations under Upcoming and
 // Past with their counts in English and Romanian; a card opens the tracker in a browser that never had the management
@@ -11,7 +12,7 @@
 // Run: pnpm test:browser tests/my-invitations.spec.js
 import { expect, test } from '@playwright/test';
 import { LEGACY_PATH } from '../scripts/server.js';
-import { editorStep, emailLink, newBrowser, newHost, PASSWORD, publish, signIn } from './browser-setup.js';
+import { editorStep, emailLink, newBrowser, newHost, publish, signIn, signInOnPage } from './browser-setup.js';
 
 const TITLE = 'Zoe turns 30';
 
@@ -25,18 +26,11 @@ async function draftAndPublish(page) {
 
 // Publishing from the editor that the account pages returned to.
 async function publishesDraft(page) {
-  await expect(page).toHaveURL(/\/editor\.html$/);
+  await expect(page).toHaveURL(/\/editor\.html\?draft=[A-Za-z0-9_-]{22}$/);
   await expect(page.locator('#title')).toHaveValue(TITLE);
   await editorStep(page, 'review');
   await page.click('#publish');
   await expect(page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
-}
-
-async function signInOnPage(page, email) {
-  await page.goto('sign-in.html');
-  await page.fill('#accountEmail', email);
-  await page.fill('#accountPassword', PASSWORD);
-  await page.locator('#accountForm button[type="submit"]').click();
 }
 
 test('a signed-out host signs in from Publish and publishes the same draft', async ({ browser }) => {
@@ -47,6 +41,8 @@ test('a signed-out host signs in from Publish and publishes the same draft', asy
   await expect(page).toHaveURL(/\/sign-in\.html$/);
   await signInOnPage(page, email);
   await publishesDraft(page);
+  // The account holds the draft now, so this browser keeps no copy.
+  expect(await page.evaluate(() => localStorage.getItem('petalpost:draft'))).toBeNull();
   expect([...account.problems, ...problems]).toEqual([]);
 });
 

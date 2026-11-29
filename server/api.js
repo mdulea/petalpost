@@ -14,6 +14,7 @@ import { DAILY_EVENTS } from './invitations.js';
 import { EVENT_RESPONSES } from './parties.js';
 import { PASSWORD_LIMITS } from './passwords.js';
 import { SIGN_UPS_PER_DAY } from './routes/account.js';
+import { DRAFTS_LIMIT } from './routes/drafts.js';
 import { ROUTES } from './routes/index.js';
 import { json, Refusal } from './routes/shared.js';
 
@@ -30,6 +31,7 @@ const LIMITS = {
   passwordMin: PASSWORD_LIMITS.min,
   passwordMax: PASSWORD_LIMITS.max,
   signUpsPerDay: SIGN_UPS_PER_DAY,
+  draftsLimit: DRAFTS_LIMIT,
 };
 const MESSAGES = {
   en: apiMessages('en', LIMITS),

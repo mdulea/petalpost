@@ -1,7 +1,8 @@
 // The invitation routes of server/api.js:
 //
 // PUT /api/events/{id}                     confirmed session and the Bearer link key create, the owner's session
-//                                          replays or updates; {t, d, version?, lang?}; 401 signed out,
+//                                          replays or updates; {t, d, version?, lang?, draft?}; a create or update
+//                                          deletes the session's draft of id draft; 401 signed out,
 //                                          403 {verify: true} unconfirmed, 429 over DAILY_EVENTS creates per account
 //                                          per UTC day
 // GET /api/events/{id}                     public; {t, d}
@@ -17,6 +18,7 @@
 // "host" is the one access check of server/invitations.js: the session of the owning account.
 import { isValidDate } from '../../public/js/countdown.js';
 import { MODES, readPublished, validateUpdateNotice } from '../../public/js/invite.js';
+import { ID_PATTERN } from '../../public/js/rsvp.js';
 import {
   claimInvitation,
   deleteInvitation,
@@ -50,12 +52,14 @@ async function putEvent({ db, request, ids: [id], dailyEvents, now }) {
   const body = await readBody(request);
   const record = readPublished(body);
   if (!record) throw new Refusal(400, 'invite');
+  if (body.draft !== undefined && !ID_PATTERN.test(body.draft)) throw new Refusal(400, 'body');
   const result = await putInvitation(db, {
     id,
     host,
     linkKey,
     record,
     version: body.version,
+    draft: body.draft,
     dailyEvents,
     lang: body.lang,
     now: now(),

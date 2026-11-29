@@ -173,7 +173,10 @@ export async function updateSettings(tx, id, event, patch) {
 
 // Creates, replays, or republishes an invitation. Only a signed-in host whose email address is confirmed creates one,
 // at most dailyEvents a UTC day, with linkKey, the Bearer secret that the browser generated. Their account owns it.
-export function putInvitation(db, { id, host, linkKey, record, version, dailyEvents, lang, now }) {
+// A create or republish deletes draft, the id of the host's draft that it publishes, when one is given.
+export function putInvitation(db, { id, host, linkKey, record, version, draft, dailyEvents, lang, now }) {
+  const published = (tx) =>
+    draft ? tx.query('delete from drafts where id = $1 and account_id = $2', [draft, host.id]) : null;
   return db.transaction(async (tx) => {
     const exists = (await tx.query('select 1 from events where id = $1', [id])).rows.length > 0;
     if (exists) {
@@ -188,6 +191,7 @@ export function putInvitation(db, { id, host, linkKey, record, version, dailyEve
         'update events set t = $2, d = $3::text::jsonb, version = version + 1, updated_at = now() where id = $1',
         [id, record.t, JSON.stringify(next)],
       );
+      await published(tx);
       return { status: 200, body: { version: event.version + 1, created: false } };
     }
     if (await isEnded(tx, id)) throw new Refusal(410, 'eventEnded');
@@ -204,6 +208,7 @@ export function putInvitation(db, { id, host, linkKey, record, version, dailyEve
       [id, hash(linkKey), host.id, linkKey, record.t, JSON.stringify(record.d)],
     );
     await addCount(tx, 'invitation_publish', normalizeLang(lang));
+    await published(tx);
     return { status: 201, body: { version: 1, created: true } };
   });
 }

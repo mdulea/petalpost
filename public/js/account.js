@@ -6,7 +6,9 @@
 // reset link opens reset-password.html the same way. Each page removes the token from the address before it sends it,
 // so the token never stays in the history. A confirmed sign-in, and a confirmation while signed in, go back to the
 // page that leaveFor of site-header.js stored, such as the editor with the host's draft.
+// Signing in moves the drafts in this browser's storage to the account, before the page goes back.
 import { createClient } from './api-client.js';
+import { moveBrowserDrafts } from './drafts.js';
 import { normalizeLang, pagePath, UI } from './i18n.js';
 import { leaveFor, SIGNED_IN_KEY, takeReturn } from './site-header.js';
 
@@ -21,6 +23,15 @@ const show = (text, error = false) => {
   status.textContent = text;
   status.classList.toggle('field-error', error);
 };
+
+// Reading localStorage throws when the browser blocks storage; null storage then holds no draft.
+function browserStorage() {
+  try {
+    return localStorage;
+  } catch {
+    return null;
+  }
+}
 
 function remember(signedIn) {
   try {
@@ -70,6 +81,7 @@ function signInPage() {
     if (!result.ok) return say(result.message, true);
     remember(true);
     say(copy.signedIn);
+    await moveBrowserDrafts(client, browserStorage());
     location.assign(result.data.verified ? (takeReturn() ?? pageHref('home')) : pageHref('verify-email'));
   });
 }
