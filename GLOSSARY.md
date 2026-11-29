@@ -127,7 +127,7 @@ _Avoid_ `account`, `login` and `password` for this concept.
 
 **Tracker**
 
-The host's page for one published invitation, opened through the management link. It lists the replies, and in the guest-list mode it lists every party with its personal link, status, seats and reply, shows the reminder queue, lets the host set an optional RSVP deadline, lets the host edit a party's reply, and lets the host arrange and publish the seating plan.
+The host's page for one published invitation. The owner opens it from My invitations with their account in any browser, or through the management link. It lists the replies, and in the guest-list mode it lists every party with its personal link, status, seats and reply, shows the reminder queue, lets the host set an optional RSVP deadline, lets the host edit a party's reply, and lets the host arrange and publish the seating plan.
 _Avoid_ `dashboard`, `admin page` and `management page`.
 
 **Update**
@@ -152,7 +152,7 @@ _Avoid_ `nudge` and `follow-up`.
 
 **My invitations**
 
-The list on the home pages of the published invitations whose management link this browser opened, with each one's title, date and management link. It stays in the browser's local storage. An invitation that was deleted or expired stays listed as ended until the host removes it.
+The page in the account menu that lists the published invitations the host's account owns, split into upcoming and past by the event date. Each one opens its tracker in any browser where the host signs in. The home pages still list the invitations whose management link this browser opened, in the browser's local storage, until accounts replace that list.
 
 **Reply edit link**
 

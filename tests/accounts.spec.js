@@ -6,17 +6,7 @@
 // The local server records each email in its capture outbox, which the tests read through /api/outbox.
 // Run: pnpm test:browser tests/accounts.spec.js
 import { expect, test } from '@playwright/test';
-import { watch } from './browser-setup.js';
-
-const PASSWORD = 'lilac envelope 42';
-const freshEmail = () => `host-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.test`;
-
-// The link in the latest email to address.
-async function emailLink(page, address) {
-  const { messages } = await (await page.request.get('/api/outbox')).json();
-  const message = messages.findLast((m) => m.to === address);
-  return message.text.match(/https?:\/\/\S+/)[0];
-}
+import { PASSWORD, emailLink, freshEmail, watch } from './browser-setup.js';
 
 async function submit(page, path, email, password) {
   await page.goto(path);

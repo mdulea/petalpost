@@ -10,7 +10,7 @@
 // Run: pnpm test:browser tests/passkey.spec.js
 import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
-import { newBrowser, publish } from './browser-setup.js';
+import { newHost, newBrowser, publish } from './browser-setup.js';
 
 // A Chromium virtual platform authenticator with user verification, which answers without a prompt.
 async function addAuthenticator(page) {
@@ -30,7 +30,7 @@ async function addAuthenticator(page) {
 }
 
 test('a co-host saves a second passkey and loses sign-in when it is removed', async ({ browser }) => {
-  const host = await newBrowser(browser, { permissions: ['clipboard-read', 'clipboard-write'] });
+  const host = await newHost(browser, { permissions: ['clipboard-read', 'clipboard-write'] });
   const cohost = await newBrowser(browser);
   const share = Promise.withResolvers();
   await host.page.exposeFunction('shareManagementLink', ({ url }) => share.resolve(url));
@@ -92,7 +92,7 @@ test('a co-host saves a second passkey and loses sign-in when it is removed', as
 for (const lang of ['en', 'ro']) {
   test(`a passkey saved on the management page opens it on another device in ${lang}`, async ({ browser }) => {
     const copy = UI[lang].passkey;
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     const title = `Passkey party ${lang}`;
     const { manage } = await publish(host.page, title);
     const managePath = new URL(manage).pathname.replace(/^\//, lang === 'ro' ? 'ro/' : '');
@@ -130,7 +130,7 @@ for (const lang of ['en', 'ro']) {
 }
 
 test('a passkey session manages parties without personal link controls', async ({ browser }) => {
-  const { page, problems } = await newBrowser(browser);
+  const { page, problems } = await newHost(browser);
   await addAuthenticator(page);
   await page.goto('/editor.html?t=birthday');
   await page.check('input[name="mode"][value="guestList"]');

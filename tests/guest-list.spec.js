@@ -19,7 +19,7 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { UI } from '../public/js/i18n.js';
-import { newBrowser } from './browser-setup.js';
+import { newHost, newBrowser } from './browser-setup.js';
 
 const COPY = {
   en: {
@@ -100,7 +100,7 @@ for (const lang of ['en', 'ro']) {
   test(`in ${lang}, a guest-list invitation shows no reply form and its tracker shows an empty guest list`, async ({
     browser,
   }) => {
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     const { invitation, manage } = await publishIn(host.page, lang, 'guestList');
 
     const guest = await newBrowser(browser);
@@ -120,7 +120,7 @@ for (const lang of ['en', 'ro']) {
   });
 
   test(`in ${lang}, an open invitation keeps the reply form and its tracker keeps the replies`, async ({ browser }) => {
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     const { invitation, manage } = await publishIn(host.page, lang, 'open');
 
     const guest = await newBrowser(browser);
@@ -138,7 +138,7 @@ for (const lang of ['en', 'ro']) {
   });
 
   test(`in ${lang}, the tracker pastes, searches, filters and exports the guest list`, async ({ browser }) => {
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     const { page } = host;
     const { manage } = await publishIn(page, lang, 'guestList');
     await page.goto(manage);
@@ -195,7 +195,7 @@ for (const lang of ['en', 'ro']) {
   test(`in ${lang}, a guest-list invitation needs a date and shows ended on every link after retention`, async ({
     browser,
   }) => {
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     await host.page.goto(copy.editor);
     await host.page.check('input[name="mode"][value="guestList"]');
     await host.page.fill('#title', copy.title);
@@ -255,7 +255,7 @@ for (const lang of ['en', 'ro']) {
   test(`in ${lang}, a host switches an open invitation to guest-list mode and attaches an earlier reply`, async ({
     browser,
   }) => {
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     const { invitation, manage } = await publishIn(host.page, lang, 'open');
 
     const guest = await newBrowser(browser);
@@ -313,7 +313,7 @@ for (const lang of ['en', 'ro']) {
 }
 
 test('the tracker fills a list with 300 maximum-length names and refuses the 301st', async ({ browser }) => {
-  const { page } = await newBrowser(browser);
+  const { page } = await newHost(browser);
   const { manage } = await publishIn(page, 'en', 'guestList');
   await page.goto(manage);
   const names = Array.from({ length: 300 }, (_, i) => String(i).padStart(3, '0') + '🎉'.repeat(77));
@@ -326,7 +326,7 @@ test('the tracker fills a list with 300 maximum-length names and refuses the 301
 });
 
 test('a lost batch response retries the same names, default seats and language', async ({ browser }) => {
-  const { page } = await newBrowser(browser);
+  const { page } = await newHost(browser);
   const { manage } = await publishIn(page, 'en', 'guestList');
   await page.goto(manage);
   await page.route(
@@ -359,7 +359,7 @@ test('a lost batch response retries the same names, default seats and language',
 });
 
 test('concurrent tracker writes across sections serialize through one coordinator lock', async ({ browser }) => {
-  const { page, problems } = await newBrowser(browser);
+  const { page, problems } = await newHost(browser);
   const { manage } = await publishIn(page, 'en', 'guestList');
   await page.goto(manage);
   let releaseParty;

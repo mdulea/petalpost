@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
 import { MAX_SUB_EVENTS } from '../public/js/invite.js';
 import { formatWhen } from '../public/js/templates.js';
-import { newBrowser } from './browser-setup.js';
+import { newHost, newBrowser } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding', locale: 'en-US' },
@@ -48,7 +48,7 @@ for (const { lang, editor, locale } of LANGS) {
   test(`in ${lang}, a host adds, changes, reorders and removes sub-events, and guests see each one and get one calendar entry for each`, async ({
     browser,
   }) => {
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     const { page } = host;
     await page.goto(editor);
     await page.fill('#title', 'Ana & Mihai');
@@ -95,7 +95,7 @@ for (const { lang, editor, locale } of LANGS) {
   test(`in ${lang}, an invitation without sub-events shows no schedule, has one calendar entry and takes a reply`, async ({
     browser,
   }) => {
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     const { page } = host;
     await page.goto(editor);
     await page.fill('#title', 'Ana & Mihai');

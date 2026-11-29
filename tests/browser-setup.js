@@ -1,6 +1,6 @@
 // The shared setup of the browser tests. playwright.config.js starts scripts/server.js with an in-memory database
 // for the whole run, and a spec file imports these helpers, so a new spec file starts from the same setup.
-import { expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 // Policy violations and uncaught errors. The Vercel analytics script only exists in production, so its 404 is not one.
 export function watch(page) {
@@ -16,6 +16,48 @@ export function watch(page) {
 export async function newBrowser(browser, options = {}) {
   const page = await (await browser.newContext(options)).newPage();
   return { page, problems: watch(page) };
+}
+
+export const PASSWORD = 'lilac envelope 42';
+export const freshEmail = () => `host-${Date.now()}-${Math.floor(Math.random() * 1e9)}@example.test`;
+
+// The link in the latest email to address, which the local server's capture outbox recorded.
+export async function emailLink(page, address) {
+  const { messages } = await (await page.request.get('/api/outbox')).json();
+  return messages.findLast((m) => m.to === address).text.match(/https?:\/\/\S+/)[0];
+}
+
+// Signs the page's browser context up with a fresh address, confirms it unless verify is false and signs in, through
+// the API, as a host who did so on the account pages earlier. Returns the address.
+// WebKit keeps no Secure cookie on http://localhost, so the context sends every /api request with the session cookie
+// through Playwright.
+export async function signIn(page, { email = freshEmail(), verify = true } = {}) {
+  const { origin } = new URL(test.info().project.use.baseURL);
+  const post = async (path, data) => {
+    const response = await page.request.post(path, { data, headers: { origin } });
+    expect(response.status(), path).toBeLessThan(300);
+    return response;
+  };
+  await post('/api/account/sign-up', { email, password: PASSWORD });
+  if (verify) {
+    const token = new URL(await emailLink(page, email)).hash.replace(/^#token=/, '');
+    await post('/api/account/verify', { token });
+  }
+  const cookie = (await post('/api/account/sign-in', { email, password: PASSWORD })).headers()['set-cookie'];
+  const session = cookie.split(';')[0];
+  await page
+    .context()
+    .route('**/api/**', async (route) =>
+      route.fulfill({ response: await route.fetch({ headers: { ...route.request().headers(), cookie: session } }) }),
+    );
+  return email;
+}
+
+// A browser of its own, as newBrowser gives, whose host is signed in to a confirmed account of their own.
+export async function newHost(browser, options = {}) {
+  const host = await newBrowser(browser, options);
+  await signIn(host.page);
+  return host;
 }
 
 // Publishes a birthday invitation with the title and the other fields, keyed by input id, and returns the links the
