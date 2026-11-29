@@ -23,6 +23,8 @@ import {
 import { ID_PATTERN, newId } from './rsvp.js';
 
 const LANGS = ['en', 'ro'];
+// The statuses of a draft save whose invitation the account does not manage: another account's, deleted or ended.
+const NOT_MANAGED = [403, 404, 410];
 
 // The {id, version} of the published invitation whose changes the state holds, or null for a new invitation.
 const liveEvent = (state) =>
@@ -60,6 +62,7 @@ export function browserDrafts(storage, lang) {
 export function accountDrafts(client, { onAddress, onFailed }) {
   let running = null;
   let pending = null;
+  // True while a publish is in flight, which holds later saves until its result is applied.
   let held = false;
 
   async function run() {
@@ -156,7 +159,7 @@ export async function moveBrowserDrafts(client, storage) {
     const id = state.draftId ?? newId();
     const event = liveEvent(state);
     let result = await client.saveDraft(id, state, event);
-    if (event && [403, 404, 410].includes(result.status)) result = await client.saveDraft(id, state, null);
+    if (event && NOT_MANAGED.includes(result.status)) result = await client.saveDraft(id, state, null);
     if (result.ok) clearStoredInvite(storage, lang);
   }
 }

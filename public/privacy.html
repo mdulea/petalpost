@@ -148,6 +148,11 @@
         1 hour. The email is plain text, so it has no tracking.
       </p>
       <p>
+        While a host is signed in, the editor saves each invitation draft to the account, at most 50 of them. A draft
+        started before signing in moves from the browser's local storage to the account at sign-in. Publishing a draft
+        or deleting it in My invitations removes it, and deleting the account deletes every draft.
+      </p>
+      <p>
         Signing in sets one cookie, <code>__Host-session</code>, which keeps the host signed in for 30 days or until
         they sign out. Petalpost stores only a hash of its value. The browser also keeps a note in local storage that it
         is signed in, so pages ask for the account only then. To slow down password guessing, Petalpost counts failed
