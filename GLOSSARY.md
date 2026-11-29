@@ -39,6 +39,11 @@ _Avoid_ `private mode` and `invite-only mode`.
 A reusable invitation design with starting wording.
 _Avoid_ `occasion` for the design itself.
 
+**Template feed**
+
+The page that lists every template of its language and filters them by occasion, style and color.
+_Avoid_ `gallery`, which names the template list on the home page and the occasion pages.
+
 ### People and replies
 
 **Host**

@@ -865,6 +865,235 @@ html {
   font-size: 13px;
 }
 
+/* Template feed: a filter column beside the heading and the cards, and below 900px the filters above the cards with
+   each group as one row that scrolls sideways. Each card shows its invitation on a mat with an envelope behind it. */
+
+.feed {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: clamp(32px, 5vw, 64px) var(--gutter);
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) 1fr;
+  grid-template-areas:
+    'filters head'
+    'filters results';
+  align-items: start;
+  column-gap: clamp(24px, 4vw, 56px);
+}
+.feed-head {
+  grid-area: head;
+  margin-bottom: 8px;
+}
+.feed-head h1 {
+  font-size: clamp(34px, 4.4vw, 52px);
+}
+.feed-head p {
+  color: var(--muted);
+  font-size: 18px;
+  max-width: 52ch;
+  margin-top: 10px;
+}
+.feed-filters {
+  grid-area: filters;
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+.feed-filters-title {
+  font: 600 20px var(--font-display);
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.feed-group {
+  min-width: 0;
+}
+.feed-group-title {
+  font-size: 18px;
+  margin-bottom: 10px;
+}
+.feed-options {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.feed-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  font: 700 15px var(--font-body);
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
+}
+.feed-option:hover {
+  border-color: var(--line-strong);
+}
+.feed-option[aria-pressed='true'] {
+  border-color: var(--sage-deep);
+  background: var(--sage-deep);
+  color: var(--surface);
+}
+/* With feed.js running, the capsule paints the pressed button's background and slides between buttons. The buttons
+   turn transparent, so the capsule stays visible as it passes behind them. */
+.feed-options[data-capsule] .feed-option {
+  background: transparent;
+}
+.feed-capsule {
+  display: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  background: var(--sage-deep);
+  transition:
+    translate var(--spring-duration, 400ms) var(--spring, var(--ease-out-expo)),
+    width var(--spring-duration, 400ms) var(--spring, var(--ease-out-expo)),
+    height var(--spring-duration, 400ms) var(--spring, var(--ease-out-expo));
+}
+.feed-options[data-capsule] .feed-capsule {
+  display: block;
+}
+.feed-capsule[data-instant] {
+  transition: none;
+}
+.feed-swatch {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px rgba(43, 29, 23, 0.25);
+}
+.feed-results {
+  grid-area: results;
+  min-width: 0;
+}
+.feed-count {
+  color: var(--muted);
+  margin-bottom: 24px;
+}
+.feed-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: clamp(20px, 2.4vw, 32px);
+}
+.feed-card {
+  position: relative;
+  transition: transform 0.3s var(--ease);
+}
+.feed-card:hover {
+  transform: translateY(-4px);
+}
+.feed-mat {
+  display: grid;
+  place-items: center;
+  padding: 30px 24px;
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, #d9cbb6, #cdbda5);
+  overflow: hidden;
+}
+.feed-mat > * {
+  grid-area: 1 / 1;
+}
+.feed-envelope {
+  width: min(64%, 210px);
+  aspect-ratio: 5 / 7;
+  border-radius: 6px;
+  background: linear-gradient(160deg, #c9a57c, #b38b60);
+  translate: -10% -6%;
+  box-shadow: 0 10px 24px -14px rgba(43, 29, 23, 0.5);
+}
+.feed-art {
+  width: min(64%, 210px);
+  aspect-ratio: 5 / 7;
+  filter: drop-shadow(0 12px 18px rgba(43, 29, 23, 0.22));
+}
+/* The golden shimmer of the motion sheet runs on a 1.5s loop until feed.js draws the invitation. */
+.feed-art:empty {
+  border-radius: 4px;
+  background: linear-gradient(100deg, #efe1c4 30%, #f8eedb 50%, #efe1c4 70%) 0 0 / 300% 100%;
+  animation: feed-shimmer 1.5s ease-in-out infinite;
+}
+@keyframes feed-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+.feed-name {
+  margin-top: 14px;
+  font-size: 22px;
+}
+.feed-link {
+  text-decoration: none;
+}
+.feed-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+}
+.feed-occasion {
+  color: var(--muted);
+  margin-top: 2px;
+}
+.feed-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.feed-tag {
+  padding: 2px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-size: 14px;
+}
+.feed-empty {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+@media (max-width: 900px) {
+  .feed {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'head' 'filters' 'results';
+  }
+  .feed-filters {
+    gap: 14px;
+    margin: 16px 0 24px;
+  }
+  .feed-filters-title {
+    display: none;
+  }
+  .feed-group-title {
+    font-size: 16px;
+    margin-bottom: 6px;
+  }
+  .feed-options {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+}
+
 /* How it works */
 
 .steps {
@@ -1838,10 +2067,12 @@ textarea.input {
   html {
     scroll-behavior: auto;
   }
-  .carousel {
+  .carousel,
+  .feed-art:empty {
     animation: none;
   }
   .site-header,
+  .feed-capsule,
   .header-bar,
   .brand > *,
   .carousel-envelope,
@@ -1853,6 +2084,7 @@ textarea.input {
   .pill,
   .btn,
   .card,
+  .feed-card,
   .card-art .invite-wrap,
   .picker-item,
   .swatch {
@@ -1862,6 +2094,7 @@ textarea.input {
   .btn:hover,
   .btn:active,
   .card:hover,
+  .feed-card:hover,
   .card:hover .card-art .invite-wrap,
   .picker-item:hover,
   .swatch:hover {

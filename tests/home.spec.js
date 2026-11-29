@@ -17,7 +17,7 @@ const HEADERS = [
     path: '/',
     links: [
       ['Occasions', '/#occasions'],
-      ['Templates', '/#templates'],
+      ['Templates', '/templates.html'],
       ['Guides', '/invitation-wording.html'],
       ['Română', '/ro/'],
       ['Make your own', '/editor.html'],
@@ -27,7 +27,7 @@ const HEADERS = [
     path: '/ro/',
     links: [
       ['Ocazii', '/ro/#occasions'],
-      ['Modele', '/ro/#templates'],
+      ['Modele', '/ro/modele.html'],
       ['Ghiduri', '/ro/text-invitatii.html'],
       ['English', '/'],
       ['Creează invitația', '/ro/editor.html'],
