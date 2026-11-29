@@ -72,6 +72,7 @@
             <div class="account-panel">
               <p class="account-email" data-account-email></p>
               <a class="account-link" href="/my-invitations.html">My invitations</a>
+              <a class="account-link" href="/account-settings.html">Account settings</a>
               <button class="btn btn-small btn-ghost" type="button" data-account-sign-out>Sign out</button>
             </div>
           </details>
@@ -152,6 +153,13 @@
         is signed in, so pages ask for the account only then. To slow down password guessing, Petalpost counts failed
         sign-ins and sign-ups for each day by a hash of the email address and of the IP address with the day's random
         value.
+      </p>
+      <p>
+        On the account settings page, a host can change the email address and the password, download the account, its
+        invitations, their parties and their replies as one JSON file, and delete the account. Deleting the account
+        deletes its sessions, its invitations and their replies at once. A password reset link works once for 1 hour.
+        Petalpost deletes an account whose address is not confirmed within 7 days. It also deletes an account nobody
+        signed in to for 24 months, after an email warning 30 days earlier.
       </p>
       <h2>Private links</h2>
       <p>

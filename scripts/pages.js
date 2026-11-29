@@ -68,6 +68,7 @@ const PAGE_COPY = {
     signIn: { href: '/sign-in.html', label: 'Sign in' },
     account: 'Account',
     myInvitations: { href: '/my-invitations.html', label: 'My invitations' },
+    settings: { href: '/account-settings.html', label: 'Account settings' },
     signOut: 'Sign out',
     startInvite: 'Start your invite',
     popular: 'Popular',
@@ -111,6 +112,7 @@ const PAGE_COPY = {
     signIn: { href: '/ro/autentificare.html', label: 'Conectare' },
     account: 'Cont',
     myInvitations: { href: '/ro/invitatiile-mele.html', label: 'Invitațiile mele' },
+    settings: { href: '/ro/setari-cont.html', label: 'Setările contului' },
     signOut: 'Deconectare',
     startInvite: 'Începe invitația',
     popular: 'Popular',
@@ -336,6 +338,7 @@ const header = (file) => {
           <div class="account-panel">
             <p class="account-email" data-account-email></p>
             <a class="account-link" href="${copy.myInvitations.href}">${copy.myInvitations.label}</a>
+            <a class="account-link" href="${copy.settings.href}">${copy.settings.label}</a>
             <button class="btn btn-small btn-ghost" type="button" data-account-sign-out>${copy.signOut}</button>
           </div>
         </details>

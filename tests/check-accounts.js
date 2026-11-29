@@ -221,28 +221,32 @@ test('a sign-in answers the same for a wrong password and an unknown address', a
   assert.deepEqual([unknown.status, unknown.data], [wrong.status, wrong.data]);
 });
 
-// The median time in milliseconds of 5 runs of action.
-async function medianTime(action) {
-  const times = [];
+// The median times in milliseconds of 5 runs each of known and unknown, which alternate, so a burst of load from the
+// check files that run in parallel slows both alike.
+async function medianTimes(known, unknown) {
+  const times = [[], []];
   for (let i = 0; i < 5; i += 1) {
-    const start = performance.now();
-    await action();
-    times.push(performance.now() - start);
+    for (const [index, action] of [known, unknown].entries()) {
+      const start = performance.now();
+      await action();
+      times[index].push(performance.now() - start);
+    }
   }
-  return times.sort((a, b) => a - b)[2];
+  return times.map((list) => list.sort((a, b) => a - b)[2]);
 }
 
 test('sign-up and sign-in take similar time whether or not the address has an account', async () => {
   const api = await setup();
   const { email } = await signedIn(api);
-  const knownSignIn = await medianTime(() => api.browser(newId()).signInAccount(email, `wrong ${newId()}`));
-  const unknownSignIn = await medianTime(() => api.browser(newId()).signInAccount(freshEmail(), 'wrong password'));
-  const knownSignUp = await medianTime(() => api.browser(newId()).signUp(email, PASSWORD));
-  const unknownSignUp = await medianTime(() => api.browser(newId()).signUp(freshEmail(), PASSWORD));
-  for (const [known, unknown] of [
-    [knownSignIn, unknownSignIn],
-    [knownSignUp, unknownSignUp],
-  ]) {
+  const signIns = await medianTimes(
+    () => api.browser(newId()).signInAccount(email, `wrong ${newId()}`),
+    () => api.browser(newId()).signInAccount(freshEmail(), 'wrong password'),
+  );
+  const signUps = await medianTimes(
+    () => api.browser(newId()).signUp(email, PASSWORD),
+    () => api.browser(newId()).signUp(freshEmail(), PASSWORD),
+  );
+  for (const [known, unknown] of [signIns, signUps]) {
     assert.ok(unknown > known / 2 && unknown < known * 2, `${known} ms with an account, ${unknown} ms without`);
   }
 });

@@ -759,7 +759,8 @@ const built = readdirSync(outDir, { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile())
   .map((entry) => relative(outDir, join(entry.parentPath, entry.name)).split(sep).join('/'));
 
-// The same-origin paths a built file loads or links to, resolved against the file's own path.
+// The same-origin paths a built file loads or links to, resolved against the file's own path. An /api/ path, such as
+// the account export link, is the function's and not a file of the build.
 const references = (file) => {
   const text = readFileSync(join(outDir, file), 'utf8');
   const urls = file.endsWith('.html')
@@ -771,7 +772,7 @@ const references = (file) => {
       ? [...text.matchAll(/url\(([^)'"]+)\)/g)].map(([, url]) => url)
       : [...text.matchAll(/^import (?:[^'"]+ from )?'([^']+)'/gm)].map(([, url]) => url);
   return urls
-    .filter((url) => !/^[a-z]+:/.test(url) && !url.startsWith('#') && !url.startsWith('/_vercel/'))
+    .filter((url) => !/^[a-z]+:/.test(url) && !url.startsWith('#') && !/^\/(_vercel|api)\//.test(url))
     .map((url) => new URL(url, `http://site/${file}`).pathname.slice(1))
     .map((path) => (!path || path.endsWith('/') ? `${path}index.html` : path));
 };

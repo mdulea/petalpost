@@ -769,7 +769,7 @@ test('the retention job deletes an invitation and its replies 91 days after the 
     { status: run.status, body: await run.json(), gone, replies },
     {
       status: 200,
-      body: { deleted: 2 },
+      body: { deleted: 2, accounts: 0, warned: 0 },
       gone: Object.fromEntries(Object.entries(cases).map(([label, { deleted }]) => [label, deleted])),
       replies: 4,
     },

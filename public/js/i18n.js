@@ -51,6 +51,8 @@ export const ROUTE_PAIRS = [
   { key: 'sign-up', en: 'sign-up.html', ro: 'ro/creare-cont.html', indexed: false },
   { key: 'verify-email', en: 'verify-email.html', ro: 'ro/confirmare-email.html', indexed: false },
   { key: 'my-invitations', en: 'my-invitations.html', ro: 'ro/invitatiile-mele.html', indexed: false },
+  { key: 'reset-password', en: 'reset-password.html', ro: 'ro/resetare-parola.html', indexed: false },
+  { key: 'account-settings', en: 'account-settings.html', ro: 'ro/setari-cont.html', indexed: false },
 ];
 
 /** @param {string} file */
@@ -496,6 +498,14 @@ export const UI = {
       unconfirmed: (email) =>
         `Open the link in the email we sent to ${email}. The link works for 1 hour. If it has expired, send a new one.`,
       resent: (email) => `We sent a new link to ${email}. It works for 1 hour.`,
+      resetSent: (email) => `If ${email} has a Petalpost account, we sent a link to it. The link works for 1 hour.`,
+      newPassword: 'Choose a new password of at least 10 characters.',
+      passwordReset: 'Your password is changed. Sign in with the new password.',
+      loading: 'Loading your account.',
+      emailSent: (email) =>
+        `We sent a link to ${email}. Your address changes when you open it. The link works for 1 hour.`,
+      passwordChanged: 'Your password is changed. Every other device is signed out.',
+      deleteConfirm: 'Delete the account with all its invitations and their replies?',
     },
     // Excel in English uses a comma between values.
     csv: {
@@ -830,6 +840,15 @@ export const UI = {
       unconfirmed: (email) =>
         `Deschide linkul din emailul trimis la ${email}. Linkul funcționează o oră. Dacă a expirat, trimite unul nou.`,
       resent: (email) => `Am trimis un link nou la ${email}. Funcționează o oră.`,
+      resetSent: (email) =>
+        `Dacă ${email} are un cont Petalpost, am trimis un link la această adresă. Linkul funcționează o oră.`,
+      newPassword: 'Alege o parolă nouă de cel puțin 10 caractere.',
+      passwordReset: 'Parola a fost schimbată. Conectează-te cu parola nouă.',
+      loading: 'Se încarcă contul.',
+      emailSent: (email) =>
+        `Am trimis un link la ${email}. Adresa se schimbă când îl deschizi. Linkul funcționează o oră.`,
+      passwordChanged: 'Parola a fost schimbată. Celelalte dispozitive au fost deconectate.',
+      deleteConfirm: 'Ștergi contul cu toate invitațiile și răspunsurile lor?',
     },
     // Excel in Romanian uses the comma as the decimal mark and a semicolon between values.
     csv: {
@@ -955,6 +974,9 @@ export function apiMessages(
       alreadyVerified: 'Această adresă de email este deja confirmată.',
       resendLimit: 'Ai cerut deja mai multe linkuri noi azi. Încearcă din nou mâine.',
       mail: 'Emailul nu a putut fi trimis. Încearcă din nou peste un minut.',
+      resetLink: 'Acest link de resetare a expirat sau a fost deja folosit. Cere unul nou.',
+      password: 'Parola nu este corectă.',
+      emailTaken: 'Această adresă de email are deja un cont Petalpost.',
     };
   }
   return {
@@ -1022,5 +1044,8 @@ export function apiMessages(
     alreadyVerified: 'This email address is already confirmed.',
     resendLimit: 'You have asked for several new links today. Try again tomorrow.',
     mail: 'The email could not be sent. Try again in a minute.',
+    resetLink: 'This reset link has expired or was already used. Ask for a new one.',
+    password: 'The password is wrong.',
+    emailTaken: 'This email address already has a Petalpost account.',
   };
 }

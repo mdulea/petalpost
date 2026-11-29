@@ -156,5 +156,20 @@ export function createClient(fetchFn = fetch, { lang = 'en', onEnded = undefined
     loadAccount: () => call('GET', '/api/account'),
     // data is {invitations: [{id, t, d}]}, the published invitations the account owns, newest first.
     loadInvitations: () => call('GET', '/api/account/invitations'),
+    // Emails a reset link in the page language when the address has an account; data is {} either way.
+    requestReset: (email) => call('POST', '/api/account/reset-request', null, { email, lang: code }),
+    // Sets the password through the token of a reset link; data is {}.
+    resetPassword: (token, password) => call('POST', '/api/account/reset', null, { token, password }),
+    // Sets a new password after checking the current one and ends the account's other sessions; data is {}.
+    changePassword: (current, password) => call('POST', '/api/account/password', null, { current, password }),
+    // Ends every session of the account, this browser's too; data is null.
+    signOutEverywhere: () => call('POST', '/api/account/sign-out-everywhere', null, {}),
+    // Emails a confirmation link to the new address in the page language after checking the password; the address
+    // changes once the host opens the link. data is {}.
+    changeEmail: (email, password) => call('POST', '/api/account/email', null, { email, password, lang: code }),
+    // data is the account export: {exportedAt, account, invitations}.
+    exportAccount: () => call('GET', '/api/account/export'),
+    // Deletes the account with its sessions, invitations and their replies after checking the password; data is null.
+    deleteAccount: (password) => call('POST', '/api/account/delete', null, { password }),
   };
 }

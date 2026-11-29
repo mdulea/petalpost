@@ -3,7 +3,8 @@
 // POST /api/account/sign-up                public; {email, password, lang} creates an unverified account and emails a
 //                                          verification link, or emails the address's existing account a sign-in
 //                                          link; 202 {} in both cases
-// POST /api/account/verify                 public; {token} verifies the account of the link's token; 200 {}
+// POST /api/account/verify                 public; {token} verifies the account of the link's token, and makes the
+//                                          new address of an email change link its address; 200 {}
 // POST /api/account/verification           session; {lang} emails a new verification link; 202 {}
 // POST /api/account/sign-in                public; {email, password} starts a session and sets its cookie;
 //                                          200 {email, verified}
@@ -14,8 +15,10 @@
 //
 // Sign-up and sign-in hash a password whether or not the address has an account, so both answer the same and take
 // similar time either way. A verification link is ${origin}/verify-email.html#token=<token>, or the Romanian page
-// for lang ro; its token works once, for VERIFY_MINUTES, and only its hash is stored. A new link replaces the
-// account's earlier ones.
+// for lang ro. Every email link, here and in account-settings.js, works once, for LINK_MINUTES, and only its hash is
+// stored; a new link replaces the account's earlier ones of the same purpose. A verify link of purpose email, which
+// account-settings.js sends to a new address, also makes that address the account's email address. A sign-up stores
+// its lang as the account's email language, and sign-up and sign-in set the account's active_at for retention.js.
 // Limits: signUpsPerDay sign-ups per IP address, an option of createApi that is SIGN_UPS_PER_DAY by default, and
 // RESENDS_PER_DAY verification emails per account each UTC day. Each sign-in attempt that has not succeeded adds a
 // failure to its email address and to its IP address. After FREE_FAILURES of them, the next attempt waits 1 second
@@ -36,11 +39,11 @@ import {
   startSession,
 } from '../accounts.js';
 import { projectInvitation } from '../invitations.js';
-import { accountExistsMail, verificationMail } from '../mail.js';
+import { accountExistsMail, deliver, verificationMail } from '../mail.js';
 import { hashPassword, passwordProblem, verifyPassword } from '../passwords.js';
 import { hash, json, readBody, Refusal } from './shared.js';
 
-export const VERIFY_MINUTES = 60;
+export const LINK_MINUTES = 60;
 export const SIGN_UPS_PER_DAY = 5;
 export const RESENDS_PER_DAY = 5;
 export const FREE_FAILURES = { email: 3, ip: 20 };
@@ -65,10 +68,10 @@ const noAccount = () =>
     throw error;
   }));
 
-const ipOf = (request) => request.headers.get('x-real-ip') || 'unknown';
+export const ipOf = (request) => request.headers.get('x-real-ip') || 'unknown';
 
 // The site page of route key in lang, on the origin that server/api.js checked.
-const pageUrl = (request, key, lang) => `${request.headers.get('origin')}${pagePath(key, lang)}`;
+export const pageUrl = (request, key, lang) => `${request.headers.get('origin')}${pagePath(key, lang)}`;
 
 // The body's email address and password, or a 400 Refusal when either is not a string.
 function credentials(body) {
@@ -76,30 +79,24 @@ function credentials(body) {
   return { email: normalizeEmail(body.email), password: body.password };
 }
 
-// Sends a message and reports whether the sender accepted it. A failure is logged without the address or the link.
-async function deliver(mailer, message) {
-  try {
-    await mailer.send(message);
-    return true;
-  } catch (error) {
-    console.error('account email failed', error?.message ?? 'unknown');
-    return false;
-  }
-}
-
-// Stores a new verification link for the account, replacing its earlier ones, and emails it.
-async function sendVerification({ db, request, mailer, now }, account, lang) {
+// Stores a new link of purpose for the account, replacing its earlier links of that purpose, and emails
+// mail(lang, link, LINK_MINUTES) to the account's address, or to newEmail for purpose email. The link opens the page
+// of route key page with #token=<token>. Reports whether the sender accepted the email.
+export async function sendLink({ db, request, mailer, now }, account, { purpose, page, lang, mail, newEmail = null }) {
   const token = randomBytes(32).toString('base64url');
   await db.transaction(async (tx) => {
-    await tx.query("delete from email_links where account_id = $1 and purpose = 'verify'", [account.id]);
+    await tx.query('delete from email_links where account_id = $1 and purpose = $2', [account.id, purpose]);
     await tx.query(
-      "insert into email_links (token_hash, account_id, purpose, expires_at) values ($1, $2, 'verify', $3)",
-      [hash(token), account.id, new Date(now().getTime() + VERIFY_MINUTES * 60 * 1000).toISOString()],
+      'insert into email_links (token_hash, account_id, purpose, expires_at, new_email) values ($1, $2, $3, $4, $5)',
+      [hash(token), account.id, purpose, new Date(now().getTime() + LINK_MINUTES * 60 * 1000).toISOString(), newEmail],
     );
   });
-  const link = `${pageUrl(request, 'verify-email', lang)}#token=${token}`;
-  return deliver(mailer, { to: account.email, ...verificationMail(lang, link, VERIFY_MINUTES) });
+  const link = `${pageUrl(request, page, lang)}#token=${token}`;
+  return deliver(mailer, { to: newEmail ?? account.email, ...mail(lang, link, LINK_MINUTES) });
 }
+
+const sendVerification = (context, account, lang) =>
+  sendLink(context, account, { purpose: 'verify', page: 'verify-email', lang, mail: verificationMail });
 
 async function signUp(context) {
   const { db, request, signUpsPerDay, mailer, now } = context;
@@ -114,9 +111,9 @@ async function signUp(context) {
   const passwordHash = await hashPassword(password);
   const time = now().toISOString();
   const { rows } = await db.query(
-    `insert into accounts (id, email, password_hash, created_at, updated_at) values ($1, $2, $3, $4, $4)
-     on conflict (email) do nothing returning id`,
-    [newId(), email, passwordHash, time],
+    `insert into accounts (id, email, password_hash, lang, created_at, updated_at, active_at)
+     values ($1, $2, $3, $4, $5, $5, $5) on conflict (email) do nothing returning id`,
+    [newId(), email, passwordHash, lang, time],
   );
   if (rows[0]) await sendVerification(context, { id: rows[0].id, email }, lang);
   else await deliver(mailer, { to: email, ...accountExistsMail(lang, pageUrl(request, 'sign-in', lang)) });
@@ -128,15 +125,20 @@ async function verify({ db, request, now }) {
   if (typeof token !== 'string' || !SECRET_PATTERN.test(token)) throw new Refusal(400, 'verifyLink');
   return db.transaction(async (tx) => {
     const { rows } = await tx.query(
-      "delete from email_links where token_hash = $1 and purpose = 'verify' returning account_id, expires_at",
+      `delete from email_links where token_hash = $1 and purpose in ('verify', 'email')
+       returning account_id, expires_at, new_email`,
       [hash(token)],
     );
     if (!rows[0] || new Date(rows[0].expires_at) <= now()) throw new Refusal(400, 'verifyLink');
-    const time = now().toISOString();
-    await tx.query('update accounts set verified_at = coalesce(verified_at, $2), updated_at = $2 where id = $1', [
-      rows[0].account_id,
-      time,
-    ]);
+    const { account_id: id, new_email: newEmail } = rows[0];
+    if (newEmail && (await tx.query('select 1 from accounts where email = $1', [newEmail])).rows[0]) {
+      throw new Refusal(409, 'emailTaken');
+    }
+    await tx.query(
+      `update accounts set email = coalesce($3, email), verified_at = coalesce(verified_at, $2), updated_at = $2
+       where id = $1`,
+      [id, now().toISOString(), newEmail],
+    );
     return json(200, {});
   });
 }
@@ -191,6 +193,17 @@ async function countAttempt(db, keys, now) {
   });
 }
 
+// Checks password against the signed-in account's own, or refuses with 403. A wrong password counts as a failed
+// sign-in of the account's address, so a stolen session cannot guess the password faster than a sign-in can.
+export async function confirmPassword({ db, now }, account, password) {
+  if (typeof password !== 'string') throw new Refusal(400, 'body');
+  const key = await saltedKey(db, now(), `sign-in:email:${account.email}`);
+  await countAttempt(db, [{ key, free: FREE_FAILURES.email }], now());
+  const { rows } = await db.query('select password_hash from accounts where id = $1', [account.id]);
+  if (!(await verifyPassword(password, rows[0].password_hash))) throw new Refusal(403, 'password');
+  await db.query('delete from sign_in_failures where key = $1', [key]);
+}
+
 async function signIn({ db, request, now }) {
   const { email, password } = credentials(await readBody(request));
   const emailKey = await saltedKey(db, now(), `sign-in:email:${email ?? ''}`);
@@ -210,6 +223,10 @@ async function signIn({ db, request, now }) {
   if (!account || !matches) throw new Refusal(401, 'signIn');
   await db.query('delete from sign_in_failures where key = $1', [emailKey]);
   await db.query('update sign_in_failures set failures = greatest(failures - 1, 0) where key = $1', [ipKey]);
+  await db.query('update accounts set active_at = $2, warned_at = null where id = $1', [
+    account.id,
+    now().toISOString(),
+  ]);
   const token = await startSession(db, request, account.id, now());
   const response = json(200, { email: account.email, verified: account.verified_at !== null });
   response.headers.append('set-cookie', sessionCookie(token));

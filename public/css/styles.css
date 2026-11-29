@@ -317,6 +317,9 @@ html {
   overflow-wrap: anywhere;
 }
 .account-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   font-weight: 700;
 }
 
@@ -2264,6 +2267,111 @@ textarea.input {
 .account-switch {
   margin: 0;
   color: var(--muted);
+}
+
+/* Account settings: a section list beside the heading and the setting cards, and below 900px the list above them as
+   a row of links. */
+
+.settings-page {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 var(--gutter) clamp(48px, 8vw, 96px);
+}
+.settings-nav {
+  display: grid;
+  align-content: start;
+  padding: clamp(24px, 5vw, 56px) 24px 0 0;
+  border-right: 1px dashed var(--line);
+}
+.settings-nav-title {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.settings-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.settings-nav a:hover {
+  color: var(--sage-deep);
+}
+.settings-body {
+  display: grid;
+  align-content: start;
+  gap: 28px;
+  padding: clamp(24px, 5vw, 56px) 0 0 clamp(24px, 4vw, 48px);
+}
+.settings-head h1 {
+  font-size: clamp(34px, 4.4vw, 52px);
+}
+.settings-head p {
+  max-width: 60ch;
+  color: var(--muted);
+}
+.settings-head .status:empty {
+  display: none;
+}
+.settings-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  align-items: start;
+  gap: 24px;
+}
+.settings-cards[hidden] {
+  display: none;
+}
+.settings-card {
+  display: grid;
+  gap: 12px;
+  padding: clamp(20px, 3vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  scroll-margin-top: 96px;
+}
+.settings-card h2 {
+  font-size: 24px;
+}
+.settings-card p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.settings-card .btn {
+  justify-self: start;
+}
+.settings-card .status:empty {
+  display: none;
+}
+.settings-danger {
+  border-color: var(--rose-line);
+}
+@media (max-width: 900px) {
+  .settings-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .settings-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    padding: 24px 0 12px;
+    border-right: 0;
+    border-bottom: 1px dashed var(--line);
+  }
+  .settings-nav-title {
+    flex-basis: 100%;
+  }
+  .settings-body {
+    padding-left: 0;
+  }
 }
 
 /* My invitations: the account's published invitations as feed cards, split into upcoming and past */
