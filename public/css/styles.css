@@ -258,6 +258,9 @@ html {
     border-color 0.2s,
     background-color 0.2s;
 }
+.header-actions > * {
+  flex-shrink: 0;
+}
 .pill-lang {
   min-width: 44px;
   justify-content: center;
@@ -283,6 +286,37 @@ html {
   border-color: var(--sage-hover);
 }
 
+/* The account entry: the Sign in link, or for a signed-in host the account menu that site-header.js shows. */
+.account-menu {
+  position: relative;
+}
+.account-menu summary {
+  list-style: none;
+  cursor: pointer;
+}
+.account-menu summary::-webkit-details-marker {
+  display: none;
+}
+.account-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  display: grid;
+  gap: 10px;
+  min-width: 240px;
+  max-width: calc(100vw - 2 * var(--gutter));
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.account-email {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
 .lang-banner {
   display: flex;
   flex-wrap: wrap;
@@ -300,8 +334,8 @@ html {
   text-align: center;
 }
 
-/* Below 900px the main links leave the header; the footer lists the same pages. Below 420px Make your own keeps
-   only its pen icon, and its label stays for screen readers. */
+/* Below 900px the main links leave the header; the footer lists the same pages. Below 560px the account entry keeps
+   only its person icon, and below 460px Make your own keeps only its pen icon. Their labels stay for screen readers. */
 @media (max-width: 900px) {
   .nav {
     display: none;
@@ -316,7 +350,22 @@ html {
     height: 34px;
   }
 }
-@media (max-width: 420px) {
+@media (max-width: 560px) {
+  .pill-account {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .pill-account .account-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+@media (max-width: 460px) {
   .pill-cta {
     width: 44px;
     padding: 0;
@@ -2133,6 +2182,45 @@ textarea.input {
 }
 .invite.is-tight .invite-message {
   -webkit-line-clamp: 1;
+}
+
+/* Account pages: sign-up, sign-in and email verification, each one card in the middle of the page. */
+
+.account-page {
+  display: grid;
+  place-items: start center;
+  padding: clamp(24px, 6vw, 72px) var(--gutter);
+}
+.account-card {
+  display: grid;
+  gap: 18px;
+  width: min(100%, 460px);
+  padding: clamp(24px, 4vw, 40px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.account-card h1 {
+  font-size: clamp(32px, 5vw, 44px);
+}
+.account-card .lead {
+  margin: 0;
+  max-width: none;
+}
+.account-form {
+  display: grid;
+  gap: 4px;
+}
+.account-form .btn {
+  margin-top: 10px;
+}
+.account-card .status:empty {
+  display: none;
+}
+.account-switch {
+  margin: 0;
+  color: var(--muted);
 }
 
 /* Text pages: privacy, about, guides and the advice on each occasion page */

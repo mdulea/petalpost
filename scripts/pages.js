@@ -65,6 +65,9 @@ const PAGE_COPY = {
     ],
     makeYourOwn: 'Make your own',
     editorHref: '/editor.html',
+    signIn: { href: '/sign-in.html', label: 'Sign in' },
+    account: 'Account',
+    signOut: 'Sign out',
     startInvite: 'Start your invite',
     popular: 'Popular',
     moreOccasions: 'More occasions',
@@ -104,6 +107,9 @@ const PAGE_COPY = {
     ],
     makeYourOwn: 'Creează invitația',
     editorHref: '/ro/editor.html',
+    signIn: { href: '/ro/autentificare.html', label: 'Conectare' },
+    account: 'Cont',
+    signOut: 'Deconectare',
     startInvite: 'Începe invitația',
     popular: 'Popular',
     moreOccasions: 'Alte ocazii',
@@ -303,8 +309,13 @@ const LOGO = `<svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
   <path d="M20 19.4v6" stroke="#FBEFE7" stroke-width="1.1" stroke-linecap="round" />
 </svg>`;
 
-// Every page has this site header with the logo, the main links, the language chip and Make your own. Its pen icon is
-// inline, because pages without icons.js show the header too. site-header.js shrinks it on scroll.
+// The person icon of the account entry, inline for the same reason as the pen icon.
+const PERSON = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>`;
+
+// Every page has this site header with the logo, the main links, the language chip, the account entry and Make your
+// own. Its icons are inline, because pages without icons.js show the header too. The account entry is the Sign in
+// link, or the account menu that site-header.js shows in its place to a signed-in host. site-header.js also shrinks
+// the header on scroll.
 const header = (file) => {
   const lang = fileLang(file);
   const copy = PAGE_COPY[lang];
@@ -317,6 +328,14 @@ const header = (file) => {
       </nav>
       <div class="header-actions">
         <a class="pill pill-lang" href="${languageSwitchHref(file)}" hreflang="${copy.switchLang}" lang="${copy.switchLang}" aria-label="${copy.switchLabel}">${copy.switchShort}</a>
+        <a class="pill pill-account" href="${copy.signIn.href}" data-account-sign-in>${PERSON}<span class="account-label">${copy.signIn.label}</span></a>
+        <details class="account-menu" data-account-menu hidden>
+          <summary class="pill pill-account">${PERSON}<span class="account-label">${copy.account}</span></summary>
+          <div class="account-panel">
+            <p class="account-email" data-account-email></p>
+            <button class="btn btn-small btn-ghost" type="button" data-account-sign-out>${copy.signOut}</button>
+          </div>
+        </details>
         <a class="pill pill-cta" href="${copy.editorHref}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg><span class="cta-label">${copy.makeYourOwn}</span></a>
       </div>
     </div>

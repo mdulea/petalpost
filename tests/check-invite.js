@@ -1064,6 +1064,9 @@ const apiLimits = {
   partySeatsLimit: 1,
   eventParties: 1,
   updateNoticeLimit: 1,
+  passwordMin: 1,
+  passwordMax: 1,
+  signUpsPerDay: 1,
 };
 const parityGaps = (groups) => {
   const [en, ro] = [keyPaths(groups.en), keyPaths(groups.ro)];

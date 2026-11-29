@@ -35,6 +35,24 @@
         </nav>
         <div class="header-actions">
           <a class="pill pill-lang" href="/ro/manage.html" hreflang="ro" lang="ro" aria-label="Română">RO</a>
+          <a class="pill pill-account" href="/sign-in.html" data-account-sign-in
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21a8 8 0 0 1 16 0" /></svg
+            ><span class="account-label">Sign in</span></a
+          >
+          <details class="account-menu" data-account-menu hidden>
+            <summary class="pill pill-account">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21a8 8 0 0 1 16 0" /></svg
+              ><span class="account-label">Account</span>
+            </summary>
+            <div class="account-panel">
+              <p class="account-email" data-account-email></p>
+              <button class="btn btn-small btn-ghost" type="button" data-account-sign-out>Sign out</button>
+            </div>
+          </details>
           <a class="pill pill-cta" href="/editor.html"
             ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 20h9" />

@@ -56,6 +56,24 @@
         </nav>
         <div class="header-actions">
           <a class="pill pill-lang" href="/ro/confidentialitate.html" hreflang="ro" lang="ro" aria-label="Română">RO</a>
+          <a class="pill pill-account" href="/sign-in.html" data-account-sign-in
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21a8 8 0 0 1 16 0" /></svg
+            ><span class="account-label">Sign in</span></a
+          >
+          <details class="account-menu" data-account-menu hidden>
+            <summary class="pill pill-account">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21a8 8 0 0 1 16 0" /></svg
+              ><span class="account-label">Account</span>
+            </summary>
+            <div class="account-panel">
+              <p class="account-email" data-account-email></p>
+              <button class="btn btn-small btn-ghost" type="button" data-account-sign-out>Sign out</button>
+            </div>
+          </details>
           <a class="pill pill-cta" href="/editor.html"
             ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 20h9" />
@@ -70,7 +88,10 @@
 
     <main class="prose" id="main">
       <h1>Privacy</h1>
-      <p class="lead">Petalpost has no accounts and no cookies. This page lists every place your data goes.</p>
+      <p class="lead">
+        You need no account to use Petalpost, and the site sets a cookie only when a host signs in to an account. This
+        page lists every place your data goes.
+      </p>
       <p>Last updated: 26 November 2026.</p>
 
       <h2>Who is responsible</h2>
@@ -124,6 +145,20 @@
         random values from earlier days are deleted when the next invitation is published.
       </p>
 
+      <h2>Accounts</h2>
+      <p>
+        A host can create an account with an email address and a password. Petalpost stores the email address, a hash of
+        the password made with Argon2id, whether the address is confirmed, and when the account was created and changed.
+        The password itself is never stored. Brevo sends the confirmation email, which holds a link that works once for
+        1 hour. The email is plain text, so it has no tracking.
+      </p>
+      <p>
+        Signing in sets one cookie, <code>__Host-session</code>, which keeps the host signed in for 30 days or until
+        they sign out. Petalpost stores only a hash of its value. The browser also keeps a note in local storage that it
+        is signed in, so pages ask for the account only then. To slow down password guessing, Petalpost counts failed
+        sign-ins and sign-ups for each day by a hash of the email address and of the IP address with the day's random
+        value.
+      </p>
       <h2>Private links</h2>
       <p>
         Anyone with the management link can see the guest list and replies and delete the invitation. Anyone with the
@@ -191,9 +226,9 @@
 
       <h2>Your rights</h2>
       <p>
-        Petalpost has no accounts, so the only proof that data is yours is its private link. A host with the management
-        link sees the invitation, guest list and replies. A guest with an edit link or a personal link sees and can
-        change their own reply.
+        An account does not yet hold invitations, so the only proof that an invitation or a reply is yours is its
+        private link. A host with the management link sees the invitation, guest list and replies. A guest with an edit
+        link or a personal link sees and can change their own reply.
       </p>
       <p>
         For anything else, write to <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a>. You can ask for

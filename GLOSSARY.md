@@ -50,6 +50,11 @@ _Avoid_ `gallery`, which names the template list on the home page and the occasi
 
 The person who prepares an invitation or manages its published copy and replies.
 
+**Account**
+
+A host's identity on Petalpost: an email address the host confirmed and a password. Guests never have one.
+_Avoid_ `user`, `profile` and `login` for this concept.
+
 **Co-host**
 
 A second host who received the management link from the host and saves their own passkey for the same invitation.

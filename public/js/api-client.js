@@ -157,5 +157,15 @@ export function createClient(fetchFn = fetch, { lang = 'en', onEnded = undefined
     loadPartyView: (eventId, cred) => call('GET', `${partyPath(eventId, cred.id)}/view`, cred.secret),
     // Sets a party's reply seats from the tracker; data is {version}.
     setPartySeats: (cred, id, update) => call('PATCH', `${partyPath(cred.id, id)}/seats`, cred.secret, update),
+    // The account routes. The session cookie goes with each request, so no method takes a credential. A sign-up and a
+    // new verification link send their page language for the email; data is {} for both.
+    signUp: (email, password) => call('POST', '/api/account/sign-up', null, { email, password, lang: code }),
+    verifyEmail: (token) => call('POST', '/api/account/verify', null, { token }),
+    resendVerification: () => call('POST', '/api/account/verification', null, { lang: code }),
+    // data is {email, verified}.
+    signInAccount: (email, password) => call('POST', '/api/account/sign-in', null, { email, password }),
+    signOut: () => call('POST', '/api/account/sign-out', null, {}),
+    // data is {email, verified} for a signed-in host; a signed-out one gets status 401.
+    loadAccount: () => call('GET', '/api/account'),
   };
 }

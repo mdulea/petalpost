@@ -1,6 +1,7 @@
 // The route list of server/api.js. Each route module exports routes: {pattern, methods} entries, where pattern
 // matches the whole path and captures the ids, and methods maps an HTTP method to its action. A new module adds
 // one entry here.
+import { routes as account } from './account.js';
 import { routes as events } from './events.js';
 import { routes as parties } from './parties.js';
 import { routes as passkeys } from './passkeys.js';
@@ -9,4 +10,4 @@ import { routes as retention } from './retention.js';
 import { routes as seating } from './seating.js';
 import { routes as stats } from './stats.js';
 
-export const ROUTES = [events, parties, passkeys, replies, retention, seating, stats].flat();
+export const ROUTES = [account, events, parties, passkeys, replies, retention, seating, stats].flat();
