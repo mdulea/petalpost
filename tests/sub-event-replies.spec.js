@@ -8,7 +8,7 @@
 // Run: pnpm test:browser tests/sub-event-replies.spec.js
 import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
-import { newHost, newBrowser } from './browser-setup.js';
+import { editorStep, newBrowser, newHost } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding' },
@@ -20,6 +20,7 @@ const church = { name: 'Church', date: '2027-06-12', time: '14:00', venue: 'St. 
 
 // Adds a sub-event and fills the fields of its name, date, time and venue.
 async function addSubEvent(page, { name, date, time, venue }) {
+  await editorStep(page, 'details');
   await page.click('#addSubEvent');
   const item = page.locator('#subEvents > li').last();
   await item.locator('[data-field="name"]').fill(name);
@@ -55,6 +56,7 @@ for (const { lang, editor } of LANGS) {
     await host.page.fill('#title', 'Ana & Mihai');
     await addSubEvent(host.page, civil);
     await addSubEvent(host.page, church);
+    await editorStep(host.page, 'review');
     await host.page.click('#publish');
     await expect(host.page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
     const invitation = await host.page.locator('#eventLink').inputValue();
@@ -96,7 +98,9 @@ for (const { lang, editor } of LANGS) {
     await host.page.goto(editor);
     await addSubEvent(host.page, civil);
     await addSubEvent(host.page, church);
+    await editorStep(host.page, 'review');
     await host.page.check('input[name="mode"][value="guestList"]');
+    await editorStep(host.page, 'review');
     await host.page.click('#publish');
     await expect(host.page.locator('#manageLink')).toHaveValue(/manage\.html#/);
     await host.page.goto(await host.page.locator('#manageLink').inputValue());
@@ -146,6 +150,7 @@ test('a reply saved before the host added sub-events shows no answer to them unt
   const copy = UI.en.subEventReplies;
   const host = await newHost(browser);
   await host.page.goto('editor.html?t=wedding');
+  await editorStep(host.page, 'review');
   await host.page.click('#publish');
   await expect(host.page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
   const invitation = await host.page.locator('#eventLink').inputValue();
@@ -158,6 +163,7 @@ test('a reply saved before the host added sub-events shows no answer to them unt
   const editLink = await guest.page.locator('#replyLink').inputValue();
 
   await addSubEvent(host.page, civil);
+  await editorStep(host.page, 'review');
   await host.page.click('#publish');
   await expect(host.page.locator('#publishOutcome')).toHaveText(UI.en.editor.changesPublishedHeading);
   await host.page.goto(manage);

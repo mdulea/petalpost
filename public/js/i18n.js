@@ -23,6 +23,7 @@ export const localeOf = (lang) => (normalizeLang(lang) === 'ro' ? 'ro-RO' : 'en-
 export const ROUTE_PAIRS = [
   { key: 'home', en: 'index.html', ro: 'ro/index.html', indexed: true },
   { key: 'templates', en: 'templates.html', ro: 'ro/modele.html', indexed: true },
+  { key: 'template', en: 'template.html', ro: 'ro/model.html', indexed: false },
   { key: 'editor', en: 'editor.html', ro: 'ro/editor.html', indexed: true },
   { key: 'manage', en: 'manage.html', ro: 'ro/manage.html', indexed: false },
   { key: 'birthday', en: 'birthday-invitations.html', ro: 'ro/invitatii-zi-de-nastere.html', indexed: true },
@@ -220,12 +221,6 @@ export const UI = {
     editor: {
       defaultSwatch: 'Template default',
       charsLeft: (n) => `${n} left`,
-      chooseImage: 'Choose an image file, such as JPG, PNG or HEIC exported to JPG.',
-      imageRefused: 'That image could not be read. Try a JPG or PNG.',
-      photoAdded:
-        'Photo added. It stays in this browser, so the invitation link shows the illustration. To send the photo, download the PNG.',
-      photoTooLarge:
-        'Photo added, but it is too large to keep after a reload. The invitation link shows the illustration, so download the PNG to send the photo.',
       resetConfirm: 'Replace all your text with the template sample?',
       resetDone: 'Text reset to the template sample.',
       copyPrompt: 'Copy this link:',
@@ -460,9 +455,6 @@ export const UI = {
       missing: (n) => `${n} attending ${n === 1 ? 'reply' : 'replies'} without menu counts`,
       csvCount: (name) => `${name}: meals`,
     },
-    invite: {
-      photoAlt: 'Event photo',
-    },
     manage: {
       defaultHeading: 'Your invitation',
       replyOne: 'reply',
@@ -572,12 +564,6 @@ export const UI = {
     editor: {
       defaultSwatch: 'Culoarea modelului',
       charsLeft: (n) => (n === 1 ? 'Mai rămâne 1' : `Mai rămân ${n}`),
-      chooseImage: 'Alege un fișier imagine, precum JPG, PNG sau HEIC exportat ca JPG.',
-      imageRefused: 'Imaginea nu a putut fi citită. Încearcă un fișier JPG sau PNG.',
-      photoAdded:
-        'Fotografia a fost adăugată. Rămâne în acest browser, așa că linkul invitației arată ilustrația. Pentru a trimite fotografia, descarcă PNG.',
-      photoTooLarge:
-        'Fotografia a fost adăugată, dar este prea mare pentru a fi păstrată după reîncărcare. Linkul invitației arată ilustrația, așa că descarcă PNG pentru a trimite fotografia.',
       resetConfirm: 'Înlocuiești tot textul cu exemplul modelului?',
       resetDone: 'Textul a fost resetat la exemplul modelului.',
       copyPrompt: 'Copiază acest link:',
@@ -817,9 +803,6 @@ export const UI = {
       totals: ({ name, count }) => `${name}: ${roCount(count, ['un meniu', 'meniuri'])}`,
       missing: (n) => `${roCount(n, ['un răspuns', 'răspunsuri'])} cu participare fără meniu`,
       csvCount: (name) => `${name}: meniuri`,
-    },
-    invite: {
-      photoAlt: 'Fotografia evenimentului',
     },
     manage: {
       defaultHeading: 'Invitația ta',

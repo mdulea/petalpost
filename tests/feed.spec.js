@@ -1,5 +1,5 @@
-// Fails when the template feed breaks in Chromium: a card misses its invitation or its link to the editor, the
-// occasion, style and color filters stop combining or counting the matches, the empty state does not offer to show
+// Fails when the template feed breaks in Chromium: a card misses its invitation or its link to the template preview,
+// the occasion, style and color filters stop combining or counting the matches, the empty state does not offer to show
 // every template, the capsule does not end behind the pressed button or misses the motion sheet's spring, or the art
 // box misses its 1.5s shimmer before the invitation loads. Under reduced motion they fail when the capsule or the
 // shimmer animate.
@@ -30,7 +30,7 @@ test('the template feed filters by occasion, style and color together and counts
   await expect(page.locator('#feedCount')).toHaveText(`Showing ${total} templates`);
   await expect(cards.first().getByRole('link', { name: 'Balloon Bash' })).toHaveAttribute(
     'href',
-    'editor.html?t=birthday',
+    '/template.html?t=birthday',
   );
 
   await page.getByRole('button', { name: 'Wedding', exact: true }).click();

@@ -40,7 +40,7 @@
 // Run: pnpm test:browser
 import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
-import { newHost, newBrowser, publish, signIn, watch } from './browser-setup.js';
+import { editorStep, newBrowser, newHost, publish, signIn, watch } from './browser-setup.js';
 
 // Records each Web Animations API call on an element that matches selector as {id, keyframes, duration} in
 // window.animations.
@@ -258,6 +258,7 @@ test('each confirmation panel fades in and rises with its heading and takes focu
     links: await host.page.locator('#published input').evaluateAll((inputs) => inputs.map((i) => i.id)),
     status: await host.page.locator('#publishStatus').innerText(),
   }).toEqual({ heading: 'Invitation published', links: ['eventLink', 'manageLink'], status: '' });
+  await editorStep(host.page, 'review');
   await host.page.click('#publish');
   await expect(host.page.locator('#publishOutcome')).toHaveText('Changes published');
   await expect(host.page.locator('#published')).toBeFocused();
@@ -527,9 +528,12 @@ test('publishing again updates the invitation, and a stale tab is told before it
   await staleTab.goto('editor.html');
   await expect(staleTab.locator('#eventLink')).toHaveValue(invitation);
 
+  await editorStep(host.page, 'design');
   await host.page.fill('#title', 'Zoe turns 31');
+  await editorStep(host.page, 'review');
   await host.page.click('#publish');
   await expect(host.page.locator('#publishOutcome')).toHaveText('Changes published');
+  await editorStep(staleTab, 'review');
   await staleTab.click('#publish');
   await expect(staleTab.locator('#publishStatus')).toHaveText(
     'This invitation changed in another browser since you last published. Publishing again replaces those changes.',
@@ -548,6 +552,7 @@ test('a tab opened before the first publish publishes to the same invitation', a
   await earlyTab.goto('editor.html?t=birthday');
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
 
+  await editorStep(earlyTab, 'review');
   await earlyTab.click('#publish');
   await expect(earlyTab.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
   await host.page.reload();
@@ -580,6 +585,7 @@ test('deleting the invitation shows guests a missing message and lets the host p
   await expect(guest.page.locator('#rsvpForm')).toBeHidden();
   await expect(guest.page.locator('#replyCta')).toBeHidden();
 
+  await editorStep(host.page, 'review');
   await host.page.click('#publish');
   await expect(host.page.locator('#publishStatus')).toHaveText(
     'This invitation was deleted with its replies. Publish again to make a new invitation link.',
@@ -639,11 +645,13 @@ test('a publish whose confirmation is lost keeps its event identity, and the ret
   );
   await host.page.goto('editor.html?t=birthday');
   await host.page.fill('#title', 'Zoe turns 30');
+  await editorStep(host.page, 'review');
   await host.page.click('#publish');
   await expect(host.page.locator('#publishStatus')).toHaveText('Lost.');
   await expect(host.page.locator('#published')).toBeHidden();
 
   await host.page.reload();
+  await editorStep(host.page, 'review');
   await host.page.click('#publish');
   await expect(host.page.locator('#publishOutcome')).toHaveText('Invitation published');
   const id = new URL(await host.page.locator('#eventLink').inputValue()).pathname.split('/').pop();
@@ -688,9 +696,11 @@ test('published /e/{id} serves dynamic OG tags and legacy ?view=1&e= links still
   const host = await newHost(browser);
   await host.page.goto('editor.html?t=birthday');
   await host.page.fill('#title', 'Zoe turns 30');
+  await editorStep(host.page, 'details');
   await host.page.fill('#date', '2026-12-12');
   await host.page.fill('#time', '14:00');
   await host.page.fill('#venue', 'Willow Park');
+  await editorStep(host.page, 'review');
   await host.page.click('#publish');
   await expect(host.page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
   const invitation = await host.page.locator('#eventLink').inputValue();
@@ -859,6 +869,7 @@ test('native navigator.share shares invitation links and PNG files, ignores abor
 
   const initialStatus = await page.locator('#publishStatus').textContent();
   await page.evaluate(() => /** @type {any} */ (window).__shareTest.failNext('AbortError'));
+  await editorStep(page, 'review');
   await page.click('#shareEventLink');
   await expect(page.locator('#publishStatus')).toHaveText(initialStatus);
 
@@ -902,6 +913,7 @@ const shareSettled = (page) => page.waitForFunction(() => !(/** @type {any} */ (
 // Publishes the invitation that the editor address opens and returns the links the editor shows.
 async function publishFrom(page, editor) {
   await page.goto(editor);
+  await editorStep(page, 'review');
   await page.click('#publish');
   await expect(page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
   return {
@@ -923,6 +935,7 @@ for (const { lang, editor } of [
     const { invitation, manage } = await publishFrom(page, editor);
     const publishStatus = page.locator('#publishStatus');
 
+    await editorStep(page, 'review');
     await page.click('#copyEventLink');
     await expect(publishStatus).toHaveText(editorCopy.eventLinkCopied);
     await page.click('#copyManageLink');
@@ -984,6 +997,7 @@ for (const { lang, editor } of [
     const { page } = host;
     const { invitation } = await publishFrom(page, editor);
     const publishStatus = page.locator('#publishStatus');
+    await editorStep(page, 'review');
     await page.click('#copyEventLink');
     await expect(publishStatus).toHaveText(editorCopy.eventLinkCopied);
     await failNext(page, 'NotAllowedError');
@@ -1036,6 +1050,7 @@ test('publish and reply requests carry the page language in English and Romanian
     const host = await newHost(browser);
     const published = record(host.page);
     await host.page.goto(editor);
+    await editorStep(host.page, 'review');
     await host.page.click('#publish');
     await expect(host.page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
     const guest = await newBrowser(browser);
@@ -1055,6 +1070,7 @@ test('Romanian publishing, guest RSVP and management keep links and copy in Roma
   const host = await newHost(browser);
   await host.page.goto('/ro/editor.html?t=botez-porumbel');
   await host.page.fill('#title', 'Botezul lui Matei');
+  await editorStep(host.page, 'review');
   await host.page.click('#publish');
   await expect(host.page.locator('#publishOutcome')).toHaveText('Invitație publicată');
   await expect(host.page.locator('#eventLink')).toHaveValue(/\/ro\/e\/[A-Za-z0-9_-]{22}$/);
@@ -1140,6 +1156,7 @@ test('Romanian publishing, guest RSVP and management keep links and copy in Roma
 test('a Moț invitation publishes in Romanian and a guest replies through its link', async ({ browser }) => {
   const host = await newHost(browser);
   await host.page.goto('/ro/editor.html?t=mot-foarfeca');
+  await editorStep(host.page, 'review');
   await host.page.click('#publish');
   await expect(host.page.locator('#eventLink')).toHaveValue(/\/ro\/e\/[A-Za-z0-9_-]{22}$/);
   const invitation = await host.page.locator('#eventLink').inputValue();

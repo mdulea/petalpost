@@ -1,5 +1,5 @@
 // Template catalog and the invite renderer shared by the landing page and the editor.
-import { UI, normalizeLang } from './i18n.js';
+import { normalizeLang } from './i18n.js';
 import { RO_TEMPLATE_COPY } from './templates-ro.js';
 
 const sparkle = (x, y, r, fill) =>
@@ -1728,6 +1728,37 @@ export const ACCENTS = [
   { hex: '#2F3D35', name: 'Evergreen', light: '#A8D1B8' },
 ];
 
+// The text blocks of a card that a host styles in the editor's Design step, and the choices for each style property.
+// A block's style holds any of font, size and color, and a property it leaves out keeps the template's look. The
+// details block is the date, the venue and the address. font names a face of css/fonts.css, size counts steps from the
+// template's size, and color is the template's ink or its accent, whose contrast check-contrast.js checks.
+export const TEXT_BLOCKS = ['eyebrow', 'title', 'hosts', 'details', 'message', 'rsvp'];
+export const TEXT_STYLE = {
+  font: ['serif', 'display', 'script', 'sans'],
+  size: [-2, -1, 1, 2],
+  color: ['ink', 'accent'],
+};
+const FONT_FACES = {
+  serif: 'font-family:var(--font-serif);font-style:italic;font-weight:600',
+  display: 'font-family:var(--font-display);font-style:normal;font-weight:500',
+  script: 'font-family:var(--font-script);font-style:normal;font-weight:600',
+  sans: 'font-family:var(--font-body);font-style:normal;font-weight:700',
+};
+const SIZE_SCALES = { '-2': 0.8, '-1': 0.9, 1: 1.12, 2: 1.25 };
+
+// The style attribute of a block from d.styles, or empty when the block keeps the template's look. css/styles.css
+// multiplies each block's font size by --block-scale.
+function blockStyle(d, block) {
+  const s = d.styles?.[block];
+  if (!s) return '';
+  const rules = [
+    FONT_FACES[s.font],
+    SIZE_SCALES[s.size] && `--block-scale:${SIZE_SCALES[s.size]}`,
+    TEXT_STYLE.color.includes(s.color) && `color:var(--i-${s.color})`,
+  ].filter(Boolean);
+  return rules.length ? ` style="${rules.join(';')}"` : '';
+}
+
 // The template feed filters by these values of each template's style and color, in this order. i18n.js holds their
 // labels, and css/styles.css colors the swatch of each color filter.
 export const TEMPLATE_STYLES = ['playful', 'botanical', 'elegant', 'cozy'];
@@ -1868,11 +1899,7 @@ export function inviteColors(template, accentHex) {
   return { bg: c.bg, ink: c.ink, accent: swatch ? swatch[template.dark ? 'light' : 'hex'] : c.accent, soft: c.soft };
 }
 
-// Photos are JPEG data URLs from the editor, or PNG where the browser cannot encode JPEG.
-// Any other string could break out of the CSS url(), so renderInvite draws the template art instead.
-export const PHOTO_URL = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/]+=*$/;
-
-// d: a record from makeInviteData (js/invite.js), plus an optional photo.
+// d: a record from makeInviteData (js/invite.js). Its styles change the font, size and color of each text block.
 // The card sizes in container units, so it renders inside its .invite-wrap container:
 // a link when href is set, a <span> when inline is set for use inside a <label>, otherwise a <div>.
 // label becomes the container's aria-label. decorative hides a sample thumbnail from screen readers.
@@ -1886,12 +1913,9 @@ export const PHOTO_URL = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/]+=*$/;
  */
 export function renderInvite(template, d, { href, label, inline, decorative, locale } = {}) {
   const c = inviteColors(template, d.accent);
-  const isRo = typeof locale === 'string' && locale.toLowerCase().startsWith('ro');
   const style = `--i-bg:${c.bg};--i-ink:${c.ink};--i-accent:${c.accent};--i-soft:${c.soft}`;
-  const art = PHOTO_URL.test(d.photo)
-    ? `<div class="invite-photo" role="img" aria-label="${UI[isRo ? 'ro' : 'en'].invite.photoAlt}" style="background-image:url('${d.photo}');background-position:50% ${Number(d.photoY)}%"></div>`
-    : template.art;
   const when = formatWhen(d.date, d.time, locale);
+  const details = blockStyle(d, 'details');
   const tag = href ? 'a' : inline ? 'span' : 'div';
   const attrs =
     (href ? ` href="${escapeHtml(href)}"` : '') +
@@ -1900,17 +1924,17 @@ export function renderInvite(template, d, { href, label, inline, decorative, loc
 
   return `<${tag} class="invite-wrap"${attrs}>
     <article class="invite font-${template.titleFont}" style="${style}">
-      <div class="invite-frame frame-${template.frame}">${art}</div>
+      <div class="invite-frame frame-${template.frame}">${template.art}</div>
       <div class="invite-body">
-        ${d.eyebrow ? `<p class="invite-eyebrow">${escapeHtml(d.eyebrow)}</p>` : ''}
-        <h3 class="invite-title">${escapeHtml(d.title)}</h3>
-        ${d.hosts ? `<p class="invite-hosts">${escapeHtml(d.hosts)}</p>` : ''}
+        ${d.eyebrow ? `<p class="invite-eyebrow"${blockStyle(d, 'eyebrow')}>${escapeHtml(d.eyebrow)}</p>` : ''}
+        <h3 class="invite-title"${blockStyle(d, 'title')}>${escapeHtml(d.title)}</h3>
+        ${d.hosts ? `<p class="invite-hosts"${blockStyle(d, 'hosts')}>${escapeHtml(d.hosts)}</p>` : ''}
         <div class="invite-rule" aria-hidden="true"><span></span></div>
-        ${when ? `<p class="invite-when">${escapeHtml(when)}</p>` : ''}
-        ${d.venue ? `<p class="invite-venue">${escapeHtml(d.venue)}</p>` : ''}
-        ${d.address ? `<p class="invite-address">${escapeHtml(d.address)}</p>` : ''}
-        ${d.message ? `<p class="invite-message">${escapeHtml(d.message)}</p>` : ''}
-        ${d.rsvp ? `<p class="invite-rsvp">${escapeHtml(d.rsvp)}</p>` : ''}
+        ${when ? `<p class="invite-when"${details}>${escapeHtml(when)}</p>` : ''}
+        ${d.venue ? `<p class="invite-venue"${details}>${escapeHtml(d.venue)}</p>` : ''}
+        ${d.address ? `<p class="invite-address"${details}>${escapeHtml(d.address)}</p>` : ''}
+        ${d.message ? `<p class="invite-message"${blockStyle(d, 'message')}>${escapeHtml(d.message)}</p>` : ''}
+        ${d.rsvp ? `<p class="invite-rsvp"${blockStyle(d, 'rsvp')}>${escapeHtml(d.rsvp)}</p>` : ''}
       </div>
     </article></${tag}>`;
 }

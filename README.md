@@ -5,7 +5,7 @@ This README tells developers how to install, run, test, deploy and contribute to
 
 ## Overview
 
-A visitor chooses a template and adds a photo, names, a date and an address.
+A visitor chooses a template on its preview page, then adds names, a date and an address and picks the fonts and colors.
 The editor then downloads the invitation as a PNG or publishes it to collect replies.
 Guests reply from the invitation link, and the host sees the replies and totals on a private management page.
 The pages are static HTML, CSS and JavaScript.
@@ -51,16 +51,16 @@ Opening the HTML files directly does not work, because browsers refuse ES module
 
 With `pnpm dev` running:
 
-1. Open `http://localhost:3000` and choose a template.
-2. In the editor, add a photo, names, a date and an address, and pick an accent color.
-3. Click "Download PNG" to save the invitation as an image with the photo.
-4. Click "Publish", sign up or sign in when the editor asks, and confirm the email address through the link in the capture outbox. Back in the editor with the same draft, click "Publish" again to store the invitation and get an invitation link and a management link.
+1. Open `http://localhost:3000/templates.html`, choose a template and click "Customize this template" on its preview page.
+2. In the editor's Design step, write the card text, pick the font, size and color of each text block and pick an accent color. Click "Continue" and add the date, the time, the venue and the address in the Details step.
+3. Click "Download PNG" to save the invitation as an image.
+4. Open the Review step and click "Publish", sign up or sign in when the editor asks, and confirm the email address through the link in the capture outbox. Back in the editor with the same draft, open the Review step and click "Publish" again to store the invitation and get an invitation link and a management link.
 5. Open the invitation link in another browser and send a reply.
 6. Open the management link to see the replies and totals, or to delete the invitation.
 
-Publishing stores the text, the template and the color on the server. The photo stays in the browser, so only the PNG carries it.
-"Guest view" opens a share link that carries the same fields after the `#`, without the photo. Share links sent before the editor dropped "Copy share link" still open.
-The editor keeps the draft, the photo and the published invitation's management secret in the browser's local storage, so a reload restores them.
+Publishing stores the text, the template, the accent color and the text style on the server.
+"Guest view" opens a share link that carries the same fields after the `#`. Share links sent before the editor dropped "Copy share link" still open.
+The editor keeps the draft and the published invitation's management secret in the browser's local storage, so a reload restores them.
 A lost management link cannot be recovered.
 
 ## Product facts
@@ -74,7 +74,6 @@ The promises:
 - Guests need no account and no email address. Hosts need no account to design or download an invitation. Publishing needs an account whose email address is confirmed, and the account owns each invitation it publishes.
 - A host can create an account with an email address and a password. Petalpost stores the email address, an Argon2id hash of the password and whether the address is confirmed. Brevo sends the account emails. Each email is plain text, shows its link, states how long the link works, and has no tracking and no marketing.
 - The site sets one cookie, the sign-in cookie, only for a signed-in host. It loads nothing from another origin except Vercel Web Analytics, which sets no cookie.
-- The photo never leaves the host's browser.
 - The server stores the party names the host enters on a guest list, the latest update for the parties, and when each personal link was first and last opened. Deleting the invitation deletes those names, the update and the times. Petalpost deletes the guest list, the update, its opened times and its replies at the first daily retention run after 23:59 Bucharest time on the day after the event.
 - Petalpost counts a fixed set of actions per day and page language, and stores no cookie, identifier, IP address or invitation content with the counts.
 - The site is in English and Romanian. Botez, Cununie and Moț exist only in Romanian.
@@ -82,10 +81,11 @@ The promises:
 A host can:
 
 - create an account with an email address and a password of at least 10 characters that is not one of the 10,000 most common passwords, confirm the address through a link that works once for 1 hour, ask for a new link, stay signed in for 30 days and sign out;
-- choose a template, add a photo, names, a date, a time, a venue, an address and a note, and pick one of six accent colors;
+- choose a template from its preview page, add names, a date, a time, a venue, an address and a note, pick one of six accent colors, and give each text block one of four fonts, one of five sizes and the template's ink or accent color;
+- see the directions link that guests get for the address, and review the invitation in a desktop and a phone preview before publishing;
 - add up to 8 sub-events, such as the civil ceremony, the church and the party, each with a name, a date, a time and a venue, and change, reorder and remove them;
 - add up to 6 menu options, such as standard, vegetarian and child, each with a name of up to 40 characters, and rename and remove them;
-- download the invitation as a PNG with the photo;
+- download the invitation as a PNG without an account;
 - publish the invitation and get an invitation link and a management link. A signed-out host goes to the sign-in page, and an unconfirmed one to the confirmation page, and both return to the same draft in the editor;
 - choose the open mode or the guest-list mode on the first publish. The open mode is the default, and any guest with the invitation link replies in it. In the guest-list mode, the invitation link shows the invitation without a reply form, and the tracker shows the guest list;
 - switch a published open invitation to the guest-list mode from its tracker. The invitation keeps its link and earlier replies. The public link stops taking replies. The tracker shows earlier replies under "Replies without a personal link" and counts them in the totals. The host can attach an earlier reply to a party without a reply;
@@ -108,7 +108,6 @@ For a passkey, the server stores the credential id, the public key, the save dat
 
 A host cannot:
 
-- put the photo on the published invitation, which shows the template art instead;
 - recover a lost management link, although a saved passkey still opens the management page;
 - switch back to the open mode once the guest list has a party;
 - delete a single reply or edit an open-mode reply, its seats or its meal counts;
@@ -136,12 +135,12 @@ A guest cannot see other guests' replies or the totals.
 - `public/` holds every file the site serves, laid out as its URLs:
   - `index.html` is the landing page, `editor.html` is the editor and the guest view, and `manage.html` is the host's management page.
   - The occasion pages show one occasion's templates and advice. `pnpm pages` generates one page for each entry in `scripts/occasions.js` and `scripts/occasions-ro.js`, at the file that the entry names, such as `birthday-invitations.html`. Do not edit them by hand.
-  - `templates.html` is the template feed, which filters every template by occasion, style and color. `pnpm pages` writes its filters and cards.
+  - `templates.html` is the template feed, which filters every template by occasion, style and color. `pnpm pages` writes its filters and cards, and each card links to `template.html?t=<id>`, the template preview, which opens the editor with the template.
   - `invitation-wording.html` and `when-to-send-invitations.html` are the guides, and `sign-up.html`, `sign-in.html` and `verify-email.html` are the account pages, and `my-invitations.html` lists the account's invitations. `about.html`, `privacy.html`, `terms.html` and `404.html` are the remaining pages.
-  - `ro/` holds the Romanian site: `ro/index.html`, `ro/editor.html`, `ro/manage.html`, the template feed `ro/modele.html`, the Romanian occasion pages, the hand-written guides `ro/text-invitatii.html`, `ro/cand-sa-trimiti-invitatiile.html` and `ro/invitatii-digitale-sau-tiparite.html`, which is the only guide without an English pair, the account pages `ro/creare-cont.html`, `ro/autentificare.html` and `ro/confirmare-email.html`, `ro/invitatiile-mele.html`, and `ro/despre.html`, `ro/confidentialitate.html` and `ro/termeni.html`.
+  - `ro/` holds the Romanian site: `ro/index.html`, `ro/editor.html`, `ro/manage.html`, the template feed `ro/modele.html`, the template preview `ro/model.html`, the Romanian occasion pages, the hand-written guides `ro/text-invitatii.html`, `ro/cand-sa-trimiti-invitatiile.html` and `ro/invitatii-digitale-sau-tiparite.html`, which is the only guide without an English pair, the account pages `ro/creare-cont.html`, `ro/autentificare.html` and `ro/confirmare-email.html`, `ro/invitatiile-mele.html`, and `ro/despre.html`, `ro/confidentialitate.html` and `ro/termeni.html`.
   - `js/` holds the page scripts:
-    - `templates.js` is the template catalog and the `renderInvite` renderer.
-    - `invite.js` handles invite records, share links, the storage policy, update and party sub-event validation, and the calendar file. It has no DOM access, so the Node checks import it.
+    - `templates.js` is the template catalog, the text blocks and style choices of the Design step, and the `renderInvite` renderer.
+    - `invite.js` handles invite records with their text style, share links, the storage policy, update and party sub-event validation, and the calendar file. It has no DOM access, so the Node checks import it.
     - `rsvp.js` validates replies, builds and reads private links, and provides base64url helpers. It has no DOM access, so the server and the Node checks import it.
     - `api-client.js` is the browser HTTP client and anonymous action counter, with a `410` ended-invitation hook. It has no DOM access, so the Node checks import it.
     - `csv.js` builds the replies CSV file of the management page. It has no DOM access, so the Node checks import it.
@@ -151,7 +150,7 @@ A guest cannot see other guests' replies or the totals.
     - `publish-recovery.js` and `guest-route.js` hold the DOM-free host publish recovery and five-way guest-view route transitions.
     - `mount.js` puts rendered invites into the page and fits their text. It runs only in the browser.
     - `motion.js` holds the motion rules: Web Animations API only, a new animation cancels the running one, and nothing animates under reduced motion. It runs only in the browser.
-    - `editor.js` dispatches `editor.html` and `ro/editor.html` to `host-editor.js` or `guest-view.js` so guest visits skip host setup; `manage.js` and `landing.js` are the entry modules of the tracker and the landing page, and `feed.js` is the entry module of the template feed. `carousel.js` holds the DOM-free spring and slot rules of the landing page card carousel, and `site-header.js`, which every page loads from its generated header, shrinks the sticky header on scroll.
+    - `editor.js` dispatches `editor.html` and `ro/editor.html` to `host-editor.js` or `guest-view.js` so guest visits skip host setup. `host-editor.js` runs the editor in the steps Design, Details and Review, and the live preview follows every control; `manage.js` and `landing.js` are the entry modules of the tracker and the landing page, `feed.js` is the entry module of the template feed, and `template-preview.js` of the template preview. `carousel.js` holds the DOM-free spring and slot rules of the landing page card carousel, and `site-header.js`, which every page loads from its generated header, shrinks the sticky header on scroll.
     - `tracker/` holds the DOM-free `coordinator.js` and `batch-parties.js` modules alongside one module for each section of the tracker. `public/js/tracker/sections.js` lists them with the modes that show each one. A new section adds its module, one entry in that list and its `<section>` element in `manage.html` and `ro/manage.html`, and `check-site.js` fails when the list and the pages disagree. `page.js` is the entry module of the occasion pages, the guides and the About page.
     - `account.js` is the entry module of the account pages, and `my-invitations.js` of My invitations. `site-header.js` shows the account menu in place of the Sign in link to a signed-in host, and stores the page that sign-in and email confirmation return to.
     - `icons.js` injects the inline SVG sprite.
@@ -177,7 +176,7 @@ A guest cannot see other guests' replies or the totals.
   - `sweep-plan.js` prints the order in which `/sweep` implements the open issues, and the issues it leaves alone.
 - `tests/` holds the checks that `pnpm check` runs:
   - `check-*.js` are the Node checks that `pnpm test` runs. The header comment of `check-site.js` states what the file covers, and the header comment of each other file lists what it checks.
-  - `api-setup.js` starts the API against an in-memory PGlite database and publishes an invitation for the Node checks, `passkey-authenticator.js` is the software authenticator of the passkey checks, and `browser-setup.js` holds the page watcher, the separate browser, the signed-in host and the publish step of the browser tests.
+  - `api-setup.js` starts the API against an in-memory PGlite database and publishes an invitation for the Node checks, `passkey-authenticator.js` is the software authenticator of the passkey checks, and `browser-setup.js` holds the page watcher, the separate browser, the signed-in host, the editor step switch and the publish step of the browser tests.
   - `browser.spec.js`, `accounts.spec.js`, `my-invitations.spec.js`, `feed.spec.js`, `rsvp.spec.js`, `guest-list.spec.js`, `passkey.spec.js`, `sub-events.spec.js`, `sub-event-replies.spec.js`, `meal-choices.spec.js`, `party-sub-events.spec.js` and `layout.spec.js` hold the browser tests that `pnpm test:browser` runs. `rsvp.spec.js` publishes, replies and manages invitations through the real API, with a separate browser for the host and each guest. `layout.spec.js` checks alignment, target sizes and that the Preview button never covers the focused field. It runs at both sides of every width breakpoint in `public/css/styles.css` and at common phone, tablet and desktop sizes up to 4K.
   - Playwright writes its output to `node_modules/.cache/playwright/`. Every tool already ignores `node_modules/`.
 - `.github/workflows/checks.yml` runs `pnpm check` on each pull request event and on each push to `main`.
@@ -279,7 +278,7 @@ A new feature adds its own group under `en` and under `ro`, with the same keys i
 4. For a new `frame` or `titleFont` value, add the `.frame-<frame>` or `.font-<titleFont>` rule to `public/css/styles.css`.
 5. Run `pnpm pages`. It writes the template into the galleries of the home page and the occasion page, and into the template feed.
 6. Run `pnpm previews`. It writes the template's link preview image into `public/previews/`.
-7. Update the tests that count templates: the Romanian gallery filter counts in `browser.spec.js`, and for a Moț template the id list in `check-invite.js` and the Moț picker and gallery tests in `browser.spec.js`.
+7. Update the tests that count templates: the Romanian gallery filter counts in `browser.spec.js`, and for a Moț template the id list in `check-invite.js` and the Moț preview and gallery tests in `browser.spec.js`.
 
 `check-contrast.js` fails when the template's colors or an accent swatch on its background drop below 4.5:1, `check-invite.js` fails when a template in both languages has no Romanian copy, `check-template-feed.js` fails when its style or color is unknown, and `check-site.js` fails when a frame or font has no CSS rule or the template has no link preview image.
 

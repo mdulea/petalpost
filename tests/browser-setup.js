@@ -60,12 +60,22 @@ export async function newHost(browser, options = {}) {
   return host;
 }
 
+// Shows the editor step, as a host does with the step bar: design, details or review.
+export async function editorStep(page, step) {
+  await page.click(`#steps [data-step="${step}"]`);
+}
+
 // Publishes a birthday invitation with the title and the other fields, keyed by input id, and returns the links the
-// editor shows.
+// editor shows. Each field is filled on the step that holds it.
 export async function publish(page, title, fields = {}) {
   await page.goto('editor.html?t=birthday');
   await page.fill('#title', title);
-  for (const [id, value] of Object.entries(fields)) await page.fill(`#${id}`, value);
+  for (const [id, value] of Object.entries(fields)) {
+    const field = page.locator(`#${id}`);
+    await editorStep(page, await field.evaluate((el) => el.closest('[data-step-panel]').dataset.stepPanel));
+    await field.fill(value);
+  }
+  await editorStep(page, 'review');
   await page.click('#publish');
   await expect(page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
   return {

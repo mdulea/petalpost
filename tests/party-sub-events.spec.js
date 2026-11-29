@@ -6,7 +6,7 @@
 // Run: pnpm test:browser tests/party-sub-events.spec.js
 import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
-import { newHost, newBrowser } from './browser-setup.js';
+import { editorStep, newBrowser, newHost } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding' },
@@ -18,6 +18,7 @@ const church = { name: 'Church', date: '2027-06-12', time: '14:00', venue: 'St. 
 
 // Adds a sub-event and fills the fields of its name, date, time and venue.
 async function addSubEvent(page, { name, date, time, venue }) {
+  await editorStep(page, 'details');
   await page.click('#addSubEvent');
   const item = page.locator('#subEvents > li').last();
   await item.locator('[data-field="name"]').fill(name);
@@ -38,7 +39,9 @@ for (const { lang, editor } of LANGS) {
     await host.page.goto(editor);
     await addSubEvent(host.page, civil);
     await addSubEvent(host.page, church);
+    await editorStep(host.page, 'review');
     await host.page.check('input[name="mode"][value="guestList"]');
+    await editorStep(host.page, 'review');
     await host.page.click('#publish');
     await expect(host.page.locator('#manageLink')).toHaveValue(/manage\.html#/);
     await host.page.goto(await host.page.locator('#manageLink').inputValue());

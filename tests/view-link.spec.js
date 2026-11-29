@@ -1,7 +1,7 @@
 // Checks sharing, clipboard fallback, and the invitation shown by view links in both languages.
 // Run: pnpm test:browser tests/view-link.spec.js
 import { expect, test } from '@playwright/test';
-import { newHost, newBrowser } from './browser-setup.js';
+import { editorStep, newBrowser, newHost } from './browser-setup.js';
 
 const COPY = {
   en: {
@@ -36,8 +36,11 @@ for (const lang of ['en', 'ro']) {
     const options = { permissions: ['clipboard-read', 'clipboard-write'] };
     const host = await newHost(browser, options);
     await host.page.goto(copy.editor);
+    await editorStep(host.page, 'review');
     await host.page.check('input[name="mode"][value="guestList"]');
+    await editorStep(host.page, 'design');
     await host.page.fill('#title', 'Daria');
+    await editorStep(host.page, 'review');
     await host.page.click('#publish');
     const manage = host.page.locator('#manageLink');
     await expect(manage).toHaveValue(/manage\.html#/);

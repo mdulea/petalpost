@@ -28,7 +28,7 @@ import {
   localeOf,
   routeForFile,
 } from '../public/js/i18n.js';
-import { CONTACT, editorUrl, makeInviteData } from '../public/js/invite.js';
+import { CONTACT, editorUrl, makeInviteData, templatePreviewUrl } from '../public/js/invite.js';
 import {
   TEMPLATE_COLORS,
   TEMPLATE_STYLES,
@@ -72,7 +72,7 @@ const PAGE_COPY = {
     startInvite: 'Start your invite',
     popular: 'Popular',
     moreOccasions: 'More occasions',
-    moreLead: 'Every design takes your own photo, names, date and address.',
+    moreLead: 'Every design takes your names, date and address, in the fonts and colors you choose.',
     footerTagline: 'Petalpost. Made for the people you love to gather.',
     footerNavLabel: 'Footer',
     footerOccasions: 'Occasions',
@@ -115,7 +115,7 @@ const PAGE_COPY = {
     startInvite: 'Începe invitația',
     popular: 'Popular',
     moreOccasions: 'Alte ocazii',
-    moreLead: 'Fiecare model acceptă fotografia ta, numele, data și adresa.',
+    moreLead: 'Fiecare model acceptă numele, data și adresa, cu fonturile și culorile alese de tine.',
     footerTagline: 'Petalpost. Făcut pentru oamenii pe care îi aduni cu drag.',
     footerNavLabel: 'Subsol',
     footerOccasions: 'Ocazii',
@@ -250,7 +250,7 @@ const feed = (file) => {
     (t) => `
     <li class="feed-card" data-category="${t.category}" data-style="${t.style}" data-color="${t.color}">
       <div class="feed-mat"><span class="feed-envelope" aria-hidden="true"></span><div class="feed-art" data-template="${t.id}"></div></div>
-      <h2 class="feed-name"><a class="feed-link" href="${editorUrl(t.id, lang)}">${t.name}</a></h2>
+      <h2 class="feed-name"><a class="feed-link" href="${templatePreviewUrl(t.id, lang)}">${t.name}</a></h2>
       <p class="feed-occasion">${categoryLabel(t.category, lang)}</p>
       <p class="feed-tags"><span class="feed-tag">${STYLE_LABELS[lang][t.style]}</span><span class="feed-tag">${COLOR_LABELS[lang][t.color]}</span></p>
     </li>`,
