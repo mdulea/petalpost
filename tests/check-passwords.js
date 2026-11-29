@@ -1,8 +1,8 @@
 // Fails when the password rules or the password hashes of server/passwords.js break. Checks: a password needs 10
 // characters, counted as characters and not bytes, and at most 256; it has no composition rules; a password from the
-// bundled common list is refused in any case, and the list holds 10,000 passwords; a new hash is Argon2id with 19 MiB,
-// 2 passes and 1 lane in PHC format, and two hashes of one password differ; a hash verifies its own password only,
-// and a hash made with other parameters still verifies with the parameters stored in it.
+// bundled common list is refused in any case, and the list holds the 10,001 passwords of SecLists; a new hash is
+// Argon2id with 19 MiB, 2 passes and 1 lane in PHC format, and two hashes of one password differ; a hash verifies its
+// own password only, and a hash made with other parameters still verifies with the parameters stored in it.
 // Run: pnpm exec node tests/check-passwords.js
 import assert from 'node:assert/strict';
 import { argon2Sync } from 'node:crypto';
@@ -34,9 +34,10 @@ test('a password from the common list is refused in any case', () => {
   assert.equal(passwordProblem('1234567890'), 'commonPassword');
 });
 
+// The list is SecLists' 10k-most-common.txt, which holds 10,001 passwords.
 test('the bundled common list holds the 10,000 most common passwords', () => {
   const list = readFileSync(new URL('../server/common-passwords.txt', import.meta.url), 'utf8').split('\n');
-  assert.equal(new Set(list.filter(Boolean)).size, 10000);
+  assert.equal(new Set(list.filter(Boolean)).size, 10001);
 });
 
 test('a new hash is Argon2id with 19 MiB, 2 passes and 1 lane, and a random salt', async () => {
