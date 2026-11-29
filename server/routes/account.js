@@ -21,9 +21,10 @@
 // password. A successful sign-in clears the failures of its address.
 import { randomBytes } from 'node:crypto';
 import { canonicalPath, normalizeLang, ROUTE_PAIRS } from '../../public/js/i18n.js';
-import { SECRET_PATTERN } from '../../public/js/rsvp.js';
+import { newId, SECRET_PATTERN } from '../../public/js/rsvp.js';
 import {
   countToday,
+  DAY_MS,
   endSession,
   normalizeEmail,
   saltedKey,
@@ -34,7 +35,6 @@ import {
 import { accountExistsMail, verificationMail } from '../mail.js';
 import { hashPassword, passwordProblem, verifyPassword } from '../passwords.js';
 import { hash, json, readBody, Refusal } from './shared.js';
-import { newId } from '../../public/js/rsvp.js';
 
 export const VERIFY_MINUTES = 60;
 export const SIGN_UPS_PER_DAY = 5;
@@ -52,7 +52,13 @@ export const routes = [
 ];
 
 // A password hash that matches no password, checked when an address has no account so the answer takes as long.
-const NO_ACCOUNT_HASH = hashPassword(randomBytes(32).toString('base64url'));
+// It is made at the first sign-in that needs it, so a failure there refuses that request and not the module import.
+let noAccountHash;
+const noAccount = () =>
+  (noAccountHash ??= hashPassword(randomBytes(32).toString('base64url')).catch((error) => {
+    noAccountHash = undefined;
+    throw error;
+  }));
 
 const ipOf = (request) => request.headers.get('x-real-ip') || 'unknown';
 
@@ -154,7 +160,7 @@ function waitSeconds(failures, lastFailedAt, free, now) {
 async function countAttempt(db, keys, now) {
   const time = now.toISOString();
   await db.query('delete from sign_in_failures where last_failed_at < $1', [
-    new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString(),
+    new Date(now.getTime() - DAY_MS).toISOString(),
   ]);
   await db.transaction(async (tx) => {
     for (const { key } of keys) {
@@ -196,7 +202,7 @@ async function signIn({ db, request, now }) {
   const account = email
     ? (await db.query('select id, email, password_hash, verified_at from accounts where email = $1', [email])).rows[0]
     : undefined;
-  const matches = await verifyPassword(password, account?.password_hash ?? (await NO_ACCOUNT_HASH));
+  const matches = await verifyPassword(password, account?.password_hash ?? (await noAccount()));
   if (!account || !matches) throw new Refusal(401, 'signIn');
   await db.query('delete from sign_in_failures where key = $1', [emailKey]);
   await db.query('update sign_in_failures set failures = greatest(failures - 1, 0) where key = $1', [ipKey]);

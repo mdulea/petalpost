@@ -10,7 +10,7 @@ import { hash } from './routes/shared.js';
 
 export const SESSION_COOKIE = '__Host-session';
 export const SESSION_DAYS = 30;
-const DAY_MS = 24 * 60 * 60 * 1000;
+export const DAY_MS = 24 * 60 * 60 * 1000;
 
 // The trimmed, lower-case address, or null when text is not an email address of at most 254 characters.
 export function normalizeEmail(text) {
@@ -30,7 +30,7 @@ export function sessionToken(request) {
 
 // The Set-Cookie value that stores token, or that removes the cookie when token is null.
 export const sessionCookie = (token) =>
-  `${SESSION_COOKIE}=${token ?? ''}; Path=/; Max-Age=${token ? SESSION_DAYS * 24 * 60 * 60 : 0}; HttpOnly; Secure; SameSite=Lax`;
+  `${SESSION_COOKIE}=${token ?? ''}; Path=/; Max-Age=${token ? (SESSION_DAYS * DAY_MS) / 1000 : 0}; HttpOnly; Secure; SameSite=Lax`;
 
 // The account {id, email, verified} of the request's unexpired session, or null.
 export async function signedInAccount(db, request, now) {
