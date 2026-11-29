@@ -698,13 +698,29 @@ test('the local server serves /e/{id} with dynamic OG metadata for published eve
   assert.equal(missing.headers.get('cache-control'), 'no-store');
   assert.match(await missing.text(), /<meta name="robots" content="noindex, nofollow" \/>/);
 
+  // A host signs up, confirms the address through the link that the outbox recorded, and signs in.
+  const origin = new URL(await localUrl()).origin;
+  const post = (path, body, headers = {}) =>
+    fetch(new URL(path, origin), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin, ...headers },
+      body: JSON.stringify(body),
+    });
+  const account = { email: 'host@example.test', password: 'lilac envelope 42' };
+  assert.equal((await post('/api/account/sign-up', account)).status, 202);
+  const { messages } = await (await fetch(new URL('/api/outbox', origin))).json();
+  const token = messages.findLast((m) => m.to === account.email).text.match(/#token=(\S+)/)[1];
+  assert.equal((await post('/api/account/verify', { token })).status, 200);
+  const cookie = (await post('/api/account/sign-in', account)).headers.get('set-cookie').split(';')[0];
+
   const id = 'B'.repeat(22);
-  const put = await fetch(new URL(`/api/events/${id}`, await localUrl()), {
+  const put = await fetch(new URL(`/api/events/${id}`, origin), {
     method: 'PUT',
     headers: {
       authorization: `Bearer ${'s'.repeat(43)}`,
       'content-type': 'application/json',
-      origin: new URL(await localUrl()).origin,
+      origin,
+      cookie,
     },
     body: JSON.stringify({
       t: 'birthday',

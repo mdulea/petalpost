@@ -9,18 +9,21 @@
 //                                          200 {email, verified}
 // POST /api/account/sign-out               public; {} ends the request's session and removes its cookie; 204
 // GET  /api/account                        session; {email, verified}
+// GET  /api/account/invitations            session; {invitations: [{id, t, d}]}, the published invitations the
+//                                          account owns, newest first
 //
 // Sign-up and sign-in hash a password whether or not the address has an account, so both answer the same and take
 // similar time either way. A verification link is ${origin}/verify-email.html#token=<token>, or the Romanian page
 // for lang ro; its token works once, for VERIFY_MINUTES, and only its hash is stored. A new link replaces the
 // account's earlier ones.
-// Limits: SIGN_UPS_PER_DAY sign-ups per IP address and RESENDS_PER_DAY verification emails per account each UTC
-// day. Each sign-in attempt that has not succeeded adds a failure to its email address and to its IP address. After
-// FREE_FAILURES of them, the next attempt waits 1 second after the last one, and each further failure doubles the
-// wait up to MAX_WAIT_SECONDS; an attempt during the wait gets a 429 with {retryAfter} in seconds and checks no
-// password. A successful sign-in clears the failures of its address.
+// Limits: signUpsPerDay sign-ups per IP address, an option of createApi that is SIGN_UPS_PER_DAY by default, and
+// RESENDS_PER_DAY verification emails per account each UTC day. Each sign-in attempt that has not succeeded adds a
+// failure to its email address and to its IP address. After FREE_FAILURES of them, the next attempt waits 1 second
+// after the last one, and each further failure doubles the wait up to MAX_WAIT_SECONDS; an attempt during the wait
+// gets a 429 with {retryAfter} in seconds and checks no password. A successful sign-in clears the failures of its
+// address.
 import { randomBytes } from 'node:crypto';
-import { canonicalPath, normalizeLang, ROUTE_PAIRS } from '../../public/js/i18n.js';
+import { normalizeLang, pagePath } from '../../public/js/i18n.js';
 import { newId, SECRET_PATTERN } from '../../public/js/rsvp.js';
 import {
   countToday,
@@ -32,6 +35,7 @@ import {
   signedInAccount,
   startSession,
 } from '../accounts.js';
+import { projectInvitation } from '../invitations.js';
 import { accountExistsMail, verificationMail } from '../mail.js';
 import { hashPassword, passwordProblem, verifyPassword } from '../passwords.js';
 import { hash, json, readBody, Refusal } from './shared.js';
@@ -49,6 +53,7 @@ export const routes = [
   { pattern: /^\/api\/account\/verification$/, methods: { POST: resendVerification } },
   { pattern: /^\/api\/account\/sign-in$/, methods: { POST: signIn } },
   { pattern: /^\/api\/account\/sign-out$/, methods: { POST: signOut } },
+  { pattern: /^\/api\/account\/invitations$/, methods: { GET: listInvitations } },
 ];
 
 // A password hash that matches no password, checked when an address has no account so the answer takes as long.
@@ -63,8 +68,7 @@ const noAccount = () =>
 const ipOf = (request) => request.headers.get('x-real-ip') || 'unknown';
 
 // The site page of route key in lang, on the origin that server/api.js checked.
-const pageUrl = (request, key, lang) =>
-  `${request.headers.get('origin')}${canonicalPath(ROUTE_PAIRS.find((r) => r.key === key)[lang])}`;
+const pageUrl = (request, key, lang) => `${request.headers.get('origin')}${pagePath(key, lang)}`;
 
 // The body's email address and password, or a 400 Refusal when either is not a string.
 function credentials(body) {
@@ -98,7 +102,7 @@ async function sendVerification({ db, request, mailer, now }, account, lang) {
 }
 
 async function signUp(context) {
-  const { db, request, mailer, now } = context;
+  const { db, request, signUpsPerDay, mailer, now } = context;
   const body = await readBody(request);
   const { email, password } = credentials(body);
   const lang = normalizeLang(body.lang);
@@ -106,7 +110,7 @@ async function signUp(context) {
   const problem = passwordProblem(password);
   if (problem) throw new Refusal(400, problem);
   const count = await countToday(db, now(), await saltedKey(db, now(), `sign-up:${ipOf(request)}`));
-  if (count > SIGN_UPS_PER_DAY) throw new Refusal(429, 'signUpLimit');
+  if (count > signUpsPerDay) throw new Refusal(429, 'signUpLimit');
   const passwordHash = await hashPassword(password);
   const time = now().toISOString();
   const { rows } = await db.query(
@@ -224,4 +228,13 @@ async function readAccount({ db, request, now }) {
   const account = await signedInAccount(db, request, now());
   if (!account) throw new Refusal(401, 'signedOut');
   return json(200, { email: account.email, verified: account.verified });
+}
+
+async function listInvitations({ db, request, now }) {
+  const account = await signedInAccount(db, request, now());
+  if (!account) throw new Refusal(401, 'signedOut');
+  const { rows } = await db.query('select id, t, d from events where owner_id = $1 order by created_at desc, id', [
+    account.id,
+  ]);
+  return json(200, { invitations: rows.map((row) => ({ id: row.id, ...projectInvitation(row) })) });
 }

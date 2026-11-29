@@ -4,7 +4,11 @@
 // When localStorage holds SIGNED_IN_KEY, which account.js sets at sign-in, the header asks /api/account for the
 // signed-in host and shows the account menu with their email address in place of the Sign in link. A signed-out
 // answer removes the key. Without the key the page makes no request, so a visitor without an account sends none.
+// A page that needs the account, such as the editor when a signed-out host publishes, calls leaveFor with the sign-in
+// or the email confirmation page; account.js goes back to the stored page after the host signs in, or confirms the
+// email address while signed in.
 export const SIGNED_IN_KEY = 'petalpost.signedIn';
+const RETURN_KEY = 'petalpost.returnTo';
 const SHRINK_AFTER = 60;
 
 const header = document.querySelector('.site-header');
@@ -33,6 +37,24 @@ function storage() {
   } catch {
     return null;
   }
+}
+
+// Stores path, by default the current page, as the page to return to, and opens target.
+export function leaveFor(target, path = `${location.pathname}${location.hash}`) {
+  try {
+    storage()?.setItem(RETURN_KEY, path);
+  } catch {
+    // Without storage the account pages go home.
+  }
+  location.assign(target);
+}
+
+// The stored page to return to, which it removes, or null. Only a path of this site counts.
+export function takeReturn() {
+  const store = storage();
+  const path = store?.getItem(RETURN_KEY) ?? null;
+  store?.removeItem(RETURN_KEY);
+  return path && /^\/(?![/\\])/.test(path) ? path : null;
 }
 
 async function showAccount() {

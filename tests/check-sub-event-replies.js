@@ -128,7 +128,7 @@ const messages = {
 for (const lang of ['en', 'ro']) {
   test(`in ${lang}, an open-mode reply answers each sub-event, and one that misses a sub-event is refused`, async () => {
     const { client } = await setup();
-    const browser = client(newId(), lang);
+    const browser = client(undefined, lang);
     const guests = client(newId(), lang);
     const cred = host();
     await browser.publish(cred, wedding([civil, church], {}, lang));

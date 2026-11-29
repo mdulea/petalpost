@@ -17,11 +17,10 @@ import { test } from 'node:test';
 import { newId } from '../public/js/rsvp.js';
 import { createApi } from '../server/api.js';
 import { createBrevoSender } from '../server/mail.js';
-import { ORIGIN, host, party, setup } from './api-setup.js';
+import { ORIGIN, PASSWORD, host, party, setup, signedIn } from './api-setup.js';
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
-const PASSWORD = 'lilac envelope 42';
 
 const freshEmail = () => `host-${newId()}@example.test`.toLowerCase();
 
@@ -39,17 +38,6 @@ function lastLink(outbox, address) {
 }
 
 const tokenOf = (link) => new URL(link).hash.replace(/^#token=/, '');
-
-// A browser that signed up with a fresh address, opened the verification link and signed in.
-async function signedIn(api, { verify = true } = {}) {
-  const email = freshEmail();
-  const browser = api.browser(newId());
-  assert.equal((await browser.signUp(email, PASSWORD)).status, 202);
-  if (verify) assert.equal((await browser.verifyEmail(tokenOf(lastLink(api.outbox, email)))).status, 200);
-  const result = await browser.signInAccount(email, PASSWORD);
-  assert.equal(result.status, 200, result.message);
-  return { email, browser };
-}
 
 test('a sign-up emails a plain text verification link that states how long it works', async () => {
   const { browser, outbox } = await setup();

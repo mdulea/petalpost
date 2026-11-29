@@ -1,10 +1,10 @@
 // The passkey routes of server/api.js:
 //
-// POST /api/events/{id}/passkeys/challenge  management secret, no access token; {} gives {challenge}
-// POST /api/events/{id}/passkeys            management secret, no access token; {clientDataJSON, attestationObject}
+// POST /api/events/{id}/passkeys/challenge  host, no access token; {} gives {challenge}
+// POST /api/events/{id}/passkeys            host, no access token; {clientDataJSON, attestationObject}
 //                                           saves the passkey; 201 {}
-// GET  /api/events/{id}/passkeys            management secret or access token; {passkeys: [{id, createdAt}]}
-// DELETE /api/events/{id}/passkeys          management secret; {id} removes the passkey if present; 204
+// GET  /api/events/{id}/passkeys            host; {passkeys: [{id, createdAt}]}
+// DELETE /api/events/{id}/passkeys          host, no access token; {id} removes the passkey if present; 204
 // POST /api/passkeys/challenge              public; {} gives {challenge}
 // POST /api/passkeys/sign-in                public; {id, clientDataJSON, authenticatorData, signature} gives
 //                                           {eventId, token, expiresAt}
@@ -15,11 +15,12 @@
 // EVENT_PASSKEYS passkeys. A sign-in returns an access token that the management routes accept in place of the
 // management secret for TOKEN_MINUTES; the database keeps only its hash, and a sign-in deletes the tokens that
 // expired over a day before. Every failed WebAuthn check gets the same
-// 400, and a passkey that no invitation has, such as one of a deleted invitation, gets a 404.
+// 400, and a passkey that no invitation has, such as one of a deleted invitation, gets a 404. "host" is the one access
+// check of server/invitations.js.
 import { randomBytes } from 'node:crypto';
-import { verifyHost } from '../invitations.js';
+import { hostOf, verifyHost } from '../invitations.js';
 import { verifyRegistration, verifySignIn } from '../webauthn.js';
-import { bearer, hash, json, readBody, Refusal } from './shared.js';
+import { hash, json, readBody, Refusal } from './shared.js';
 
 export const CHALLENGE_MINUTES = 5;
 export const TOKEN_MINUTES = 60;
@@ -79,18 +80,18 @@ async function consumeChallenge(tx, challenge, eventId) {
   if (!rows.length) throw new Refusal(400, 'passkey');
 }
 
-async function registrationChallenge({ db, request, ids: [id] }) {
-  const secret = bearer(request);
+async function registrationChallenge({ db, request, ids: [id], now }) {
+  const host = await hostOf(db, request, now());
   await readBody(request);
-  await verifyHost(db, id, secret, { lock: false, token: false });
+  await verifyHost(db, id, host, { lock: false, token: false });
   return issueChallenge(db, id);
 }
 
-async function savePasskey({ db, request, ids: [id] }) {
-  const secret = bearer(request);
+async function savePasskey({ db, request, ids: [id], now }) {
+  const host = await hostOf(db, request, now());
   const body = await readBody(request);
   return db.transaction(async (tx) => {
-    await verifyHost(tx, id, secret, { token: false });
+    await verifyHost(tx, id, host, { token: false });
     const passkey = verifyFields(body, ['clientDataJSON', 'attestationObject'], (fields) =>
       verifyRegistration(fields, relyingParty(request)),
     );
@@ -108,10 +109,10 @@ async function savePasskey({ db, request, ids: [id] }) {
 }
 
 // Returns only the credential IDs and save dates, in save order, to a host with management access.
-async function listPasskeys({ db, request, ids: [id] }) {
-  const secret = bearer(request);
+async function listPasskeys({ db, request, ids: [id], now }) {
+  const host = await hostOf(db, request, now());
   return db.transaction(async (tx) => {
-    await verifyHost(tx, id, secret, { lock: 'key share' });
+    await verifyHost(tx, id, host, { lock: 'key share' });
     const { rows } = await tx.query('select id, created_at from passkeys where event_id = $1 order by created_at, id', [
       id,
     ]);
@@ -121,14 +122,14 @@ async function listPasskeys({ db, request, ids: [id] }) {
   });
 }
 
-// Removes the credential only from this invitation and only with its management secret.
-async function removePasskey({ db, request, ids: [id] }) {
-  const secret = bearer(request);
+// Removes the credential only from this invitation.
+async function removePasskey({ db, request, ids: [id], now }) {
+  const host = await hostOf(db, request, now());
   const { id: credentialId } = await readBody(request);
   if (typeof credentialId !== 'string' || !BASE64URL.test(credentialId)) throw new Refusal(400, 'passkey');
   return db.transaction(async (tx) => {
     // Sign-in also needs a key-share lock on the invitation when it writes the access token.
-    await verifyHost(tx, id, secret, { lock: 'key share', token: false });
+    await verifyHost(tx, id, host, { lock: 'key share', token: false });
     await tx.query('delete from passkeys where event_id = $1 and id = $2', [id, credentialId]);
     return json(204, null);
   });

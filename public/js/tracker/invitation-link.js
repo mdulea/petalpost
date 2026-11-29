@@ -6,7 +6,7 @@ import { manageLink } from '../rsvp.js';
 const input = () => /** @type {HTMLInputElement} */ (document.getElementById('eventLink'));
 const shareButtons = () => document.querySelectorAll('button[data-share-management]');
 
-function init({ copy, lang, cred, signedIn, setStatus }) {
+function init({ copy, lang, cred, managementLink, setStatus }) {
   document.getElementById('copyEventLink').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(input().value);
@@ -15,7 +15,7 @@ function init({ copy, lang, cred, signedIn, setStatus }) {
       window.prompt(copy.copyPrompt, input().value);
     }
   });
-  if (signedIn) return;
+  if (!managementLink) return;
   for (const button of shareButtons()) {
     button.addEventListener('click', async () => {
       const url = manageLink(location.origin, cred.id, cred.secret, lang);
@@ -37,7 +37,7 @@ function init({ copy, lang, cred, signedIn, setStatus }) {
   }
 }
 
-function show({ invite, mode }, { lang, cred, signedIn }) {
+function show({ invite, mode }, { lang, cred, managementLink }) {
   input().value = eventLink(location.origin, cred.id, lang);
   /** @type {HTMLAnchorElement} */ (document.getElementById('whatsappEventLink')).href = whatsappLink(
     invite,
@@ -45,11 +45,11 @@ function show({ invite, mode }, { lang, cred, signedIn }) {
     input().value,
   );
   document.getElementById('eventLinkNoReplies').hidden = mode !== 'guestList';
-  document.getElementById('managementShareWarning').hidden = signedIn;
-  document.getElementById('managementShareHint').hidden = !signedIn;
+  document.getElementById('managementShareWarning').hidden = !managementLink;
+  document.getElementById('managementShareHint').hidden = managementLink;
   for (const button of shareButtons()) {
-    button.toggleAttribute('disabled', signedIn);
-    if (signedIn) button.setAttribute('aria-describedby', 'managementShareHint');
+    button.toggleAttribute('disabled', !managementLink);
+    if (!managementLink) button.setAttribute('aria-describedby', 'managementShareHint');
   }
 }
 

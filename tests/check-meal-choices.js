@@ -152,7 +152,7 @@ const messages = {
 for (const lang of ['en', 'ro']) {
   test(`in ${lang}, an open-mode reply gives meal counts, and counts that do not add up are refused`, async () => {
     const { client } = await setup();
-    const browser = client(newId(), lang);
+    const browser = client(undefined, lang);
     const guests = client(newId(), lang);
     const cred = host();
     await browser.publish(cred, wedding([standard, vegetarian, child], {}, lang));

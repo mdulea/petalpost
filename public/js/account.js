@@ -3,17 +3,18 @@
 // A signed-in browser keeps SIGNED_IN_KEY in localStorage, so site-header.js asks the API for the account only then.
 // The session itself is the HttpOnly cookie that the API sets.
 // A verification link opens verify-email.html with #token=<token>; the page removes the token from the address before
-// it sends it, so the token never stays in the history.
+// it sends it, so the token never stays in the history. A confirmed sign-in, and a confirmation while signed in, go
+// back to the page that leaveFor of site-header.js stored, such as the editor with the host's draft.
 import { createClient } from './api-client.js';
-import { canonicalPath, normalizeLang, ROUTE_PAIRS, UI } from './i18n.js';
-import { SIGNED_IN_KEY } from './site-header.js';
+import { normalizeLang, pagePath, UI } from './i18n.js';
+import { SIGNED_IN_KEY, takeReturn } from './site-header.js';
 
 const lang = normalizeLang(document.documentElement.lang);
 const copy = UI[lang].account;
 const client = createClient(fetch, { lang });
 const main = document.querySelector('main');
 const status = document.getElementById('accountStatus');
-const pageHref = (key) => canonicalPath(ROUTE_PAIRS.find((r) => r.key === key)[lang]);
+const pageHref = (key) => pagePath(key, lang);
 
 const show = (text, error = false) => {
   status.textContent = text;
@@ -61,7 +62,7 @@ function signInPage() {
     if (!result.ok) return show(result.message, true);
     remember(true);
     show(copy.signedIn);
-    location.assign(result.data.verified ? pageHref('home') : pageHref('verify-email'));
+    location.assign(result.data.verified ? (takeReturn() ?? pageHref('home')) : pageHref('verify-email'));
   });
 }
 
@@ -75,6 +76,10 @@ async function verifyPage() {
     if (result.ok) {
       document.getElementById('accountLead').hidden = true;
       show(copy.confirmed);
+      const signedIn = (await client.loadAccount()).ok;
+      remember(signedIn);
+      const back = signedIn && takeReturn();
+      if (back) location.assign(back);
       return;
     }
     show(result.message, true);

@@ -71,16 +71,16 @@ const hydratePartyReply = (row, ids) =>
     ? null
     : hydrateReply(row, { includeVersion: true, versionKey: 'reply_version', subEventIds: ids });
 
-// Verifies a host credential and enforces guest-list mode.
+// Verifies the host and enforces guest-list mode.
 /**
  * @param {any} tx
  * @param {string} eventId
- * @param {string} credential
+ * @param {{ secret: string | null, account: { id: string } | null }} host
  * @param {{ lock?: 'update' | 'key share' | false, token?: boolean, modeCode?: string }} [options]
  */
-export async function requireGuestListHost(tx, eventId, credential, options = {}) {
+export async function requireGuestListHost(tx, eventId, host, options = {}) {
   const { lock = 'update', token = true, modeCode = 'partyMode' } = options;
-  const event = await verifyHost(tx, eventId, credential, { lock, token });
+  const event = await verifyHost(tx, eventId, host, { lock, token });
   if (modeOf(event.d) !== 'guestList') throw new Refusal(403, modeCode);
   return event;
 }
@@ -115,7 +115,7 @@ async function deriveHashesWithKey(signingKey, partyId, generation = null) {
 }
 
 // Inserts one or more parties with idempotent client-generated ids, importing the HMAC key once per batch.
-export async function insertParties(db, eventId, secret, entries, defaultSeats, lang) {
+export async function insertParties(db, eventId, host, entries, defaultSeats, lang) {
   const parties = new Map();
   for (const entry of entries) {
     const name = typeof entry?.name === 'string' ? entry.name.trim() : '';
@@ -130,7 +130,7 @@ export async function insertParties(db, eventId, secret, entries, defaultSeats, 
   }
 
   return db.transaction(async (tx) => {
-    await requireGuestListHost(tx, eventId, secret, { token: false });
+    const event = await requireGuestListHost(tx, eventId, host, { token: false });
     const { rows: existing } = await tx.query('select id, event_id from parties where id = any($1::text[])', [
       [...parties.keys()],
     ]);
@@ -142,7 +142,7 @@ export async function insertParties(db, eventId, secret, entries, defaultSeats, 
     const { count } = (await tx.query('select count(*)::int as count from parties where event_id = $1', [eventId]))
       .rows[0];
     if (count + parties.size > PARTY_LIMITS.count) throw new Refusal(429, 'partyLimit');
-    const signingKey = await importPartySigningKey(secret);
+    const signingKey = await importPartySigningKey(event.linkKey);
     const records = await Promise.all(
       [...parties].map(async ([id, name]) => {
         const { secret_hash, view_hash } = await deriveHashesWithKey(signingKey, id);
@@ -163,10 +163,10 @@ export async function insertParties(db, eventId, secret, entries, defaultSeats, 
 
 // Backfills legacy view hashes outside the REPEATABLE READ snapshot transaction so concurrent party edits never
 // trigger serialization failures. Conditional WHERE guards against overwriting concurrent revokes or regenerations.
-async function backfillViewHashes(db, eventId, managementSecret, candidates) {
+async function backfillViewHashes(db, eventId, linkKey, candidates) {
   const active = candidates.filter((party) => !party.revoked);
   if (!active.length) return;
-  const signingKey = await importPartySigningKey(managementSecret);
+  const signingKey = await importPartySigningKey(linkKey);
   const updates = (
     await Promise.all(
       active.map(async (party) => {
@@ -188,11 +188,13 @@ async function backfillViewHashes(db, eventId, managementSecret, candidates) {
 }
 
 // Reads the tracker snapshot in a read-only REPEATABLE READ transaction so concurrently attached replies appear
-// exactly once, then backfills any legacy view hashes outside the snapshot transaction.
-export async function listTrackerResponses(db, eventId, credential) {
-  const { payload, previewCandidates } = await db.transaction(async (tx) => {
+// exactly once, then backfills any legacy view hashes outside the snapshot transaction. Each party carries secret,
+// the personal secret of its current link, or null when the link is revoked or the server does not know the link key,
+// as after a passkey sign-in to an invitation that has no owner.
+export async function listTrackerResponses(db, eventId, host) {
+  const { payload, previewCandidates, linkKey } = await db.transaction(async (tx) => {
     await tx.query('set transaction isolation level repeatable read read only');
-    const event = await verifyHost(tx, eventId, credential, { lock: false });
+    const event = await verifyHost(tx, eventId, host, { lock: false });
     const hasGuestList = modeOf(event.d) === 'guestList';
     const { rows } = await tx.query(
       `select id, name, attending, party_size, answers, meals, note, created_at, updated_at from responses
@@ -213,23 +215,28 @@ export async function listTrackerResponses(db, eventId, credential) {
          where p.event_id = $1 order by p.created_at, p.id`,
         [eventId],
       );
-      if (event.auth === 'secret') candidates = partyRows;
-      parties = partyRows.map((p) => {
-        const subEvents = partySubEventIds(event.d, p.sub_events);
-        return {
-          id: p.id,
-          name: p.name,
-          lang: p.lang,
-          defaultSeats: p.default_seats,
-          revoked: p.revoked,
-          linkGeneration: p.link_generation,
-          firstOpenedAt: p.first_opened_at ? new Date(p.first_opened_at).toISOString() : null,
-          lastOpenedAt: p.last_opened_at ? new Date(p.last_opened_at).toISOString() : null,
-          tableId: p.table_id,
-          subEvents,
-          reply: hydratePartyReply(p, subEvents),
-        };
-      });
+      if (event.linkKey) candidates = partyRows;
+      const signingKey = event.linkKey && (await importPartySigningKey(event.linkKey));
+      parties = await Promise.all(
+        partyRows.map(async (p) => {
+          const subEvents = partySubEventIds(event.d, p.sub_events);
+          return {
+            id: p.id,
+            name: p.name,
+            lang: p.lang,
+            defaultSeats: p.default_seats,
+            revoked: p.revoked,
+            linkGeneration: p.link_generation,
+            firstOpenedAt: p.first_opened_at ? new Date(p.first_opened_at).toISOString() : null,
+            lastOpenedAt: p.last_opened_at ? new Date(p.last_opened_at).toISOString() : null,
+            tableId: p.table_id,
+            subEvents,
+            reply: hydratePartyReply(p, subEvents),
+            secret:
+              signingKey && !p.revoked ? await signPartySecret(signingKey, p.id, 'personal', p.link_generation) : null,
+          };
+        }),
+      );
       const { rows: tableRows } = await tx.query(
         'select id, name, capacity, version from seating_tables where event_id = $1 order by created_at, id',
         [eventId],
@@ -237,6 +244,7 @@ export async function listTrackerResponses(db, eventId, credential) {
       tables = tableSeats(tableRows, parties);
     }
     return {
+      linkKey: event.linkKey,
       payload: {
         ...projectInvitation(event, { includeUpdate: true }),
         version: event.version,
@@ -249,20 +257,20 @@ export async function listTrackerResponses(db, eventId, credential) {
     };
   });
 
-  if (previewCandidates.length) await backfillViewHashes(db, eventId, credential, previewCandidates);
+  if (previewCandidates.length) await backfillViewHashes(db, eventId, linkKey, previewCandidates);
   return payload;
 }
 
-export function changePartyLink(db, eventId, partyId, secret, { action, linkGeneration }) {
+export function changePartyLink(db, eventId, partyId, host, { action, linkGeneration }) {
   return db.transaction(async (tx) => {
-    await requireGuestListHost(tx, eventId, secret, { token: false });
+    const event = await requireGuestListHost(tx, eventId, host, { token: false });
     const party = await requireOwnedParty(tx, eventId, partyId, { columns: 'link_generation' });
     if (party.link_generation !== linkGeneration) throw new Refusal(409, 'partyLinkChanged');
     if (action === 'revoke') {
       await tx.query('update parties set revoked = true where id = $1', [partyId]);
     } else {
       const generation = newId();
-      const signingKey = await importPartySigningKey(secret);
+      const signingKey = await importPartySigningKey(event.linkKey);
       const { secret_hash, view_hash } = await deriveHashesWithKey(signingKey, partyId, generation);
       await tx.query(
         'update parties set revoked = false, link_generation = $2, secret_hash = $3, view_hash = $4 where id = $1',
@@ -272,9 +280,9 @@ export function changePartyLink(db, eventId, partyId, secret, { action, linkGene
   });
 }
 
-export function renameParty(db, eventId, partyId, secret, name) {
+export function renameParty(db, eventId, partyId, host, name) {
   return db.transaction(async (tx) => {
-    await requireGuestListHost(tx, eventId, secret);
+    await requireGuestListHost(tx, eventId, host);
     const result = await tx.query(
       'update parties set name = $3, updated_at = now() where id = $1 and event_id = $2 returning id',
       [partyId, eventId, name],
@@ -283,9 +291,9 @@ export function renameParty(db, eventId, partyId, secret, name) {
   });
 }
 
-export function deleteParty(db, eventId, partyId, secret) {
+export function deleteParty(db, eventId, partyId, host) {
   return db.transaction(async (tx) => {
-    await requireGuestListHost(tx, eventId, secret);
+    await requireGuestListHost(tx, eventId, host);
     await tx.query('delete from parties where id = $1 and event_id = $2', [partyId, eventId]);
   });
 }
@@ -418,9 +426,9 @@ export function withdrawGuestPartyReply(db, eventId, partyId, secret, version, n
   });
 }
 
-export function saveHostPartyReply(db, eventId, partyId, secret, body) {
+export function saveHostPartyReply(db, eventId, partyId, host, body) {
   return db.transaction(async (tx) => {
-    const event = await requireGuestListHost(tx, eventId, secret, { token: false });
+    const event = await requireGuestListHost(tx, eventId, host, { token: false });
     const party = await requireOwnedParty(tx, eventId, partyId, { columns: 'name, version, sub_events' });
     const ids = partySubEventIds(event.d, party.sub_events);
     const { reply } = makeReply(
@@ -434,9 +442,9 @@ export function saveHostPartyReply(db, eventId, partyId, secret, body) {
   });
 }
 
-export function setPartySeats(db, eventId, partyId, secret, { partySize, meals, version }) {
+export function setPartySeats(db, eventId, partyId, host, { partySize, meals, version }) {
   return db.transaction(async (tx) => {
-    const event = await requireGuestListHost(tx, eventId, secret);
+    const event = await requireGuestListHost(tx, eventId, host);
     if (subEventIds(event.d).length) throw new Refusal(400, 'partySeatsBySubEvent');
     const party = await requireOwnedParty(tx, eventId, partyId, { columns: 'name, version' });
     const current = await currentPartyReply(tx, partyId, []);
@@ -450,9 +458,9 @@ export function setPartySeats(db, eventId, partyId, secret, { partySize, meals, 
   });
 }
 
-export function setPartySubEvents(db, eventId, secret, ids, chosen) {
+export function setPartySubEvents(db, eventId, host, ids, chosen) {
   return db.transaction(async (tx) => {
-    const event = await requireGuestListHost(tx, eventId, secret);
+    const event = await requireGuestListHost(tx, eventId, host);
     const stored = normalizePartySubEvents(event.d, chosen);
     if (!stored) throw new Refusal(400, 'partySubEvents');
     const { rows } = await tx.query(
@@ -474,9 +482,9 @@ export async function assignPartyTable(tx, eventId, partyId, tableId) {
 }
 
 // Attaches an earlier unattached open-mode reply to a party and advances both versions in lockstep.
-export function attachReplyToParty(db, eventId, replyId, partyId, secret) {
+export function attachReplyToParty(db, eventId, replyId, partyId, host) {
   return db.transaction(async (tx) => {
-    await requireGuestListHost(tx, eventId, secret, { token: false });
+    await requireGuestListHost(tx, eventId, host, { token: false });
     const party = await requireOwnedParty(tx, eventId, partyId, { columns: 'id, version' });
     const reply = (
       await tx.query('select id, party_id from responses where id = $1 and event_id = $2 for update', [

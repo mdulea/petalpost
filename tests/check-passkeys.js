@@ -177,7 +177,7 @@ test('a registration that fails a WebAuthn check saves nothing', async () => {
   for (const body of [{}, { clientDataJSON: 'e30', attestationObject: 'oA' }, { clientDataJSON: 1 }]) {
     assert.equal((await client().savePasskey(cred, body)).status, 400, JSON.stringify(body));
   }
-  assert.equal((await client().savePasskey({ id: cred.id, secret: host().secret }, {})).status, 403);
+  assert.equal((await guests.savePasskey({ id: cred.id, secret: host().secret }, {})).status, 403);
   assert.equal((await guests.passkeyChallenge({ id: cred.id, secret: host().secret })).status, 403);
 });
 
