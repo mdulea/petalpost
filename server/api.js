@@ -54,11 +54,18 @@ function sameOrigin(request) {
   return [url.origin, `https://${url.host}`].includes(request.headers.get('origin'));
 }
 
-// Each action gets {db, request, ids, dailyEvents, signUpsPerDay, mailer, now}, where ids are the path captures, and
-// returns the Response. Without a mailer, every email fails to send.
+// Each action gets {db, request, ids, dailyEvents, signUpsPerDay, mailer, now, siteOrigin}, where ids are the path
+// captures, and returns the Response. Without a mailer, every email fails to send. siteOrigin is the origin that
+// emails sent outside a page request link to, such as the inactivity warning; null takes the request's origin.
 export function createApi(
   db,
-  { dailyEvents = DAILY_EVENTS, signUpsPerDay = SIGN_UPS_PER_DAY, mailer = NO_MAILER, now = () => new Date() } = {},
+  {
+    dailyEvents = DAILY_EVENTS,
+    signUpsPerDay = SIGN_UPS_PER_DAY,
+    mailer = NO_MAILER,
+    now = () => new Date(),
+    siteOrigin = null,
+  } = {},
 ) {
   return async function handle(request) {
     const { pathname } = new URL(request.url);
@@ -71,7 +78,7 @@ export function createApi(
       if (!action) throw new Refusal(405, 'method');
       const ids = pathname.match(route.pattern).slice(1);
       if (!ids.every((id) => ID_PATTERN.test(id))) throw new Refusal(400, 'id');
-      return await action({ db, request, ids, dailyEvents, signUpsPerDay, mailer, now });
+      return await action({ db, request, ids, dailyEvents, signUpsPerDay, mailer, now, siteOrigin });
     } catch (error) {
       if (error instanceof Refusal) return json(error.status, { error: messages[error.code], ...error.extra });
       console.error('rsvp storage error', error?.code ?? 'unknown');

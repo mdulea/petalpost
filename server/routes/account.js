@@ -39,7 +39,7 @@ import {
   startSession,
 } from '../accounts.js';
 import { projectInvitation } from '../invitations.js';
-import { accountExistsMail, verificationMail } from '../mail.js';
+import { accountExistsMail, deliver, verificationMail } from '../mail.js';
 import { hashPassword, passwordProblem, verifyPassword } from '../passwords.js';
 import { hash, json, readBody, Refusal } from './shared.js';
 
@@ -77,17 +77,6 @@ export const pageUrl = (request, key, lang) => `${request.headers.get('origin')}
 function credentials(body) {
   if (typeof body.email !== 'string' || typeof body.password !== 'string') throw new Refusal(400, 'body');
   return { email: normalizeEmail(body.email), password: body.password };
-}
-
-// Sends a message and reports whether the sender accepted it. A failure is logged without the address or the link.
-export async function deliver(mailer, message) {
-  try {
-    await mailer.send(message);
-    return true;
-  } catch (error) {
-    console.error('account email failed', error?.message ?? 'unknown');
-    return false;
-  }
 }
 
 // Stores a new link of purpose for the account, replacing its earlier links of that purpose, and emails

@@ -129,7 +129,7 @@ async function settingsPage() {
     passwordForm.reset();
     say(copy.passwordChanged);
   }, form('passwordForm'));
-  onSubmit(async (values, say) => {
+  onSubmit(async (_values, say) => {
     const result = await client.signOutEverywhere();
     if (!result.ok) return say(result.message, true);
     leave();

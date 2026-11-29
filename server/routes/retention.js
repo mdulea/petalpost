@@ -11,14 +11,13 @@
 // invitation without a date counts only from its last change.
 // An unverified account is deleted UNVERIFIED_DAYS after its sign-up. An account is inactive INACTIVE_MONTHS after
 // its active_at, which sign-up, sign-in and a password reset set. WARNING_DAYS before that, the account gets an email
-// in its lang with the sign-in page link, and warned_at records it; a warning that fails to send is tried again on the
-// next run. The account is deleted once it is inactive and WARNING_DAYS have passed since the warning, and deleting it
-// deletes its invitations. Vercel Cron calls /api/retention daily (vercel.json).
+// in its lang with the sign-in page link on siteOrigin of createApi, and warned_at records it; a warning that fails
+// to send is tried again on the next run. The account is deleted once it is inactive and WARNING_DAYS have passed
+// since the warning, and deleting it deletes its invitations. Vercel Cron calls /api/retention daily (vercel.json).
 // The route takes no secret, because it deletes only what the next scheduled run deletes and repeating it changes
 // nothing.
 import { pagePath } from '../../public/js/i18n.js';
-import { inactiveMail } from '../mail.js';
-import { deliver } from './account.js';
+import { deliver, inactiveMail } from '../mail.js';
 import { json } from './shared.js';
 
 const RETENTION_DAYS = 90;
@@ -53,7 +52,7 @@ async function deleteExpired(context) {
 }
 
 // Deletes the unverified and inactive accounts and warns the accounts that become inactive within WARNING_DAYS.
-async function expireAccounts({ db, request, mailer, now }) {
+async function expireAccounts({ db, request, mailer, now, siteOrigin }) {
   const time = now().toISOString();
   const inactiveSince = `active_at + make_interval(months => ${INACTIVE_MONTHS})`;
   const unverified = await db.query(
@@ -71,7 +70,7 @@ async function expireAccounts({ db, request, mailer, now }) {
      where warned_at is null and ${inactiveSince} <= $1::timestamptz + make_interval(days => $2)`,
     [time, WARNING_DAYS],
   );
-  const { origin } = new URL(request.url);
+  const origin = siteOrigin ?? new URL(request.url).origin;
   let warned = 0;
   for (const account of rows) {
     const link = `${origin}${pagePath('sign-in', account.lang)}`;

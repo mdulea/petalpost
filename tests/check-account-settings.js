@@ -9,7 +9,7 @@
 // account, its invitations, their parties and their replies, without a secret or a hash; deleting the account asks for
 // the password and removes its sessions, invitations, parties and replies; the retention job deletes an unverified
 // account after 7 days, warns an inactive account in its sign-up language 30 days before it deletes it after 24
-// months, and a sign-in after the warning keeps the account.
+// months, with a link on the site origin that createApi gets, and a sign-in after the warning keeps the account.
 // Each test uses the shared migrated in-memory PGlite database of tests/api-setup.js with fresh addresses and IPs,
 // except the retention checks, which each use a database of their own.
 // Run: pnpm exec node tests/check-account-settings.js
@@ -71,6 +71,16 @@ test('a reset request answers the same whether or not the address has an account
   assert.deepEqual([known.status, known.data], [202, {}]);
   assert.deepEqual([unknown.status, unknown.data], [202, {}]);
   assert.deepEqual([invalid.status, invalid.data], [202, {}]);
+});
+
+// Emailing both kinds of address keeps the answer time similar, as a sign-up does.
+test('a reset request for an address without an account emails a sign-up link instead', async () => {
+  const api = await setup();
+  const email = freshEmail();
+  await api.browser(newId()).requestReset(email);
+  const message = api.outbox.messages.findLast((m) => m.to === email);
+  assert.match(message.text, new RegExp(`^${ORIGIN}/sign-up\\.html$`, 'm'));
+  assert.match(message.text, /has no account/);
 });
 
 test('an address gets at most 5 reset requests a day, known or not', async () => {
@@ -370,4 +380,17 @@ test('the inactivity warning goes out in the language of the sign-up', async (t)
   const warning = api.outbox.messages.findLast((m) => m.to === email);
   assert.match(warning.text, new RegExp(`^${ORIGIN}/ro/autentificare\\.html$`, 'm'));
   assert.match(warning.text, /Peste 30 de zile/);
+});
+
+test('the inactivity warning links the site origin that createApi gets', async (t) => {
+  const db = await openDatabase();
+  t.after(() => db.close());
+  let time = Date.now();
+  const api = await setup(db, { now: () => new Date(time), siteOrigin: 'https://www.example.test' });
+  await db.query('delete from accounts', []);
+  const { email } = await signedIn(api);
+  time += 24 * 31 * DAY - 30 * DAY;
+  await api.raw('/api/retention');
+  const warning = api.outbox.messages.findLast((m) => m.to === email);
+  assert.match(warning.text, /^https:\/\/www\.example\.test\/sign-in\.html$/m);
 });

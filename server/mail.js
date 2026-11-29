@@ -42,6 +42,17 @@ export function createBrevoSender(env, fetchFn = fetch) {
   };
 }
 
+// Sends a message and reports whether the sender accepted it. A failure is logged without the address or the link.
+export async function deliver(mailer, message) {
+  try {
+    await mailer.send(message);
+    return true;
+  } catch (error) {
+    console.error('account email failed', error?.message ?? 'unknown');
+    return false;
+  }
+}
+
 const COPY = {
   en: {
     verify: (link, minutes) => ({
@@ -75,6 +86,16 @@ ${link}
 The link works once, for ${minutes} minutes. The new password signs you out on every device.
 
 If you did not ask, ignore this email. Your password stays the same.
+
+Petalpost`,
+    }),
+    noAccount: (link) => ({
+      subject: 'Reset your Petalpost password',
+      text: `Someone asked to reset the password of a Petalpost account with this email address, but this address has no account. To create one, open this link:
+
+${link}
+
+This link does not expire. If you did not ask, ignore this email.
 
 Petalpost`,
     }),
@@ -138,6 +159,16 @@ Dacă nu ai cerut tu, ignoră acest email. Parola ta rămâne aceeași.
 
 Petalpost`,
     }),
+    noAccount: (link) => ({
+      subject: 'Resetează parola Petalpost',
+      text: `Cineva a cerut resetarea parolei unui cont Petalpost cu această adresă de email, dar adresa nu are cont. Ca să creezi unul, deschide acest link:
+
+${link}
+
+Acest link nu expiră. Dacă nu ai cerut tu, ignoră acest email.
+
+Petalpost`,
+    }),
     email: (link, minutes) => ({
       subject: 'Confirmă noua adresă de email pentru Petalpost',
       text: `Deschide acest link ca să folosești această adresă de email pentru contul tău Petalpost:
@@ -173,6 +204,9 @@ export const accountExistsMail = (lang, link) => COPY[lang].exists(link);
 
 // The email with the password reset link, in lang.
 export const resetMail = (lang, link, minutes) => COPY[lang].reset(link, minutes);
+
+// The answer to a reset request for an address without an account, with the sign-up page link, in lang.
+export const noAccountMail = (lang, link) => COPY[lang].noAccount(link);
 
 // The email with the link that confirms a new address for an account, in lang.
 export const emailChangeMail = (lang, link, minutes) => COPY[lang].email(link, minutes);

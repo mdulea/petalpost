@@ -1,7 +1,8 @@
 // The password reset and account settings routes of server/api.js:
 //
-// POST /api/account/reset-request          public; {email, lang} emails a reset link when the address has an account;
-//                                          202 {} in every case, also for an invalid address
+// POST /api/account/reset-request          public; {email, lang} emails a reset link when the address has an account,
+//                                          and else the sign-up page link; 202 {} in every case, also for an invalid
+//                                          address
 // POST /api/account/reset                  public; {token, password} sets the password of the link's account and ends
 //                                          every session of it; 200 {}
 // POST /api/account/password               session; {current, password} sets a new password and ends every other
@@ -23,14 +24,13 @@
 // activity for retention.js.
 // Limits: RESENDS_PER_DAY of account.js email change links per account, RESETS_PER_DAY.email reset requests per email
 // address, counted the same whether or not the address has an account, and RESETS_PER_DAY.ip per IP address, each UTC
-// day. A known address takes longer to answer than an unknown one, by the time of storing the link and handing the
-// email to the sender.
+// day. Both kinds of address get an email, so the answer takes similar time either way, as a sign-up does.
 import { normalizeLang } from '../../public/js/i18n.js';
 import { SECRET_PATTERN } from '../../public/js/rsvp.js';
 import { countToday, normalizeEmail, saltedKey, sessionCookie, sessionToken, signedInAccount } from '../accounts.js';
-import { emailChangeMail, resetMail } from '../mail.js';
+import { deliver, emailChangeMail, noAccountMail, resetMail } from '../mail.js';
 import { hashPassword, passwordProblem } from '../passwords.js';
-import { confirmPassword, ipOf, RESENDS_PER_DAY, sendLink } from './account.js';
+import { confirmPassword, ipOf, pageUrl, RESENDS_PER_DAY, sendLink } from './account.js';
 import { hash, json, readBody, Refusal } from './shared.js';
 
 export const RESETS_PER_DAY = { email: 5, ip: 20 };
@@ -60,8 +60,8 @@ function signedOut() {
   return response;
 }
 
-// Adds 1 to today's count of the salted text and reports whether it went over limit.
-async function overLimit(db, now, text, limit) {
+// Adds 1 to today's count of the salted text and reports whether the new count exceeds limit.
+async function countExceeds(db, now, text, limit) {
   return (await countToday(db, now, await saltedKey(db, now, text))) > limit;
 }
 
@@ -70,14 +70,14 @@ async function requestReset(context) {
   const body = await readBody(request);
   if (typeof body.email !== 'string') throw new Refusal(400, 'body');
   const email = normalizeEmail(body.email);
-  const ipOver = await overLimit(db, now(), `reset:ip:${ipOf(request)}`, RESETS_PER_DAY.ip);
-  const emailOver = email !== null && (await overLimit(db, now(), `reset:email:${email}`, RESETS_PER_DAY.email));
+  const ipOver = await countExceeds(db, now(), `reset:ip:${ipOf(request)}`, RESETS_PER_DAY.ip);
+  const emailOver = email !== null && (await countExceeds(db, now(), `reset:email:${email}`, RESETS_PER_DAY.email));
   if (ipOver || emailOver) throw new Refusal(429, 'resendLimit');
-  const account = email ? (await db.query('select id, email from accounts where email = $1', [email])).rows[0] : null;
-  if (account) {
-    const lang = normalizeLang(body.lang);
-    await sendLink(context, account, { purpose: 'reset', page: 'reset-password', lang, mail: resetMail });
-  }
+  if (!email) return json(202, {});
+  const lang = normalizeLang(body.lang);
+  const account = (await db.query('select id, email from accounts where email = $1', [email])).rows[0];
+  if (account) await sendLink(context, account, { purpose: 'reset', page: 'reset-password', lang, mail: resetMail });
+  else await deliver(context.mailer, { to: email, ...noAccountMail(lang, pageUrl(request, 'sign-up', lang)) });
   return json(202, {});
 }
 
@@ -178,31 +178,36 @@ async function exportAccount(context) {
       [id],
     ),
   ]);
-  const time = (value) => (value === null ? null : new Date(value).toISOString());
-  const of = (rows, eventId) => rows.filter((row) => row.event_id === eventId);
+  const isoTime = (value) => (value === null ? null : new Date(value).toISOString());
+  const ofEvent = (rows, eventId) => rows.filter((row) => row.event_id === eventId);
   const [row] = account.rows;
   const body = {
     exportedAt: now().toISOString(),
-    account: { email: row.email, verified: row.verified_at !== null, lang: row.lang, createdAt: time(row.created_at) },
+    account: {
+      email: row.email,
+      verified: row.verified_at !== null,
+      lang: row.lang,
+      createdAt: isoTime(row.created_at),
+    },
     invitations: invitations.rows.map((event) => ({
       id: event.id,
       t: event.t,
       d: event.d,
-      createdAt: time(event.created_at),
-      updatedAt: time(event.updated_at),
-      parties: of(parties.rows, event.id).map((p) => ({
+      createdAt: isoTime(event.created_at),
+      updatedAt: isoTime(event.updated_at),
+      parties: ofEvent(parties.rows, event.id).map((p) => ({
         id: p.id,
         name: p.name,
         lang: p.lang,
         defaultSeats: p.default_seats,
         subEvents: p.sub_events,
         revoked: p.revoked,
-        firstOpenedAt: time(p.first_opened_at),
-        lastOpenedAt: time(p.last_opened_at),
-        createdAt: time(p.created_at),
-        updatedAt: time(p.updated_at),
+        firstOpenedAt: isoTime(p.first_opened_at),
+        lastOpenedAt: isoTime(p.last_opened_at),
+        createdAt: isoTime(p.created_at),
+        updatedAt: isoTime(p.updated_at),
       })),
-      replies: of(replies.rows, event.id).map((r) => ({
+      replies: ofEvent(replies.rows, event.id).map((r) => ({
         id: r.id,
         partyId: r.party_id,
         name: r.name,
@@ -211,8 +216,8 @@ async function exportAccount(context) {
         answers: r.answers,
         meals: r.meals,
         note: r.note,
-        createdAt: time(r.created_at),
-        updatedAt: time(r.updated_at),
+        createdAt: isoTime(r.created_at),
+        updatedAt: isoTime(r.updated_at),
       })),
     })),
   };
