@@ -20,7 +20,7 @@ const church = { name: 'Church', date: '2027-06-12', time: '14:00', venue: 'St. 
 
 // Adds a sub-event and fills the fields of its name, date, time and venue.
 async function addSubEvent(page, { name, date, time, venue }) {
-  await editorStep(page, 'details');
+  await editorStep(page, 'rsvp');
   await page.click('#addSubEvent');
   const item = page.locator('#subEvents > li').last();
   await item.locator('[data-field="name"]').fill(name);

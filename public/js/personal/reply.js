@@ -1,6 +1,6 @@
 // A personal-link reply stays on the same page for save, edit and withdrawal. Uses the unified reply-fields module
 // and locks on mid-session deadline closing through the explicit page.onDeadlineClosed / page.closeDeadline seam.
-import { menuLabels, subEventLabels } from '../invite.js';
+import { menuLabels, questionLabels, subEventLabels } from '../invite.js';
 import { createReplyFields } from '../reply-fields.js';
 import { PARTY_LIMITS } from '../rsvp.js';
 
@@ -23,6 +23,7 @@ export function renderReply(
     limit: PARTY_LIMITS.seats,
     subEvents: subEventLabels(party.d, lang),
     menu: menuLabels(party.d, lang),
+    questions: questionLabels(party.d, lang),
     prefix: 'personal',
     answerPrefix: 'personalAnswer',
     mealPrefix: 'personalMeals',

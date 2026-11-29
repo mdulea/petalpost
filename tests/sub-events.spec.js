@@ -16,7 +16,7 @@ const LANGS = [
 
 // Adds a sub-event and fills the fields of its name, date, time and venue.
 async function addSubEvent(page, { name, date, time, venue }) {
-  await editorStep(page, 'details');
+  await editorStep(page, 'rsvp');
   await page.click('#addSubEvent');
   const item = page.locator('#subEvents > li').last();
   await expect(item.locator('[data-field="name"]')).toBeFocused();
@@ -56,7 +56,7 @@ for (const { lang, editor, locale } of LANGS) {
     await addSubEvent(page, { ...civil, name: 'Party' });
     await addSubEvent(page, church);
     await addSubEvent(page, dinner);
-    await editorStep(page, 'details');
+    await editorStep(page, 'rsvp');
     await page.locator('#sub0-name').fill(civil.name);
     await page.getByRole('button', { name: UI[lang].subEvents.part(3).upLabel }).click();
     await expect(page.getByRole('button', { name: UI[lang].subEvents.part(2).upLabel })).toBeFocused();
@@ -123,8 +123,8 @@ for (const { lang, editor, locale } of LANGS) {
 
 test(`the add button stops at ${MAX_SUB_EVENTS} sub-events`, async ({ page }) => {
   await page.goto('editor.html?t=wedding');
-  await editorStep(page, 'details');
-  await editorStep(page, 'details');
+  await editorStep(page, 'rsvp');
+  await editorStep(page, 'rsvp');
   for (let i = 0; i < MAX_SUB_EVENTS; i += 1) await page.click('#addSubEvent');
   await expect(page.locator('#subEvents > li')).toHaveCount(MAX_SUB_EVENTS);
   await expect(page.locator('#addSubEvent')).toBeDisabled();

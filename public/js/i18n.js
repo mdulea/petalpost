@@ -499,6 +499,14 @@ export const UI = {
       missing: (n) => `${n} attending ${n === 1 ? 'reply' : 'replies'} without menu counts`,
       csvCount: (name) => `${name}: meals`,
     },
+    // The custom questions in the editor, and a reply's answers to them in the reply forms and the tracker. A question
+    // appears as its text, or as question n, counted from 1, when it has none.
+    questions: {
+      untitled: (n) => `Question ${n}`,
+      question: (n) => ({ name: `Question ${n}`, remove: 'Remove', removeLabel: `Remove question ${n}` }),
+      hint: 'Optional.',
+      error: (limit) => `Use at most ${limit} characters in each answer.`,
+    },
     manage: {
       defaultHeading: 'Your invitation',
       replyOne: 'reply',
@@ -860,6 +868,14 @@ export const UI = {
       missing: (n) => `${roCount(n, ['un răspuns', 'răspunsuri'])} cu participare fără meniu`,
       csvCount: (name) => `${name}: meniuri`,
     },
+    // The custom questions in the editor, and a reply's answers to them in the reply forms and the tracker. A question
+    // appears as its text, or as question n, counted from 1, when it has none.
+    questions: {
+      untitled: (n) => `Întrebarea ${n}`,
+      question: (n) => ({ name: `Întrebarea ${n}`, remove: 'Șterge', removeLabel: `Șterge întrebarea ${n}` }),
+      hint: 'Opțional.',
+      error: (limit) => `Folosește cel mult ${limit} de caractere în fiecare răspuns.`,
+    },
     manage: {
       defaultHeading: 'Invitația ta',
       replyOne: 'răspuns',
@@ -957,7 +973,8 @@ export const UI = {
  * Localized API error strings for server/api.js.
  * @param {string} lang
  * @param {{
- *   replyNameLimit: number, partySizeLimit: number, replyNoteLimit: number, dailyEvents: number,
+ *   replyNameLimit: number, partySizeLimit: number, replyNoteLimit: number, replyAnswerLimit: number,
+ *   dailyEvents: number,
  *   eventResponses: number, partyNameLimit: number, partySeatsLimit: number,
  *   eventParties: number, updateNoticeLimit: number, passwordMin: number, passwordMax: number,
  *   signUpsPerDay: number, draftsLimit: number
@@ -969,6 +986,7 @@ export function apiMessages(
     replyNameLimit,
     partySizeLimit,
     replyNoteLimit,
+    replyAnswerLimit,
     dailyEvents,
     eventResponses,
     partyNameLimit,
@@ -993,7 +1011,7 @@ export function apiMessages(
       version: 'Versiunea trebuie să fie un număr întreg pozitiv.',
       invite: 'Invitația conține câmpuri lipsă, prea lungi sau nepermise.',
       guestListDate: UI.ro.editor.guestListDate,
-      reply: `Introdu un nume de cel mult ${replyNameLimit} de caractere, un răspuns și un număr de persoane între 1 și ${partySizeLimit} dacă participi. Nota poate avea cel mult ${replyNoteLimit} de caractere. O invitație cu momente are nevoie de un răspuns pentru fiecare moment. O invitație cu meniu are nevoie de numărul de persoane pentru fiecare fel de meniu, cu un total egal cu numărul de persoane.`,
+      reply: `Introdu un nume de cel mult ${replyNameLimit} de caractere, un răspuns și un număr de persoane între 1 și ${partySizeLimit} dacă participi. Nota poate avea cel mult ${replyNoteLimit} de caractere. O invitație cu momente are nevoie de un răspuns pentru fiecare moment. O invitație cu meniu are nevoie de numărul de persoane pentru fiecare fel de meniu, cu un total egal cu numărul de persoane. Un răspuns la o întrebare a gazdei poate avea cel mult ${replyAnswerLimit} de caractere.`,
       eventMissing: 'Această invitație nu există. Este posibil să fi fost ștearsă.',
       eventEnded: 'Această invitație s-a încheiat.',
       replyMissing: 'Acest răspuns nu există. Este posibil să fi fost retras sau șters împreună cu invitația.',
@@ -1023,7 +1041,7 @@ export function apiMessages(
       replyAttached: 'Acest răspuns este deja asociat unui alt grup.',
       personalLink: UI.ro.personal.unavailable,
       partyLinkChanged: 'Linkul personal s-a schimbat. Verifică linkul actual.',
-      partyReply: `Alege un răspuns și între 1 și ${partySeatsLimit} de locuri dacă participi. Nota poate avea cel mult ${replyNoteLimit} de caractere. O invitație cu momente are nevoie de un răspuns pentru fiecare moment. O invitație cu meniu are nevoie de numărul de persoane pentru fiecare fel de meniu, cu un total egal cu numărul de locuri.`,
+      partyReply: `Alege un răspuns și între 1 și ${partySeatsLimit} de locuri dacă participi. Nota poate avea cel mult ${replyNoteLimit} de caractere. O invitație cu momente are nevoie de un răspuns pentru fiecare moment. O invitație cu meniu are nevoie de numărul de persoane pentru fiecare fel de meniu, cu un total egal cu numărul de locuri. Un răspuns la o întrebare a gazdei poate avea cel mult ${replyAnswerLimit} de caractere.`,
       partySeats: `Introdu un număr de locuri între 0 și ${partySeatsLimit}.`,
       partyMeals: 'Introdu numărul de persoane pentru fiecare fel de meniu, cu un total egal cu numărul de locuri.',
       partySeatsBySubEvent: UI.ro.subEventReplies.seatsBySubEvent,
@@ -1065,7 +1083,7 @@ export function apiMessages(
     version: 'The version must be a positive whole number.',
     invite: 'The invitation has fields that are missing, too long or not allowed.',
     guestListDate: UI.en.editor.guestListDate,
-    reply: `Enter a name of up to ${replyNameLimit} characters, an answer, and a party size from 1 to ${partySizeLimit} when attending. A note can have up to ${replyNoteLimit} characters. An invitation with parts needs an answer for each part. An invitation with a menu needs the number of people for each menu option, adding up to the party size.`,
+    reply: `Enter a name of up to ${replyNameLimit} characters, an answer, and a party size from 1 to ${partySizeLimit} when attending. A note can have up to ${replyNoteLimit} characters. An invitation with parts needs an answer for each part. An invitation with a menu needs the number of people for each menu option, adding up to the party size. An answer to a question from the host can have up to ${replyAnswerLimit} characters.`,
     eventMissing: 'This invitation does not exist. It may have been deleted.',
     eventEnded: 'This invitation has ended.',
     replyMissing: 'This reply does not exist. It may have been withdrawn or deleted with the invitation.',
@@ -1095,7 +1113,7 @@ export function apiMessages(
     replyAttached: 'This reply is already attached to another party.',
     personalLink: UI.en.personal.unavailable,
     partyLinkChanged: 'The personal link changed. Check the current link.',
-    partyReply: `Choose an answer and between 1 and ${partySeatsLimit} seats when attending. A note can have up to ${replyNoteLimit} characters. An invitation with parts needs an answer for each part. An invitation with a menu needs the number of people for each menu option, adding up to the seats.`,
+    partyReply: `Choose an answer and between 1 and ${partySeatsLimit} seats when attending. A note can have up to ${replyNoteLimit} characters. An invitation with parts needs an answer for each part. An invitation with a menu needs the number of people for each menu option, adding up to the seats. An answer to a question from the host can have up to ${replyAnswerLimit} characters.`,
     partySeats: `Enter a number of seats from 0 to ${partySeatsLimit}.`,
     partyMeals: 'Enter the number of people for each menu option, adding up to the seats.',
     partySeatsBySubEvent: UI.en.subEventReplies.seatsBySubEvent,

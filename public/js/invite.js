@@ -126,6 +126,53 @@ export const menuLabels = (d, lang = 'en') =>
     name: option.name || UI[normalizeLang(lang)].menu.untitled(i + 1),
   }));
 
+// A custom question is one question of the host's own, such as a song request, of at most QUESTION_LIMIT characters.
+// A guest may answer it in a reply, keyed by its id. The editor gives a new question a random id from newId, and the
+// id stays with the question through edits. A record without questions has no questions key, so it keeps the shape of
+// a record from before custom questions.
+export const QUESTION_LIMIT = 100;
+export const MAX_QUESTIONS = 3;
+// The ids of the custom questions of d, a published d as readPublished returns it or as the database stores it.
+export const questionIds = (d) => (d?.questions ?? []).map((question) => question.id);
+// The {id, name} of each custom question of d for the answers, where a question without text is question n.
+export const questionLabels = (d, lang = 'en') =>
+  (d?.questions ?? []).map((question, i) => ({
+    id: question.id,
+    name: question.text || UI[normalizeLang(lang)].questions.untitled(i + 1),
+  }));
+
+// Untrusted source becomes a list of at most max {id, [key]} items. An item keeps a valid id that no earlier item has,
+// and else gets a new one. The text of key is cut to limit. Menu options and custom questions use it.
+function makeIdList(source, max, key, limit) {
+  const list = Array.isArray(source) ? source.slice(0, max) : [];
+  const ids = new Set();
+  return list.map((item) => {
+    const o = item && typeof item === 'object' ? item : {};
+    const id = typeof o.id === 'string' && SUB_EVENT_ID.test(o.id) && !ids.has(o.id) ? o.id : newId();
+    ids.add(id);
+    return { id, [key]: typeof o[key] === 'string' ? o[key].slice(0, limit) : '' };
+  });
+}
+
+// Whether untrusted source, where missing counts as the empty list, is a list of at most max objects of exactly a
+// SUB_EVENT_ID id, which no other item has, and a key text of at most limit characters.
+function validIdList(source, max, key, limit) {
+  const list = source ?? [];
+  const valid = (o) =>
+    o &&
+    typeof o === 'object' &&
+    Object.keys(o).length === 2 &&
+    typeof o.id === 'string' &&
+    SUB_EVENT_ID.test(o.id) &&
+    fits(o[key], limit);
+  return (
+    Array.isArray(list) &&
+    list.length <= max &&
+    list.every(valid) &&
+    new Set(list.map((o) => o.id)).size === list.length
+  );
+}
+
 // The valid properties of an untrusted block style, or null when none is valid. A size is a number of TEXT_STYLE.size
 // or its text, as a select sends it.
 function makeBlockStyle(source) {
@@ -182,16 +229,10 @@ export function makeInviteData(template, source, lang = 'en') {
     seen.add(e.id);
   }
   if (subEvents.length) d.subEvents = subEvents;
-  // A menu option keeps a valid id that no earlier option has, and else gets a new one. Its name is cut to its limit.
-  const menu = Array.isArray(s.menu) ? s.menu.slice(0, MAX_MENU_OPTIONS) : [];
-  const optionIds = new Set();
-  d.menu = menu.map((source) => {
-    const o = source && typeof source === 'object' ? source : {};
-    const id = typeof o.id === 'string' && SUB_EVENT_ID.test(o.id) && !optionIds.has(o.id) ? o.id : newId();
-    optionIds.add(id);
-    return { id, name: typeof o.name === 'string' ? o.name.slice(0, MENU_OPTION_LIMIT) : '' };
-  });
-  if (!d.menu.length) delete d.menu;
+  const menu = makeIdList(s.menu, MAX_MENU_OPTIONS, 'name', MENU_OPTION_LIMIT);
+  if (menu.length) d.menu = menu;
+  const questions = makeIdList(s.questions, MAX_QUESTIONS, 'text', QUESTION_LIMIT);
+  if (questions.length) d.questions = questions;
   // A record whose blocks all keep the template's look has no styles key, so it keeps the shape of a record from
   // before styles existed.
   const styles = {};
@@ -311,9 +352,41 @@ export function removeMenuOption(state, index, lang = 'en') {
   return true;
 }
 
+// The editor actions on the custom questions, each through makeInviteData. index counts from 0. Each returns false
+// and changes nothing for an index outside the list or an add at MAX_QUESTIONS.
+const questionsOf = (state) => state.d.questions ?? [];
+function setQuestions(state, questions, lang) {
+  state.d = makeInviteData(getTemplate(state.t, lang), { ...state.d, questions }, lang);
+}
+
+export function addQuestion(state, lang = 'en') {
+  const list = questionsOf(state);
+  if (list.length >= MAX_QUESTIONS) return false;
+  setQuestions(state, [...list, { id: newId(), text: '' }], lang);
+  return true;
+}
+
+export function updateQuestion(state, index, text, lang = 'en') {
+  const list = questionsOf(state);
+  if (!list[index]) return false;
+  setQuestions(state, list.with(index, { ...list[index], text }), lang);
+  return true;
+}
+
+export function removeQuestion(state, index, lang = 'en') {
+  const list = questionsOf(state);
+  if (!list[index]) return false;
+  setQuestions(
+    state,
+    list.filter((_, i) => i !== index),
+    lang,
+  );
+  return true;
+}
+
 // Text goes back to the template sample, the accent, the text style and the envelope style to the template's; the mode
 // stays.
-// Sub-events and menu options are text, so a reset removes them.
+// Sub-events, menu options and custom questions are text, so a reset removes them.
 export function resetInvite(state, lang = 'en') {
   state.d = makeInviteData(getTemplate(state.t, lang), { mode: state.d.mode }, lang);
 }
@@ -346,7 +419,9 @@ function restoreInvite(value, lang = 'en') {
 // with one id are refused. An empty list leaves the key out of the result, and a page loaded before sub-events
 // existed sends none. d may also hold menu: up to MAX_MENU_OPTIONS objects of exactly a SUB_EVENT_ID id, which no
 // other option has, and a name of at most MENU_OPTION_LIMIT characters. An empty menu leaves the key out of the
-// result, and a page loaded before menus existed sends none. d may also hold styles: an object keyed by blocks of
+// result, and a page loaded before menus existed sends none. d may also hold questions: up to MAX_QUESTIONS objects of
+// exactly a SUB_EVENT_ID id, which no other question has, and a text of at most QUESTION_LIMIT characters, with the
+// same rule for an empty list. d may also hold styles: an object keyed by blocks of
 // TEXT_BLOCKS, each a non-empty object of TEXT_STYLE properties with values from their lists. Empty styles leave the
 // key out of the result, and a page loaded before styles existed sends none. d may also hold envelope: a non-empty
 // object of ENVELOPE_STYLE properties with values from their lists, and a page loaded before envelopes existed sends
@@ -362,6 +437,7 @@ export function readPublished(value) {
     (hasMode ? 1 : 0) +
     (Object.hasOwn(s, 'subEvents') ? 1 : 0) +
     (Object.hasOwn(s, 'menu') ? 1 : 0) +
+    (Object.hasOwn(s, 'questions') ? 1 : 0) +
     (Object.hasOwn(s, 'styles') ? 1 : 0) +
     (Object.hasOwn(s, 'envelope') ? 1 : 0);
   if (Object.keys(s).length !== keys || (hasMode && !MODES.includes(s.mode))) return null;
@@ -377,16 +453,8 @@ export function readPublished(value) {
   if (!Array.isArray(subEvents) || subEvents.length > MAX_SUB_EVENTS || !subEvents.every(validSubEvent)) return null;
   const ids = subEvents.map(idOf);
   if (new Set(ids).size !== ids.length) return null;
-  const menu = s.menu ?? [];
-  const validOption = (o) =>
-    o &&
-    typeof o === 'object' &&
-    Object.keys(o).length === 2 &&
-    typeof o.id === 'string' &&
-    SUB_EVENT_ID.test(o.id) &&
-    fits(o.name, MENU_OPTION_LIMIT);
-  if (!Array.isArray(menu) || menu.length > MAX_MENU_OPTIONS || !menu.every(validOption)) return null;
-  if (new Set(menu.map((o) => o.id)).size !== menu.length) return null;
+  if (!validIdList(s.menu, MAX_MENU_OPTIONS, 'name', MENU_OPTION_LIMIT)) return null;
+  if (!validIdList(s.questions, MAX_QUESTIONS, 'text', QUESTION_LIMIT)) return null;
   const styles = s.styles ?? {};
   const validStyle = (style) =>
     style &&
@@ -416,7 +484,8 @@ export function readPublished(value) {
       ...Object.fromEntries(SUB_EVENT_FIELDS.map((f) => [f, e[f]])),
     }));
   }
-  if (menu.length) d.menu = menu.map(({ id, name }) => ({ id, name }));
+  if (s.menu?.length) d.menu = s.menu.map(({ id, name }) => ({ id, name }));
+  if (s.questions?.length) d.questions = s.questions.map(({ id, text }) => ({ id, text }));
   if (Object.keys(styles).length) {
     d.styles = Object.fromEntries(Object.entries(styles).map(([block, style]) => [block, { ...style }]));
   }

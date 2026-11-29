@@ -1051,6 +1051,7 @@ const apiLimits = {
   replyNameLimit: 1,
   partySizeLimit: 1,
   replyNoteLimit: 1,
+  replyAnswerLimit: 1,
   dailyEvents: 1,
   eventResponses: 1,
   partyNameLimit: 1,

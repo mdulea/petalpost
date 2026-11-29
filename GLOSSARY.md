@@ -75,8 +75,8 @@ _Avoid_ `household`, `family` and `invitee` for this concept, and `guest` for th
 
 **Reply**
 
-A submitted RSVP for one published invitation. It records the name given by the guest, whether the party will attend, how many people will attend, and an optional note. The name is a label, so two replies with the same name are still two replies.
-In the open mode, any guest with the invitation link can add a reply. In the guest-list mode, a reply belongs to one party, and each party has at most one reply. In both modes, a reply to an invitation with sub-events answers each sub-event of its party with yes or no and a party size, and a reply saved before the host added a sub-event has no answer to it. In both modes, an attending reply to an invitation with menu options gives a count for each menu option, and a declining reply gives none. The host can also set or change a party's reply seats in the tracker at any time, and the guest sees the change on the party's personal link. Replies added before the host switched the invitation to the guest-list mode belong to no party until the host attaches each one to a party.
+A submitted RSVP for one published invitation. It records the name given by the guest, whether the party will attend, how many people will attend, any answers to custom questions, and an optional note. The name is a label, so two replies with the same name are still two replies.
+In the open mode, any guest with the invitation link can add a reply. In the guest-list mode, a reply belongs to one party, and each party has at most one reply. In both modes, a reply to an invitation with sub-events answers each sub-event of its party with yes or no and a party size, and a reply saved before the host added a sub-event has no answer to it. In both modes, an attending reply to an invitation with menu options gives a count for each menu option, and a declining reply gives none. In both modes, a reply may answer each custom question of the invitation. The host can also set or change a party's reply seats in the tracker at any time, and the guest sees the change on the party's personal link. Replies added before the host switched the invitation to the guest-list mode belong to no party until the host attaches each one to a party.
 A reply answers the published invitation as it is at any time, so it stays valid when the host changes the invitation's details.
 _Avoid_ `response` when naming this concept in the domain model.
 
@@ -84,6 +84,11 @@ _Avoid_ `response` when naming this concept in the domain model.
 
 Optional free text of up to 300 characters that a guest adds to a reply for the host, such as a dietary need or a message. A reply has at most one note, and an empty note means the guest wrote none. The note belongs to the reply, so the guest changes it through the reply edit link or the personal link, the host can edit it in the tracker in the guest-list mode, and withdrawing the reply removes it.
 _Avoid_ `comment`, and `note` for the invitation's own short text, which the editor labels Short note and the domain model calls the message.
+
+**Custom question**
+
+A question of up to 100 characters that the host writes for the guests of one invitation, such as a song request. An invitation has at most 3. A guest may answer each one in a reply with up to 100 characters, and a reply saved before the host added a question has no answer to it.
+_Avoid_ `survey`, `field` and `prompt`, and `answer` alone, which names a reply's yes or no to a sub-event.
 
 **RSVP deadline**
 

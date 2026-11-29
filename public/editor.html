@@ -129,8 +129,8 @@
           <h1>Make it yours</h1>
           <p>Changes save in this browser as you type.</p>
           <p class="editor-intro owner-only">
-            Write the card text and choose its look, add the date and place, then review the invitation. Publish it to
-            collect replies or download it as an image. Need ideas? See the
+            Write the card text and choose its look, add the date and place, choose what guests answer, then review the
+            invitation. Publish it to collect replies or download it as an image. Need ideas? See the
             <a href="/invitation-wording.html">invitation wording guide</a> and
             <a href="/when-to-send-invitations.html">when to send invitations</a>.
           </p>
@@ -150,13 +150,17 @@
             </button>
           </li>
           <li>
-            <button class="editor-step" type="button" data-step="envelope">
-              <span class="step-number">3</span>Envelope
+            <button class="editor-step" type="button" data-step="rsvp">
+              <span class="step-number">3</span>RSVP
             </button>
           </li>
           <li>
+            <button class="editor-step" type="button" data-step="envelope">
+              <span class="step-number">4</span>Envelope
+          </li>
+          <li>
             <button class="editor-step" type="button" data-step="review">
-              <span class="step-number">4</span>Review
+              <span class="step-number">5</span>Review
             </button>
           </li>
         </ol>
@@ -285,7 +289,9 @@
               </p>
             </div>
           </section>
+        </div>
 
+        <div class="step-panel" data-step-panel="rsvp" tabindex="-1" aria-label="RSVP" hidden>
           <section class="panel" id="sub-events-panel" aria-labelledby="h-sub-events">
             <h2 id="h-sub-events">
               <svg class="icon"><use href="#i-calendar" /></svg>Schedule
@@ -312,6 +318,31 @@
             <button class="btn btn-ghost btn-small" type="button" id="addMenuOption">
               <svg class="icon"><use href="#i-plus" /></svg>Add a menu option
             </button>
+          </section>
+
+          <section class="panel" id="questions-panel" aria-labelledby="h-questions">
+            <h2 id="h-questions">
+              <svg class="icon"><use href="#i-pen" /></svg>Your questions
+            </h2>
+            <p class="hint">
+              Ask guests up to 3 questions of your own, such as a song request, of up to 100 characters each. Answering
+              is optional, and only you see the answers.
+            </p>
+            <ol class="sub-events" id="questions"></ol>
+            <button class="btn btn-ghost btn-small" type="button" id="addQuestion">
+              <svg class="icon"><use href="#i-plus" /></svg>Add a question
+            </button>
+          </section>
+
+          <section class="panel" id="seats-panel" aria-labelledby="h-seats">
+            <h2 id="h-seats">
+              <svg class="icon"><use href="#i-calendar" /></svg>Seats and RSVP deadline
+            </h2>
+            <p class="hint">In the open mode, each guest gives the number of people in their party, up to 10.</p>
+            <p class="hint">
+              With a guest list, you set the seats of each party and an optional RSVP deadline in the tracker after you
+              publish.
+            </p>
           </section>
         </div>
 
@@ -459,6 +490,10 @@
             ><svg class="icon"><use href="#i-pin" /></svg>Open map</a
           >
         </div>
+        <figure class="rsvp-preview owner-only" id="rsvpPreview" hidden>
+          <div class="panel rsvp" id="rsvpPreviewForm"></div>
+          <figcaption class="preview-label">Guest reply form</figcaption>
+        </figure>
         <section class="panel schedule" id="schedule" aria-labelledby="h-schedule" hidden>
           <h2 id="h-schedule">
             <svg class="icon"><use href="#i-calendar" /></svg>Schedule

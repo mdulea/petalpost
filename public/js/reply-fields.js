@@ -1,7 +1,8 @@
 // Unified client reply fields module shared by the open-mode reply form, the personal-link reply form, and the
-// tracker host reply form. Owns single-vs-sub-event switching, menu-option disable synchronization, uniform numeric
-// parsing, tab-to-space sanitization, note character counting, validation via makeReply, and focus targets.
-// Sub-event names, menu option names and guest values always enter the DOM as textContent or input values.
+// tracker host reply form. Owns single-vs-sub-event switching, menu-option disable synchronization, custom question
+// answers, uniform numeric parsing, tab-to-space sanitization, answer and note character counting, validation via
+// makeReply, and focus targets. Sub-event names, menu option names, question texts and guest values always enter the
+// DOM as textContent or input values.
 import { UI } from './i18n.js';
 import { charsLeft } from './invite.js';
 import { answerTo, makeReply, REPLY_FIELDS, REPLY_LIMITS } from './rsvp.js';
@@ -80,6 +81,49 @@ export function createMealFields(labels, { prefix, limit, lang }) {
     },
     read() {
       return Object.fromEntries(inputs.map(({ id, input }) => [id, input.valueAsNumber]));
+    },
+  };
+}
+
+/**
+ * One optional text input for each custom question of labels, labeled with the question, before the note.
+ * @param {{id: string, name: string}[]} labels
+ * @param {{prefix: string, lang: string, liveRegion: HTMLElement | null}} options
+ */
+function createQuestionFields(labels, { prefix, lang, liveRegion }) {
+  const copy = UI[lang].questions;
+  const element = document.createElement('div');
+  element.className = 'question-answers';
+  const inputs = labels.map(({ id, name }, i) => {
+    const field = document.createElement('div');
+    field.className = 'field';
+    const label = document.createElement('label');
+    label.htmlFor = `${prefix}-${i}`;
+    label.textContent = name;
+    const input = document.createElement('input');
+    input.className = 'input';
+    input.id = label.htmlFor;
+    const hint = document.createElement('span');
+    hint.className = 'hint';
+    hint.id = `${input.id}Hint`;
+    hint.textContent = copy.hint;
+    input.setAttribute('aria-describedby', hint.id);
+    field.append(label, input, hint);
+    element.append(field);
+    const counter = attachCounter(input, REPLY_LIMITS.questionAnswer, { lang, codePoints: true, liveRegion });
+    return { id, input, counter };
+  });
+  return {
+    element,
+    focusTarget: inputs[0]?.input ?? null,
+    fill(reply) {
+      for (const { id, input, counter } of inputs) {
+        input.value = reply?.questionAnswers?.[id] ?? '';
+        counter.refresh();
+      }
+    },
+    read() {
+      return Object.fromEntries(inputs.map(({ id, input }) => [id, input.value.replaceAll('\t', ' ')]));
     },
   };
 }
@@ -169,9 +213,19 @@ function createSubEventFields(labels, { prefix, limit, lang }) {
  *   hasSubEvents: boolean,
  *   answersElement?: HTMLElement,
  *   mealsElement?: HTMLElement,
+ *   questionsElement?: HTMLElement,
  * }} options
  */
-function buildGeneratedControls({ prefix, ids = {}, limit, copy, hasSubEvents, answersElement, mealsElement }) {
+function buildGeneratedControls({
+  prefix,
+  ids = {},
+  limit,
+  copy,
+  hasSubEvents,
+  answersElement,
+  mealsElement,
+  questionsElement,
+}) {
   const fragment = document.createDocumentFragment();
   let attendingField = null;
   let yes = null;
@@ -228,6 +282,7 @@ function buildGeneratedControls({ prefix, ids = {}, limit, copy, hasSubEvents, a
   }
 
   if (mealsElement) fragment.append(mealsElement);
+  if (questionsElement) fragment.append(questionsElement);
 
   const noteField = document.createElement('div');
   noteField.className = 'field';
@@ -261,6 +316,7 @@ function buildGeneratedControls({ prefix, ids = {}, limit, copy, hasSubEvents, a
  *   limit: number,
  *   subEvents?: {id: string, name: string}[],
  *   menu?: {id: string, name: string}[],
+ *   questions?: {id: string, name: string}[],
  *   prefix: string,
  *   answerPrefix?: string,
  *   mealPrefix?: string,
@@ -282,6 +338,7 @@ export function createReplyFields({
   limit,
   subEvents = [],
   menu = [],
+  questions = [],
   prefix,
   answerPrefix = `${prefix}Answer`,
   mealPrefix = `${prefix}Meals`,
@@ -293,8 +350,12 @@ export function createReplyFields({
 }) {
   const subEventIds = subEvents.map(({ id }) => id);
   const menuIds = menu.map(({ id }) => id);
+  const questionIds = questions.map(({ id }) => id);
   const answers = subEvents.length ? createSubEventFields(subEvents, { prefix: answerPrefix, limit, lang }) : null;
   const meals = menu.length ? createMealFields(menu, { prefix: mealPrefix, limit, lang }) : null;
+  const questionFields = questions.length
+    ? createQuestionFields(questions, { prefix: `${prefix}Question`, lang, liveRegion })
+    : null;
 
   let form = existing?.form ?? null;
   let nameInput = existing?.nameInput ?? null;
@@ -305,6 +366,7 @@ export function createReplyFields({
   let noRadio = null;
   let answersField = null;
   let mealsField = null;
+  let questionsField = null;
   let fragment = null;
 
   if (existing) {
@@ -323,6 +385,11 @@ export function createReplyFields({
     mealsField.hidden = !meals;
     noteInput.closest('.field').before(mealsField);
     if (meals) mealsField.prepend(meals.element);
+    questionsField = document.createElement('div');
+    questionsField.className = 'field';
+    questionsField.hidden = !questionFields;
+    noteInput.closest('.field').before(questionsField);
+    if (questionFields) questionsField.prepend(questionFields.element);
   } else {
     const built = buildGeneratedControls({
       prefix,
@@ -332,6 +399,7 @@ export function createReplyFields({
       hasSubEvents: Boolean(answers),
       answersElement: answers?.element,
       mealsElement: meals?.element,
+      questionsElement: questionFields?.element,
     });
     fragment = built.fragment;
     attendingField = built.attendingField;
@@ -352,6 +420,7 @@ export function createReplyFields({
     ...UI[lang].guest.replyErrors({ ...REPLY_LIMITS, partySize: limit }),
     answers: UI[lang].subEventReplies.error(limit),
     meals: UI[lang].menu.error,
+    questionAnswers: UI[lang].questions.error(REPLY_LIMITS.questionAnswer),
   };
 
   function attendingChecked() {
@@ -373,6 +442,7 @@ export function createReplyFields({
     if (fieldName === 'partySize') return partySizeInput;
     if (fieldName === 'answers') return answers?.focusTarget ?? null;
     if (fieldName === 'meals') return meals?.focusTarget ?? null;
+    if (fieldName === 'questionAnswers') return questionFields?.focusTarget ?? null;
     if (fieldName === 'note') return noteInput;
     return null;
   }
@@ -391,6 +461,7 @@ export function createReplyFields({
       partySize: partySizeInput,
       answers: answersField,
       meals: mealsField,
+      questionAnswers: questionsField,
       note: noteInput,
     };
     for (const name of REPLY_FIELDS) {
@@ -438,6 +509,7 @@ export function createReplyFields({
       partySize: !answers && attending ? partySizeInput.valueAsNumber : 0,
       ...(answers ? { answers: answers.read() } : {}),
       ...(meals ? { meals: meals.read() } : {}),
+      ...(questionFields ? { questionAnswers: questionFields.read() } : {}),
       note,
     };
   }
@@ -445,7 +517,7 @@ export function createReplyFields({
   // Validates the current fields through makeReply, returning {reply, invalid, errorMessage, focusTarget}.
   function validate(nameOverride) {
     const raw = read(nameOverride);
-    const { reply, invalid } = makeReply(raw, { partySizeLimit: limit, subEventIds, menuIds });
+    const { reply, invalid } = makeReply(raw, { partySizeLimit: limit, subEventIds, menuIds, questionIds });
     const first = invalid[0] ?? null;
     return {
       reply,
@@ -473,6 +545,7 @@ export function createReplyFields({
       if (partySizeInput) partySizeInput.value = String(reply?.attending ? reply.partySize : defaultSize);
     }
     meals?.fill(reply);
+    questionFields?.fill(reply);
     noteInput.value = reply?.note ?? '';
     sync();
     refreshCounters();
