@@ -1,13 +1,14 @@
-// Entry module of the account pages: sign-up, sign-in and email verification in both languages. The main element's
-// data-account-page names the page. It runs only in the browser.
+// Entry module of the account pages: sign-up, sign-in, email verification, password reset and account settings in
+// both languages. The main element's data-account-page names the page. It runs only in the browser.
 // A signed-in browser keeps SIGNED_IN_KEY in localStorage, so site-header.js asks the API for the account only then.
 // The session itself is the HttpOnly cookie that the API sets.
-// A verification link opens verify-email.html with #token=<token>; the page removes the token from the address before
-// it sends it, so the token never stays in the history. A confirmed sign-in, and a confirmation while signed in, go
-// back to the page that leaveFor of site-header.js stored, such as the editor with the host's draft.
+// A verification link, and the link that confirms a new email address, open verify-email.html with #token=<token>; a
+// reset link opens reset-password.html the same way. Each page removes the token from the address before it sends it,
+// so the token never stays in the history. A confirmed sign-in, and a confirmation while signed in, go back to the
+// page that leaveFor of site-header.js stored, such as the editor with the host's draft.
 import { createClient } from './api-client.js';
 import { normalizeLang, pagePath, UI } from './i18n.js';
-import { SIGNED_IN_KEY, takeReturn } from './site-header.js';
+import { leaveFor, SIGNED_IN_KEY, takeReturn } from './site-header.js';
 
 const lang = normalizeLang(document.documentElement.lang);
 const copy = UI[lang].account;
@@ -30,16 +31,23 @@ function remember(signedIn) {
   }
 }
 
-// Runs submit with the form's email and password while its button is disabled.
-function onSubmit(submit) {
-  const form = /** @type {HTMLFormElement} */ (document.getElementById('accountForm'));
+// Runs submit with the form's values, the email address trimmed, while the form's button is disabled. Each form shows
+// its messages in the status element inside it, or else in the page's #accountStatus.
+function onSubmit(submit, form = /** @type {HTMLFormElement} */ (document.getElementById('accountForm'))) {
   const button = form.querySelector('button');
+  const own = form.querySelector('.status') ?? status;
+  const say = (text, error = false) => {
+    own.textContent = text;
+    own.classList.toggle('field-error', error);
+  };
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     button.disabled = true;
-    show('');
+    say('');
+    const values = Object.fromEntries([...new FormData(form)].map(([name, value]) => [name, String(value)]));
+    if (values.email !== undefined) values.email = values.email.trim();
     try {
-      await submit(String(form.elements['email'].value).trim(), String(form.elements['password'].value), form);
+      await submit(values, say, form);
     } finally {
       button.disabled = false;
     }
@@ -47,23 +55,91 @@ function onSubmit(submit) {
 }
 
 function signUpPage() {
-  onSubmit(async (email, password, form) => {
+  onSubmit(async ({ email, password }, say, form) => {
     const result = await client.signUp(email, password);
-    if (!result.ok) return show(result.message, true);
+    if (!result.ok) return say(result.message, true);
     form.hidden = true;
-    show(copy.sent(email));
+    say(copy.sent(email));
   });
 }
 
 function signInPage() {
-  onSubmit(async (email, password) => {
+  onSubmit(async ({ email, password }, say) => {
     const result = await client.signInAccount(email, password);
-    if (result.status === 429) return show(copy.wait(result.data.retryAfter), true);
-    if (!result.ok) return show(result.message, true);
+    if (result.status === 429) return say(copy.wait(result.data.retryAfter), true);
+    if (!result.ok) return say(result.message, true);
     remember(true);
-    show(copy.signedIn);
+    say(copy.signedIn);
     location.assign(result.data.verified ? (takeReturn() ?? pageHref('home')) : pageHref('verify-email'));
   });
+}
+
+// Without a token the page asks for a reset link; the link opens it with #token=<token>, which the page removes from
+// the address and keeps for the new password form. A changed password signs the browser out.
+function resetPage() {
+  const token = new URLSearchParams(location.hash.slice(1)).get('token');
+  if (!token) {
+    onSubmit(async ({ email }, say, form) => {
+      const result = await client.requestReset(email);
+      if (!result.ok) return say(result.message, true);
+      form.hidden = true;
+      say(copy.resetSent(email));
+    });
+    return;
+  }
+  history.replaceState(null, '', location.pathname);
+  const form = /** @type {HTMLFormElement} */ (document.getElementById('newPasswordForm'));
+  document.getElementById('accountForm').hidden = true;
+  document.getElementById('accountLead').textContent = copy.newPassword;
+  form.hidden = false;
+  onSubmit(async ({ password }, say) => {
+    const result = await client.resetPassword(token, password);
+    if (!result.ok) return say(result.message, true);
+    form.hidden = true;
+    remember(false);
+    say(copy.passwordReset);
+  }, form);
+}
+
+// A signed-out visitor goes to the sign-in page, which returns here. Signing out everywhere and deleting the account
+// go home.
+async function settingsPage() {
+  show(copy.loading);
+  const account = await client.loadAccount();
+  remember(account.ok);
+  if (account.status === 401) return leaveFor(pageHref('sign-in'));
+  if (!account.ok) return show(account.message, true);
+  show('');
+  document.querySelector('[data-account-current]').textContent = account.data.email;
+  document.getElementById('settingsCards').hidden = false;
+  const leave = () => {
+    remember(false);
+    location.assign(pageHref('home'));
+  };
+  const form = (id) => /** @type {HTMLFormElement} */ (document.getElementById(id));
+  onSubmit(async ({ email, password }, say, emailForm) => {
+    const result = await client.changeEmail(email, password);
+    if (!result.ok) return say(result.message, true);
+    emailForm.reset();
+    say(copy.emailSent(email));
+  }, form('emailForm'));
+  onSubmit(async ({ current, password }, say, passwordForm) => {
+    const result = await client.changePassword(current, password);
+    if (!result.ok) return say(result.message, true);
+    passwordForm.reset();
+    say(copy.passwordChanged);
+  }, form('passwordForm'));
+  onSubmit(async (values, say) => {
+    const result = await client.signOutEverywhere();
+    if (!result.ok) return say(result.message, true);
+    leave();
+  }, form('everywhereForm'));
+  onSubmit(async ({ password }, say) => {
+    if (!confirm(copy.deleteConfirm)) return;
+    const result = await client.deleteAccount(password);
+    if (!result.ok) return say(result.message, true);
+    leave();
+  }, form('deleteForm'));
 }
 
 async function verifyPage() {
@@ -97,5 +173,11 @@ async function verifyPage() {
   });
 }
 
-const PAGES = { 'sign-up': signUpPage, 'sign-in': signInPage, 'verify-email': verifyPage };
+const PAGES = {
+  'sign-up': signUpPage,
+  'sign-in': signInPage,
+  'verify-email': verifyPage,
+  'reset-password': resetPage,
+  'account-settings': settingsPage,
+};
 PAGES[main.dataset.accountPage]();

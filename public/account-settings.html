@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Petalpost | Account settings</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/fonts.css" />
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <!-- generated:header -->
+    <header class="site-header">
+      <div class="header-bar">
+        <a class="brand" href="/" aria-label="Petalpost home"
+          ><svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+            <rect x="3.5" y="9" width="33" height="23" rx="4" fill="#FBEFE7" stroke="#A9524C" stroke-width="2" />
+            <path
+              d="M5 11.5l15 10.5 15-10.5"
+              fill="none"
+              stroke="#A9524C"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <path d="M20 17.2c3.6 1.6 4.6 5.6 0 9.6-4.6-4-3.6-8 0-9.6z" fill="#5B7A52" />
+            <path d="M20 19.4v6" stroke="#FBEFE7" stroke-width="1.1" stroke-linecap="round" /></svg
+          ><span class="brand-name">Petalpost</span></a
+        >
+        <nav class="nav" aria-label="Main">
+          <a class="nav-link" href="/#occasions">Occasions</a><a class="nav-link" href="/templates.html">Templates</a
+          ><a class="nav-link" href="/invitation-wording.html">Guides</a>
+        </nav>
+        <div class="header-actions">
+          <a class="pill pill-lang" href="/ro/setari-cont.html" hreflang="ro" lang="ro" aria-label="Română">RO</a>
+          <a class="pill pill-account" href="/sign-in.html" data-account-sign-in
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21a8 8 0 0 1 16 0" /></svg
+            ><span class="account-label">Sign in</span></a
+          >
+          <details class="account-menu" data-account-menu hidden>
+            <summary class="pill pill-account">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21a8 8 0 0 1 16 0" /></svg
+              ><span class="account-label">Account</span>
+            </summary>
+            <div class="account-panel">
+              <p class="account-email" data-account-email></p>
+              <a class="account-link" href="/my-invitations.html">My invitations</a>
+              <a class="account-link" href="/account-settings.html">Account settings</a>
+              <button class="btn btn-small btn-ghost" type="button" data-account-sign-out>Sign out</button>
+            </div>
+          </details>
+          <a class="pill pill-cta" href="/editor.html"
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg
+            ><span class="cta-label">Make your own</span></a
+          >
+        </div>
+      </div>
+    </header>
+    <script type="module" src="/js/site-header.js"></script>
+    <!-- /generated:header -->
+    <main class="settings-page" id="main" data-account-page="account-settings">
+      <nav class="settings-nav" aria-labelledby="settings-nav-title">
+        <p class="settings-nav-title" id="settings-nav-title">Account</p>
+        <a href="#settings-email">Email address</a>
+        <a href="#settings-password">Password</a>
+        <a href="#settings-devices">Signed-in devices</a>
+        <a href="#settings-data">Your data</a>
+        <a href="#settings-delete">Delete the account</a>
+      </nav>
+      <div class="settings-body">
+        <div class="settings-head">
+          <h1>Account settings</h1>
+          <p>Change your email address or your password, download your data or delete the account.</p>
+          <p class="status" id="accountStatus" role="status" aria-live="polite"></p>
+        </div>
+        <div class="settings-cards" id="settingsCards" hidden>
+          <section class="settings-card" id="settings-email" aria-labelledby="settings-email-title">
+            <h2 id="settings-email-title">Email address</h2>
+            <p>You sign in with <strong data-account-current></strong>.</p>
+            <form class="account-form" id="emailForm">
+              <div class="field">
+                <label for="newEmail">New email address</label>
+                <input
+                  class="input"
+                  id="newEmail"
+                  name="email"
+                  type="email"
+                  autocomplete="email"
+                  maxlength="254"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="emailPassword">Password</label>
+                <input
+                  class="input"
+                  id="emailPassword"
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  maxlength="256"
+                  required
+                />
+              </div>
+              <button class="btn btn-primary" type="submit">Send a confirmation link</button>
+              <p class="status" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+          <section class="settings-card" id="settings-password" aria-labelledby="settings-password-title">
+            <h2 id="settings-password-title">Password</h2>
+            <form class="account-form" id="passwordForm">
+              <div class="field">
+                <label for="currentPassword">Current password</label>
+                <input
+                  class="input"
+                  id="currentPassword"
+                  name="current"
+                  type="password"
+                  autocomplete="current-password"
+                  maxlength="256"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="newPassword">New password</label>
+                <input
+                  class="input"
+                  id="newPassword"
+                  name="password"
+                  type="password"
+                  autocomplete="new-password"
+                  minlength="10"
+                  maxlength="256"
+                  required
+                  aria-describedby="newPasswordHint"
+                />
+                <p class="hint" id="newPasswordHint">At least 10 characters. Every other device is signed out.</p>
+              </div>
+              <button class="btn btn-primary" type="submit">Change password</button>
+              <p class="status" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+          <section class="settings-card" id="settings-devices" aria-labelledby="settings-devices-title">
+            <h2 id="settings-devices-title">Signed-in devices</h2>
+            <p>Sign out on every device and browser, this one too.</p>
+            <form class="account-form" id="everywhereForm">
+              <button class="btn btn-ghost" type="submit">Sign out everywhere</button>
+              <p class="status" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+          <section class="settings-card" id="settings-data" aria-labelledby="settings-data-title">
+            <h2 id="settings-data-title">Your data</h2>
+            <p>Download your account, your invitations, their guest lists and their replies as one JSON file.</p>
+            <a class="btn btn-ghost" href="/api/account/export" download>Download my data</a>
+          </section>
+          <section class="settings-card settings-danger" id="settings-delete" aria-labelledby="settings-delete-title">
+            <h2 id="settings-delete-title">Delete the account</h2>
+            <p>This deletes the account, its invitations and all their replies. You cannot undo it.</p>
+            <form class="account-form" id="deleteForm">
+              <div class="field">
+                <label for="deletePassword">Password</label>
+                <input
+                  class="input"
+                  id="deletePassword"
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  maxlength="256"
+                  required
+                />
+              </div>
+              <button class="btn btn-rose" type="submit">Delete the account</button>
+              <p class="status" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+        </div>
+      </div>
+    </main>
+    <!-- generated:footer -->
+    <footer class="site-footer">
+      <p class="footer-tagline">Petalpost. Made for the people you love to gather.</p>
+      <nav class="footer-nav" aria-label="Footer">
+        <div class="footer-group">
+          <p class="footer-title">Occasions</p>
+          <a href="/birthday-invitations.html">Birthday invitations</a
+          ><a href="/wedding-invitations.html">Wedding invitations</a
+          ><a href="/baby-shower-invitations.html">Baby shower invitations</a
+          ><a href="/brunch-invitations.html">Brunch invitations</a
+          ><a href="/graduation-invitations.html">Graduation invitations</a
+          ><a href="/housewarming-invitations.html">Housewarming invitations</a>
+        </div>
+        <div class="footer-group">
+          <p class="footer-title">Guides</p>
+          <a href="/invitation-wording.html">Invitation wording</a>
+          <a href="/when-to-send-invitations.html">When to send invitations</a>
+        </div>
+        <div class="footer-group">
+          <p class="footer-title">Petalpost</p>
+          <a href="/">Home</a>
+          <a href="/editor.html">Make an invite</a>
+          <a href="/about.html">About</a>
+          <a href="/privacy.html">Privacy</a>
+          <a href="/terms.html">Terms</a>
+          <a href="mailto:contact@petalpost.ro">Contact</a>
+          <a href="/ro/" hreflang="ro" lang="ro">Română</a>
+        </div>
+      </nav>
+    </footer>
+    <!-- /generated:footer -->
+    <script type="module" src="/js/account.js"></script>
+    <script src="/js/analytics.js"></script>
+    <script defer src="/_vercel/insights/script.js"></script>
+  </body>
+</html>

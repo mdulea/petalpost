@@ -72,6 +72,7 @@
             <div class="account-panel">
               <p class="account-email" data-account-email></p>
               <a class="account-link" href="/ro/invitatiile-mele.html">Invitațiile mele</a>
+              <a class="account-link" href="/ro/setari-cont.html">Setările contului</a>
               <button class="btn btn-small btn-ghost" type="button" data-account-sign-out>Deconectare</button>
             </div>
           </details>
@@ -157,6 +158,13 @@
         o notă că este conectat, ca paginile să ceară contul doar atunci. Ca să încetinească ghicirea parolelor,
         Petalpost numără pentru fiecare zi conectările greșite și înscrierile, după un hash al adresei de email și al
         adresei IP combinat cu valoarea aleatorie a zilei.
+      </p>
+      <p>
+        Pe pagina cu setările contului, gazda poate schimba adresa de email și parola, poate descărca într-un singur
+        fișier JSON contul, invitațiile, grupurile și răspunsurile lor și poate șterge contul. Ștergerea contului șterge
+        imediat sesiunile, invitațiile și răspunsurile lor. Un link de resetare a parolei funcționează o singură dată,
+        timp de o oră. Petalpost șterge un cont a cărui adresă nu este confirmată în 7 zile. Șterge și un cont în care
+        nu s-a conectat nimeni timp de 24 de luni, după un email de avertizare trimis cu 30 de zile înainte.
       </p>
       <h2>Linkuri private</h2>
       <p>

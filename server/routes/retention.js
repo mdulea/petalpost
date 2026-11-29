@@ -1,17 +1,30 @@
 // The retention route of server/api.js:
 //
-// GET /api/retention                       public; deletes expired events, parties and responses; {deleted}
+// GET /api/retention                       public; deletes expired events, parties and responses, and expired
+//                                          accounts; {deleted, accounts, warned}: the counts of deleted invitations,
+//                                          deleted accounts and warned accounts
 //
 // The event date is the latest date of an invitation's sub-events, or the invitation's date when no sub-event has one.
 // A guest-list invitation expires at 23:59 Europe/Bucharest time on the day after its event date, and its id is
 // recorded in ended_events so every link and the tracker can show "This invitation has ended" without event details.
 // An open invitation expires RETENTION_DAYS days after the later of its event date and its last change; an open
-// invitation without a date counts only from its last change. Vercel Cron calls /api/retention daily (vercel.json).
+// invitation without a date counts only from its last change.
+// An unverified account is deleted UNVERIFIED_DAYS after its sign-up. An account is inactive INACTIVE_MONTHS after
+// its active_at, which sign-up, sign-in and a password reset set. WARNING_DAYS before that, the account gets an email
+// in its lang with the sign-in page link, and warned_at records it; a warning that fails to send is tried again on the
+// next run. The account is deleted once it is inactive and WARNING_DAYS have passed since the warning, and deleting it
+// deletes its invitations. Vercel Cron calls /api/retention daily (vercel.json).
 // The route takes no secret, because it deletes only what the next scheduled run deletes and repeating it changes
 // nothing.
+import { pagePath } from '../../public/js/i18n.js';
+import { inactiveMail } from '../mail.js';
+import { deliver } from './account.js';
 import { json } from './shared.js';
 
 const RETENTION_DAYS = 90;
+export const UNVERIFIED_DAYS = 7;
+export const INACTIVE_MONTHS = 24;
+export const WARNING_DAYS = 30;
 
 export const routes = [{ pattern: /^\/api\/retention$/, methods: { GET: deleteExpired } }];
 
@@ -34,7 +47,43 @@ const safeDate = (expr) => `case
   then (${expr})::date
 end`;
 
-async function deleteExpired({ db, now }) {
+async function deleteExpired(context) {
+  const deleted = await deleteInvitations(context);
+  return json(200, { deleted, ...(await expireAccounts(context)) });
+}
+
+// Deletes the unverified and inactive accounts and warns the accounts that become inactive within WARNING_DAYS.
+async function expireAccounts({ db, request, mailer, now }) {
+  const time = now().toISOString();
+  const inactiveSince = `active_at + make_interval(months => ${INACTIVE_MONTHS})`;
+  const unverified = await db.query(
+    `delete from accounts where verified_at is null and created_at <= $1::timestamptz - make_interval(days => $2)
+     returning id`,
+    [time, UNVERIFIED_DAYS],
+  );
+  const inactive = await db.query(
+    `delete from accounts where ${inactiveSince} <= $1
+     and warned_at is not null and warned_at <= $1::timestamptz - make_interval(days => $2) returning id`,
+    [time, WARNING_DAYS],
+  );
+  const { rows } = await db.query(
+    `select id, email, lang from accounts
+     where warned_at is null and ${inactiveSince} <= $1::timestamptz + make_interval(days => $2)`,
+    [time, WARNING_DAYS],
+  );
+  const { origin } = new URL(request.url);
+  let warned = 0;
+  for (const account of rows) {
+    const link = `${origin}${pagePath('sign-in', account.lang)}`;
+    if (!(await deliver(mailer, { to: account.email, ...inactiveMail(account.lang, link, WARNING_DAYS) }))) continue;
+    await db.query('update accounts set warned_at = $2 where id = $1', [account.id, time]);
+    warned += 1;
+  }
+  return { accounts: unverified.rows.length + inactive.rows.length, warned };
+}
+
+// Deletes the expired invitations and gives their count.
+async function deleteInvitations({ db, now }) {
   const timestamp = now().toISOString();
   const { rows } = await db.query(
     `with dated as (
@@ -62,5 +111,5 @@ async function deleteExpired({ db, now }) {
      select count(*)::int as deleted from deleted`,
     [RETENTION_DAYS, timestamp],
   );
-  return json(200, { deleted: rows[0].deleted });
+  return rows[0].deleted;
 }

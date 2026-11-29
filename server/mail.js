@@ -66,6 +66,42 @@ This link does not expire. Your password has not changed. If you did not ask, ig
 
 Petalpost`,
     }),
+    reset: (link, minutes) => ({
+      subject: 'Reset your Petalpost password',
+      text: `Open this link to choose a new password for your Petalpost account:
+
+${link}
+
+The link works once, for ${minutes} minutes. The new password signs you out on every device.
+
+If you did not ask, ignore this email. Your password stays the same.
+
+Petalpost`,
+    }),
+    email: (link, minutes) => ({
+      subject: 'Confirm your new email address for Petalpost',
+      text: `Open this link to use this email address for your Petalpost account:
+
+${link}
+
+The link works once, for ${minutes} minutes. Until you open it, the account keeps its old address.
+
+If you did not ask, ignore this email.
+
+Petalpost`,
+    }),
+    inactive: (link, days) => ({
+      subject: 'Your Petalpost account will be deleted',
+      text: `You have not signed in to your Petalpost account for almost 2 years. Petalpost deletes the account with its invitations and their replies in ${days} days.
+
+To keep the account, sign in before then:
+
+${link}
+
+If you no longer need the account, you do not have to do anything.
+
+Petalpost`,
+    }),
   },
   ro: {
     verify: (link, minutes) => ({
@@ -90,6 +126,42 @@ Acest link nu expiră. Parola ta nu s-a schimbat. Dacă nu ai cerut tu, ignoră 
 
 Petalpost`,
     }),
+    reset: (link, minutes) => ({
+      subject: 'Resetează parola Petalpost',
+      text: `Deschide acest link ca să alegi o parolă nouă pentru contul tău Petalpost:
+
+${link}
+
+Linkul funcționează o singură dată, timp de ${minutes} de minute. Parola nouă te deconectează de pe toate dispozitivele.
+
+Dacă nu ai cerut tu, ignoră acest email. Parola ta rămâne aceeași.
+
+Petalpost`,
+    }),
+    email: (link, minutes) => ({
+      subject: 'Confirmă noua adresă de email pentru Petalpost',
+      text: `Deschide acest link ca să folosești această adresă de email pentru contul tău Petalpost:
+
+${link}
+
+Linkul funcționează o singură dată, timp de ${minutes} de minute. Până îl deschizi, contul folosește adresa veche.
+
+Dacă nu ai cerut tu, ignoră acest email.
+
+Petalpost`,
+    }),
+    inactive: (link, days) => ({
+      subject: 'Contul tău Petalpost va fi șters',
+      text: `Nu te-ai mai conectat la contul tău Petalpost de aproape 2 ani. Peste ${days} de zile, Petalpost șterge contul cu invitațiile și răspunsurile lor.
+
+Ca să păstrezi contul, conectează-te înainte de atunci:
+
+${link}
+
+Dacă nu mai ai nevoie de cont, nu trebuie să faci nimic.
+
+Petalpost`,
+    }),
   },
 };
 
@@ -98,3 +170,12 @@ export const verificationMail = (lang, link, minutes) => COPY[lang].verify(link,
 
 // The email to an address that already has an account, with the sign-in page link, in lang.
 export const accountExistsMail = (lang, link) => COPY[lang].exists(link);
+
+// The email with the password reset link, in lang.
+export const resetMail = (lang, link, minutes) => COPY[lang].reset(link, minutes);
+
+// The email with the link that confirms a new address for an account, in lang.
+export const emailChangeMail = (lang, link, minutes) => COPY[lang].email(link, minutes);
+
+// The warning to an inactive account that it is deleted in days days, with the sign-in page link, in lang.
+export const inactiveMail = (lang, link, days) => COPY[lang].inactive(link, days);

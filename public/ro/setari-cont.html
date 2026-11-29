@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Petalpost | Setările contului</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/fonts.css" />
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Sari la conținut</a>
+    <!-- generated:header -->
+    <header class="site-header">
+      <div class="header-bar">
+        <a class="brand" href="/ro/" aria-label="Petalpost acasă"
+          ><svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+            <rect x="3.5" y="9" width="33" height="23" rx="4" fill="#FBEFE7" stroke="#A9524C" stroke-width="2" />
+            <path
+              d="M5 11.5l15 10.5 15-10.5"
+              fill="none"
+              stroke="#A9524C"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <path d="M20 17.2c3.6 1.6 4.6 5.6 0 9.6-4.6-4-3.6-8 0-9.6z" fill="#5B7A52" />
+            <path d="M20 19.4v6" stroke="#FBEFE7" stroke-width="1.1" stroke-linecap="round" /></svg
+          ><span class="brand-name">Petalpost</span></a
+        >
+        <nav class="nav" aria-label="Navigare principală">
+          <a class="nav-link" href="/ro/#occasions">Ocazii</a><a class="nav-link" href="/ro/modele.html">Modele</a
+          ><a class="nav-link" href="/ro/text-invitatii.html">Ghiduri</a>
+        </nav>
+        <div class="header-actions">
+          <a class="pill pill-lang" href="/account-settings.html" hreflang="en" lang="en" aria-label="English">EN</a>
+          <a class="pill pill-account" href="/ro/autentificare.html" data-account-sign-in
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21a8 8 0 0 1 16 0" /></svg
+            ><span class="account-label">Conectare</span></a
+          >
+          <details class="account-menu" data-account-menu hidden>
+            <summary class="pill pill-account">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21a8 8 0 0 1 16 0" /></svg
+              ><span class="account-label">Cont</span>
+            </summary>
+            <div class="account-panel">
+              <p class="account-email" data-account-email></p>
+              <a class="account-link" href="/ro/invitatiile-mele.html">Invitațiile mele</a>
+              <a class="account-link" href="/ro/setari-cont.html">Setările contului</a>
+              <button class="btn btn-small btn-ghost" type="button" data-account-sign-out>Deconectare</button>
+            </div>
+          </details>
+          <a class="pill pill-cta" href="/ro/editor.html"
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg
+            ><span class="cta-label">Creează invitația</span></a
+          >
+        </div>
+      </div>
+    </header>
+    <script type="module" src="/js/site-header.js"></script>
+    <!-- /generated:header -->
+    <main class="settings-page" id="main" data-account-page="account-settings">
+      <nav class="settings-nav" aria-labelledby="settings-nav-title">
+        <p class="settings-nav-title" id="settings-nav-title">Cont</p>
+        <a href="#settings-email">Adresa de email</a>
+        <a href="#settings-password">Parola</a>
+        <a href="#settings-devices">Dispozitive conectate</a>
+        <a href="#settings-data">Datele tale</a>
+        <a href="#settings-delete">Ștergerea contului</a>
+      </nav>
+      <div class="settings-body">
+        <div class="settings-head">
+          <h1>Setările contului</h1>
+          <p>Schimbă adresa de email sau parola, descarcă datele tale sau șterge contul.</p>
+          <p class="status" id="accountStatus" role="status" aria-live="polite"></p>
+        </div>
+        <div class="settings-cards" id="settingsCards" hidden>
+          <section class="settings-card" id="settings-email" aria-labelledby="settings-email-title">
+            <h2 id="settings-email-title">Adresa de email</h2>
+            <p>Te conectezi cu <strong data-account-current></strong>.</p>
+            <form class="account-form" id="emailForm">
+              <div class="field">
+                <label for="newEmail">Adresa de email nouă</label>
+                <input
+                  class="input"
+                  id="newEmail"
+                  name="email"
+                  type="email"
+                  autocomplete="email"
+                  maxlength="254"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="emailPassword">Parola</label>
+                <input
+                  class="input"
+                  id="emailPassword"
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  maxlength="256"
+                  required
+                />
+              </div>
+              <button class="btn btn-primary" type="submit">Trimite linkul de confirmare</button>
+              <p class="status" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+          <section class="settings-card" id="settings-password" aria-labelledby="settings-password-title">
+            <h2 id="settings-password-title">Parola</h2>
+            <form class="account-form" id="passwordForm">
+              <div class="field">
+                <label for="currentPassword">Parola actuală</label>
+                <input
+                  class="input"
+                  id="currentPassword"
+                  name="current"
+                  type="password"
+                  autocomplete="current-password"
+                  maxlength="256"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="newPassword">Parola nouă</label>
+                <input
+                  class="input"
+                  id="newPassword"
+                  name="password"
+                  type="password"
+                  autocomplete="new-password"
+                  minlength="10"
+                  maxlength="256"
+                  required
+                  aria-describedby="newPasswordHint"
+                />
+                <p class="hint" id="newPasswordHint">Cel puțin 10 caractere. Celelalte dispozitive se deconectează.</p>
+              </div>
+              <button class="btn btn-primary" type="submit">Schimbă parola</button>
+              <p class="status" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+          <section class="settings-card" id="settings-devices" aria-labelledby="settings-devices-title">
+            <h2 id="settings-devices-title">Dispozitive conectate</h2>
+            <p>Deconectează-te de pe toate dispozitivele și browserele, inclusiv de pe acesta.</p>
+            <form class="account-form" id="everywhereForm">
+              <button class="btn btn-ghost" type="submit">Deconectează-te peste tot</button>
+              <p class="status" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+          <section class="settings-card" id="settings-data" aria-labelledby="settings-data-title">
+            <h2 id="settings-data-title">Datele tale</h2>
+            <p>Descarcă într-un singur fișier JSON contul, invitațiile, listele lor de invitați și răspunsurile.</p>
+            <a class="btn btn-ghost" href="/api/account/export" download>Descarcă datele</a>
+          </section>
+          <section class="settings-card settings-danger" id="settings-delete" aria-labelledby="settings-delete-title">
+            <h2 id="settings-delete-title">Ștergerea contului</h2>
+            <p>Se șterg contul, invitațiile lui și toate răspunsurile. Ștergerea nu poate fi anulată.</p>
+            <form class="account-form" id="deleteForm">
+              <div class="field">
+                <label for="deletePassword">Parola</label>
+                <input
+                  class="input"
+                  id="deletePassword"
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  maxlength="256"
+                  required
+                />
+              </div>
+              <button class="btn btn-rose" type="submit">Șterge contul</button>
+              <p class="status" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+        </div>
+      </div>
+    </main>
+    <!-- generated:footer -->
+    <footer class="site-footer">
+      <p class="footer-tagline">Petalpost. Făcut pentru oamenii pe care îi aduni cu drag.</p>
+      <nav class="footer-nav" aria-label="Subsol">
+        <div class="footer-group">
+          <p class="footer-title">Ocazii</p>
+          <a href="/ro/invitatii-nunta.html">Invitații de nuntă</a
+          ><a href="/ro/invitatii-cununie.html">Invitații de cununie civilă</a
+          ><a href="/ro/invitatii-botez.html">Invitații de botez</a><a href="/ro/invitatii-mot.html">Invitații de moț</a
+          ><a href="/ro/invitatii-zi-de-nastere.html">Invitații de zi de naștere</a
+          ><a href="/ro/invitatii-casa-noua.html">Invitații de casă nouă</a
+          ><a href="/ro/invitatii-absolvire.html">Invitații de absolvire</a
+          ><a href="/ro/invitatii-baby-shower.html">Invitații de baby shower</a
+          ><a href="/ro/invitatii-brunch.html">Invitații de brunch</a>
+        </div>
+        <div class="footer-group">
+          <p class="footer-title">Ghiduri</p>
+          <a href="/ro/text-invitatii.html">Texte pentru invitații</a>
+          <a href="/ro/cand-sa-trimiti-invitatiile.html">Când să trimiți invitațiile</a>
+          <a href="/ro/invitatii-digitale-sau-tiparite.html">Invitații digitale sau tipărite</a>
+        </div>
+        <div class="footer-group">
+          <p class="footer-title">Petalpost</p>
+          <a href="/ro/">Acasă</a>
+          <a href="/ro/editor.html">Creează invitație</a>
+          <a href="/ro/despre.html">Despre</a>
+          <a href="/ro/confidentialitate.html">Confidențialitate</a>
+          <a href="/ro/termeni.html">Termeni</a>
+          <a href="mailto:contact@petalpost.ro">Contact</a>
+          <a href="/" hreflang="en" lang="en">English</a>
+        </div>
+      </nav>
+    </footer>
+    <!-- /generated:footer -->
+    <script type="module" src="/js/account.js"></script>
+    <script src="/js/analytics.js"></script>
+    <script defer src="/_vercel/insights/script.js"></script>
+  </body>
+</html>
