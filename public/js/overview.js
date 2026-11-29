@@ -49,15 +49,15 @@ export function replyProgress({ mode, totals, parties }, lang) {
 }
 
 /**
- * The newest replies of view, newest first, at most limit of them. A guest-list reply carries its party's name. Each
- * entry is a reply {name, attending, partySize, note, updatedAt}.
+ * The newest replies of view, newest first, at most RECENT_REPLIES of them. A guest-list reply carries its party's
+ * name. Each entry is a reply {name, attending, partySize, note, updatedAt}.
  */
-export function recentReplies({ mode, parties, responses }, limit = RECENT_REPLIES) {
+export function recentReplies({ mode, parties, responses }) {
   const partyReplies =
     mode === 'guestList'
       ? parties.filter((party) => party.reply).map((party) => ({ ...party.reply, name: party.name }))
       : [];
   return [...partyReplies, ...responses]
     .sort((a, b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? '')))
-    .slice(0, limit);
+    .slice(0, RECENT_REPLIES);
 }

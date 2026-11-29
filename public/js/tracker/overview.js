@@ -1,5 +1,6 @@
-// The Overview tab's summary section: the reply totals rolling up on a spring, the progress ring sweeping to its share
-// in 450ms, the newest replies and the quick actions. Share sends the invitation link, Download PNG saves the preview
+// The Overview tab's summary section: the reply totals, each counting from its previous value to the new one on a
+// spring of stiffness 120 and damping 14, the progress ring filling to its share in 450ms, the newest replies and the
+// quick actions. Share sends the invitation link, Download PNG saves the preview
 // card, and in a guest list Write an update and Send reminders open the Messages tab at those sections.
 // public/js/overview.js holds the rules of the totals, the ring and the recent replies.
 import { UI } from '../i18n.js';
@@ -58,9 +59,10 @@ async function downloadPng(button, { lang, setStatus }) {
   }
 }
 
-// Opens the Messages tab and moves the focus to target.
-function openMessages(target) {
+// Opens the Messages tab and moves the focus to the element with the id.
+function openMessages(id) {
   openTab('messages');
+  const target = document.getElementById(id);
   target.scrollIntoView({ block: 'start' });
   target.focus({ preventScroll: true });
 }
@@ -70,12 +72,8 @@ function init(page) {
   document
     .getElementById('quickPng')
     .addEventListener('click', (event) => downloadPng(/** @type {HTMLButtonElement} */ (event.currentTarget), page));
-  document
-    .getElementById('quickUpdate')
-    .addEventListener('click', () => openMessages(document.getElementById('updateText')));
-  document
-    .getElementById('quickReminders')
-    .addEventListener('click', () => openMessages(document.getElementById('h-reminders')));
+  document.getElementById('quickUpdate').addEventListener('click', () => openMessages('updateText'));
+  document.getElementById('quickReminders').addEventListener('click', () => openMessages('h-reminders'));
 }
 
 // One reply of the recent list. Guest names and notes are untrusted text, so every value enters the page as
@@ -101,7 +99,7 @@ function recentItem(reply, { copy, formatTime }) {
   return item;
 }
 
-function showTotals(view, lang, moving) {
+function showTotals(view, lang, animated) {
   const totals = replyTotals(view, lang);
   const counts = totals.map(() => document.createElement('strong'));
   const items = totals.map(([, label, kind], index) => {
@@ -114,13 +112,13 @@ function showTotals(view, lang, moving) {
   });
   document.getElementById('overviewTotals').replaceChildren(...items);
   totals.forEach(([n], index) => {
-    const from = !moving ? n : shownTotals.length === totals.length ? shownTotals[index] : 0;
+    const from = !animated ? n : shownTotals.length === totals.length ? shownTotals[index] : 0;
     countUp(counts[index], from, n);
   });
   shownTotals = totals.map(([n]) => n);
 }
 
-function showRing(view, lang, moving) {
+function showRing(view, lang, animated) {
   const { fraction, label } = replyProgress(view, lang);
   const fill = document.getElementById('ringFill');
   const offset = (share) => RING * (1 - share);
@@ -128,7 +126,7 @@ function showRing(view, lang, moving) {
   fill.style.strokeDashoffset = String(offset(fraction));
   document.getElementById('ringPercent').textContent = `${Math.round(fraction * 100)}%`;
   document.getElementById('ringLabel').textContent = label;
-  if (moving && fraction !== shownFraction) {
+  if (animated && fraction !== shownFraction) {
     const timing = { duration: 450, easing: 'ease-out' };
     animate([fill], [{ strokeDashoffset: offset(shownFraction) }, { strokeDashoffset: offset(fraction) }], timing);
     animate([document.getElementById('ringCenter')], [{ opacity: 0 }, { opacity: 1 }], timing);
@@ -139,9 +137,9 @@ function showRing(view, lang, moving) {
 function show(view, page) {
   title = view.invite.title;
   // A load behind another tab, such as after a write there, shows the new values without motion.
-  const moving = !document.getElementById('panel-overview').hidden;
-  showTotals(view, page.lang, moving);
-  showRing(view, page.lang, moving);
+  const animated = !document.getElementById('panel-overview').hidden;
+  showTotals(view, page.lang, animated);
+  showRing(view, page.lang, animated);
   const recent = recentReplies(view);
   document.getElementById('recentReplies').replaceChildren(...recent.map((reply) => recentItem(reply, page)));
   document.getElementById('noRecentReplies').hidden = recent.length > 0;
