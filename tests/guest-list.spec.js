@@ -18,7 +18,6 @@
 // Run: pnpm test:browser tests/guest-list.spec.js
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { UI } from '../public/js/i18n.js';
 import { editorStep, newBrowser, newHost } from './browser-setup.js';
 
 const COPY = {
@@ -93,7 +92,7 @@ async function publishIn(page, lang, mode) {
   for (const input of await page.locator('input[name="mode"]').all()) await expect(input).toBeDisabled();
   return {
     invitation: await page.locator('#eventLink').inputValue(),
-    manage: await page.locator('#manageLink').inputValue(),
+    manage: await page.locator('#trackerLink').getAttribute('href'),
   };
 }
 
@@ -218,7 +217,7 @@ for (const lang of ['en', 'ro']) {
     await host.page.click('#publish');
     await expect(host.page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
     const invitation = await host.page.locator('#eventLink').inputValue();
-    const manage = await host.page.locator('#manageLink').inputValue();
+    const manage = await host.page.locator('#trackerLink').getAttribute('href');
 
     await host.page.goto(manage);
     await host.page.locator('#partyName').fill('Familia Radu');
@@ -241,8 +240,6 @@ for (const lang of ['en', 'ro']) {
     await expect(host.page.locator('#manageHeading')).toHaveText(copy.endedHeading);
     await expect(host.page.locator('#manageStatus')).toHaveText(copy.endedMessage);
     await expect(host.page.locator('#manageContent')).toBeHidden();
-    await host.page.goto(lang === 'ro' ? 'ro/' : '/');
-    await expect(host.page.locator('#invitationList .hosted-ended')).toHaveText(UI[lang].landing.ended);
 
     const guest = await newBrowser(browser);
     await guest.page.goto(invitation);

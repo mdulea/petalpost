@@ -15,7 +15,6 @@ import { EVENT_RESPONSES } from './parties.js';
 import { PASSWORD_LIMITS } from './passwords.js';
 import { SIGN_UPS_PER_DAY } from './routes/account.js';
 import { ROUTES } from './routes/index.js';
-import { EVENT_PASSKEYS } from './routes/passkeys.js';
 import { json, Refusal } from './routes/shared.js';
 
 const LIMITS = {
@@ -24,7 +23,6 @@ const LIMITS = {
   replyNoteLimit: REPLY_LIMITS.note,
   dailyEvents: DAILY_EVENTS,
   eventResponses: EVENT_RESPONSES,
-  eventPasskeys: EVENT_PASSKEYS,
   partyNameLimit: PARTY_LIMITS.name,
   partySeatsLimit: PARTY_LIMITS.seats,
   eventParties: PARTY_LIMITS.count,

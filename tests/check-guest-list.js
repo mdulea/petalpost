@@ -95,7 +95,7 @@ for (const lang of ['en', 'ro']) {
 
   test(`in ${lang}, the management read of a guest-list invitation gives its mode and no replies`, async () => {
     const { client, cred } = await published('guestList', lang);
-    const { data } = await client(newId(), lang).loadResponses(cred);
+    const { data } = await client(undefined, lang).loadResponses(cred);
     assert.deepEqual(
       { mode: data.d.mode, responses: data.responses, totals: data.totals },
       { mode: 'guestList', responses: [], totals: { responses: 0, yes: 0, no: 0, attending: 0 } },

@@ -15,7 +15,6 @@ const DOM_FREE = [
   'public/js/guest-route.js',
   'public/js/i18n.js',
   'public/js/invite.js',
-  'public/js/passkey.js',
   'public/js/publish-recovery.js',
   'public/js/reply-format.js',
   'public/js/rsvp.js',

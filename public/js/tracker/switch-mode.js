@@ -1,10 +1,8 @@
-// The tracker section that switches a published open invitation to the guest-list mode. Only the management link
-// can switch, so a passkey sign-in sees no button.
+// The tracker section that switches a published open invitation to the guest-list mode.
 import { UI } from '../i18n.js';
 
-function init({ lang, client, cred, signedIn, runAction }) {
+function init({ lang, client, cred, runAction }) {
   const button = /** @type {HTMLButtonElement} */ (document.getElementById('switchToGuestList'));
-  button.hidden = signedIn;
   const status = document.getElementById('switchModeStatus');
   const words = UI[lang].guestList;
   button.addEventListener('click', () => {

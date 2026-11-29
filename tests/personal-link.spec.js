@@ -95,9 +95,9 @@ for (const lang of ['en', 'ro']) {
     await host.page.check('input[name="mode"][value="guestList"]');
     await editorStep(host.page, 'review');
     await host.page.click('#publish');
-    const manage = host.page.locator('#manageLink');
-    await expect(manage).toHaveValue(/manage\.html#/);
-    await host.page.goto(await manage.inputValue());
+    const manage = host.page.locator('#trackerLink');
+    await expect(manage).toHaveAttribute('href', /manage\.html#/);
+    await host.page.goto(await manage.getAttribute('href'));
 
     for (const [name, partyLang] of [
       ['Familia Radu', 'ro'],
@@ -157,9 +157,9 @@ for (const lang of ['en', 'ro']) {
     await host.page.fill('#title', 'Daria');
     await editorStep(host.page, 'review');
     await host.page.click('#publish');
-    const manage = host.page.locator('#manageLink');
-    await expect(manage).toHaveValue(/manage\.html#/);
-    await host.page.goto(await manage.inputValue());
+    const manage = host.page.locator('#trackerLink');
+    await expect(manage).toHaveAttribute('href', /manage\.html#/);
+    await host.page.goto(await manage.getAttribute('href'));
 
     // The language picker defaults to the invitation's language.
     await expect(host.page.locator('#partyLang')).toHaveValue(lang, { timeout: 5000 });
@@ -336,9 +336,9 @@ for (const lang of ['en', 'ro']) {
     await host.page.fill('#title', 'Daria');
     await editorStep(host.page, 'review');
     await host.page.click('#publish');
-    const manage = host.page.locator('#manageLink');
-    await expect(manage).toHaveValue(/manage\.html#/);
-    await host.page.goto(await manage.inputValue());
+    const manage = host.page.locator('#trackerLink');
+    await expect(manage).toHaveAttribute('href', /manage\.html#/);
+    await host.page.goto(await manage.getAttribute('href'));
 
     await host.page.locator('#partyName').fill('Familia Radu', { timeout: 5000 });
     await host.page.locator('#defaultSeats').fill('3');

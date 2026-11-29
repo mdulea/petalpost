@@ -137,9 +137,6 @@
               </div>
               <button class="btn btn-primary btn-small" type="submit">Add to guest list</button>
             </form>
-            <p class="hint" id="partyManagementLinkRequired" hidden>
-              Open the management link to add parties or manage personal links.
-            </p>
             <p class="status" role="status" id="partyStatus"></p>
             <ul class="totals" id="partyTotals"></ul>
             <div id="unattachedReplies" hidden>
@@ -175,7 +172,6 @@
           <section class="panel" id="reminders" aria-labelledby="h-reminders" hidden>
             <h2 id="h-reminders">Reminder queue</h2>
             <ul class="totals" id="reminderCount"></ul>
-            <p class="hint" id="reminderManagementLinkRequired" hidden>Open the management link to send reminders.</p>
             <ul class="reply-list" id="reminderList"></ul>
           </section>
 
@@ -195,9 +191,6 @@
                 <button class="btn btn-ghost btn-small" type="button" id="clearDeadline" hidden>Clear deadline</button>
               </div>
             </form>
-            <p class="hint" id="deadlineManagementLinkRequired" hidden>
-              Open the management link to change the RSVP deadline.
-            </p>
             <p class="status" role="status" id="deadlineStatus"></p>
           </section>
 
@@ -229,9 +222,6 @@
               </div>
             </form>
             <p class="status" role="status" id="updateStatus"></p>
-            <p class="hint" id="updateQueueLinkRequired" hidden>
-              Open the management link to send the update to each party on WhatsApp.
-            </p>
             <ul class="reply-list" id="updateQueue"></ul>
           </section>
 
@@ -252,36 +242,6 @@
             <p class="hint" id="eventLinkNoReplies" hidden>
               This link shows the invitation without a reply form. Guests reply only through their personal links.
             </p>
-            <div class="reply-actions">
-              <button class="btn btn-ghost btn-small" type="button" data-share-management disabled>
-                Send the link to myself
-              </button>
-              <button class="btn btn-ghost btn-small" type="button" data-share-management disabled>
-                Share with a co-host
-              </button>
-            </div>
-            <p class="hint" id="managementShareHint" hidden>
-              Open the full management link to send it to yourself or share it with a co-host.
-            </p>
-            <p class="warning" id="managementShareWarning">
-              Keep this page's link private. Anyone with it can see the replies and delete the invitation. Petalpost
-              cannot recover a lost management link.
-            </p>
-          </section>
-
-          <section class="panel" id="passkeyPanel" aria-labelledby="h-passkey" hidden>
-            <h2 id="h-passkey">
-              <svg class="icon"><use href="#i-key" /></svg>Passkeys
-            </h2>
-            <ul class="reply-list" id="passkeyList" hidden></ul>
-            <p class="hint" id="passkeyHelp">
-              Save a passkey with Face ID, a fingerprint or Windows Hello. On another device with the same Apple, Google
-              or Microsoft account, "Find my invitations" on the home page opens this page with it.
-            </p>
-            <button class="btn btn-ghost btn-small" type="button" id="savePasskey">
-              <svg class="icon"><use href="#i-key" /></svg>Save a passkey
-            </button>
-            <p class="status" id="passkeyStatus" role="status"></p>
           </section>
 
           <section class="panel" id="deleteInvitation" aria-labelledby="h-delete">

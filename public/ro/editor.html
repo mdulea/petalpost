@@ -329,10 +329,6 @@
             <p class="status" id="publishStatus" role="status"></p>
             <div class="published" id="published" tabindex="-1" hidden>
               <h3 class="outcome" id="publishOutcome" hidden></h3>
-              <p class="warning">
-                Salvează linkul de administrare într-un loc privat. Oricine îl are poate vedea confirmările și șterge
-                invitația. Petalpost nu poate recupera un link de administrare pierdut.
-              </p>
               <div class="field">
                 <label for="eventLink">Linkul invitației pentru invitați</label>
                 <div class="copy-row">
@@ -346,13 +342,11 @@
                   </button>
                 </div>
               </div>
-              <div class="field">
-                <label for="manageLink">Link de administrare, privat</label>
-                <div class="copy-row">
-                  <input class="input" id="manageLink" readonly />
-                  <button class="btn btn-ghost btn-small" type="button" id="copyManageLink">Copiază</button>
-                </div>
-              </div>
+              <p class="hint">
+                Vezi confirmările în pagina de administrare. O deschizi din Invitațiile mele în orice browser în care te
+                conectezi.
+              </p>
+              <a class="btn btn-ghost btn-small" href="#" id="trackerLink">Deschide pagina de administrare</a>
             </div>
           </section>
         </div>

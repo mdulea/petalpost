@@ -118,10 +118,10 @@ export const party = {
 // The party invitation published on the shared database; a separate browser, without the management secret, plays
 // the guests.
 export async function publishedEvent() {
-  const { db, client, raw } = await setup();
+  const { db, client, raw, hostCookie } = await setup();
   const cred = host();
   await client().publish(cred, party);
-  return { db, client, raw, cred, guests: client(newId()) };
+  return { db, client, raw, hostCookie, cred, guests: client(newId()) };
 }
 
 // Publishes a guest-list invitation and adds any requested parties, returning their personal and view credentials.

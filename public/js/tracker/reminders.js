@@ -26,7 +26,7 @@ function isReminderOpened(key) {
   }
 }
 
-function renderParty(party, { cred, signedIn }, words) {
+function renderParty(party, { cred }, words) {
   const row = document.createElement('li');
   row.className = 'reply';
   const name = document.createElement('strong');
@@ -36,7 +36,7 @@ function renderParty(party, { cred, signedIn }, words) {
     const status = document.createElement('span');
     status.textContent = words.revoked;
     row.append(status);
-  } else if (!signedIn && party.links) {
+  } else if (party.links) {
     const link = document.createElement('a');
     link.className = 'btn btn-ghost btn-small';
     link.href = whatsappUrl(reminderMessage(party, party.links.personal));
@@ -63,7 +63,6 @@ function show({ parties }, page) {
   const pending = parties.filter((party) => !party.reply);
   const words = UI[page.lang].guestList;
   const rows = pending.map((party) => renderParty(party, page, words));
-  document.getElementById('reminderManagementLinkRequired').hidden = !page.signedIn || pending.length === 0;
   renderTotals(document.getElementById('reminderCount'), [[pending.length, words.pendingParties(pending.length)]]);
   document.getElementById('reminderList').replaceChildren(...rows);
 }

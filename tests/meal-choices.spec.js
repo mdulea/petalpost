@@ -52,7 +52,7 @@ for (const { lang, editor } of LANGS) {
     await host.page.click('#publish');
     await expect(host.page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
     const invitation = await host.page.locator('#eventLink').inputValue();
-    const manage = await host.page.locator('#manageLink').inputValue();
+    const manage = await host.page.locator('#trackerLink').getAttribute('href');
 
     const guest = await newBrowser(browser);
     await guest.page.goto(invitation);
@@ -97,8 +97,8 @@ for (const { lang, editor } of LANGS) {
     await host.page.check('input[name="mode"][value="guestList"]');
     await editorStep(host.page, 'review');
     await host.page.click('#publish');
-    await expect(host.page.locator('#manageLink')).toHaveValue(/manage\.html#/);
-    await host.page.goto(await host.page.locator('#manageLink').inputValue());
+    await expect(host.page.locator('#trackerLink')).toHaveAttribute('href', /manage\.html#/);
+    await host.page.goto(await host.page.locator('#trackerLink').getAttribute('href'));
     await host.page.locator('#partyName').fill('Familia Radu');
     await host.page.locator('#partyLang').selectOption(lang);
     await host.page.locator('#addParty button[type="submit"]').click();

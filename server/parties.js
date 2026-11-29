@@ -75,12 +75,12 @@ const hydratePartyReply = (row, ids) =>
 /**
  * @param {any} tx
  * @param {string} eventId
- * @param {{ secret: string | null, account: { id: string } | null }} host
- * @param {{ lock?: 'update' | 'key share' | false, token?: boolean, modeCode?: string }} [options]
+ * @param {{ id: string }} host
+ * @param {{ lock?: 'update' | 'key share' | false, modeCode?: string }} [options]
  */
 export async function requireGuestListHost(tx, eventId, host, options = {}) {
-  const { lock = 'update', token = true, modeCode = 'partyMode' } = options;
-  const event = await verifyHost(tx, eventId, host, { lock, token });
+  const { lock = 'update', modeCode = 'partyMode' } = options;
+  const event = await verifyHost(tx, eventId, host, { lock });
   if (modeOf(event.d) !== 'guestList') throw new Refusal(403, modeCode);
   return event;
 }
@@ -130,7 +130,7 @@ export async function insertParties(db, eventId, host, entries, defaultSeats, la
   }
 
   return db.transaction(async (tx) => {
-    const event = await requireGuestListHost(tx, eventId, host, { token: false });
+    const event = await requireGuestListHost(tx, eventId, host);
     const { rows: existing } = await tx.query('select id, event_id from parties where id = any($1::text[])', [
       [...parties.keys()],
     ]);
@@ -189,8 +189,7 @@ async function backfillViewHashes(db, eventId, linkKey, candidates) {
 
 // Reads the tracker snapshot in a read-only REPEATABLE READ transaction so concurrently attached replies appear
 // exactly once, then backfills any legacy view hashes outside the snapshot transaction. Each party carries secret,
-// the personal secret of its current link, or null when the link is revoked or the server does not know the link key,
-// as after a passkey sign-in to an invitation that has no owner.
+// the personal secret of its current link, or null when the link is revoked.
 export async function listTrackerResponses(db, eventId, host) {
   const { payload, previewCandidates, linkKey } = await db.transaction(async (tx) => {
     await tx.query('set transaction isolation level repeatable read read only');
@@ -215,8 +214,8 @@ export async function listTrackerResponses(db, eventId, host) {
          where p.event_id = $1 order by p.created_at, p.id`,
         [eventId],
       );
-      if (event.linkKey) candidates = partyRows;
-      const signingKey = event.linkKey && (await importPartySigningKey(event.linkKey));
+      candidates = partyRows;
+      const signingKey = await importPartySigningKey(event.linkKey);
       parties = await Promise.all(
         partyRows.map(async (p) => {
           const subEvents = partySubEventIds(event.d, p.sub_events);
@@ -232,8 +231,7 @@ export async function listTrackerResponses(db, eventId, host) {
             tableId: p.table_id,
             subEvents,
             reply: hydratePartyReply(p, subEvents),
-            secret:
-              signingKey && !p.revoked ? await signPartySecret(signingKey, p.id, 'personal', p.link_generation) : null,
+            secret: p.revoked ? null : await signPartySecret(signingKey, p.id, 'personal', p.link_generation),
           };
         }),
       );
@@ -263,7 +261,7 @@ export async function listTrackerResponses(db, eventId, host) {
 
 export function changePartyLink(db, eventId, partyId, host, { action, linkGeneration }) {
   return db.transaction(async (tx) => {
-    const event = await requireGuestListHost(tx, eventId, host, { token: false });
+    const event = await requireGuestListHost(tx, eventId, host);
     const party = await requireOwnedParty(tx, eventId, partyId, { columns: 'link_generation' });
     if (party.link_generation !== linkGeneration) throw new Refusal(409, 'partyLinkChanged');
     if (action === 'revoke') {
@@ -428,7 +426,7 @@ export function withdrawGuestPartyReply(db, eventId, partyId, secret, version, n
 
 export function saveHostPartyReply(db, eventId, partyId, host, body) {
   return db.transaction(async (tx) => {
-    const event = await requireGuestListHost(tx, eventId, host, { token: false });
+    const event = await requireGuestListHost(tx, eventId, host);
     const party = await requireOwnedParty(tx, eventId, partyId, { columns: 'name, version, sub_events' });
     const ids = partySubEventIds(event.d, party.sub_events);
     const { reply } = makeReply(
@@ -484,7 +482,7 @@ export async function assignPartyTable(tx, eventId, partyId, tableId) {
 // Attaches an earlier unattached open-mode reply to a party and advances both versions in lockstep.
 export function attachReplyToParty(db, eventId, replyId, partyId, host) {
   return db.transaction(async (tx) => {
-    await requireGuestListHost(tx, eventId, host, { token: false });
+    await requireGuestListHost(tx, eventId, host);
     const party = await requireOwnedParty(tx, eventId, partyId, { columns: 'id, version' });
     const reply = (
       await tx.query('select id, party_id from responses where id = $1 and event_id = $2 for update', [

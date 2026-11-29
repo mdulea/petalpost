@@ -66,9 +66,9 @@ for (const lang of ['en', 'ro']) {
     await page.fill('#title', 'Daria');
     await editorStep(page, 'review');
     await page.click('#publish');
-    const manage = page.locator('#manageLink');
-    await expect(manage).toHaveValue(/manage\.html#/);
-    await page.goto(await manage.inputValue());
+    const manage = page.locator('#trackerLink');
+    await expect(manage).toHaveAttribute('href', /manage\.html#/);
+    await page.goto(await manage.getAttribute('href'));
     const plan = page.getByRole('region', { name: words.heading });
     const addTable = plan.getByRole('form', { name: words.addTable });
     await addTable.getByLabel(words.tableName).fill('7');
@@ -128,9 +128,9 @@ async function trackerWithTable(browser, options = {}) {
   await page.fill('#title', 'Daria');
   await editorStep(page, 'review');
   await page.click('#publish');
-  const manage = page.locator('#manageLink');
-  await expect(manage).toHaveValue(/manage\.html#/);
-  await page.goto(await manage.inputValue());
+  const manage = page.locator('#trackerLink');
+  await expect(manage).toHaveAttribute('href', /manage\.html#/);
+  await page.goto(await manage.getAttribute('href'));
   const plan = page.getByRole('region', { name: words.heading });
   const addTable = plan.getByRole('form', { name: words.addTable });
   await addTable.getByLabel(words.tableName).fill('7');
@@ -222,9 +222,9 @@ for (const lang of ['en', 'ro']) {
     await page.fill('#title', 'Daria');
     await editorStep(page, 'review');
     await page.click('#publish');
-    const manage = page.locator('#manageLink');
-    await expect(manage).toHaveValue(/manage\.html#/);
-    await page.goto(await manage.inputValue());
+    const manage = page.locator('#trackerLink');
+    await expect(manage).toHaveAttribute('href', /manage\.html#/);
+    await page.goto(await manage.getAttribute('href'));
     const plan = page.getByRole('region', { name: words.heading });
     const addTable = plan.getByRole('form', { name: words.addTable });
     await addTable.getByLabel(words.tableName).fill('Window');

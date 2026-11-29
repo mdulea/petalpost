@@ -5,7 +5,7 @@
 // clock that the test moves.
 // Run: pnpm test:browser tests/countdowns.spec.js
 import { expect, test } from '@playwright/test';
-import { editorStep, newBrowser, newHost } from './browser-setup.js';
+import { editorStep, newBrowser, newHost, signIn } from './browser-setup.js';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -49,8 +49,8 @@ for (const lang of ['en', 'ro']) {
     await host.page.fill('#date', '2099-06-20');
     await editorStep(host.page, 'review');
     await host.page.click('#publish');
-    await expect(host.page.locator('#manageLink')).toHaveValue(/manage\.html#/);
-    const manage = await host.page.locator('#manageLink').inputValue();
+    await expect(host.page.locator('#trackerLink')).toHaveAttribute('href', /manage\.html#/);
+    const manage = await host.page.locator('#trackerLink').getAttribute('href');
     await host.page.goto(manage);
     await host.page.locator('#partyName').fill('Familia Radu', { timeout: 5000 });
     await host.page.locator('#partyLang').selectOption(lang);
@@ -66,6 +66,7 @@ for (const lang of ['en', 'ro']) {
 
     // Five days before the deadline, at noon in Bucharest, the party has not replied.
     const tracker = await newBrowser(browser, { timezoneId: 'Europe/Bucharest' });
+    await signIn(tracker.page, { email: host.email, signUp: false });
     await tracker.page.clock.install({ time: new Date('2099-06-05T09:00:00Z') });
     await tracker.page.goto(manage);
     const deadline = tracker.page.locator('#deadlineCountdown');

@@ -57,7 +57,7 @@ _Avoid_ `user`, `profile` and `login` for this concept.
 
 **Co-host**
 
-A second host who received the management link from the host and saves their own passkey for the same invitation.
+A second host who helps the host with one invitation. Until co-hosts get access of their own, only the owning account opens the tracker.
 
 **Guest**
 
@@ -118,16 +118,11 @@ A missing invitation, a storage error, or an unknown template shows the generic 
 
 **Management link**
 
-The private link that opens the tracker of a published invitation. It gives its holder access to the replies and lets them delete the invitation.
-
-**Passkey**
-
-A credential that a host or co-host saves on their device for one published invitation, unlocked with Face ID, a fingerprint or Windows Hello. Signing in opens the tracker for a limited time, Saving and removing passkeys, sharing the management link and some other actions need the management link.
-_Avoid_ `account`, `login` and `password` for this concept.
+The private link of an invitation published before accounts, which opened its tracker. It is no host credential. Opened by a signed-in host with a confirmed email address, it adds its invitation to that host's account once, if the invitation has no owner. After that it opens nothing for any other account, and the owner's tracker opens from My invitations.
 
 **Tracker**
 
-The host's page for one published invitation. The owner opens it from My invitations with their account in any browser, or through the management link. It lists the replies, and in the guest-list mode it lists every party with its personal link, status, seats and reply, shows the reminder queue, lets the host set an optional RSVP deadline, lets the host edit a party's reply, and lets the host arrange and publish the seating plan.
+The host's page for one published invitation. The owner opens it from My invitations with their account in any browser. It lists the replies, and in the guest-list mode it lists every party with its personal link, status, seats and reply, shows the reminder queue, lets the host set an optional RSVP deadline, lets the host edit a party's reply, and lets the host arrange and publish the seating plan.
 _Avoid_ `dashboard`, `admin page` and `management page`.
 
 **Update**
@@ -152,7 +147,7 @@ _Avoid_ `nudge` and `follow-up`.
 
 **My invitations**
 
-The page in the account menu that lists the published invitations the host's account owns, split into upcoming and past by the event date. Each one opens its tracker in any browser where the host signs in. The home pages still list the invitations whose management link this browser opened, in the browser's local storage, until accounts replace that list.
+The page in the account menu that lists the published invitations the host's account owns, split into upcoming and past by the event date. Each one opens its tracker in any browser where the host signs in. An invitation published before accounts joins the list once its management link adds it to the account.
 
 **Reply edit link**
 

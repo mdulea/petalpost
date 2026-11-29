@@ -7,11 +7,10 @@
 // GET /api/events/{id}/responses/{rid}          edit secret; {name, attending, partySize, answers?, meals?, note,
 //                                               version}
 // DELETE /api/events/{id}/responses/{rid}       edit secret; {version} withdraws the reply; 204, also when it is gone
-// POST /api/events/{id}/responses/{rid}/attach  host, no access token; {partyId} attaches an earlier reply to a
+// POST /api/events/{id}/responses/{rid}/attach  host; {partyId} attaches an earlier reply to a
 //                                               party; 204
 //
-// "host" is the one access check of server/invitations.js: the owner's session, the management secret or a passkey
-// access token.
+// "host" is the one access check of server/invitations.js: the session of the owning account.
 import { ID_PATTERN } from '../../public/js/rsvp.js';
 import {
   attachReplyToParty,

@@ -54,13 +54,12 @@ function queueItem(party, updateNotice, words) {
   return row;
 }
 
-function show({ parties, updateNotice = '' }, { lang, signedIn }) {
+function show({ parties, updateNotice = '' }, { lang }) {
   if (text().value === saved) text().value = updateNotice;
   saved = updateNotice;
   document.getElementById('removeUpdate').hidden = !updateNotice;
-  document.getElementById('updateQueueLinkRequired').hidden = !(signedIn && updateNotice);
   const queue = document.getElementById('updateQueue');
-  if (!updateNotice || signedIn) {
+  if (!updateNotice) {
     queue.replaceChildren();
     return;
   }

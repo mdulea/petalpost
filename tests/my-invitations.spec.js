@@ -4,10 +4,14 @@
 // unconfirmed host who publishes goes to the confirmation page, comes back to the same draft after opening the email
 // link, and publishes it; the account menu links My invitations, which lists the host's invitations under Upcoming and
 // Past with their counts in English and Romanian; a card opens the tracker in a browser that never had the management
-// link; no page breaks the Content-Security-Policy or throws.
+// link; the management link of an invitation from before accounts adds it to a signed-in host's account, and a
+// signed-out host goes to the sign-in page first, and either way the page moves to the tracker at #<id> and My
+// invitations lists it; after that claim, the same link shows another account that it no longer works; no page breaks
+// the Content-Security-Policy or throws.
 // Run: pnpm test:browser tests/my-invitations.spec.js
 import { expect, test } from '@playwright/test';
-import { editorStep, emailLink, newBrowser, PASSWORD, publish, signIn } from './browser-setup.js';
+import { LEGACY_PATH } from '../scripts/server.js';
+import { editorStep, emailLink, newBrowser, newHost, PASSWORD, publish, signIn } from './browser-setup.js';
 
 const TITLE = 'Zoe turns 30';
 
@@ -95,4 +99,57 @@ test('the owner opens the tracker from My invitations in another browser', async
   await expect(other.page.getByRole('button', { name: 'Urmează (1)' })).toHaveAttribute('aria-pressed', 'true');
   await expect(cards.locator('.feed-name')).toHaveText(TITLE);
   expect([...host.problems, ...past.problems, ...other.problems]).toEqual([]);
+});
+
+// Publishes TITLE from a host of its own and makes it an invitation from before accounts, with no owner. Its management
+// link carries the secret that the editor stored. Returns the invitation id and the management link.
+async function legacyInvitation(browser) {
+  const { page } = await newHost(browser);
+  const { invitation } = await publish(page, TITLE);
+  const id = new URL(invitation).pathname.split('/').pop();
+  const { secret } = JSON.parse(await page.evaluate(() => localStorage.getItem('petalpost:event')));
+  const { origin } = new URL(test.info().project.use.baseURL);
+  expect((await page.request.post(LEGACY_PATH, { data: { id }, headers: { origin } })).status()).toBe(204);
+  return { id, manage: `manage.html#${id}.${secret}` };
+}
+
+// The page shows the tracker of the claimed invitation at #<id>, and My invitations lists it.
+async function claimed(page, id) {
+  await expect(page).toHaveURL(new RegExp(`/manage\\.html#${id}$`));
+  await expect(page.locator('#manageHeading')).toHaveText(TITLE);
+  await expect(page.locator('#manageContent')).toBeVisible();
+  await page.goto('my-invitations.html');
+  await expect(page.locator('#myInvitationsList .feed-name')).toHaveText([TITLE]);
+}
+
+test('a signed-in host who opens a management link from before accounts adds the invitation to the account', async ({
+  browser,
+}) => {
+  const { id, manage } = await legacyInvitation(browser);
+  const { page, problems } = await newHost(browser);
+  await page.goto(manage);
+  await claimed(page, id);
+
+  const other = await newHost(browser);
+  await other.page.goto(manage);
+  await expect(other.page.locator('#manageHeading')).toHaveText('This management link does not work');
+  await expect(other.page.locator('#manageStatus')).toHaveText(
+    'This management link no longer works, because the invitation belongs to an account. Sign in with that account to open it.',
+  );
+  await expect(other.page.locator('#manageContent')).toBeHidden();
+  expect([...problems, ...other.problems]).toEqual([]);
+});
+
+test('a signed-out host who opens a management link from before accounts signs in, then the claim happens', async ({
+  browser,
+}) => {
+  const { id, manage } = await legacyInvitation(browser);
+  const account = await newBrowser(browser);
+  const email = await signIn(account.page);
+  const { page, problems } = await newBrowser(browser);
+  await page.goto(manage);
+  await expect(page).toHaveURL(/\/sign-in\.html$/);
+  await signInOnPage(page, email);
+  await claimed(page, id);
+  expect([...account.problems, ...problems]).toEqual([]);
 });

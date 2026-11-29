@@ -47,7 +47,7 @@ import { animate } from './motion.js';
 import { mountInvites } from './mount.js';
 import { resolvePublishResult } from './publish-recovery.js';
 import { attachCounter } from './reply-fields.js';
-import { editorPage, manageLink, newId, newSecret } from './rsvp.js';
+import { editorPage, newId, newSecret } from './rsvp.js';
 import { leaveFor } from './site-header.js';
 import { ACCENTS, TEXT_BLOCKS, formatWhen, getTemplate, renderInvite } from './templates.js';
 
@@ -429,7 +429,7 @@ export function initHostEditor({ state, storage, lang, locale }) {
   const publishStatus = document.getElementById('publishStatus');
   const eventLinkInput = /** @type {HTMLInputElement} */ (document.getElementById('eventLink'));
   const whatsappEventLink = /** @type {HTMLAnchorElement} */ (document.getElementById('whatsappEventLink'));
-  const manageLinkInput = /** @type {HTMLInputElement} */ (document.getElementById('manageLink'));
+  const trackerLink = /** @type {HTMLAnchorElement} */ (document.getElementById('trackerLink'));
   const publishedPanel = document.getElementById('published');
 
   function showPublished() {
@@ -443,7 +443,7 @@ export function initHostEditor({ state, storage, lang, locale }) {
     publishButton.lastChild.textContent = live ? editorCopy.publishChanges : editorCopy.publish;
     eventLinkInput.value = live ? eventLink(location.origin, cred.id, lang) : '';
     whatsappEventLink.href = live ? whatsappLink(state.d, localeOf(lang), eventLinkInput.value) : '#';
-    manageLinkInput.value = live ? manageLink(location.origin, cred.id, cred.secret, lang) : '';
+    trackerLink.href = live ? `${location.origin}${pagePath('manage', lang)}#${cred.id}` : '#';
   }
 
   function rememberEvent(cred) {
@@ -468,7 +468,13 @@ export function initHostEditor({ state, storage, lang, locale }) {
     publishButton.disabled = true;
     publishStatus.textContent = editorCopy.publishing;
     setOutcome(publishedPanel, null);
-    const result = await client.publish(cred, state);
+    let result = await client.publish(cred, state);
+    // An invitation published before accounts has no owner, and its secret is its management secret, so the editor
+    // claims it for the signed-in account and publishes again.
+    if (result.status === 403 && !result.data?.verify && cred.version !== null) {
+      const claimed = await client.claimInvitation(cred);
+      result = claimed.ok ? await client.publish(cred, state) : claimed;
+    }
     publishButton.disabled = false;
     const transition = resolvePublishResult(cred, result);
     if (transition.action === 'remember') {
@@ -516,11 +522,6 @@ export function initHostEditor({ state, storage, lang, locale }) {
         publishStatus.textContent = editorCopy.eventLinkCopied;
       },
     ),
-  );
-  document.getElementById('copyManageLink').addEventListener('click', () =>
-    copyLink(manageLinkInput.value, editorCopy.copyPrompt, () => {
-      publishStatus.textContent = editorCopy.manageLinkCopied;
-    }),
   );
 
   showPublished();

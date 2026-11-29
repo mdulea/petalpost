@@ -37,7 +37,7 @@ function filterRows() {
 }
 
 function init(page) {
-  const { client, cred, lang, load, signedIn, runAction } = page;
+  const { client, cred, lang, load, runAction } = page;
   const form = /** @type {HTMLFormElement} */ (document.getElementById('addParty'));
   document.getElementById('refreshParties').addEventListener('click', load);
   document.getElementById('partySearch').addEventListener('input', filterRows);
@@ -45,9 +45,6 @@ function init(page) {
   document.getElementById('downloadGuestList').addEventListener('click', () => {
     downloadCsv(guestListCsv(loadedParties, lang, loadedLabels, loadedMenu), guestListCsvName(lang, new Date()));
   });
-  form.hidden = signedIn;
-  document.getElementById('partyManagementLinkRequired').hidden = !signedIn;
-  if (signedIn) return;
 
   const words = UI[lang].guestList;
   const namesInput = /** @type {HTMLTextAreaElement} */ (document.getElementById('partyName'));
@@ -327,7 +324,7 @@ function personalLinkControls(party, invite, words, linkControls) {
 }
 
 function renderParty(party, tables, page, invite, words) {
-  const { client, cred, lang, signedIn, formatTime, runAction } = page;
+  const { client, cred, lang, formatTime, runAction } = page;
   const allLabels = subEventLabels(invite, lang);
   const labels = allLabels.filter(({ id }) => party.subEvents.includes(id));
   const menu = menuLabels(invite, lang);
@@ -394,36 +391,34 @@ function renderParty(party, tables, page, invite, words) {
   const actions = document.createElement('div');
   row.append(actions);
   actions.className = 'reply-actions';
-  if (!signedIn) {
-    const linkControls = [];
-    const linkAction = (action, { label, confirm, done }) => {
-      const element = button(label, () => {
-        if (!window.confirm(confirm)) return;
-        return runAction({
-          controls: linkControls,
-          setStatus,
-          action: async () => {
-            const result = await client.changePartyLink(cred, party.id, action, party.linkGeneration);
-            return result.ok ? { ...result, message: done } : result;
-          },
-        });
+  const linkControls = [];
+  const linkAction = (action, { label, confirm, done }) => {
+    const element = button(label, () => {
+      if (!window.confirm(confirm)) return;
+      return runAction({
+        controls: linkControls,
+        setStatus,
+        action: async () => {
+          const result = await client.changePartyLink(cred, party.id, action, party.linkGeneration);
+          return result.ok ? { ...result, message: done } : result;
+        },
       });
-      linkControls.push(element);
-      actions.append(element);
-    };
-    if (!party.revoked && party.links) {
-      actions.before(personalLinkControls(party, invite, words, linkControls));
-      linkAction('revoke', { label: words.revoke, confirm: words.revokeConfirm, done: words.revoked });
-    }
-    linkAction('regenerate', { label: words.regenerate, confirm: words.regenerateConfirm, done: words.regenerated });
-    const editForm = buildHostReplyForm(party, page, labels, menu, words);
-    actions.append(
-      button(words.editReply, () => {
-        editForm.hidden = !editForm.hidden;
-      }),
-    );
-    row.append(editForm);
+    });
+    linkControls.push(element);
+    actions.append(element);
+  };
+  if (!party.revoked && party.links) {
+    actions.before(personalLinkControls(party, invite, words, linkControls));
+    linkAction('revoke', { label: words.revoke, confirm: words.revokeConfirm, done: words.revoked });
   }
+  linkAction('regenerate', { label: words.regenerate, confirm: words.regenerateConfirm, done: words.regenerated });
+  const editForm = buildHostReplyForm(party, page, labels, menu, words);
+  actions.append(
+    button(words.editReply, () => {
+      editForm.hidden = !editForm.hidden;
+    }),
+  );
+  row.append(editForm);
   actions.append(
     button(words.rename, (element) => {
       const value = window.prompt(words.renamePrompt, party.name)?.trim();
@@ -444,7 +439,7 @@ function renderParty(party, tables, page, invite, words) {
 }
 
 // An earlier open-mode reply without a party, with a picker of parties without a reply to attach it to.
-function unattachedRow(reply, available, labels, menu, { client, cred, copy, lang, signedIn, runAction }, words) {
+function unattachedRow(reply, available, labels, menu, { client, cred, copy, lang, runAction }, words) {
   const row = document.createElement('li');
   row.className = 'reply';
   const name = document.createElement('strong');
@@ -464,7 +459,6 @@ function unattachedRow(reply, available, labels, menu, { client, cred, copy, lan
     note.textContent = reply.note;
     row.append(note);
   }
-  if (signedIn) return row;
   if (!available.length) {
     const hint = document.createElement('p');
     hint.className = 'hint';
