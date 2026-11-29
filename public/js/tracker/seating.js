@@ -1,6 +1,6 @@
-// Edits tables in the tracker, lists each table's parties, publishes or unpublishes the seating plan, and provides
-// the picker and drag handle used in each party row. All writes run through page.runAction and report status in
-// #seatingStatus rather than mutating the guest-list status element.
+// The Seating tab: edits tables, lists each table's parties, lists every party with a table picker and, on a desktop,
+// a drag handle onto a table row, and publishes or unpublishes the seating plan. All writes run through
+// page.runAction and report status in #seatingStatus rather than mutating the guest-list status element.
 import { UI } from '../i18n.js';
 import { animate } from '../motion.js';
 import { newId } from '../rsvp.js';
@@ -105,7 +105,7 @@ async function assign(page, controls, partyId, tableId, afterUnlock) {
 }
 
 // Makes the element a drag handle for the party. Touch and keyboard users seat parties with the picker.
-export function partyHandle(element, party) {
+function partyHandle(element, party) {
   element.draggable = true;
   element.classList.add('drag-handle');
   element.addEventListener('dragstart', (event) => {
@@ -115,7 +115,7 @@ export function partyHandle(element, party) {
 }
 
 // Saves a party's chosen table or clears its assignment. The native select supplies touch and keyboard interaction.
-export function tablePicker(party, tables, page) {
+function tablePicker(party, tables, page) {
   const words = UI[page.lang].seating;
   const form = document.createElement('form');
   const select = document.createElement('select');
@@ -153,15 +153,14 @@ function init(page) {
   );
 }
 
-// The party's name with its accepted seats, its decline or its missing reply, as the printed plan lists it.
-function partyLine(party, lang) {
+// The party's accepted seats, its decline or its missing reply.
+function partyAnswer(party, lang) {
   const words = UI[lang].seating;
-  const answer = party.reply
+  return party.reply
     ? party.reply.attending
       ? words.partySeats(party.reply.partySize)
       : words.declined
     : UI[lang].guestList.noReply;
-  return `${party.name} · ${answer}`;
 }
 
 function show({ d, tables, parties }, page) {
@@ -180,7 +179,7 @@ function show({ d, tables, parties }, page) {
     seated.className = 'seated-parties';
     for (const party of parties.filter((party) => party.tableId === table.id)) {
       const item = document.createElement('li');
-      item.textContent = partyLine(party, page.lang);
+      item.textContent = `${party.name} · ${partyAnswer(party, page.lang)}`;
       seated.append(item);
     }
     row.append(name, seats, seated);
@@ -194,6 +193,19 @@ function show({ d, tables, parties }, page) {
     return row;
   });
   document.getElementById('seatingTables').replaceChildren(...rows);
+  document.getElementById('seatingParties').replaceChildren(
+    ...parties.map((party) => {
+      const row = document.createElement('li');
+      row.className = 'reply';
+      const name = document.createElement('strong');
+      name.textContent = party.name;
+      partyHandle(name, party);
+      const answer = document.createElement('span');
+      answer.textContent = partyAnswer(party, page.lang);
+      row.append(name, answer, tablePicker(party, tables, page));
+      return row;
+    }),
+  );
 }
 
 // Accepts dropped parties on the table row. After the save, the reloaded row plays a short landing animation.

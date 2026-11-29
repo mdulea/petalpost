@@ -117,6 +117,7 @@ for (const lang of ['en', 'ro']) {
     await expect(host.page.locator('#eventLinkNoReplies')).toHaveText(copy.noReplies);
     await expect(host.page.locator('#eventLink')).toHaveValue(invitation);
     await expect(host.page.locator('#replies')).toBeHidden();
+    await host.page.click('#tab-settings');
     await expect(host.page.locator('#deleteInvitation')).toBeVisible();
     expect([...host.problems, ...guest.problems]).toEqual([]);
   });
@@ -131,6 +132,7 @@ for (const lang of ['en', 'ro']) {
     await expect(guest.page.locator('#guestListNotice')).toBeHidden();
 
     await host.page.goto(manage);
+    await host.page.click('#tab-guests');
     await expect(host.page.locator('#replies')).toBeVisible();
     await expect(host.page.locator('#noReplies')).toBeVisible();
     await expect(host.page.locator('#guestList')).toBeHidden();
@@ -144,6 +146,7 @@ for (const lang of ['en', 'ro']) {
     const { page } = host;
     const { manage } = await publishIn(page, lang, 'guestList');
     await page.goto(manage);
+    await page.click('#tab-guests');
     await page.locator('#partyName').fill(' Ana \n\nDaria\n Victor ');
     await page.locator('#defaultSeats').fill('3');
     await page.getByRole('button', { name: copy.add }).click();
@@ -220,6 +223,7 @@ for (const lang of ['en', 'ro']) {
     const manage = await host.page.locator('#trackerLink').getAttribute('href');
 
     await host.page.goto(manage);
+    await host.page.click('#tab-guests');
     await host.page.locator('#partyName').fill('Familia Radu');
     await host.page.locator('#defaultSeats').fill('2');
     await host.page.getByRole('button', { name: copy.add }).click();
@@ -275,10 +279,13 @@ for (const lang of ['en', 'ro']) {
     const editLink = await guest.page.locator('#replyLink').inputValue();
 
     await host.page.goto(manage);
+    await host.page.click('#tab-guests');
     await expect(host.page.locator('#responseList')).toContainText('Sam');
+    await host.page.click('#tab-settings');
     host.page.once('dialog', (dialog) => dialog.accept());
     await host.page.getByRole('button', { name: copy.switchButton }).click();
 
+    await host.page.click('#tab-guests');
     await expect(host.page.locator('#guestList')).toBeVisible();
     await expect(host.page.locator('#replies')).toBeHidden();
     await expect(host.page.locator('#eventLink')).toHaveValue(invitation);
@@ -322,6 +329,7 @@ test('the tracker fills a list with 300 maximum-length names and refuses the 301
   const { page } = await newHost(browser);
   const { manage } = await publishIn(page, 'en', 'guestList');
   await page.goto(manage);
+  await page.click('#tab-guests');
   const names = Array.from({ length: 300 }, (_, i) => String(i).padStart(3, '0') + '🎉'.repeat(77));
   await page.locator('#partyName').fill(names.join('\n'));
   await page.getByRole('button', { name: COPY.en.add }).click();
@@ -335,6 +343,7 @@ test('a lost batch response retries the same names, default seats and language',
   const { page } = await newHost(browser);
   const { manage } = await publishIn(page, 'en', 'guestList');
   await page.goto(manage);
+  await page.click('#tab-guests');
   await page.route(
     '**/api/events/*/parties',
     async (route) => {
@@ -368,6 +377,7 @@ test('concurrent tracker writes across sections serialize through one coordinato
   const { page, problems } = await newHost(browser);
   const { manage } = await publishIn(page, 'en', 'guestList');
   await page.goto(manage);
+  await page.click('#tab-guests');
   let releaseParty;
   const partyReleased = new Promise((resolve) => {
     releaseParty = resolve;
@@ -386,6 +396,7 @@ test('concurrent tracker writes across sections serialize through one coordinato
   await page.locator('#partyName').fill('Familia Radu');
   await page.getByRole('button', { name: COPY.en.add }).click();
   // While the add-party write is in flight, clicking publish seating is blocked by the coordinator lock.
+  await page.click('#tab-seating');
   await page.locator('#publishSeating').click();
   expect(seatingRequests).toBe(0);
   releaseParty();

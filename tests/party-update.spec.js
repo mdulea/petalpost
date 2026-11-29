@@ -51,6 +51,7 @@ for (const lang of ['en', 'ro']) {
     const manage = host.page.locator('#trackerLink');
     await expect(manage).toHaveAttribute('href', /manage\.html#/);
     await host.page.goto(await manage.getAttribute('href'));
+    await host.page.click('#tab-guests');
     await host.page.locator('#partyName').fill('Familia Radu');
     await host.page.getByRole('button', { name: copy.add }).click();
     await expect(host.page.locator('#partyList li')).toHaveCount(1);
@@ -59,6 +60,7 @@ for (const lang of ['en', 'ro']) {
     await host.page.getByRole('button', { name: copy.add }).click();
     await expect(host.page.locator('#partyList li')).toHaveCount(2);
 
+    await host.page.click('#tab-messages');
     const panel = host.page.locator('#partyUpdate');
     await expect(panel.getByRole('button', { name: copy.remove })).toBeHidden();
     await expect(host.page.locator('#updateQueue li')).toHaveCount(0);
@@ -93,6 +95,7 @@ for (const lang of ['en', 'ro']) {
     expect(abroadLink).toMatch(otherCopy.linkPath);
 
     // A revoked personal link leaves the queue, because its message would carry a link that no longer works.
+    await host.page.click('#tab-guests');
     host.page.once('dialog', (dialog) => dialog.accept());
     await host.page
       .locator('#partyList li')
@@ -124,6 +127,7 @@ for (const lang of ['en', 'ro']) {
     await expect(friend.page.locator('#personalSections #partyUpdate p')).toHaveText(update);
     await expect(friend.page.locator('#personalReply')).toHaveCount(0);
 
+    await host.page.click('#tab-messages');
     host.page.once('dialog', (dialog) => dialog.accept());
     await panel.getByRole('button', { name: copy.remove }).click();
     await expect(host.page.locator('#updateStatus')).toHaveText(copy.removed);

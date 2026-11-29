@@ -209,7 +209,8 @@ export async function listTrackerResponses(db, eventId, host) {
     if (hasGuestList) {
       const { rows: partyRows } = await tx.query(
         `select p.id, p.name, p.lang, p.default_seats, p.sub_events, p.revoked, p.link_generation, p.secret_hash,
-                p.view_hash, p.table_id, p.first_opened_at, p.last_opened_at, ${PARTY_REPLY_COLUMNS}
+                p.view_hash, p.table_id, p.first_opened_at, p.last_opened_at, ${PARTY_REPLY_COLUMNS},
+                r.updated_at as reply_updated_at
          from parties p left join responses r on r.party_id = p.id
          where p.event_id = $1 order by p.created_at, p.id`,
         [eventId],
@@ -219,6 +220,7 @@ export async function listTrackerResponses(db, eventId, host) {
       parties = await Promise.all(
         partyRows.map(async (p) => {
           const subEvents = partySubEventIds(event.d, p.sub_events);
+          const reply = hydratePartyReply(p, subEvents);
           return {
             id: p.id,
             name: p.name,
@@ -230,7 +232,8 @@ export async function listTrackerResponses(db, eventId, host) {
             lastOpenedAt: p.last_opened_at ? new Date(p.last_opened_at).toISOString() : null,
             tableId: p.table_id,
             subEvents,
-            reply: hydratePartyReply(p, subEvents),
+            // The host's tracker orders recent replies by the time of the last change.
+            reply: reply && { ...reply, updatedAt: new Date(p.reply_updated_at).toISOString() },
             secret: p.revoked ? null : await signPartySecret(signingKey, p.id, 'personal', p.link_generation),
           };
         }),

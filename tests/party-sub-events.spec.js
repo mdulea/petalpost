@@ -45,6 +45,7 @@ for (const { lang, editor } of LANGS) {
     await host.page.click('#publish');
     await expect(host.page.locator('#trackerLink')).toHaveAttribute('href', /manage\.html#/);
     await host.page.goto(await host.page.locator('#trackerLink').getAttribute('href'));
+    await host.page.click('#tab-guests');
     await host.page.locator('#partyName').fill('Familia Radu\nIon Pop');
     await host.page.locator('#partyLang').selectOption(lang);
     await host.page.locator('#addParty button[type="submit"]').click();

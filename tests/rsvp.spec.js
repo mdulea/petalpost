@@ -36,26 +36,8 @@
 // Run: pnpm test:browser
 import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
-import { editorStep, newBrowser, newHost, publish, signIn, watch } from './browser-setup.js';
+import { editorStep, newBrowser, newHost, publish, recordAnimations, recordedAnimations, signIn, watch } from './browser-setup.js';
 
-// Records each Web Animations API call on an element that matches selector as {id, keyframes, duration} in
-// window.animations.
-const recordAnimations = (page, selector) =>
-  page.addInitScript((selector) => {
-    const record = /** @type {any} */ (window);
-    const animate = Element.prototype.animate;
-    record.animations = [];
-    Element.prototype.animate = function (keyframes, options) {
-      if (this.matches(selector))
-        record.animations.push({
-          id: this.id,
-          keyframes,
-          duration: /** @type {KeyframeAnimationOptions} */ (options).duration,
-        });
-      return animate.call(this, keyframes, options);
-    };
-  }, selector);
-const recordedAnimations = (page) => page.evaluate(() => /** @type {any} */ (window).animations);
 const PANELS = '#published, #replySaved, #replyWithdrawn';
 const RISE = [
   { opacity: 0, transform: 'translateY(12px)' },
@@ -96,6 +78,7 @@ async function reply(page, { name, attending = true, partySize = 1, note = '', h
 
 // The totals and replies the management page shows, as text.
 async function managed(page) {
+  await page.click('#tab-guests');
   await expect(page.locator('#responseList')).toBeVisible();
   return {
     totals: await page.locator('#totals').innerText(),
@@ -146,6 +129,7 @@ test('a guest note loads through the edit link, and the host sees it under the r
   await reply(ana.page, { name: 'Ana', attending: false });
 
   await host.page.goto(manage);
+  await host.page.click('#tab-guests');
   const shown = host.page.locator('#responseList li p');
   await expect(shown).toHaveCount(1);
   await expect(host.page.locator('#responseList li').first().locator('p')).toHaveCount(1);
@@ -186,6 +170,7 @@ test('the host downloads every reply as a CSV file in the browser time zone', as
   await reply(ana.page, { name: 'Ana Ștefănescu', attending: false, heading: 'Reply updated' });
 
   await host.page.goto(manage);
+  await host.page.click('#tab-guests');
   await expect(host.page.locator('#responseList li')).toHaveCount(2);
   const { name, bytes } = await downloadCsv(host.page);
   const minutes = minutesIn(timeZone, start, Date.now());
@@ -575,7 +560,9 @@ test('deleting the invitation shows guests a missing message and lets the host p
   const manager = await host.page.context().newPage();
   const managerProblems = watch(manager);
   await manager.goto(manage);
+  await manager.click('#tab-guests');
   await expect(manager.locator('#noReplies')).toBeVisible();
+  await manager.click('#tab-settings');
   manager.once('dialog', (dialog) => dialog.accept());
   await manager.click('#deleteEvent');
   await expect(manager.locator('#manageStatus')).toHaveText(
@@ -787,6 +774,7 @@ test('a host sends the invitation link on WhatsApp from the published panel and 
   expect(await whatsappMessage(host.page)).toEqual(expected);
   await host.page.goto(manage);
   await expect(host.page.locator('#eventLink')).toHaveValue(invitation);
+  await host.page.click('#tab-messages');
   expect(await whatsappMessage(host.page)).toEqual(expected);
   expect(foreign).toEqual([]);
   expect(host.problems).toEqual([]);
@@ -962,6 +950,7 @@ for (const { lang, editor } of [
     await page.click('#downloadPng');
     await download;
     await page.goto(manage);
+    await page.click('#tab-messages');
     await expect(page.locator('#copyEventLink')).toBeVisible();
     await page.click('#copyEventLink');
     await expect(page.locator('#manageStatus')).toHaveText(manageCopy.eventLinkCopied);
@@ -1112,6 +1101,7 @@ test('Romanian publishing, guest RSVP and management keep links and copy in Roma
   await expect(guest.page.getByText('Organizezi un eveniment?')).toHaveCount(1);
 
   await host.page.goto(manage);
+  await host.page.click('#tab-messages');
   expect(await whatsappMessage(host.page)).toEqual(whatsapp);
   expect(await managed(host.page)).toEqual({
     totals: expect.stringMatching(/1\s+răspuns[\s\S]*1\s+confirmare[\s\S]*0\s+refuzuri[\s\S]*2\s+persoane confirmate/i),

@@ -15,6 +15,7 @@ import { leaveFor } from './site-header.js';
 import { getTemplate, renderInvite } from './templates.js';
 import { createTrackerCoordinator } from './tracker/coordinator.js';
 import { SECTIONS } from './tracker/sections.js';
+import { initTabs, showTabs } from './tracker/tabs.js';
 
 const lang = normalizeLang(document.documentElement.lang);
 const locale = lang === 'ro' ? localeOf('ro') : undefined;
@@ -94,6 +95,7 @@ async function showEvent(data, request) {
       if (!el.hidden) return section.show?.(view, page);
     }),
   );
+  showTabs();
 }
 
 async function load() {
@@ -139,6 +141,7 @@ window.addEventListener('hashchange', () => location.reload());
 if (!cred) {
   showOnly(copy.incompleteHeading, copy.incompleteMessage);
 } else if (!claim || (await claimInvitation())) {
+  initTabs();
   SECTIONS.forEach((section) => section.init?.(page));
   load();
 }

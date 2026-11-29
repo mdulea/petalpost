@@ -98,6 +98,7 @@ for (const lang of ['en', 'ro']) {
     const manage = host.page.locator('#trackerLink');
     await expect(manage).toHaveAttribute('href', /manage\.html#/);
     await host.page.goto(await manage.getAttribute('href'));
+    await host.page.click('#tab-guests');
 
     for (const [name, partyLang] of [
       ['Familia Radu', 'ro'],
@@ -109,16 +110,17 @@ for (const lang of ['en', 'ro']) {
       await expect(host.page.locator('#partyList li').filter({ hasText: name })).toBeVisible();
     }
 
-    const queue = host.page.getByRole('region', { name: copy.reminderQueue });
-    await expect(queue.getByText(copy.pending(2))).toBeVisible({ timeout: 5000 });
     const name = otherLang === 'ro' ? 'Familia Radu' : 'Anna & Tom';
-    const pending = queue.getByRole('listitem').filter({ hasText: name });
-    const button = pending.getByRole('link', { name: copy.reminder });
     const expectedLink = await host.page
       .locator('#partyList input[readonly]')
       .filter({ visible: true })
       .and(host.page.getByRole('textbox', { name: new RegExp(` · ${name}$`) }))
       .inputValue();
+    await host.page.click('#tab-messages');
+    const queue = host.page.getByRole('region', { name: copy.reminderQueue });
+    await expect(queue.getByText(copy.pending(2))).toBeVisible({ timeout: 5000 });
+    const pending = queue.getByRole('listitem').filter({ hasText: name });
+    const button = pending.getByRole('link', { name: copy.reminder });
     await host.page.context().route('https://wa.me/**', (route) => route.fulfill({ body: 'WhatsApp' }));
     const [popup] = await Promise.all([host.page.waitForEvent('popup'), button.click()]);
     const url = new URL(popup.url());
@@ -137,7 +139,9 @@ for (const lang of ['en', 'ro']) {
     const form = guest.page.locator('#personalReply');
     await form.locator('button[type="submit"]').click();
     await expect(form.getByRole('status')).toHaveText(otherCopy.sent);
+    await host.page.click('#tab-guests');
     await host.page.locator('#refreshParties').click();
+    await host.page.click('#tab-messages');
     await expect(queue.getByText(copy.pending(1))).toBeVisible();
     await expect(pending).toHaveCount(0);
     await expect(queue.getByRole('link', { name: copy.reminder })).toHaveCount(1);
@@ -160,6 +164,7 @@ for (const lang of ['en', 'ro']) {
     const manage = host.page.locator('#trackerLink');
     await expect(manage).toHaveAttribute('href', /manage\.html#/);
     await host.page.goto(await manage.getAttribute('href'));
+    await host.page.click('#tab-guests');
 
     // The language picker defaults to the invitation's language.
     await expect(host.page.locator('#partyLang')).toHaveValue(lang, { timeout: 5000 });
@@ -339,6 +344,7 @@ for (const lang of ['en', 'ro']) {
     const manage = host.page.locator('#trackerLink');
     await expect(manage).toHaveAttribute('href', /manage\.html#/);
     await host.page.goto(await manage.getAttribute('href'));
+    await host.page.click('#tab-guests');
 
     await host.page.locator('#partyName').fill('Familia Radu', { timeout: 5000 });
     await host.page.locator('#defaultSeats').fill('3');

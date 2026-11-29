@@ -3,6 +3,7 @@
 // menu options, the totals add the meals of each option, and each reply and the CSV add its meal counts.
 import { repliesCsv, repliesCsvName } from '../csv.js';
 import { menuLabels, subEventLabels } from '../invite.js';
+import { replyTotals } from '../overview.js';
 import { answerLine, mealLine } from '../reply-format.js';
 import { answerTo, subEventTally } from '../rsvp.js';
 import { downloadCsv } from './download.js';
@@ -33,16 +34,11 @@ function init({ lang, load }) {
   });
 }
 
-function show({ responses, totals, invite }, { copy, formatTime, lang }) {
+function show(view, { copy, formatTime, lang }) {
+  const { responses, invite } = view;
   const labels = subEventLabels(invite, lang);
   const menu = menuLabels(invite, lang);
-  const { responses: count, yes, no, attending } = totals;
-  renderTotals(document.getElementById('totals'), [
-    [count, count === 1 ? copy.replyOne : copy.replyMany],
-    [yes, yes === 1 ? copy.yesOne : copy.yesMany],
-    [no, no === 1 ? copy.noOne : copy.noMany],
-    [attending, attending === 1 ? copy.attendingOne : copy.attendingMany],
-  ]);
+  renderTotals(document.getElementById('totals'), replyTotals(view, lang));
   document.getElementById('totals').append(
     ...answerTotals(
       labels,

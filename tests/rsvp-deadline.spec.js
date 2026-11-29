@@ -52,6 +52,7 @@ for (const lang of ['en', 'ro']) {
     await host.page.goto(await manage.getAttribute('href'));
 
     // Add a party and read its personal link from the tracker.
+    await host.page.click('#tab-guests');
     await host.page.locator('#partyName').fill('Familia Radu', { timeout: 5000 });
     await host.page.locator('#defaultSeats').fill('3');
     await host.page.locator('#partyLang').selectOption(lang);
@@ -60,6 +61,7 @@ for (const lang of ['en', 'ro']) {
     const link = await row.locator('input[readonly]').inputValue();
 
     // Set a future RSVP deadline: guest can reply and edit normally.
+    await host.page.click('#tab-settings');
     await host.page.locator('#deadlineDate').fill('2099-12-31');
     await host.page.getByRole('button', { name: copy.saveDeadline }).click();
     await expect(host.page.locator('#deadlineStatus')).toHaveText(copy.deadlineSaved);
@@ -89,6 +91,7 @@ for (const lang of ['en', 'ro']) {
     await expect(form.locator('[name="note"]')).toHaveValue('Fără nuci');
 
     // Host can still edit the party's reply in the tracker after the deadline.
+    await host.page.click('#tab-guests');
     await row.getByRole('button', { name: copy.editReply }).click();
     const editForm = row.locator('form').filter({ has: host.page.getByRole('button', { name: copy.saveReply }) });
     await editForm.locator('[name="partySize"]').fill('4');
@@ -105,6 +108,7 @@ for (const lang of ['en', 'ro']) {
     await expect(form.locator('[name="partySize"]')).toBeDisabled();
 
     // Clearing the deadline reopens guest replies.
+    await host.page.click('#tab-settings');
     await host.page.getByRole('button', { name: copy.clearDeadline }).click();
     await expect(host.page.locator('#deadlineStatus')).toHaveText(copy.deadlineCleared);
     await guest.page.reload();

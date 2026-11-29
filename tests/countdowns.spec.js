@@ -52,6 +52,7 @@ for (const lang of ['en', 'ro']) {
     await expect(host.page.locator('#trackerLink')).toHaveAttribute('href', /manage\.html#/);
     const manage = await host.page.locator('#trackerLink').getAttribute('href');
     await host.page.goto(manage);
+    await host.page.click('#tab-guests');
     await host.page.locator('#partyName').fill('Familia Radu', { timeout: 5000 });
     await host.page.locator('#partyLang').selectOption(lang);
     await host.page.locator('#addParty button[type="submit"]').click();
@@ -60,6 +61,7 @@ for (const lang of ['en', 'ro']) {
       .filter({ hasText: 'Familia Radu' })
       .locator('input[readonly]')
       .inputValue();
+    await host.page.click('#tab-settings');
     await host.page.locator('#deadlineDate').fill('2099-06-10');
     await host.page.getByRole('button', { name: copy.saveDeadline }).click();
     await expect(host.page.locator('#deadlineStatus')).toHaveText(copy.deadlineSaved);
