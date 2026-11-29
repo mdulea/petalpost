@@ -804,3 +804,20 @@ test('the build contains no package file, server code, migration, tooling, docum
     [],
   );
 });
+
+// A font stack in css/styles.css whose first family has no @font-face falls back to the next family without an error,
+// and so does an @font-face whose file is missing.
+test('the first family of every css/styles.css font stack is self-hosted, and every font file exists', () => {
+  const fonts = read('css/fonts.css');
+  const declared = new Set([...fonts.matchAll(/font-family: '([^']+)'/g)].map(([, family]) => family));
+  const stacks = [...read('css/styles.css').matchAll(/--font-[a-z]+:\s*'([^']+)'/g)].map(([, family]) => family);
+  assert.deepEqual(
+    stacks.filter((family) => !declared.has(family)),
+    [],
+  );
+  const files = [...fonts.matchAll(/url\(\.\.\/fonts\/([^)]+)\)/g)].map(([, file]) => `fonts/${file}`);
+  assert.deepEqual(
+    files.filter((file) => !existsSync(new URL(`../public/${file}`, import.meta.url))),
+    [],
+  );
+});
