@@ -701,7 +701,11 @@ test('the local server serves /e/{id} with dynamic OG metadata for published eve
   const id = 'B'.repeat(22);
   const put = await fetch(new URL(`/api/events/${id}`, await localUrl()), {
     method: 'PUT',
-    headers: { authorization: `Bearer ${'s'.repeat(43)}`, 'content-type': 'application/json' },
+    headers: {
+      authorization: `Bearer ${'s'.repeat(43)}`,
+      'content-type': 'application/json',
+      origin: new URL(await localUrl()).origin,
+    },
     body: JSON.stringify({
       t: 'birthday',
       d: {

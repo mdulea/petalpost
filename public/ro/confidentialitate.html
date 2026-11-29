@@ -56,6 +56,24 @@
         </nav>
         <div class="header-actions">
           <a class="pill pill-lang" href="/privacy.html" hreflang="en" lang="en" aria-label="English">EN</a>
+          <a class="pill pill-account" href="/ro/autentificare.html" data-account-sign-in
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21a8 8 0 0 1 16 0" /></svg
+            ><span class="account-label">Conectare</span></a
+          >
+          <details class="account-menu" data-account-menu hidden>
+            <summary class="pill pill-account">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21a8 8 0 0 1 16 0" /></svg
+              ><span class="account-label">Cont</span>
+            </summary>
+            <div class="account-panel">
+              <p class="account-email" data-account-email></p>
+              <button class="btn btn-small btn-ghost" type="button" data-account-sign-out>Deconectare</button>
+            </div>
+          </details>
           <a class="pill pill-cta" href="/ro/editor.html"
             ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 20h9" />
@@ -71,7 +89,8 @@
     <main class="prose" id="main">
       <h1>Confidențialitate</h1>
       <p class="lead">
-        Petalpost nu are conturi și nu folosește cookie-uri. Această pagină enumeră fiecare loc unde ajung datele tale.
+        Nu ai nevoie de cont ca să folosești Petalpost, iar site-ul setează un cookie doar când o gazdă se conectează la
+        un cont. Această pagină enumeră fiecare loc unde ajung datele tale.
       </p>
       <p>Ultima actualizare: 26 noiembrie 2026.</p>
 
@@ -140,6 +159,20 @@
         la publicarea următoarei invitații.
       </p>
 
+      <h2>Conturi</h2>
+      <p>
+        O gazdă își poate crea un cont cu o adresă de email și o parolă. Petalpost stochează adresa de email, un hash al
+        parolei făcut cu Argon2id, dacă adresa este confirmată și când a fost creat și modificat contul. Parola în sine
+        nu este stocată niciodată. Brevo trimite emailul de confirmare, care conține un link valabil o singură dată,
+        timp de o oră. Emailul este text simplu, deci nu are urmărire.
+      </p>
+      <p>
+        Conectarea setează un singur cookie, <code>__Host-session</code>, care păstrează gazda conectată 30 de zile sau
+        până la deconectare. Petalpost stochează doar un hash al valorii lui. Browserul mai păstrează în stocarea locală
+        o notă că este conectat, ca paginile să ceară contul doar atunci. Ca să încetinească ghicirea parolelor,
+        Petalpost numără pentru fiecare zi conectările greșite și înscrierile, după un hash al adresei de email și al
+        adresei IP combinat cu valoarea aleatorie a zilei.
+      </p>
       <h2>Linkuri private</h2>
       <p>
         Oricine are linkul de administrare poate vedea lista de invitați și răspunsurile și poate șterge invitația.
@@ -203,9 +236,9 @@
 
       <h2>Drepturile tale</h2>
       <p>
-        Petalpost nu are conturi, deci singura dovadă că datele îți aparțin este linkul privat. Gazda cu linkul de
-        administrare vede invitația, lista de invitați și răspunsurile. Invitatul cu linkul de modificare sau cu linkul
-        personal își poate vedea și modifica propriul răspuns.
+        Un cont nu conține încă invitații, deci singura dovadă că o invitație sau un răspuns îți aparține este linkul
+        privat. Gazda cu linkul de administrare vede invitația, lista de invitați și răspunsurile. Invitatul cu linkul
+        de modificare sau cu linkul personal își poate vedea și modifica propriul răspuns.
       </p>
       <p>
         Pentru orice altă solicitare, scrie la <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a>. Poți cere

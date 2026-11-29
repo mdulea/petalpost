@@ -3,7 +3,9 @@
 // directory listing and 404.html with status 404 for anything else, and never a file or directory whose name starts
 // with a dot.
 // /api paths go to createApi and /e paths go to createEventPage over PGlite after migrate. PGlite runs in memory with
-// --memory and in .pglite/ otherwise.
+// --memory and in .pglite/ otherwise. Account emails go to a capture outbox of server/mail.js instead of Brevo, and
+// GET OUTBOX_PATH answers {messages: [{to, subject, text, sentAt}]} with every email since the server started, so a
+// developer and the browser checks open their links. Production has no such path.
 // startServer resolves {url, close} once it listens; check-site.js compares its answers with production.
 // On a port that another program holds, startServer closes the database and rejects with code EADDRINUSE and a
 // message that names the port and PORT_ENV. The command prints that message and exits with status 1.
@@ -16,6 +18,7 @@ import { parseArgs } from 'node:util';
 import { PGlite } from '@electric-sql/pglite';
 import { createApi } from '../server/api.js';
 import { createEventPage } from '../server/event-page.js';
+import { createOutbox, OUTBOX_PATH } from '../server/mail.js';
 import { migrate } from '../server/migrate.js';
 import { PORT_ENV } from './browser-port.js';
 import { SITE } from './build.js';
@@ -82,7 +85,8 @@ async function toRequest(req, url) {
 export async function startServer({ port, memory = false, dailyEvents }) {
   const db = memory ? new PGlite() : new PGlite(join(root, '.pglite'));
   await migrate(db);
-  const api = createApi(db, dailyEvents ? { dailyEvents } : undefined);
+  const outbox = createOutbox();
+  const api = createApi(db, { mailer: outbox, ...(dailyEvents ? { dailyEvents } : {}) });
   const eventPage = createEventPage(db);
 
   const server = createServer(async (req, res) => {
@@ -91,6 +95,11 @@ export async function startServer({ port, memory = false, dailyEvents }) {
     const headers = {};
     for (const rule of RULES.filter((r) => r.pattern.test(url.pathname))) {
       for (const { key, value } of rule.headers) headers[key] = value;
+    }
+    if (url.pathname === OUTBOX_PATH && req.method === 'GET') {
+      res.writeHead(200, { ...headers, 'content-type': TYPES['.json'], 'cache-control': 'no-store' });
+      res.end(JSON.stringify({ messages: outbox.messages }));
+      return;
     }
     const isEventPage = url.pathname.startsWith('/e/') || url.pathname.startsWith('/ro/e/');
     if (url.pathname.startsWith('/api/') || isEventPage) {

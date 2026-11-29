@@ -1,7 +1,7 @@
 // Fails when, at any tested viewport in Chromium or WebKit, the landing, template feed, editor, guest, sample guest,
-// invitation, management, privacy, terms, About, guide or occasion page, or an English page showing the Romanian
-// language banner, scrolls sideways, a form control leaves its panel, single-line inputs differ in height, fields
-// sharing a row differ in top, height or overlap horizontally, the spacing between stacked fields is uneven, the
+// invitation, management, privacy, terms, About, guide, occasion or account page, or an English page showing the
+// Romanian language banner, scrolls sideways, a form control leaves its panel, single-line inputs differ in height,
+// fields sharing a row differ in top, height or overlap horizontally, the spacing between stacked fields is uneven, the
 // floating Preview button leaves the panels' right edge, a control is smaller than its target size, or the Preview
 // button covers a control that has keyboard focus.
 // Target sizes: 44px where the primary pointer is touch, which is iOS's minimum, and 24px elsewhere, which is
@@ -199,6 +199,13 @@ test('the About page, both guides and an occasion page fit every viewport', asyn
     'when-to-send-invitations.html',
     'wedding-invitations.html',
   ]) {
+    await page.goto(path);
+    await checkAllViewports(page);
+  }
+});
+
+test('the account pages fit every viewport', async ({ page }) => {
+  for (const path of ['sign-up.html', 'sign-in.html', 'verify-email.html', 'ro/creare-cont.html']) {
     await page.goto(path);
     await checkAllViewports(page);
   }

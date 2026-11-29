@@ -45,8 +45,11 @@ async function migrated(t) {
   return db;
 }
 
+const ORIGIN = 'http://petalpost.test';
 const client = (db) =>
-  createClient((path, init) => createApi(db)(new Request(new URL(path, 'http://petalpost.test'), init)));
+  createClient((path, init) =>
+    createApi(db)(new Request(new URL(path, ORIGIN), { ...init, headers: { ...init.headers, origin: ORIGIN } })),
+  );
 const record = { t: 'wedding', d: makeInviteData(getTemplate('wedding'), { title: 'Ana and Lee' }) };
 const reply = { name: 'Sam', attending: true, partySize: 3, note: 'No nuts' };
 
@@ -95,7 +98,12 @@ test('the guest-list migration keeps an earlier invitation and reply and their r
      values ($1, $2, $3, $4, $5, $6, $7)`,
     [edit.id, cred.id, hash(edit.secret), reply.name, reply.attending, reply.partySize, reply.note],
   );
-  assert.deepEqual(await migrate(db), [GUEST_LISTS, '006_party_link_generation.sql', '007_ended_events.sql']);
+  assert.deepEqual(await migrate(db), [
+    GUEST_LISTS,
+    '006_party_link_generation.sql',
+    '007_ended_events.sql',
+    '008_accounts.sql',
+  ]);
   const responses = (await client(db).loadResponses(cred)).data;
   assert.deepEqual(
     {

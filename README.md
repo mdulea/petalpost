@@ -43,7 +43,8 @@ pnpm dev
 
 The site is served at `http://localhost:3000`.
 `scripts/server.js` serves the files and answers the `/api/` paths from a PGlite database in `.pglite/`, so local replies never reach Neon.
-Delete `.pglite/` to start with no invitations.
+Delete `.pglite/` to start with no invitations or accounts.
+The local server records account emails in a capture outbox instead of sending them. Open `http://localhost:3000/api/outbox` to read every email since the server started, with its link.
 Opening the HTML files directly does not work, because browsers refuse ES modules loaded from the file system.
 
 ## Usage
@@ -70,8 +71,9 @@ When the code changes one of these facts, update this section and every page tha
 The promises:
 
 - Petalpost is free. It has no paid plan, no paywall at export and no watermark on the PNG.
-- Hosts and guests need no account and no email address.
-- The site sets no cookies and loads nothing from another origin except Vercel Web Analytics, which sets no cookie.
+- Guests need no account and no email address. Hosts need no account to design, download or publish an invitation.
+- A host can create an account with an email address and a password. Petalpost stores the email address, an Argon2id hash of the password and whether the address is confirmed. Brevo sends the account emails. Each email is plain text, shows its link, states how long the link works, and has no tracking and no marketing.
+- The site sets one cookie, the sign-in cookie, only for a signed-in host. It loads nothing from another origin except Vercel Web Analytics, which sets no cookie.
 - The photo never leaves the host's browser.
 - The server stores the party names the host enters on a guest list, the latest update for the parties, and when each personal link was first and last opened. Deleting the invitation deletes those names, the update and the times. Petalpost deletes the guest list, the update, its opened times and its replies at the first daily retention run after 23:59 Bucharest time on the day after the event.
 - Petalpost counts a fixed set of actions per day and page language, and stores no cookie, identifier, IP address or invitation content with the counts.
@@ -79,6 +81,7 @@ The promises:
 
 A host can:
 
+- create an account with an email address and a password of at least 10 characters that is not one of the 10,000 most common passwords, confirm the address through a link that works once for 1 hour, ask for a new link, stay signed in for 30 days and sign out;
 - choose a template, add a photo, names, a date, a time, a venue, an address and a note, and pick one of six accent colors;
 - add up to 8 sub-events, such as the civil ceremony, the church and the party, each with a name, a date, a time and a venue, and change, reorder and remove them;
 - add up to 6 menu options, such as standard, vegetarian and child, each with a name of up to 40 characters, and rename and remove them;
@@ -111,6 +114,7 @@ A host cannot:
 - publish changes from another browser, because only the publishing browser keeps the management secret;
 - start a separate new invitation while keeping the current one, as [decision 0001](docs/decisions/0001-start-a-new-invitation-explicitly.md) records;
 - publish more than 20 invitations from one IP address in a day;
+- create more than 5 accounts from one IP address in a day, or ask for more than 5 new confirmation links for one account in a day;
 - publish a guest-list invitation without an event date;
 - keep an open invitation longer than 90 days after its event date, or 90 days after its last change when it has no date. With sub-events, the event date is the latest date of its sub-events.
 
@@ -132,8 +136,8 @@ A guest cannot see other guests' replies or the totals.
   - `index.html` is the landing page, `editor.html` is the editor and the guest view, and `manage.html` is the host's management page.
   - The occasion pages show one occasion's templates and advice. `pnpm pages` generates one page for each entry in `scripts/occasions.js` and `scripts/occasions-ro.js`, at the file that the entry names, such as `birthday-invitations.html`. Do not edit them by hand.
   - `templates.html` is the template feed, which filters every template by occasion, style and color. `pnpm pages` writes its filters and cards.
-  - `invitation-wording.html` and `when-to-send-invitations.html` are the guides, and `about.html`, `privacy.html`, `terms.html` and `404.html` are the remaining pages.
-  - `ro/` holds the Romanian site: `ro/index.html`, `ro/editor.html`, `ro/manage.html`, the template feed `ro/modele.html`, the Romanian occasion pages, the hand-written guides `ro/text-invitatii.html`, `ro/cand-sa-trimiti-invitatiile.html` and `ro/invitatii-digitale-sau-tiparite.html`, which is the only guide without an English pair, and `ro/despre.html`, `ro/confidentialitate.html` and `ro/termeni.html`.
+  - `invitation-wording.html` and `when-to-send-invitations.html` are the guides, and `sign-up.html`, `sign-in.html` and `verify-email.html` are the account pages. `about.html`, `privacy.html`, `terms.html` and `404.html` are the remaining pages.
+  - `ro/` holds the Romanian site: `ro/index.html`, `ro/editor.html`, `ro/manage.html`, the template feed `ro/modele.html`, the Romanian occasion pages, the hand-written guides `ro/text-invitatii.html`, `ro/cand-sa-trimiti-invitatiile.html` and `ro/invitatii-digitale-sau-tiparite.html`, which is the only guide without an English pair, the account pages `ro/creare-cont.html`, `ro/autentificare.html` and `ro/confirmare-email.html`, and `ro/despre.html`, `ro/confidentialitate.html` and `ro/termeni.html`.
   - `js/` holds the page scripts:
     - `templates.js` is the template catalog and the `renderInvite` renderer.
     - `invite.js` handles invite records, share links, the storage policy, update and party sub-event validation, and the calendar file. It has no DOM access, so the Node checks import it.
@@ -148,6 +152,7 @@ A guest cannot see other guests' replies or the totals.
     - `motion.js` holds the motion rules: Web Animations API only, a new animation cancels the running one, and nothing animates under reduced motion. It runs only in the browser.
     - `editor.js` dispatches `editor.html` and `ro/editor.html` to `host-editor.js` or `guest-view.js` so guest visits skip host setup; `manage.js` and `landing.js` are the entry modules of the tracker and the landing page, and `feed.js` is the entry module of the template feed. `carousel.js` holds the DOM-free spring and slot rules of the landing page card carousel, and `site-header.js`, which every page loads from its generated header, shrinks the sticky header on scroll.
     - `tracker/` holds the DOM-free `coordinator.js` and `batch-parties.js` modules alongside one module for each section of the tracker. `public/js/tracker/sections.js` lists them with the modes that show each one. A new section adds its module, one entry in that list and its `<section>` element in `manage.html` and `ro/manage.html`, and `check-site.js` fails when the list and the pages disagree. `page.js` is the entry module of the occasion pages, the guides and the About page.
+    - `account.js` is the entry module of the account pages. `site-header.js` shows the account menu in place of the Sign in link to a signed-in host.
     - `icons.js` injects the inline SVG sprite.
     - `analytics.js` is a classic script that sets up the Vercel Web Analytics queue.
   - `css/` holds the styles, and `fonts/` holds the self-hosted fonts.
@@ -157,7 +162,7 @@ A guest cannot see other guests' replies or the totals.
   - `og-image.png`, `ro/og-image.png`, `favicon.svg` and `robots.txt` are the remaining site files.
 - `types/globals.d.ts` declares the types of the `htmlToImage` and analytics globals for the type check.
 - `api/index.js` is the Vercel Function for `/api/`, `/e/{id}` and `/ro/e/{id}` paths. Vercel requires it in `api/`.
-- `server/` holds the server code. `server/api.js` matches each `/api/` request to a route and turns refusals into error responses. `server/invitations.js` owns published invitation lookup, ended-invitation checks, host credential verification, republish merging and settings updates, and `server/parties.js` owns guest-list party lookup, link secret verification, reply hydration and lockstep version updates. `server/routes/` holds the HTTP route modules, `server/routes/index.js` lists them, and `server/routes/shared.js` holds request helpers. `server/webauthn.js` verifies passkey registrations and sign-ins with `node:crypto`, `server/event-page.js` serves the published invitations, `server/postgres.js` connects to Postgres, and `server/migrate.js` applies the SQL files in `server/migrations/`.
+- `server/` holds the server code. `server/api.js` matches each `/api/` request to a route and turns refusals into error responses. `server/invitations.js` owns published invitation lookup, ended-invitation checks, host credential verification, republish merging and settings updates, and `server/parties.js` owns guest-list party lookup, link secret verification, reply hydration and lockstep version updates. `server/routes/` holds the HTTP route modules, `server/routes/index.js` lists them, and `server/routes/shared.js` holds request helpers. `server/accounts.js` owns sessions and the session cookie, `server/passwords.js` holds the password rules and Argon2id hashing with `server/common-passwords.txt`, the unmodified `10k-most-common.txt` of SecLists, whose MIT license is in `public/THIRD_PARTY_NOTICES.txt`, and `server/mail.js` holds the account emails, the Brevo sender and the capture outbox. `server/webauthn.js` verifies passkey registrations and sign-ins with `node:crypto`, `server/event-page.js` serves the published invitations, `server/postgres.js` connects to Postgres, and `server/migrate.js` applies the SQL files in `server/migrations/`.
 - `scripts/` holds the scripts a developer runs:
   - `server.js` is the local server for `pnpm dev` and the browser tests.
   - `browser-port.js` picks the port that the browser tests run the server on.
@@ -172,7 +177,7 @@ A guest cannot see other guests' replies or the totals.
 - `tests/` holds the checks that `pnpm check` runs:
   - `check-*.js` are the Node checks that `pnpm test` runs. The header comment of `check-site.js` states what the file covers, and the header comment of each other file lists what it checks.
   - `api-setup.js` starts the API against an in-memory PGlite database and publishes an invitation for the Node checks, `passkey-authenticator.js` is the software authenticator of the passkey checks, and `browser-setup.js` holds the page watcher, the separate browser and the publish step of the browser tests.
-  - `browser.spec.js`, `feed.spec.js`, `rsvp.spec.js`, `guest-list.spec.js`, `passkey.spec.js`, `sub-events.spec.js`, `sub-event-replies.spec.js`, `meal-choices.spec.js`, `party-sub-events.spec.js` and `layout.spec.js` hold the browser tests that `pnpm test:browser` runs. `rsvp.spec.js` publishes, replies and manages invitations through the real API, with a separate browser for the host and each guest. `layout.spec.js` checks alignment, target sizes and that the Preview button never covers the focused field. It runs at both sides of every width breakpoint in `public/css/styles.css` and at common phone, tablet and desktop sizes up to 4K.
+  - `browser.spec.js`, `accounts.spec.js`, `feed.spec.js`, `rsvp.spec.js`, `guest-list.spec.js`, `passkey.spec.js`, `sub-events.spec.js`, `sub-event-replies.spec.js`, `meal-choices.spec.js`, `party-sub-events.spec.js` and `layout.spec.js` hold the browser tests that `pnpm test:browser` runs. `rsvp.spec.js` publishes, replies and manages invitations through the real API, with a separate browser for the host and each guest. `layout.spec.js` checks alignment, target sizes and that the Preview button never covers the focused field. It runs at both sides of every width breakpoint in `public/css/styles.css` and at common phone, tablet and desktop sizes up to 4K.
   - Playwright writes its output to `node_modules/.cache/playwright/`. Every tool already ignores `node_modules/`.
 - `.github/workflows/checks.yml` runs `pnpm check` on each pull request event and on each push to `main`.
 - `.claude/settings.json` runs `scripts/command-guard.js` before each shell command that Claude Code runs.
@@ -245,7 +250,7 @@ The tests fail when a page breaks the Content-Security-Policy.
 ### UI strings
 
 `UI` in `public/js/i18n.js` holds the strings that scripts write into pages, with one group per feature under `en` and `ro`.
-The `editor` group has the host's editor and publishing strings, `guest` has the guest view and reply form, `manage` has the management page, and `passkey` has the passkey messages of the management page and the home page.
+The `editor` group has the host's editor and publishing strings, `guest` has the guest view and reply form, `manage` has the management page, `passkey` has the passkey messages of the management page and the home page, and `account` has the messages of the account pages.
 The `guestList` group has the tracker guest list strings, `seating` has the seating plan strings, `deadline` has the RSVP deadline strings, `countdowns` has the tracker's deadline and deletion countdowns with their nudges and the personal link's deadline countdown, `partyUpdate` has the tracker strings of the update for every party, and `personal` has the party greeting, update heading, reply form and view link sharing strings.
 The `templateFeed` group has the template feed filters, match count and empty state. The `subEvents` group has the editor fields and buttons of each sub-event, and `subEventReplies` has the answers to each sub-event in the reply forms, the tracker and the CSV files. The `menu` group has the editor fields of each menu option and the meal counts in the reply forms, the tracker and the CSV files.
 A script reads its group once, such as `UI[lang].guest`.
@@ -279,12 +284,13 @@ A new feature adds its own group under `en` and under `ro`, with the same keys i
 
 ### Add an API route
 
-1. Create a module in `server/routes/` that exports `routes`, a list of `{pattern, methods}` entries. `pattern` matches the whole path and captures its ids, and `methods` maps each HTTP method to an action. An action gets `{db, request, ids, dailyEvents, now}` and returns a `Response`, or throws a `Refusal` from `server/routes/shared.js`. The `now` function returns the current time as a `Date`.
+1. Create a module in `server/routes/` that exports `routes`, a list of `{pattern, methods}` entries. `pattern` matches the whole path and captures its ids, and `methods` maps each HTTP method to an action. An action gets `{db, request, ids, dailyEvents, mailer, now}` and returns a `Response`, or throws a `Refusal` from `server/routes/shared.js`. The `now` function returns the current time as a `Date`, and `mailer` sends email through the sender of `server/mail.js`.
 2. List the module's endpoints and their contract in its header comment.
 3. Add the module to `ROUTES` in `server/routes/index.js`.
 4. Add a Node check file `tests/check-<module>.js` that imports `setup`, `publishedEvent` and the credentials it needs from `tests/api-setup.js`. A browser test of the route goes in a spec file of its own that imports from `tests/browser-setup.js`.
 
 `server/api.js` refuses an id that does not match `ID_PATTERN` before it calls the action.
+It also refuses with a 403 every request other than GET and HEAD whose `Origin` header is not the site's own, so a write needs no check of its own.
 A limit that an error message names also goes into `LIMITS` in `server/api.js`, which passes it to `apiMessages` in `public/js/i18n.js`.
 
 ### Tooling notes
@@ -312,6 +318,16 @@ They are never site content, because Vercel serves only `dist/` and the function
 The build copies `public/`, and `server/event-page.js` reads the editor pages from it, so the upload includes it too.
 `.vercelignore` keeps the other scripts, the tests, tooling and documentation out of the upload.
 `vercel.json` rewrites `/api/`, `/e/{id}` and `/ro/e/{id}` paths to the function in `api/index.js`.
+
+Brevo sends the account emails from the function. It reads three environment variables, which are never committed:
+
+- `BREVO_API_KEY`, the Brevo API key;
+- `MAIL_FROM`, the sender address on the `mail.petalpost.ro` subdomain;
+- `MAIL_REPLY_TO`, the reply-to address.
+
+Without them, sign-up still answers, but no email goes out. Turn off open and click tracking in the Brevo account.
+The function needs Node.js 24.7 or later, which has Argon2 in `node:crypto`.
+`scripts/server.js` records the emails in a capture outbox and serves it at `/api/outbox`. The function has no such route, and `check-accounts.js` fails when it answers that path.
 
 `vercel.json` sends a Content-Security-Policy and other security headers on every path.
 `scripts/server.js` reads the headers from `vercel.json`, and `check-site.js` fails when it answers a path differently from production.
@@ -367,6 +383,8 @@ The invitation settings of the guest-list features live in the invitation's stor
 `d.mode` is `open` or `guestList`, and a `d` without a mode, stored before invitations had modes, is open.
 `d.deadline` holds the optional RSVP deadline, and `d.seatingPublished` is `true` while the seating plan is published.
 `d.updateNotice` holds the latest update of a guest-list invitation. `PATCH /api/events/{id}` sets it without changing the invitation version, a publish keeps it, and only the tracker, personal link and view link reads return it.
+Migration `008_accounts.sql` adds the `accounts`, `sessions`, `email_links`, `account_limits` and `sign_in_failures` tables of host accounts. No existing table changes.
+`sessions` and `email_links` keep only sha256 hashes of their tokens. `account_limits` and `sign_in_failures` key on hashes salted with the day's `quota_salts` row, so they hold no plain IP address or email address.
 `tests/check-migrations.js` applies the migrations to an empty database and to one with the earlier schema and data.
 
 Every page loads Vercel Web Analytics.

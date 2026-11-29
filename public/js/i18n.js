@@ -46,6 +46,9 @@ export const ROUTE_PAIRS = [
   { key: 'about', en: 'about.html', ro: 'ro/despre.html', indexed: true },
   { key: 'privacy', en: 'privacy.html', ro: 'ro/confidentialitate.html', indexed: true },
   { key: 'terms', en: 'terms.html', ro: 'ro/termeni.html', indexed: true },
+  { key: 'sign-in', en: 'sign-in.html', ro: 'ro/autentificare.html', indexed: false },
+  { key: 'sign-up', en: 'sign-up.html', ro: 'ro/creare-cont.html', indexed: false },
+  { key: 'verify-email', en: 'verify-email.html', ro: 'ro/confirmare-email.html', indexed: false },
 ];
 
 /** @param {string} file */
@@ -481,6 +484,16 @@ export const UI = {
       incompleteHeading: 'This management link is incomplete',
       incompleteMessage: 'This management link is incomplete. Open the whole link from where you saved it.',
     },
+    account: {
+      sent: (email) => `We sent an email to ${email}. Open the link in it to continue.`,
+      signedIn: 'You are signed in.',
+      wait: (seconds) => `Too many failed sign-ins. Try again in ${seconds} seconds.`,
+      confirming: 'Confirming your email address.',
+      confirmed: 'Your email address is confirmed.',
+      unconfirmed: (email) =>
+        `Open the link in the email we sent to ${email}. The link works for 1 hour. If it has expired, send a new one.`,
+      resent: (email) => `We sent a new link to ${email}. It works for 1 hour.`,
+    },
     passkey: {
       saved:
         'Passkey saved. On another device with the same Apple, Google or Microsoft account, use "Find my invitations" on the home page.',
@@ -823,6 +836,16 @@ export const UI = {
       incompleteHeading: 'Acest link de administrare este incomplet',
       incompleteMessage: 'Acest link de administrare este incomplet. Deschide linkul întreg de unde l-ai salvat.',
     },
+    account: {
+      sent: (email) => `Am trimis un email la ${email}. Deschide linkul din el ca să continui.`,
+      signedIn: 'Te-ai conectat.',
+      wait: (seconds) => `Prea multe încercări greșite. Încearcă din nou peste ${seconds} secunde.`,
+      confirming: 'Confirmăm adresa de email.',
+      confirmed: 'Adresa de email este confirmată.',
+      unconfirmed: (email) =>
+        `Deschide linkul din emailul trimis la ${email}. Linkul funcționează o oră. Dacă a expirat, trimite unul nou.`,
+      resent: (email) => `Am trimis un link nou la ${email}. Funcționează o oră.`,
+    },
     passkey: {
       saved:
         'Cheia de acces a fost salvată. Pe alt dispozitiv cu același cont Apple, Google sau Microsoft, folosește „Găsește invitațiile mele” de pe pagina principală.',
@@ -872,7 +895,8 @@ export const UI = {
  * @param {{
  *   replyNameLimit: number, partySizeLimit: number, replyNoteLimit: number, dailyEvents: number,
  *   eventResponses: number, eventPasskeys: number, partyNameLimit: number, partySeatsLimit: number,
- *   eventParties: number, updateNoticeLimit: number
+ *   eventParties: number, updateNoticeLimit: number, passwordMin: number, passwordMax: number,
+ *   signUpsPerDay: number
  * }} limits
  */
 export function apiMessages(
@@ -888,6 +912,9 @@ export function apiMessages(
     partySeatsLimit,
     eventParties,
     updateNoticeLimit,
+    passwordMin,
+    passwordMax,
+    signUpsPerDay,
   },
 ) {
   if (normalizeLang(lang) === 'ro') {
@@ -946,6 +973,18 @@ export function apiMessages(
       tableMode: 'Mesele sunt disponibile doar pentru invitațiile cu listă de invitați.',
       tableMissing: 'Masa nu mai este disponibilă.',
       tableChanged: 'Masa a fost modificată. Verifică detaliile actuale.',
+      origin: 'Această cerere nu vine de pe o pagină Petalpost. Reîncarcă pagina și încearcă din nou.',
+      email: 'Introdu o adresă de email validă.',
+      passwordLength: `Alege o parolă de ${passwordMin} până la ${passwordMax} de caractere.`,
+      commonPassword: 'Această parolă este printre cele mai folosite. Alege alta.',
+      signUpLimit: `Această conexiune a creat deja ${signUpsPerDay} conturi azi. Încearcă din nou mâine.`,
+      signIn: 'Adresa de email sau parola nu este corectă.',
+      signInWait: 'Prea multe încercări greșite. Așteaptă puțin și încearcă din nou.',
+      signedOut: 'Nu ești conectat. Conectează-te și încearcă din nou.',
+      verifyLink: 'Acest link de confirmare a expirat sau a fost deja folosit. Conectează-te și cere un link nou.',
+      alreadyVerified: 'Această adresă de email este deja confirmată.',
+      resendLimit: 'Ai cerut deja mai multe linkuri noi azi. Încearcă din nou mâine.',
+      mail: 'Emailul nu a putut fi trimis. Încearcă din nou peste un minut.',
     };
   }
   return {
@@ -1001,5 +1040,17 @@ export function apiMessages(
     tableMode: 'Tables are available only for guest-list invitations.',
     tableMissing: 'The table is no longer available.',
     tableChanged: 'The table changed. Check its current details.',
+    origin: 'This request did not come from a Petalpost page. Reload the page and try again.',
+    email: 'Enter a valid email address.',
+    passwordLength: `Choose a password of ${passwordMin} to ${passwordMax} characters.`,
+    commonPassword: 'This password is one of the most common passwords. Choose another one.',
+    signUpLimit: `This connection has created ${signUpsPerDay} accounts today. Try again tomorrow.`,
+    signIn: 'The email address or the password is wrong.',
+    signInWait: 'Too many failed sign-ins. Wait a moment and try again.',
+    signedOut: 'You are signed out. Sign in and try again.',
+    verifyLink: 'This confirmation link has expired or was already used. Sign in and ask for a new one.',
+    alreadyVerified: 'This email address is already confirmed.',
+    resendLimit: 'You have asked for several new links today. Try again tomorrow.',
+    mail: 'The email could not be sent. Try again in a minute.',
   };
 }

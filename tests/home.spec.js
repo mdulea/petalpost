@@ -1,12 +1,12 @@
 // Fails when the shared header or the home page carousel breaks in Chromium. The header checks fail when the English or
-// Romanian header misses a link to Occasions, Templates, Guides, the other language or the editor, a home page lacks
-// the Occasions or Templates target, or the header does not shrink from 96px to 60px past 60px of scroll, moves the
-// page below it, or misses its 250ms ease-out. The carousel checks fail when it misses one design per occasion, the
-// Next and Previous buttons or the arrow keys do not bring a design to the front and announce it, the side cards are
-// not faded to 40%, tilted 3 degrees, scaled to 0.95 and inert, the cards do not move on the motion sheet's spring or
-// the carousel does not enter on cubic-bezier(0.16, 1, 0.3, 1), a touch swipe of 120px does not show the next design or
-// a shorter one does, or the cursor parallax runs on a touch screen or does not run with a mouse. Under reduced motion
-// they fail when the header, the carousel or the parallax animate.
+// Romanian header misses a link to Occasions, Templates, Guides, the other language, the sign-in page or the editor, a
+// home page lacks the Occasions or Templates target, or the header does not shrink from 96px to 60px past 60px of
+// scroll, moves the page below it, or misses its 250ms ease-out. The carousel checks fail when it misses one design per
+// occasion, the Next and Previous buttons or the arrow keys do not bring a design to the front and announce it, the
+// side cards are not faded to 40%, tilted 3 degrees, scaled to 0.95 and inert, the cards do not move on the motion
+// sheet's spring or the carousel does not enter on cubic-bezier(0.16, 1, 0.3, 1), a touch swipe of 120px does not show
+// the next design or a shorter one does, or the cursor parallax runs on a touch screen or does not run with a mouse.
+// Under reduced motion they fail when the header, the carousel or the parallax animate.
 // Run: pnpm test:browser tests/home.spec.js
 import { devices, expect, test } from '@playwright/test';
 import { categoriesFor } from '../public/js/templates.js';
@@ -20,6 +20,7 @@ const HEADERS = [
       ['Templates', '/templates.html'],
       ['Guides', '/invitation-wording.html'],
       ['Română', '/ro/'],
+      ['Sign in', '/sign-in.html'],
       ['Make your own', '/editor.html'],
     ],
   },
@@ -30,6 +31,7 @@ const HEADERS = [
       ['Modele', '/ro/modele.html'],
       ['Ghiduri', '/ro/text-invitatii.html'],
       ['English', '/'],
+      ['Conectare', '/ro/autentificare.html'],
       ['Creează invitația', '/ro/editor.html'],
     ],
   },
