@@ -7,7 +7,7 @@
 // sections.
 // Run: pnpm test:browser tests/tracker-tabs.spec.js
 import { expect, test } from '@playwright/test';
-import { newBrowser, newHost, publish, recordAnimations, recordedAnimations } from './browser-setup.js';
+import { editorStep, newBrowser, newHost, publish, recordAnimations, recordedAnimations } from './browser-setup.js';
 
 // Sends a reply on the open invitation in a browser of its own.
 async function reply(browser, invitation, name, attending, partySize = 1) {
@@ -101,12 +101,16 @@ test('under reduced motion the Overview shows its totals and ring without animat
 test('a guest-list invitation shows every tab, and the quick actions open the Messages tab', async ({ browser }) => {
   const host = await newHost(browser);
   await host.page.goto('/editor.html?t=birthday');
+  await editorStep(host.page, 'review');
   await host.page.check('input[name="mode"][value="guestList"]');
+  await editorStep(host.page, 'design');
   await host.page.fill('#title', 'Daria');
+  await editorStep(host.page, 'details');
   await host.page.fill('#date', '2099-06-20');
+  await editorStep(host.page, 'review');
   await host.page.click('#publish');
-  await expect(host.page.locator('#manageLink')).toHaveValue(/manage\.html#/);
-  await host.page.goto(await host.page.locator('#manageLink').inputValue());
+  await expect(host.page.locator('#trackerLink')).toHaveAttribute('href', /manage\.html#/);
+  await host.page.goto(await host.page.locator('#trackerLink').getAttribute('href'));
 
   await expect(shownTabs(host.page)).toHaveText(['Overview', 'Guests', 'Seating', 'Messages', 'Settings']);
   await expect(host.page.locator('#deletionCountdown')).toBeVisible();

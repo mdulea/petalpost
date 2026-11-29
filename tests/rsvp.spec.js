@@ -36,7 +36,16 @@
 // Run: pnpm test:browser
 import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
-import { editorStep, newBrowser, newHost, publish, recordAnimations, recordedAnimations, signIn, watch } from './browser-setup.js';
+import {
+  editorStep,
+  newBrowser,
+  newHost,
+  publish,
+  recordAnimations,
+  recordedAnimations,
+  signIn,
+  watch,
+} from './browser-setup.js';
 
 const PANELS = '#published, #replySaved, #replyWithdrawn';
 const RISE = [
