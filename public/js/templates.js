@@ -1638,13 +1638,10 @@ export const ACCENTS = [
   { hex: '#2F3D35', name: 'Evergreen', light: '#A8D1B8' },
 ];
 
-// The landing hero and the social preview card fan out these three contrasting occasions.
-// css/styles.css positions exactly three .fan children with :nth-child; check-invite.js asserts the count.
+// The social preview card fans out these three contrasting occasions.
+// scripts/og-card.html positions exactly three cards; check-invite.js asserts the count.
 export const HERO_TEMPLATES = ['birthday', 'wedding', 'baby'];
 export const RO_HERO_TEMPLATES = ['wedding', 'botez-porumbel', 'birthday'];
-
-// The landing banner beside the call to action shows this template.
-export const BANNER_TEMPLATE = 'housewarming';
 
 // The editor opens this template when a link or draft names none or an unknown one.
 export const DEFAULT_TEMPLATE = 'birthday';

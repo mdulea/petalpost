@@ -897,8 +897,7 @@ check(
   ctx.HERO_TEMPLATES.map((id) => ctx.getTemplate(id).id),
   ctx.HERO_TEMPLATES,
 );
-check('there are three hero templates, one per .fan > :nth-child rule in css/styles.css', ctx.HERO_TEMPLATES.length, 3);
-check('the banner template exists', ctx.getTemplate(ctx.BANNER_TEMPLATE).id, ctx.BANNER_TEMPLATE);
+check('there are three hero templates, one per card of the social preview card', ctx.HERO_TEMPLATES.length, 3);
 const ids = ctx.TEMPLATES.map((t) => t.id);
 check('the default template exists', ids.includes(ctx.DEFAULT_TEMPLATE), true);
 check(

@@ -145,7 +145,7 @@ A guest cannot see other guests' replies or the totals.
     - `publish-recovery.js` and `guest-route.js` hold the DOM-free host publish recovery and five-way guest-view route transitions.
     - `mount.js` puts rendered invites into the page and fits their text. It runs only in the browser.
     - `motion.js` holds the motion rules: Web Animations API only, a new animation cancels the running one, and nothing animates under reduced motion. It runs only in the browser.
-    - `editor.js` dispatches `editor.html` and `ro/editor.html` to `host-editor.js` or `guest-view.js` so guest visits skip host setup; `manage.js` and `landing.js` are the entry modules of the tracker and the landing page.
+    - `editor.js` dispatches `editor.html` and `ro/editor.html` to `host-editor.js` or `guest-view.js` so guest visits skip host setup; `manage.js` and `landing.js` are the entry modules of the tracker and the landing page. `carousel.js` holds the DOM-free spring and slot rules of the landing page card carousel, and `site-header.js`, which every page loads from its generated header, shrinks the sticky header on scroll.
     - `tracker/` holds the DOM-free `coordinator.js` and `batch-parties.js` modules alongside one module for each section of the tracker. `public/js/tracker/sections.js` lists them with the modes that show each one. A new section adds its module, one entry in that list and its `<section>` element in `manage.html` and `ro/manage.html`, and `check-site.js` fails when the list and the pages disagree. `page.js` is the entry module of the occasion pages, the guides and the About page.
     - `icons.js` injects the inline SVG sprite.
     - `analytics.js` is a classic script that sets up the Vercel Web Analytics queue.
@@ -161,7 +161,7 @@ A guest cannot see other guests' replies or the totals.
   - `server.js` is the local server for `pnpm dev` and the browser tests.
   - `browser-port.js` picks the port that the browser tests run the server on.
   - `build.js` copies `public/` into `dist/`, which Vercel serves.
-  - `pages.js` generates the HTML that search engines must read without running JavaScript: the English and Romanian occasion pages, the hreflang links, the JSON-LD structured data on the home, occasion and guide pages, the landing galleries and occasion links, every page footer and `sitemap.xml`. It fills the regions between `<!-- generated:NAME -->` markers. `lastmod.json` keeps each indexed page's sitemap date with a fingerprint of its content. `occasions.js` holds the English occasion copy, and `occasions-ro.js` holds the Romanian occasion copy.
+  - `pages.js` generates the HTML that search engines must read without running JavaScript: the English and Romanian occasion pages, the hreflang links, the JSON-LD structured data on the home, occasion and guide pages, the landing galleries and occasion links, every page header and footer, and `sitemap.xml`. It fills the regions between `<!-- generated:NAME -->` markers. `lastmod.json` keeps each indexed page's sitemap date with a fingerprint of its content. `occasions.js` holds the English occasion copy, and `occasions-ro.js` holds the Romanian occasion copy.
   - `og-card.html` and `og-card.js` generate `og-image.png`.
   - `previews.js` writes the link preview image of each template through `preview-card.html` and `preview-card.js`.
   - `worktree.js` adds and removes the worktrees that [Workflow](#workflow) describes.
@@ -221,7 +221,7 @@ It starts `scripts/server.js` on a free port with an in-memory database, so it r
 When the selector matches nothing or the path answers with an error status, it writes no file and exits with status 1.
 Git Bash rewrites an argument that starts with `/` into a Windows path, so write the path without the leading `/`, such as `ro/` for the Romanian home page.
 
-`test` runs the Prettier format check, ESLint and the browser port, command guard, contrast, countdown, DOM-free, filter, invite, paths, RSVP, screenshot, site and worktree checks in `tests/` with the Node.js test runner.
+`test` runs the Prettier format check, ESLint and the browser port, carousel, command guard, contrast, countdown, DOM-free, filter, invite, paths, RSVP, screenshot, site and worktree checks in `tests/` with the Node.js test runner.
 The RSVP and site checks run the API against an in-memory PGlite database.
 It does not run the type check or the browser tests.
 
@@ -259,7 +259,7 @@ A new feature adds its own group under `en` and under `ro`, with the same keys i
 3. Add the category's label to `CATEGORY_LABELS` in `public/js/i18n.js` for each language that shows it.
 4. Add a route to `ROUTE_PAIRS` in `public/js/i18n.js` with a `key`, the page file for each language, `null` for a language without the occasion, and `indexed: true`.
 5. Add the page copy to `scripts/occasions.js`, `scripts/occasions-ro.js` or both, keyed by the category: `file`, `heading`, `description`, `lead` and `sections`. The heading is plain text without `<` or `&`. A Romanian description holds one of the Romanian search phrases from `check-site.js`.
-6. Run `pnpm pages`. It writes the occasion page, and the occasion links, footers, galleries, structured data and sitemap entries of the other pages.
+6. Run `pnpm pages`. It writes the occasion page, and the occasion links, headers, footers, galleries, structured data and sitemap entries of the other pages.
 7. Update the tests that name occasions: the category order check in `check-invite.js` for a Romanian occasion, and in `browser.spec.js` the Romanian gallery filter counts and the list of pages that load their icons. Add the page to a page list in `layout.spec.js`.
 
 `check-site.js` fails when a category has no label or no page copy, and when the new page has no breadcrumb, alternate links or sitemap entry.

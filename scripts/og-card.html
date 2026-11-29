@@ -47,10 +47,25 @@
         max-width: 480px;
       }
       #card .stage {
+        position: relative;
         height: 520px;
       }
       #card .fan .invite-wrap {
-        transition: none;
+        position: absolute;
+        width: 42%;
+        left: 29%;
+        top: 12%;
+        filter: drop-shadow(0 18px 24px rgba(92, 64, 44, 0.22));
+      }
+      #card .fan .invite-wrap:nth-child(1) {
+        transform: translate(-58%, 6%) rotate(-10deg);
+      }
+      #card .fan .invite-wrap:nth-child(2) {
+        z-index: 2;
+        transform: translateY(-2%);
+      }
+      #card .fan .invite-wrap:nth-child(3) {
+        transform: translate(58%, 6%) rotate(10deg);
       }
       #save {
         margin: 24px;
