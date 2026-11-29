@@ -39,6 +39,9 @@ const storedMeals = (reply) => JSON.stringify(reply.meals ?? {});
 const questionAnswersOf = (stored) => (stored && Object.keys(stored).length ? { questionAnswers: stored } : {});
 const storedQuestionAnswers = (reply) => JSON.stringify(reply.questionAnswers ?? {});
 
+// The makeReply options of the menu options and the custom questions of d.
+const choiceIds = (d) => ({ menuIds: menuOptionIds(d), questionIds: questionIds(d) });
+
 const PARTY_REPLY_COLUMNS =
   'r.attending, r.party_size, r.answers, r.meals, r.question_answers, r.note, r.version as reply_version';
 
@@ -418,8 +421,7 @@ export function saveGuestPartyReply(db, eventId, partyId, secret, body, now) {
       {
         partySizeLimit: PARTY_LIMITS.seats,
         subEventIds: party.subEventIds,
-        menuIds: menuOptionIds(party.d),
-        questionIds: questionIds(party.d),
+        ...choiceIds(party.d),
       },
     );
     if (!reply) throw new Refusal(400, 'partyReply');
@@ -449,8 +451,7 @@ export function saveHostPartyReply(db, eventId, partyId, host, body) {
       {
         partySizeLimit: PARTY_LIMITS.seats,
         subEventIds: ids,
-        menuIds: menuOptionIds(event.d),
-        questionIds: questionIds(event.d),
+        ...choiceIds(event.d),
       },
     );
     if (!reply) throw new Refusal(400, 'partyReply');
@@ -476,7 +477,7 @@ export function setPartySeats(db, eventId, partyId, host, { partySize, meals, ve
         questionAnswers: current?.questionAnswers,
         note: current?.note ?? '',
       },
-      { partySizeLimit: PARTY_LIMITS.seats, menuIds: menuOptionIds(event.d), questionIds: questionIds(event.d) },
+      { partySizeLimit: PARTY_LIMITS.seats, ...choiceIds(event.d) },
     );
     if (!reply) throw new Refusal(400, 'partyMeals');
     const nextVersion = await writePartyReply(tx, eventId, partyId, { ...party, reply: current }, reply, version);
@@ -561,8 +562,7 @@ export function saveOpenReply(db, eventId, replyId, secret, body) {
     if (modeOf(event.d) === 'guestList') throw new Refusal(403, 'guestListReply');
     const { reply } = makeReply(body, {
       subEventIds: subEventIds(event.d),
-      menuIds: menuOptionIds(event.d),
-      questionIds: questionIds(event.d),
+      ...choiceIds(event.d),
     });
     if (!reply) throw new Refusal(400, 'reply');
     const answers = storedAnswers(reply);

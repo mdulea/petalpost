@@ -54,16 +54,16 @@ const validMeals = (meals, ids, people) =>
 function makeQuestionAnswers(questionAnswers, ids) {
   if (questionAnswers === undefined || questionAnswers === null) return {};
   if (typeof questionAnswers !== 'object' || Array.isArray(questionAnswers)) return null;
-  const kept = [];
+  const keptAnswers = [];
   for (const id of ids) {
     if (!Object.hasOwn(questionAnswers, id)) continue;
     const value = questionAnswers[id];
     if (typeof value !== 'string') return null;
     const text = value.trim();
     if ([...text].length > REPLY_LIMITS.questionAnswer || /\p{Cc}/u.test(text)) return null;
-    if (text) kept.push([id, text]);
+    if (text) keptAnswers.push([id, text]);
   }
-  return Object.fromEntries(kept);
+  return Object.fromEntries(keptAnswers);
 }
 
 // The only constructor for a reply, which also validates it: untrusted {name, attending, partySize, answers, meals,
@@ -121,8 +121,8 @@ export function makeReply(
   const peopleCovered = answersById ? Math.max(...subEventIds.map((id) => answersById[id].partySize)) : partySize;
   const hasMeals = menuIds.length > 0 && !isInvalid.attending && !isInvalid.partySize && peopleCovered > 0;
   isInvalid.meals = hasMeals && !isInvalid.answers && !validMeals(meals, menuIds, peopleCovered);
-  const answered = questionIds.length ? makeQuestionAnswers(questionAnswers, questionIds) : {};
-  isInvalid.questionAnswers = answered === null;
+  const questionAnswerTexts = questionIds.length ? makeQuestionAnswers(questionAnswers, questionIds) : {};
+  isInvalid.questionAnswers = questionAnswerTexts === null;
   const invalid = REPLY_FIELDS.filter((field) => isInvalid[field]);
   if (invalid.length) return { reply: null, invalid };
   return {
@@ -132,7 +132,7 @@ export function makeReply(
       partySize: peopleCovered,
       ...(answersById ? { answers: answersById } : {}),
       ...(hasMeals ? { meals: Object.fromEntries(menuIds.map((id) => [id, meals[id]])) } : {}),
-      ...(Object.keys(answered).length ? { questionAnswers: answered } : {}),
+      ...(Object.keys(questionAnswerTexts).length ? { questionAnswers: questionAnswerTexts } : {}),
       note: noteText,
     },
     invalid,
