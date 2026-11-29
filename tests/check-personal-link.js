@@ -3,8 +3,7 @@
 // The management tracker can preview an older party before it opens a personal link.
 // Also checks replies above default seats, host seat edits and whole-list seat totals.
 // Checks that revoking or regenerating a link blocks old guest access and keeps replies and tracker totals.
-// A passkey session can read the guest list. Adding parties and changing links need the management secret or the
-// owner's session. The tracker read gives each party's personal secret, and no other response carries one.
+// The tracker read gives each party's personal secret, and no other response carries one.
 // A host can rename a party and delete it with its reply. The guest credential cannot manage the party.
 // Only a host credential can set a bounded update, and only on a guest-list invitation. The update reaches the tracker,
 // personal link and view link reads but not the public read, survives a concurrent publish, and the host removes it.
@@ -20,10 +19,9 @@ import { test } from 'node:test';
 import { partyTotals } from '../public/js/guest-list.js';
 import { newId, partyLinkSecret, partyStatus, readCredential, viewLink, viewLinkSecret } from '../public/js/rsvp.js';
 import { guestListEvent, host, party, setup } from './api-setup.js';
-import { authenticator } from './passkey-authenticator.js';
 
 test('only a host can set a bounded update on a guest-list invitation', async () => {
-  const { client, raw } = await setup();
+  const { client, raw, hostCookie } = await setup();
   const tracker = client();
   const cred = host();
   const open = host();
@@ -35,7 +33,7 @@ test('only a host can set a bounded update on a guest-list invitation', async ()
   const patch = (updateNotice) =>
     raw(`/api/events/${cred.id}`, {
       method: 'PATCH',
-      headers: { authorization: `Bearer ${cred.secret}`, 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', cookie: hostCookie },
       body: JSON.stringify({ updateNotice }),
     });
   assert.equal((await patch('x'.repeat(500))).status, 204);
@@ -44,7 +42,7 @@ test('only a host can set a bounded update on a guest-list invitation', async ()
   assert.deepEqual([tooLong.status, tooLong.message], [400, 'Enter an update of 1 to 500 characters.']);
   for (const invalid of ['', '   ', '🎉'.repeat(501), 'a\tb', 'a\x07b', 1, '\0', '\uD800', undefined])
     assert.equal((await patch(invalid)).status, 400);
-  assert.equal((await client(newId()).saveUpdate({ ...cred, secret }, 'Guest text')).status, 403);
+  assert.equal((await client(newId()).saveUpdate({ ...cred, secret }, 'Guest text')).status, 401);
   assert.equal((await tracker.saveUpdate(open, 'Open invitation text')).status, 403);
   assert.equal((await tracker.loadResponses(cred)).data.updateNotice, '🎉'.repeat(500));
 });
@@ -152,32 +150,7 @@ test('renaming preserves the personal link and reply and deleting removes the pa
       gone.status,
       list.data.parties,
     ],
-    [403, 204, 'Familia Dima', 'Fără nuci', 204, 404, []],
-  );
-});
-
-test('a passkey session reads the guest list but cannot create parties or change their links', async () => {
-  const { client } = await setup();
-  const cred = host();
-  const owner = client();
-  const other = client(newId());
-  await owner.publish(cred, { ...party, d: { ...party.d, mode: 'guestList' } });
-  const id = newId();
-  assert.equal((await owner.addParty(cred, id, { name: 'Sam', defaultSeats: 2 })).status, 201);
-  const key = authenticator();
-  const registration = (await owner.passkeyChallenge(cred)).data;
-  assert.equal((await owner.savePasskey(cred, key.register(registration.challenge))).status, 201);
-  const challenge = (await other.signInChallenge()).data;
-  const signedIn = await other.signIn(key.signIn(challenge.challenge));
-  assert.equal(signedIn.status, 200);
-  const tokenCred = { id: cred.id, secret: signedIn.data.token };
-  const refused = await other.addParty(tokenCred, newId(), { name: 'Lee', defaultSeats: 3 });
-  assert.equal((await other.changePartyLink(tokenCred, id, 'revoke')).status, 403);
-  assert.equal((await other.changePartyLink(tokenCred, id, 'regenerate')).status, 403);
-  const list = await other.loadResponses(tokenCred);
-  assert.deepEqual(
-    { refused: refused.status, read: list.status, names: list.data.parties.map(({ name }) => name) },
-    { refused: 403, read: 200, names: ['Sam'] },
+    [401, 204, 'Familia Dima', 'Fără nuci', 204, 404, []],
   );
 });
 
@@ -199,7 +172,7 @@ for (const lang of ['en', 'ro']) {
     assert.equal(saved.status, 201);
     personal.version = saved.data.version;
     const before = (await tracker.loadResponses(cred)).data;
-    assert.equal((await guest.changePartyLink({ id: cred.id, secret: personal.secret }, id, 'revoke')).status, 403);
+    assert.equal((await guest.changePartyLink({ id: cred.id, secret: personal.secret }, id, 'revoke')).status, 401);
     assert.equal((await tracker.changePartyLink(cred, id, 'revoke')).status, 204);
     const unavailable =
       lang === 'en'
@@ -312,11 +285,7 @@ for (const lang of ['en', 'ro']) {
       { guest: a, name: 'Familia Radu' },
       { guest: b, name: 'Familia Dima' },
     ]) {
-      const result = await request(`${root}/${guest.id}`, cred.secret, 'PUT', {
-        name,
-        defaultSeats: 3,
-        lang,
-      });
+      const result = await tracker.addParty(cred, guest.id, { name, defaultSeats: 3 });
       assert.equal(result.status, 201);
     }
     const path = `${root}/${a.id}`;
@@ -558,7 +527,7 @@ for (const lang of ['en', 'ro']) {
       partySize: 2,
       version: firstEdit.data.version,
     });
-    assert.deepEqual([overCap.status, negative.status, missing.status, forbidden.status], [400, 400, 404, 403]);
+    assert.deepEqual([overCap.status, negative.status, missing.status, forbidden.status], [400, 400, 404, 401]);
     assert.match(overCap.message, /20/);
   });
 }

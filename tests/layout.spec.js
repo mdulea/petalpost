@@ -258,7 +258,7 @@ test('the editor after publishing, the invitation with a saved reply and the man
   await editorStep(page, 'review');
   await page.click('#publish');
   await expect(page.locator('#published')).toBeVisible();
-  const manage = await page.locator('#manageLink').inputValue();
+  const manage = await page.locator('#trackerLink').getAttribute('href');
   await checkAllViewports(page);
   const guest = await (await browser.newContext()).newPage();
   await guest.goto(await page.locator('#eventLink').inputValue());

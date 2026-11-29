@@ -118,7 +118,7 @@ for (const lang of ['en', 'ro']) {
 }
 
 test('a malformed sub-event list is refused with 400 and stores nothing', async () => {
-  const { raw } = await setup();
+  const { raw, hostCookie } = await setup();
   const { photoY, ...d } = wedding(undefined).d;
   const bodies = {
     'not a list': { ...d, subEvents: 'Church' },
@@ -137,7 +137,12 @@ test('a malformed sub-event list is refused with 400 and stores nothing', async 
     const cred = host();
     const put = await raw(`/api/events/${cred.id}`, {
       method: 'PUT',
-      headers: { authorization: `Bearer ${cred.secret}`, 'content-type': 'application/json', 'x-real-ip': newId() },
+      headers: {
+        authorization: `Bearer ${cred.secret}`,
+        'content-type': 'application/json',
+        'x-real-ip': newId(),
+        cookie: hostCookie,
+      },
       body: JSON.stringify({ t: 'wedding', d: body }),
     });
     results[label] = [put.status, (await raw(`/api/events/${cred.id}`)).status];

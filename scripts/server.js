@@ -5,7 +5,9 @@
 // /api paths go to createApi and /e paths go to createEventPage over PGlite after migrate. PGlite runs in memory with
 // --memory and in .pglite/ otherwise. Account emails go to a capture outbox of server/mail.js instead of Brevo, and
 // GET OUTBOX_PATH answers {messages: [{to, subject, text, sentAt}]} with every email since the server started, so a
-// developer and the browser checks open their links. Production has no such path.
+// developer and the browser checks open their links. POST LEGACY_PATH with {id} removes the owner and the link key of
+// that invitation, as an invitation published before accounts has neither, so a developer and the browser checks
+// open its management link; it answers 204. Production has neither path.
 // startServer resolves {url, close} once it listens; check-site.js compares its answers with production.
 // On a port that another program holds, startServer closes the database and rejects with code EADDRINUSE and a
 // message that names the port and PORT_ENV. The command prints that message and exits with status 1.
@@ -81,6 +83,8 @@ async function toRequest(req, url) {
   return new Request(url, { method: req.method, headers, body });
 }
 
+export const LEGACY_PATH = '/api/legacy-invitation';
+
 /** @param {{port: number, memory?: boolean, dailyEvents?: number, signUpsPerDay?: number}} options */
 export async function startServer({ port, memory = false, dailyEvents, signUpsPerDay }) {
   const db = memory ? new PGlite() : new PGlite(join(root, '.pglite'));
@@ -103,6 +107,13 @@ export async function startServer({ port, memory = false, dailyEvents, signUpsPe
     if (url.pathname === OUTBOX_PATH && req.method === 'GET') {
       res.writeHead(200, { ...headers, 'content-type': TYPES['.json'], 'cache-control': 'no-store' });
       res.end(JSON.stringify({ messages: outbox.messages }));
+      return;
+    }
+    if (url.pathname === LEGACY_PATH && req.method === 'POST') {
+      const { id } = JSON.parse(Buffer.concat(await Array.fromAsync(req)).toString());
+      await db.query('update events set owner_id = null, link_key = null where id = $1', [id]);
+      res.writeHead(204, { ...headers, 'cache-control': 'no-store' });
+      res.end();
       return;
     }
     const isEventPage = url.pathname.startsWith('/e/') || url.pathname.startsWith('/ro/e/');

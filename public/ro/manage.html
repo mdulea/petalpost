@@ -137,9 +137,6 @@
               </div>
               <button class="btn btn-primary btn-small" type="submit">Adaugă pe lista de invitați</button>
             </form>
-            <p class="hint" id="partyManagementLinkRequired" hidden>
-              Deschide linkul de administrare ca să adaugi grupuri sau să gestionezi linkurile personale.
-            </p>
             <p class="status" role="status" id="partyStatus"></p>
             <ul class="totals" id="partyTotals"></ul>
             <div id="unattachedReplies" hidden>
@@ -175,9 +172,6 @@
           <section class="panel" id="reminders" aria-labelledby="h-reminders" hidden>
             <h2 id="h-reminders">Mementouri</h2>
             <ul class="totals" id="reminderCount"></ul>
-            <p class="hint" id="reminderManagementLinkRequired" hidden>
-              Deschide linkul de administrare ca să trimiți mementouri.
-            </p>
             <ul class="reply-list" id="reminderList"></ul>
           </section>
 
@@ -197,9 +191,6 @@
                 <button class="btn btn-ghost btn-small" type="button" id="clearDeadline" hidden>Șterge termenul</button>
               </div>
             </form>
-            <p class="hint" id="deadlineManagementLinkRequired" hidden>
-              Deschide linkul de administrare ca să modifici termenul de confirmare.
-            </p>
             <p class="status" role="status" id="deadlineStatus"></p>
           </section>
 
@@ -231,9 +222,6 @@
               </div>
             </form>
             <p class="status" role="status" id="updateStatus"></p>
-            <p class="hint" id="updateQueueLinkRequired" hidden>
-              Deschide linkul de administrare ca să trimiți mesajul fiecărui grup pe WhatsApp.
-            </p>
             <ul class="reply-list" id="updateQueue"></ul>
           </section>
 
@@ -255,36 +243,6 @@
               Acest link arată invitația fără formularul de confirmare. Invitații confirmă doar prin linkurile
               personale.
             </p>
-            <div class="reply-actions">
-              <button class="btn btn-ghost btn-small" type="button" data-share-management disabled>
-                Trimite-mi linkul
-              </button>
-              <button class="btn btn-ghost btn-small" type="button" data-share-management disabled>
-                Distribuie unui coorganizator
-              </button>
-            </div>
-            <p class="hint" id="managementShareHint" hidden>
-              Deschide linkul complet de administrare ca să ți-l trimiți sau să-l distribui unui coorganizator.
-            </p>
-            <p class="warning" id="managementShareWarning">
-              Păstrează privat linkul acestei pagini. Oricine îl are poate vedea confirmările și șterge invitația.
-              Petalpost nu poate recupera un link de administrare pierdut.
-            </p>
-          </section>
-
-          <section class="panel" id="passkeyPanel" aria-labelledby="h-passkey" hidden>
-            <h2 id="h-passkey">
-              <svg class="icon"><use href="#i-key" /></svg>Chei de acces
-            </h2>
-            <ul class="reply-list" id="passkeyList" hidden></ul>
-            <p class="hint" id="passkeyHelp">
-              Salvează o cheie de acces cu Face ID, amprenta sau Windows Hello. Pe alt dispozitiv cu același cont Apple,
-              Google sau Microsoft, „Găsește invitațiile mele” de pe pagina principală deschide această pagină cu ea.
-            </p>
-            <button class="btn btn-ghost btn-small" type="button" id="savePasskey">
-              <svg class="icon"><use href="#i-key" /></svg>Salvează o cheie de acces
-            </button>
-            <p class="status" id="passkeyStatus" role="status"></p>
           </section>
 
           <section class="panel" id="deleteInvitation" aria-labelledby="h-delete">

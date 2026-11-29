@@ -7,7 +7,7 @@ This README tells developers how to install, run, test, deploy and contribute to
 
 A visitor chooses a template on its preview page, then adds names, a date and an address and picks the fonts and colors.
 The editor then downloads the invitation as a PNG or publishes it to collect replies.
-Guests reply from the invitation link, and the host sees the replies and totals on a private management page.
+Guests reply from the invitation link, and the host sees the replies and totals on the tracker, which the host's account opens.
 The pages are static HTML, CSS and JavaScript.
 API functions on the same origin store published invitations and replies in Neon Postgres.
 It runs at `https://www.petalpost.ro`.
@@ -54,14 +54,14 @@ With `pnpm dev` running:
 1. Open `http://localhost:3000/templates.html`, choose a template and click "Customize this template" on its preview page.
 2. In the editor's Design step, write the card text, pick the font, size and color of each text block and pick an accent color. Click "Continue" and add the date, the time, the venue and the address in the Details step.
 3. Click "Download PNG" to save the invitation as an image.
-4. Open the Review step and click "Publish", sign up or sign in when the editor asks, and confirm the email address through the link in the capture outbox. Back in the editor with the same draft, open the Review step and click "Publish" again to store the invitation and get an invitation link and a management link.
+4. Open the Review step and click "Publish", sign up or sign in when the editor asks, and confirm the email address through the link in the capture outbox. Back in the editor with the same draft, open the Review step and click "Publish" again to store the invitation and get an invitation link.
 5. Open the invitation link in another browser and send a reply.
-6. Open the management link to see the replies and totals, or to delete the invitation.
+6. Click "Open the tracker", or open the invitation from "My invitations" in the account menu, to see the replies and totals, or to delete the invitation.
 
 Publishing stores the text, the template, the accent color and the text style on the server.
 "Guest view" opens a share link that carries the same fields after the `#`. Share links sent before the editor dropped "Copy share link" still open.
-The editor keeps the draft and the published invitation's management secret in the browser's local storage, so a reload restores them.
-A lost management link cannot be recovered.
+The editor keeps the draft and the published invitation's id and link key in the browser's local storage, so a reload restores them.
+The link key is the secret that the party links derive from. It opens nothing.
 
 ## Product facts
 
@@ -86,32 +86,26 @@ A host can:
 - add up to 8 sub-events, such as the civil ceremony, the church and the party, each with a name, a date, a time and a venue, and change, reorder and remove them;
 - add up to 6 menu options, such as standard, vegetarian and child, each with a name of up to 40 characters, and rename and remove them;
 - download the invitation as a PNG without an account;
-- publish the invitation and get an invitation link and a management link. A signed-out host goes to the sign-in page, and an unconfirmed one to the confirmation page, and both return to the same draft in the editor;
+- publish the invitation and get an invitation link. A signed-out host goes to the sign-in page, and an unconfirmed one to the confirmation page, and both return to the same draft in the editor;
 - choose the open mode or the guest-list mode on the first publish. The open mode is the default, and any guest with the invitation link replies in it. In the guest-list mode, the invitation link shows the invitation without a reply form, and the tracker shows the guest list;
 - switch a published open invitation to the guest-list mode from its tracker. The invitation keeps its link and earlier replies. The public link stops taking replies. The tracker shows earlier replies under "Replies without a personal link" and counts them in the totals. The host can attach an earlier reply to a party without a reply;
 - add up to 300 parties to the guest list, one name at a time or one name per pasted line, and rename or delete parties from the tracker. The host can search names, filter by party status, see totals for the whole guest list and download it as a CSV;
-- use the management link to add a party with a name, default seats and language, share its personal link message by copying it or opening WhatsApp, and preview the party's page without recording an opened time. The host can revoke the link or generate a new one without changing the party's reply. The tracker shows each party's status, when its personal link was first and last opened, its reply, note and any seats over its default after opening the management link or after a passkey sign-in. The host can edit each party's reply seats, or with sub-events the answer and seats of each sub-event through the reply form. With menu options, the host edits the meal counts in the same place as the seats. With sub-events, every party is invited to all of them by default, and the host picks the sub-events of one party in its row or of every party that the search and the status filter show at once;
+- add a party with a name, default seats and language, share its personal link message by copying it or opening WhatsApp, and preview the party's page without recording an opened time. The host can revoke the link or generate a new one without changing the party's reply. The tracker shows each party's status, when its personal link was first and last opened, its reply, note and any seats over its default. The host can edit each party's reply seats, or with sub-events the answer and seats of each sub-event through the reply form. With menu options, the host edits the meal counts in the same place as the seats. With sub-events, every party is invited to all of them by default, and the host picks the sub-events of one party in its row or of every party that the search and the status filter show at once;
 - use the tracker to see how many parties have yet to reply and open a WhatsApp reminder for each party with an active personal link. Each reminder uses the party's language and includes its personal link. The tracker marks which reminders the host opened in the current tab session;
 - set, change and clear an optional RSVP deadline in the tracker, checked in Europe/Bucharest time, and edit a party's reply in the tracker even after the deadline;
 - see in the tracker of a guest-list invitation the time left before the RSVP deadline and before the guest list is deleted. In the last 7 days before the deadline, the tracker adds how many parties have not replied. In the last 3 days before the deletion, it asks the host to download the guest-list CSV;
 - create, rename, resize and remove tables in the guest-list tracker. The host can move a party to a table with a picker or, on a desktop, by dragging the party onto the table, and see filled and free seats from accepting replies. The host can print the seating plan with each table and its parties. Removing a table clears its parties' assignments. The host can publish and unpublish the seating plan;
-- write, change or remove one update of up to 500 characters for a guest-list invitation, such as "The party starts at 19:00". Every personal link and view link shows it at the top. With the management link, the tracker lists one WhatsApp message per party with the update and the party's personal link, in the party's language;
+- write, change or remove one update of up to 500 characters for a guest-list invitation, such as "The party starts at 19:00". Every personal link and view link shows it at the top. The tracker lists one WhatsApp message per party with the update and the party's personal link, in the party's language;
 - publish changes from the browser that published the invitation, which keeps the link and the replies;
 - see every reply with its note and the totals on the management page, download the replies as a CSV file, and delete the invitation with all its replies. With sub-events, the management page, the tracker and both CSV files show each reply's answer to each sub-event, each CSV file ends with a totals row of the yes answers and the people attending for each sub-event, and the page totals add the yes and no answers, the people attending and the replies without an answer for each sub-event. In the tracker, the totals of each sub-event count only the parties invited to it and add the invited parties without a reply. A reply saved before the host added a sub-event shows "No answer" for it and counts in neither its yes nor its no total until the guest or the host answers it. With menu options, the management page, the tracker and both CSV files show each attending reply's meal counts, the page totals add the meals of each option, and each CSV file has a column for each option and a totals row. An attending reply saved before the host added the menu shows "Menu: not given", and the page totals count such replies;
 - open the tracker of each invitation the account published from "My invitations" in the account menu, in any browser where the host signs in. The list splits the invitations into upcoming and past by the event date;
-- open the management page again from "My invitations" on the home page of a browser that opened the management link, see there which invitations ended, and remove an invitation from that list, which stays in that browser;
-- save a passkey for the invitation on the management page with Face ID, a fingerprint or Windows Hello, and on another device with the same Apple, Google or Microsoft account use "Find my invitations" on the home page to open the management page for an hour;
-- share the full management link with a co-host, who can save their own passkey with it;
-- see on the management page when each passkey was saved, and remove a passkey with the full management link.
-
-For a passkey, the server stores the credential id, the public key, the save date and a signature counter with the invitation, and no name, email address or biometric data. The Apple, Google or Microsoft account that syncs the passkey belongs to the host's device, so hosts still need no Petalpost account and no email address. Removing a passkey stops new sign-ins with it. Deleting the invitation deletes all its passkeys. A passkey sign-in can view saved passkey dates, view and download the replies or the guest list, rename and delete parties, save or remove the update, and delete the invitation. It cannot add parties, manage personal links, list the WhatsApp update messages, share the management link, or save or remove passkeys.
+- open the management link of an invitation published before accounts and add the invitation to their account after signing in with a confirmed email address. The invitation keeps its replies and personal links. After that, the management link opens nothing, and an invitation that has an owner cannot be added to another account.
 
 A host cannot:
 
-- recover a lost management link, although a saved passkey still opens the management page;
 - switch back to the open mode once the guest list has a party;
 - delete a single reply or edit an open-mode reply, its seats or its meal counts;
-- publish changes from another browser, because only the publishing browser keeps the management secret;
+- publish changes from another browser, because only the publishing browser keeps the invitation's id and link key;
 - start a separate new invitation while keeping the current one, as [decision 0001](docs/decisions/0001-start-a-new-invitation-explicitly.md) records;
 - publish more than 20 new invitations from one account in a day;
 - create more than 5 accounts from one IP address in a day, or ask for more than 5 new confirmation links for one account in a day;
@@ -144,7 +138,6 @@ A guest cannot see other guests' replies or the totals.
     - `rsvp.js` validates replies, builds and reads private links, and provides base64url helpers. It has no DOM access, so the server and the Node checks import it.
     - `api-client.js` is the browser HTTP client and anonymous action counter, with a `410` ended-invitation hook. It has no DOM access, so the Node checks import it.
     - `csv.js` builds the replies CSV file of the management page. It has no DOM access, so the Node checks import it.
-    - `passkey.js` saves a passkey on the management page and signs in with one on the home page. It has no DOM access, so the Node checks import it.
     - `reply-format.js` formats sub-event answer lines, meal lines and their tracker total lines. It has no DOM access, so the Node checks import it.
     - `reply-fields.js` builds the unified reply form fields shared by the open-mode, personal-link and tracker host reply forms, including sub-event answers, menu meal counts, validation, counters and tab sanitization. It runs only in the browser.
     - `publish-recovery.js` and `guest-route.js` hold the DOM-free host publish recovery and five-way guest-view route transitions.
@@ -162,7 +155,7 @@ A guest cannot see other guests' replies or the totals.
   - `og-image.png`, `ro/og-image.png`, `favicon.svg` and `robots.txt` are the remaining site files.
 - `types/globals.d.ts` declares the types of the `htmlToImage` and analytics globals for the type check.
 - `api/index.js` is the Vercel Function for `/api/`, `/e/{id}` and `/ro/e/{id}` paths. Vercel requires it in `api/`.
-- `server/` holds the server code. `server/api.js` matches each `/api/` request to a route and turns refusals into error responses. `server/invitations.js` owns published invitation lookup, ended-invitation checks, the one host access check of every tracker and management route, republish merging and settings updates, and `server/parties.js` owns guest-list party lookup, link secret verification, reply hydration and lockstep version updates. `server/routes/` holds the HTTP route modules, `server/routes/index.js` lists them, and `server/routes/shared.js` holds request helpers. `server/accounts.js` owns sessions and the session cookie, `server/passwords.js` holds the password rules and Argon2id hashing with `server/common-passwords.txt`, the unmodified `10k-most-common.txt` of SecLists, whose MIT license is in `public/THIRD_PARTY_NOTICES.txt`, and `server/mail.js` holds the account emails, the Brevo sender and the capture outbox. `server/webauthn.js` verifies passkey registrations and sign-ins with `node:crypto`, `server/event-page.js` serves the published invitations, `server/postgres.js` connects to Postgres, and `server/migrate.js` applies the SQL files in `server/migrations/`.
+- `server/` holds the server code. `server/api.js` matches each `/api/` request to a route and turns refusals into error responses. `server/invitations.js` owns published invitation lookup, ended-invitation checks, the one host access check of every tracker and management route, republish merging and settings updates, and `server/parties.js` owns guest-list party lookup, link secret verification, reply hydration and lockstep version updates. `server/routes/` holds the HTTP route modules, `server/routes/index.js` lists them, and `server/routes/shared.js` holds request helpers. `server/accounts.js` owns sessions and the session cookie, `server/passwords.js` holds the password rules and Argon2id hashing with `server/common-passwords.txt`, the unmodified `10k-most-common.txt` of SecLists, whose MIT license is in `public/THIRD_PARTY_NOTICES.txt`, and `server/mail.js` holds the account emails, the Brevo sender and the capture outbox. `server/event-page.js` serves the published invitations, `server/postgres.js` connects to Postgres, and `server/migrate.js` applies the SQL files in `server/migrations/`.
 - `scripts/` holds the scripts a developer runs:
   - `server.js` is the local server for `pnpm dev` and the browser tests.
   - `browser-port.js` picks the port that the browser tests run the server on.
@@ -176,8 +169,8 @@ A guest cannot see other guests' replies or the totals.
   - `sweep-plan.js` prints the order in which `/sweep` implements the open issues, and the issues it leaves alone.
 - `tests/` holds the checks that `pnpm check` runs:
   - `check-*.js` are the Node checks that `pnpm test` runs. The header comment of `check-site.js` states what the file covers, and the header comment of each other file lists what it checks.
-  - `api-setup.js` starts the API against an in-memory PGlite database and publishes an invitation for the Node checks, `passkey-authenticator.js` is the software authenticator of the passkey checks, and `browser-setup.js` holds the page watcher, the separate browser, the signed-in host, the editor step switch and the publish step of the browser tests.
-  - `browser.spec.js`, `accounts.spec.js`, `my-invitations.spec.js`, `feed.spec.js`, `rsvp.spec.js`, `guest-list.spec.js`, `passkey.spec.js`, `sub-events.spec.js`, `sub-event-replies.spec.js`, `meal-choices.spec.js`, `party-sub-events.spec.js` and `layout.spec.js` hold the browser tests that `pnpm test:browser` runs. `rsvp.spec.js` publishes, replies and manages invitations through the real API, with a separate browser for the host and each guest. `layout.spec.js` checks alignment, target sizes and that the Preview button never covers the focused field. It runs at both sides of every width breakpoint in `public/css/styles.css` and at common phone, tablet and desktop sizes up to 4K.
+  - `api-setup.js` starts the API against an in-memory PGlite database and publishes an invitation for the Node checks, and `browser-setup.js` holds the page watcher, the separate browser, the signed-in host and the publish step of the browser tests.
+  - `browser.spec.js`, `accounts.spec.js`, `my-invitations.spec.js`, `feed.spec.js`, `rsvp.spec.js`, `guest-list.spec.js`, `sub-events.spec.js`, `sub-event-replies.spec.js`, `meal-choices.spec.js`, `party-sub-events.spec.js` and `layout.spec.js` hold the browser tests that `pnpm test:browser` runs. `rsvp.spec.js` publishes, replies and manages invitations through the real API, with a separate browser for the host and each guest. `layout.spec.js` checks alignment, target sizes and that the Preview button never covers the focused field. It runs at both sides of every width breakpoint in `public/css/styles.css` and at common phone, tablet and desktop sizes up to 4K.
   - Playwright writes its output to `node_modules/.cache/playwright/`. Every tool already ignores `node_modules/`.
 - `.github/workflows/checks.yml` runs `pnpm check` on each pull request event and on each push to `main`.
 - `.claude/settings.json` runs `scripts/command-guard.js` before each shell command that Claude Code runs.
@@ -250,7 +243,7 @@ The tests fail when a page breaks the Content-Security-Policy.
 ### UI strings
 
 `UI` in `public/js/i18n.js` holds the strings that scripts write into pages, with one group per feature under `en` and `ro`.
-The `editor` group has the host's editor and publishing strings, `guest` has the guest view and reply form, `manage` has the management page, `passkey` has the passkey messages of the management page and the home page, `account` has the messages of the account pages, and `myInvitations` has the messages of My invitations.
+The `editor` group has the host's editor and publishing strings, `guest` has the guest view and reply form, `manage` has the tracker, `account` has the messages of the account pages, and `myInvitations` has the messages of My invitations.
 The `guestList` group has the tracker guest list strings, `seating` has the seating plan strings, `deadline` has the RSVP deadline strings, `countdowns` has the tracker's deadline and deletion countdowns with their nudges and the personal link's deadline countdown, `partyUpdate` has the tracker strings of the update for every party, and `personal` has the party greeting, update heading, reply form and view link sharing strings.
 The `templateFeed` group has the template feed filters, match count and empty state. The `subEvents` group has the editor fields and buttons of each sub-event, and `subEventReplies` has the answers to each sub-event in the reply forms, the tracker and the CSV files. The `menu` group has the editor fields of each menu option and the meal counts in the reply forms, the tracker and the CSV files.
 A script reads its group once, such as `UI[lang].guest`.
@@ -375,7 +368,7 @@ select day, action, lang, count from action_counts order by day desc, action, la
 
 Migration `005_guest_lists.sql` adds the tables and columns of the guest-list features.
 It adds the `parties`, `seating_tables`, `passkeys`, `passkey_challenges` and `access_tokens` tables, which an invitation's deletion deletes with it.
-The passkey routes read and write `passkeys`, `passkey_challenges` and `access_tokens`.
+No code reads or writes `passkeys`, `passkey_challenges` and `access_tokens` since passkeys were removed. The tables stay until a migration after the redesign merge drops them, so the deployed code keeps working.
 The personal link and view link API use `parties`. The tracker reads it alongside the party replies.
 A reply in `responses` belongs to a party or to no party, and it holds answers per sub-event and meal counts.
 `responses.meals` maps each menu option id of `d.menu` to its count for an attending reply, and it is `{}` for a declined reply or an invitation without menu options.
@@ -385,7 +378,7 @@ The invitation settings of the guest-list features live in the invitation's stor
 `d.updateNotice` holds the latest update of a guest-list invitation. `PATCH /api/events/{id}` sets it without changing the invitation version, a publish keeps it, and only the tracker, personal link and view link reads return it.
 Migration `008_accounts.sql` adds the `accounts`, `sessions`, `email_links`, `account_limits` and `sign_in_failures` tables of host accounts. No existing table changes.
 `sessions` and `email_links` keep only sha256 hashes of their tokens. `account_limits` and `sign_in_failures` key on hashes salted with the day's `quota_salts` row, so they hold no plain IP address or email address.
-Migration `009_invitation_owners.sql` adds `events.owner_id`, the account that published the invitation, and `events.link_key`, the management secret that its party links derive from. The server reads the key so that the owner's session gets each party's personal link without the management link. Deleting an account deletes the invitations it owns. An invitation published before accounts has neither column set.
+Migration `009_invitation_owners.sql` adds `events.owner_id`, the account that published the invitation, and `events.link_key`, the secret that its party links derive from. The browser that publishes an invitation generates the key. The server reads it so that the owner's session gets each party's personal link. Deleting an account deletes the invitations it owns. An invitation published before accounts has neither column set until an account claims it. The claim sets both, and the management secret becomes the link key, so the party links stay the same.
 The publish limit counts in `account_limits` per account, and the API no longer writes `creation_quota`. The table stays until a later migration drops it, so the deployed code keeps working.
 `tests/check-migrations.js` applies the migrations to an empty database and to one with the earlier schema and data.
 

@@ -202,10 +202,6 @@ export const UI = {
     landing: {
       all: 'All',
       useTemplate: (name) => `Use the ${name} template`,
-      untitled: 'Your invitation',
-      ended: 'Ended',
-      remove: 'Remove',
-      removeLabel: (title) => `Remove ${title} from My invitations`,
       carouselStatus: (n, total, occasion) => `Design ${n} of ${total}: ${occasion}`,
     },
     templateFeed: {
@@ -236,11 +232,11 @@ export const UI = {
       publishing: 'Publishing.',
       publishedHeading: 'Invitation published',
       changesPublishedHeading: 'Changes published',
-      storageRefused: 'This browser cannot keep the invitation, so save the management link now.',
+      storageRefused:
+        'This browser cannot keep the invitation. After a reload, Publish makes a new invitation, and this one stays in My invitations.',
       deletedOnServer: 'This invitation was deleted with its replies. Publish again to make a new invitation link.',
       eventLinkCopied: 'Invitation link copied. Paste it into a message to your guests.',
       eventLinkShared: 'Invitation link shared.',
-      manageLinkCopied: 'Management link copied. Keep it somewhere private.',
     },
     // The guest view of a published invitation and its reply form.
     guest: {
@@ -476,13 +472,14 @@ export const UI = {
       endedHeading: 'This invitation has ended',
       loadFailedHeading: 'The invitation could not be loaded',
       eventLinkCopied: 'Invitation link copied. Paste it into a message to your guests.',
-      managementLinkCopied: 'Management link copied. Paste it into a private message.',
       copyPrompt: 'Copy this link:',
       deleteConfirm: 'Delete this invitation and all its replies? This cannot be undone.',
       deletedHeading: 'Invitation deleted',
       deletedMessage: 'The invitation and all its replies are deleted from Petalpost.',
       incompleteHeading: 'This management link is incomplete',
       incompleteMessage: 'This management link is incomplete. Open the whole link from where you saved it.',
+      claiming: 'Adding the invitation to your account.',
+      claimFailedHeading: 'This management link does not work',
     },
     myInvitations: {
       loading: 'Loading your invitations.',
@@ -499,18 +496,6 @@ export const UI = {
       unconfirmed: (email) =>
         `Open the link in the email we sent to ${email}. The link works for 1 hour. If it has expired, send a new one.`,
       resent: (email) => `We sent a new link to ${email}. It works for 1 hour.`,
-    },
-    passkey: {
-      saved:
-        'Passkey saved. On another device with the same Apple, Google or Microsoft account, use "Find my invitations" on the home page.',
-      cancelled: 'The passkey request was cancelled or timed out.',
-      failed: 'This browser could not use a passkey. Try another browser or device.',
-      opening: 'Opening your invitation.',
-      savedOn: (date) => `Saved ${date}`,
-      remove: 'Remove',
-      removeLabel: (number) => `Remove passkey ${number}`,
-      removeConfirm: 'Remove this passkey? It will no longer open this invitation.',
-      removed: 'Passkey removed.',
     },
     // Excel in English uses a comma between values.
     csv: {
@@ -545,10 +530,6 @@ export const UI = {
     landing: {
       all: 'Toate',
       useTemplate: (name) => `Folosește modelul ${name}`,
-      untitled: 'Invitația ta',
-      ended: 'Încheiată',
-      remove: 'Elimină',
-      removeLabel: (title) => `Elimină ${title} din Invitațiile mele`,
       carouselStatus: (n, total, occasion) => `Modelul ${n} din ${total}: ${occasion}`,
     },
     templateFeed: {
@@ -579,11 +560,11 @@ export const UI = {
       publishing: 'Se publică.',
       publishedHeading: 'Invitație publicată',
       changesPublishedHeading: 'Modificări publicate',
-      storageRefused: 'Acest browser nu poate păstra invitația, așa că salvează linkul de administrare acum.',
+      storageRefused:
+        'Acest browser nu poate păstra invitația. După o reîncărcare, Publică face o invitație nouă, iar aceasta rămâne în Invitațiile mele.',
       deletedOnServer: 'Această invitație a fost ștearsă împreună cu răspunsurile. Publică din nou pentru un link nou.',
       eventLinkCopied: 'Linkul invitației a fost copiat. Trimite-l într-un mesaj invitaților.',
       eventLinkShared: 'Linkul invitației a fost distribuit.',
-      manageLinkCopied: 'Linkul de administrare a fost copiat. Păstrează-l într-un loc privat.',
     },
     // The guest view of a published invitation and its reply form.
     guest: {
@@ -825,13 +806,14 @@ export const UI = {
       endedHeading: 'Această invitație s-a încheiat',
       loadFailedHeading: 'Invitația nu a putut fi încărcată',
       eventLinkCopied: 'Linkul invitației a fost copiat. Trimite-l într-un mesaj invitaților.',
-      managementLinkCopied: 'Linkul de administrare a fost copiat. Trimite-l într-un mesaj privat.',
       copyPrompt: 'Copiază acest link:',
       deleteConfirm: 'Ștergi această invitație și toate răspunsurile ei? Acțiunea nu poate fi anulată.',
       deletedHeading: 'Invitație ștearsă',
       deletedMessage: 'Invitația și toate răspunsurile au fost șterse de pe Petalpost.',
       incompleteHeading: 'Acest link de administrare este incomplet',
       incompleteMessage: 'Acest link de administrare este incomplet. Deschide linkul întreg de unde l-ai salvat.',
+      claiming: 'Se adaugă invitația în contul tău.',
+      claimFailedHeading: 'Acest link de administrare nu funcționează',
     },
     myInvitations: {
       loading: 'Se încarcă invitațiile.',
@@ -848,18 +830,6 @@ export const UI = {
       unconfirmed: (email) =>
         `Deschide linkul din emailul trimis la ${email}. Linkul funcționează o oră. Dacă a expirat, trimite unul nou.`,
       resent: (email) => `Am trimis un link nou la ${email}. Funcționează o oră.`,
-    },
-    passkey: {
-      saved:
-        'Cheia de acces a fost salvată. Pe alt dispozitiv cu același cont Apple, Google sau Microsoft, folosește „Găsește invitațiile mele” de pe pagina principală.',
-      cancelled: 'Cererea pentru cheia de acces a fost anulată sau a expirat.',
-      failed: 'Acest browser nu a putut folosi o cheie de acces. Încearcă alt browser sau alt dispozitiv.',
-      opening: 'Se deschide invitația.',
-      savedOn: (date) => `Salvată pe ${date}`,
-      remove: 'Elimină',
-      removeLabel: (number) => `Elimină cheia de acces ${number}`,
-      removeConfirm: 'Elimini această cheie de acces? Ea nu va mai deschide invitația.',
-      removed: 'Cheia de acces a fost eliminată.',
     },
     // Excel in Romanian uses the comma as the decimal mark and a semicolon between values.
     csv: {
@@ -897,7 +867,7 @@ export const UI = {
  * @param {string} lang
  * @param {{
  *   replyNameLimit: number, partySizeLimit: number, replyNoteLimit: number, dailyEvents: number,
- *   eventResponses: number, eventPasskeys: number, partyNameLimit: number, partySeatsLimit: number,
+ *   eventResponses: number, partyNameLimit: number, partySeatsLimit: number,
  *   eventParties: number, updateNoticeLimit: number, passwordMin: number, passwordMax: number,
  *   signUpsPerDay: number
  * }} limits
@@ -910,7 +880,6 @@ export function apiMessages(
     replyNoteLimit,
     dailyEvents,
     eventResponses,
-    eventPasskeys,
     partyNameLimit,
     partySeatsLimit,
     eventParties,
@@ -943,16 +912,13 @@ export function apiMessages(
       replyChanged: 'Acest răspuns a fost modificat în alt browser. Este afișat cel mai recent răspuns.',
       dailyEvents: `Ai publicat deja ${dailyEvents} invitații azi. Încearcă din nou mâine.`,
       verifyFirst: 'Confirmă adresa de email înainte să publici prima invitație.',
+      verifyClaim: 'Confirmă adresa de email înainte să adaugi această invitație în contul tău.',
+      claimOwned:
+        'Acest link de administrare nu mai funcționează, deoarece invitația aparține unui cont. Conectează-te cu acel cont ca să o deschizi.',
       eventFull: `Această invitație are deja ${eventResponses} răspunsuri, limita maximă acceptată.`,
       guestListReply: 'Această invitație primește confirmări doar prin linkurile personale trimise de gazdă.',
       replyLinkUnavailable: UI.ro.guest.replyLinkUnavailable,
       modeHasParties: 'Nu poți reveni la modul deschis după ce ai adăugat grupuri pe lista de invitați.',
-      signInExpired:
-        'Conectarea cu cheia de acces a expirat. Apasă din nou „Găsește invitațiile mele” pe pagina principală.',
-      passkey: 'Cheia de acces nu a putut fi verificată. Încearcă din nou.',
-      passkeyMissing:
-        'Această cheie de acces nu mai deschide nicio invitație. Este posibil ca invitația să fi fost ștearsă.',
-      eventPasskeys: `Această invitație are deja ${eventPasskeys} chei de acces, limita maximă acceptată.`,
       party: `Introdu un nume de 1 până la ${partyNameLimit} de caractere și alege între 1 și ${partySeatsLimit} de locuri.`,
       partyName: UI.ro.guestList.renameInvalid(partyNameLimit),
       partyMissing: 'Grupul nu mai există pe lista de invitați.',
@@ -1013,14 +979,13 @@ export function apiMessages(
     replyChanged: 'This reply changed in another browser. The latest answer is shown.',
     dailyEvents: `You have published ${dailyEvents} invitations today. Try again tomorrow.`,
     verifyFirst: 'Confirm your email address before you publish your first invitation.',
+    verifyClaim: 'Confirm your email address before you add this invitation to your account.',
+    claimOwned:
+      'This management link no longer works, because the invitation belongs to an account. Sign in with that account to open it.',
     eventFull: `This invitation already has ${eventResponses} replies, the most it can take.`,
     guestListReply: 'This invitation takes replies only through the personal links the host sends.',
     replyLinkUnavailable: UI.en.guest.replyLinkUnavailable,
     modeHasParties: 'You cannot switch back to the open mode once parties exist on the guest list.',
-    signInExpired: 'The passkey sign-in has expired. Use "Find my invitations" on the home page again.',
-    passkey: 'The passkey could not be checked. Try again.',
-    passkeyMissing: 'This passkey no longer opens an invitation. The invitation may have been deleted.',
-    eventPasskeys: `This invitation already has ${eventPasskeys} passkeys, the most it can take.`,
     party: `Enter a name of 1 to ${partyNameLimit} characters and choose between 1 and ${partySeatsLimit} seats.`,
     partyName: UI.en.guestList.renameInvalid(partyNameLimit),
     partyMissing: 'The party is no longer on the guest list.',

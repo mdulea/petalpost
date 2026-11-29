@@ -34,7 +34,6 @@ import {
   editorPage,
   fromBase64url,
   makeReply,
-  manageLink,
   newId,
   newSecret,
   partyLinkPrefix,
@@ -214,7 +213,7 @@ test('two simultaneous publishes with the same version give one success and one 
   assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
 });
 
-test('a publish with another secret cannot change the invitation', async () => {
+test('a publish from a browser without a session cannot change the invitation', async () => {
   const { client } = await setup();
   const cred = host();
   await client().publish(cred, party);
@@ -224,7 +223,7 @@ test('a publish with another secret cannot change the invitation', async () => {
   ]);
   assert.deepEqual(
     { statuses: results.map((r) => r.status), opened: (await client().loadEvent(cred.id)).data },
-    { statuses: [403, 403], opened: { t: 'birthday', d: partyFields } },
+    { statuses: [401, 401], opened: { t: 'birthday', d: partyFields } },
   );
 });
 
@@ -435,7 +434,7 @@ test('the public id or a wrong secret cannot list replies or delete the invitati
   ]);
   assert.deepEqual(
     { statuses: results.map((r) => r.status), answers: answers(await client().loadResponses(cred)) },
-    { statuses: [403, 403, 401, 401], answers: [sam] },
+    { statuses: [401, 401, 401, 401], answers: [sam] },
   );
 });
 
@@ -496,8 +495,8 @@ const put = (body, headers = {}) => ({
 });
 
 test('malformed requests get their status and an error message', async () => {
-  const { raw, cred } = await publishedEvent();
-  const auth = bearer(cred.secret);
+  const { raw, cred, hostCookie } = await publishedEvent();
+  const auth = { ...bearer(cred.secret), cookie: hostCookie };
   const event = `/api/events/${cred.id}`;
   const reply = `${event}/responses/${newId()}`;
   const fields = { t: 'birthday', d: partyFields };
@@ -509,9 +508,13 @@ test('malformed requests get their status and an error message', async () => {
     'a DELETE of the response list': [405, `${event}/responses`, { method: 'DELETE', headers: auth }],
     'a short event id': [400, '/api/events/abc', {}],
     'a response id with a character outside base64url': [400, `${event}/responses/${'+'.repeat(22)}`, {}],
-    'no Authorization header': [401, event, put(fields)],
-    'a Basic Authorization header': [401, event, put(fields, { authorization: `Basic ${cred.secret}` })],
-    'a short secret': [401, event, put(fields, bearer(cred.secret.slice(1)))],
+    'no session': [401, event, put(fields)],
+    'a Basic Authorization header': [
+      401,
+      event,
+      put(fields, { authorization: `Basic ${cred.secret}`, cookie: hostCookie }),
+    ],
+    'a short secret': [401, event, put(fields, { ...bearer(cred.secret.slice(1)), cookie: hostCookie })],
     'a body that is not JSON': [400, event, put('{t:', auth)],
     'a JSON array body': [400, event, put('[]', auth)],
     'a body over 8 KB': [413, event, put({ ...fields, pad: 'x'.repeat(8 * 1024) }, auth)],
@@ -869,25 +872,22 @@ test('private links read back to the credential they carry', () => {
   const origin = 'https://petalpost.example';
   const reply = responseLink(origin, eventId, id, secret);
   const roReply = responseLink(origin, eventId, id, secret, 'ro');
-  const manage = manageLink(origin, eventId, secret);
   assert.deepEqual(
     {
       reply: [reply.split('#')[0], readCredential(reply.slice(reply.indexOf('#')), 'r=')],
       roReply: [roReply.split('#')[0], readCredential(roReply.slice(roReply.indexOf('#')), 'r=')],
-      manage: [manage.split('#')[0], readCredential(manage.slice(manage.indexOf('#')), '')],
+      manage: readCredential(`#${eventId}.${secret}`, ''),
       event: eventLink(origin, eventId),
       roEvent: eventLink(origin, eventId, 'ro'),
       roEditor: editorPage(origin, 'ro'),
-      roManage: manageLink(origin, eventId, secret, 'ro').split('#')[0],
     },
     {
       reply: [`https://petalpost.example/e/${eventId}`, { id, secret }],
       roReply: [`https://petalpost.example/ro/e/${eventId}`, { id, secret }],
-      manage: ['https://petalpost.example/manage.html', { id: eventId, secret }],
+      manage: { id: eventId, secret },
       event: `https://petalpost.example/e/${eventId}`,
       roEvent: `https://petalpost.example/ro/e/${eventId}`,
       roEditor: 'https://petalpost.example/ro/editor.html',
-      roManage: 'https://petalpost.example/ro/manage.html',
     },
   );
 });

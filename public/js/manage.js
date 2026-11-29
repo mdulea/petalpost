@@ -1,13 +1,14 @@
-// Entry module of manage.html and ro/manage.html, the tracker of one published event. The credential is the
-// management link manage.html#<id>.<secret>, after a passkey sign-in manage.html#t=<id>.<token> with an access
-// token, or from My invitations manage.html#<id> with the session of the owning account, whose cred.secret is null.
-// A signed-out host who opens manage.html#<id> goes to the sign-in page, which returns here. The coordinator gates
-// section initialization behind a valid credential, owns one serialized action runner, builds each party's links
-// from the personal secret that the API returns, and stops all tracker work on any 410 ended response.
+// Entry module of manage.html and ro/manage.html, the tracker of one published event. My invitations opens
+// manage.html#<id>, and the session of the owning account is the only credential. The management link
+// manage.html#<id>.<secret> of an invitation from before accounts claims it for the signed-in account once, and then
+// the page continues at manage.html#<id>. A signed-out host goes to the sign-in page, and an unconfirmed one to the
+// confirmation page, and both return here. The coordinator gates section initialization behind a loaded invitation,
+// owns one serialized action runner, builds each party's links from the personal secret that the API returns, and
+// stops all tracker work on any 410 ended response.
 import './icons.js';
 import { createClient } from './api-client.js';
 import { UI, localeOf, normalizeLang, pagePath } from './i18n.js';
-import { endInvitation, makeInviteData, modeOf, partyLinks, rememberInvitation } from './invite.js';
+import { makeInviteData, modeOf, partyLinks } from './invite.js';
 import { mountInvites } from './mount.js';
 import { ID_PATTERN, readCredential } from './rsvp.js';
 import { leaveFor } from './site-header.js';
@@ -19,19 +20,11 @@ const lang = normalizeLang(document.documentElement.lang);
 const locale = lang === 'ro' ? localeOf('ro') : undefined;
 const copy = UI[lang].manage;
 
-const signedIn = readCredential(location.hash, 't=');
-const owned = ID_PATTERN.test(location.hash.slice(1)) ? { id: location.hash.slice(1), secret: null } : null;
-const cred = readCredential(location.hash, '') ?? signedIn ?? owned;
+const claim = readCredential(location.hash, '');
+const cred = claim ? { id: claim.id } : ID_PATTERN.test(location.hash.slice(1)) ? { id: location.hash.slice(1) } : null;
 const content = document.getElementById('manageContent');
 const statusEl = document.getElementById('manageStatus');
 let latestLoad = 0;
-// Reading localStorage throws when the browser blocks storage; null storage then keeps nothing.
-let storage = null;
-try {
-  storage = localStorage;
-} catch {
-  storage = null;
-}
 
 // A heading and message for a page that cannot show the event, such as after a failed load or a deletion.
 function showOnly(heading, message) {
@@ -44,7 +37,6 @@ function showOnly(heading, message) {
 const coordinator = createTrackerCoordinator({
   load,
   onEnded() {
-    if (cred) endInvitation(storage, cred.id);
     showOnly(copy.endedHeading, `${copy.endedHeading}.`);
   },
 });
@@ -72,9 +64,6 @@ const page = {
   copy,
   client,
   cred,
-  signedIn: Boolean(signedIn),
-  managementLink: Boolean(cred?.secret) && !signedIn,
-  storage,
   formatTime,
   setStatus,
   showOnly,
@@ -97,11 +86,6 @@ async function showEvent(data, request) {
   document.title = `${heading} | Petalpost`;
   content.hidden = false;
   mountInvites(document.getElementById('managePreview'), renderInvite(template, invite, { locale }));
-  // Only the management link goes on the browser's list, so a passkey sign-in or the account leaves it unchanged.
-  if (page.managementLink) {
-    const { title = '', date = '' } = data.d;
-    rememberInvitation(storage, { id: cred.id, secret: cred.secret, lang, title, date });
-  }
   const view = { ...data, parties, invite, mode, loadId: request };
   await Promise.all(
     SECTIONS.map((section) => {
@@ -118,13 +102,12 @@ async function load() {
   statusEl.textContent = copy.loading;
   const result = await client.loadResponses(cred);
   if (coordinator.isEnded() || request !== latestLoad) return;
-  if (result.status === 401 && cred === owned) {
+  if (result.status === 401) {
     leaveFor(pagePath('sign-in', lang));
   } else if (result.ok) {
     await showEvent(result.data, request);
     if (request === latestLoad && !coordinator.isEnded()) statusEl.textContent = '';
   } else if (result.status === 404) {
-    endInvitation(storage, cred.id);
     showOnly(copy.missingHeading, result.message);
   } else if (content.hidden) {
     showOnly(copy.loadFailedHeading, result.message);
@@ -133,12 +116,29 @@ async function load() {
   }
 }
 
-// Pasting a full management link after signing in can change only the fragment of this page.
+// Claims the invitation of the management link, then drops the secret from the address. False when the page left
+// for an account page or shows why the claim failed.
+async function claimInvitation() {
+  statusEl.textContent = copy.claiming;
+  const result = await client.claimInvitation(claim);
+  if (result.ok) {
+    history.replaceState(null, '', `#${claim.id}`);
+    return true;
+  }
+  if (result.status === 401) leaveFor(pagePath('sign-in', lang));
+  else if (result.status === 403 && result.data?.verify) leaveFor(pagePath('verify-email', lang));
+  else if (result.status === 403) showOnly(copy.claimFailedHeading, result.message);
+  else if (result.status === 404) showOnly(copy.missingHeading, result.message);
+  else if (result.status !== 410) showOnly(copy.loadFailedHeading, result.message);
+  return false;
+}
+
+// Pasting another link after signing in can change only the fragment of this page.
 window.addEventListener('hashchange', () => location.reload());
 
-if (cred) {
+if (!cred) {
+  showOnly(copy.incompleteHeading, copy.incompleteMessage);
+} else if (!claim || (await claimInvitation())) {
   SECTIONS.forEach((section) => section.init?.(page));
   load();
-} else {
-  showOnly(copy.incompleteHeading, copy.incompleteMessage);
 }

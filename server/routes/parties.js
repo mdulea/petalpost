@@ -1,17 +1,16 @@
-// Under /api/events/{eventId}/parties, POST by the host, without an access token, adds a batch from
+// Under /api/events/{eventId}/parties, POST by the host adds a batch from
 // {entries: [{id, name}], defaultSeats, lang}. PUT /{id} by the host adds one from {name, defaultSeats, lang}.
 // On /{id}, GET uses the personal secret, records the first and last opened times and returns
 // {t, d, name, defaultSeats, reply, deadlineClosed, table}. GET on /{id}/view uses the view secret and returns
 // {t, d, name} without recording an opened time. Both reads also return updateNotice when set.
 // PATCH on /parties by the host takes {ids, subEvents} and returns 204.
 // PATCH on /{id} with the personal secret saves a reply and returns {version}; DELETE withdraws it.
-// PATCH on /{id}/link by the host, without an access token, takes {action, linkGeneration} to revoke or regenerate
+// PATCH on /{id}/link by the host takes {action, linkGeneration} to revoke or regenerate
 // links.
 // PATCH on /{id}/seats by the host takes {partySize, meals?, version?} when there are no sub-events.
 // On /{id}/manage, PATCH {name} renames a party and DELETE removes it and its reply, both by the host.
-// PATCH on /{id}/reply by the host, without an access token, records or edits the reply even after the deadline.
-// "host" is the one access check of server/invitations.js: the owner's session, the management secret or a passkey
-// access token.
+// PATCH on /{id}/reply by the host records or edits the reply even after the deadline.
+// "host" is the one access check of server/invitations.js: the session of the owning account.
 import { validPartyName } from '../../public/js/guest-list.js';
 import { ID_PATTERN, PARTY_LIMITS } from '../../public/js/rsvp.js';
 import {

@@ -115,15 +115,7 @@
         Când gazda apasă „Publică”, Petalpost stochează textul invitației, modelul, culoarea de accent și stilul
         textului.
       </p>
-      <p>
-        Din pagina de administrare, gazda poate salva o cheie de acces pentru invitație. Dispozitivul gazdei păstrează
-        cheia privată și o deblochează cu Face ID, amprenta sau Windows Hello. Petalpost stochează doar identificatorul
-        cheii de acces, cheia ei publică, data salvării și un contor de semnături, împreună cu invitația. Petalpost nu
-        primește date despre față sau amprentă, niciun nume și nicio adresă de email. „Găsește invitațiile mele” de pe
-        pagina principală se conectează cu cheia de acces și îi dă paginii un token de acces valabil o oră. Petalpost
-        stochează doar un hash al tokenului, iar pagina îl păstrează în adresa ei, după <code>#</code>. Nu se setează
-        niciun cookie.
-      </p>
+
       <p>
         Pentru o invitație cu listă de invitați, Petalpost stochează numele și numărul implicit de locuri pe care gazda
         le introduce pentru fiecare grup. Când un invitat răspunde, Petalpost stochează numele, răspunsul, numărul de
@@ -168,10 +160,10 @@
       </p>
       <h2>Linkuri private</h2>
       <p>
-        Oricine are linkul de administrare poate vedea lista de invitați și răspunsurile și poate șterge invitația.
-        Oricine are linkul invitației o poate citi. La o invitație deschisă, invitatul poate și răspunde acolo și
-        primește un link de modificare. La o invitație cu listă de invitați, folosește linkul personal al grupului.
-        Oricine are un link de modificare sau un link personal poate vedea, modifica ori retrage acel răspuns.
+        Contul care deține o invitație îi poate vedea lista de invitați și răspunsurile și o poate șterge. Oricine are
+        linkul invitației o poate citi. La o invitație deschisă, invitatul poate și răspunde acolo și primește un link
+        de modificare. La o invitație cu listă de invitați, folosește linkul personal al grupului. Oricine are un link
+        de modificare sau un link personal poate vedea, modifica ori retrage acel răspuns.
       </p>
       <p>
         Partea secretă a unui link privat apare după <code>#</code>. Browserele nu trimit această parte a adresei către
@@ -179,18 +171,14 @@
         doar un hash al acestuia. Gazda poate copia din nou linkul personal al unui grup din pagina de administrare.
       </p>
       <p>
-        Când gazda apasă „Publică”, editorul salvează secretul de administrare în stocarea locală a browserului, astfel
-        încât să poată publica modificări după o reîncărcare. Ștergerea datelor site-ului îl elimină. Linkul de
-        administrare rămâne valabil dacă gazda l-a salvat. Linkul de modificare sau linkul personal rămâne în bara de
-        adrese și în istoricul browserului invitatului.
+        Când gazda apasă „Publică”, editorul salvează identificatorul invitației și cheia linkurilor ei personale în
+        stocarea locală a browserului, astfel încât să poată publica modificări după o reîncărcare. Ștergerea datelor
+        site-ului le elimină. Linkul de modificare sau linkul personal rămâne în bara de adrese și în istoricul
+        browserului invitatului.
       </p>
       <p>
-        Când se deschide un link de administrare, pagina adaugă titlul, data și linkul de administrare al invitației la
-        „Invitațiile mele”, în stocarea locală a browserului, astfel încât pagina principală să poată deschide din nou
-        pagina de administrare. Lista rămâne în acest browser și nu setează niciun cookie. Pentru a verifica dacă
-        fiecare invitație din listă mai există, pagina principală o cere de la Petalpost după identificatorul ei, la fel
-        ca linkul invitației, și afișează o invitație ștearsă sau expirată ca încheiată. Elimină o invitație cu butonul
-        ei „Elimină” sau golește toată lista ștergând datele site-ului din browser.
+        Un link de administrare de dinainte de conturi funcționează o singură dată. Gazda conectată care îl deschide
+        adaugă invitația în contul ei, iar după aceea linkul nu mai deschide nimic.
       </p>
 
       <h2>Temeiul legal al prelucrării</h2>
@@ -222,16 +210,13 @@
         ca linkurile să afișeze că invitația s-a încheiat. Pentru o invitație deschisă, Petalpost le șterge automat la
         90 de zile de la data evenimentului sau de la ultima modificare a invitației, dacă aceasta este mai recentă, ori
         la 90 de zile de la ultima modificare pentru o invitație fără dată. Invitatul își poate retrage răspunsul prin
-        linkul de modificare sau prin linkul personal. Ștergerea invitației elimină și cheile ei de acces și tokenurile
-        de acces. O cheie de acces a unei invitații șterse rămâne pe dispozitivul gazdei până când gazda o elimină.
-        Cheia nu mai poate deschide invitația.
+        linkul de modificare sau prin linkul personal.
       </p>
 
       <h2>Drepturile tale</h2>
       <p>
-        Un cont nu conține încă invitații, deci singura dovadă că o invitație sau un răspuns îți aparține este linkul
-        privat. Gazda cu linkul de administrare vede invitația, lista de invitați și răspunsurile. Invitatul cu linkul
-        de modificare sau cu linkul personal își poate vedea și modifica propriul răspuns.
+        Contul care deține o invitație vede invitația, lista de invitați și răspunsurile. Invitatul cu linkul de
+        modificare sau cu linkul personal își poate vedea și modifica propriul răspuns.
       </p>
       <p>
         Pentru orice altă solicitare, scrie la <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a>. Poți cere

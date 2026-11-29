@@ -28,18 +28,19 @@ export async function emailLink(page, address) {
 }
 
 // Signs the page's browser context up with a fresh address, confirms it unless verify is false and signs in, through
-// the API, as a host who did so on the account pages earlier. Returns the address.
+// the API, as a host who did so on the account pages earlier. With signUp false, it only signs in to the confirmed
+// account of email, as the same host in another browser. Returns the address.
 // WebKit keeps no Secure cookie on http://localhost, so the context sends every /api request with the session cookie
 // through Playwright.
-export async function signIn(page, { email = freshEmail(), verify = true } = {}) {
+export async function signIn(page, { email = freshEmail(), verify = true, signUp = true } = {}) {
   const { origin } = new URL(test.info().project.use.baseURL);
   const post = async (path, data) => {
     const response = await page.request.post(path, { data, headers: { origin } });
     expect(response.status(), path).toBeLessThan(300);
     return response;
   };
-  await post('/api/account/sign-up', { email, password: PASSWORD });
-  if (verify) {
+  if (signUp) await post('/api/account/sign-up', { email, password: PASSWORD });
+  if (signUp && verify) {
     const token = new URL(await emailLink(page, email)).hash.replace(/^#token=/, '');
     await post('/api/account/verify', { token });
   }
@@ -53,11 +54,11 @@ export async function signIn(page, { email = freshEmail(), verify = true } = {})
   return email;
 }
 
-// A browser of its own, as newBrowser gives, whose host is signed in to a confirmed account of their own.
+// A browser of its own, as newBrowser gives, whose host is signed in to a confirmed account of their own, with the
+// account's email address.
 export async function newHost(browser, options = {}) {
   const host = await newBrowser(browser, options);
-  await signIn(host.page);
-  return host;
+  return { ...host, email: await signIn(host.page) };
 }
 
 // Shows the editor step, as a host does with the step bar: design, details or review.
@@ -65,8 +66,8 @@ export async function editorStep(page, step) {
   await page.click(`#steps [data-step="${step}"]`);
 }
 
-// Publishes a birthday invitation with the title and the other fields, keyed by input id, and returns the links the
-// editor shows. Each field is filled on the step that holds it.
+// Publishes a birthday invitation with the title and the other fields, keyed by input id, and returns the invitation
+// link and the tracker link that the editor shows. Each field is filled on the step that holds it.
 export async function publish(page, title, fields = {}) {
   await page.goto('editor.html?t=birthday');
   await page.fill('#title', title);
@@ -80,6 +81,6 @@ export async function publish(page, title, fields = {}) {
   await expect(page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
   return {
     invitation: await page.locator('#eventLink').inputValue(),
-    manage: await page.locator('#manageLink').inputValue(),
+    manage: await page.locator('#trackerLink').getAttribute('href'),
   };
 }

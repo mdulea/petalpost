@@ -160,7 +160,7 @@ test('the API refuses an empty, unknown or repeated choice, an unknown party and
   assert.equal(await status([id, newId()], ['civil']), 404);
   assert.equal(
     (await client(newId()).setPartySubEvents({ ...cred, secret: host().secret }, [id], ['civil'])).status,
-    403,
+    401,
   );
   const open = host();
   await client().publish(open, { ...wedding([civil]), d: { ...wedding([civil]).d, mode: 'open' } });

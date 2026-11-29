@@ -22,7 +22,9 @@ export function createCounter(beacon, lang) {
  * Every method resolves {ok, status, data, message} and never throws: data is the parsed JSON body or null,
  * message is null on success and text to show the user on failure, and status is 0 when the network failed.
  * When onEnded is supplied, a 410 response invokes onEnded({status: 410, data, message}) before resolving.
- * Credentials are {id, secret, version}; version is null before the first successful write.
+ * Credentials are {id, secret, version}; version is null before the first successful write. The host methods send only
+ * the session cookie, so they read only cred.id. publish sends cred.secret, the invitation's link key, which a create
+ * needs, and claimInvitation sends cred.secret, the management secret of an invitation from before accounts.
  * @param {typeof fetch} [fetchFn]
  * @param {{ lang?: string, onEnded?: (info: { status: number, data: any, message: string }) => void }} [options]
  */
@@ -71,19 +73,22 @@ export function createClient(fetchFn = fetch, { lang = 'en', onEnded = undefined
     // Creates the event, or updates it when cred.version is set. record is the editor's {t, d}. The page language
     // goes with it for the server's count. data is {version, created}.
     publish: (cred, record) => save(eventPath(cred.id), cred, { t: record.t, d: record.d, lang: code }),
+    // Gives the invitation without an owner, whose management secret cred.secret is, to the signed-in account; data is
+    // null. A 401 means signed out, and a 403 with data.verify means the email address is unconfirmed.
+    claimInvitation: (cred) => call('POST', `${eventPath(cred.id)}/claim`, cred.secret, {}),
     // Public presentation fields {t, d} of an event.
     loadEvent: (id) => call('GET', eventPath(id)),
-    saveUpdate: (cred, updateNotice) => call('PATCH', eventPath(cred.id), cred.secret, { updateNotice }),
+    saveUpdate: (cred, updateNotice) => call('PATCH', eventPath(cred.id), null, { updateNotice }),
     // Removes the event and every reply to it; data is null.
-    deleteEvent: (cred) => call('DELETE', eventPath(cred.id), cred.secret),
+    deleteEvent: (cred) => call('DELETE', eventPath(cred.id), null),
     // Switches the invitation between open and guestList modes; data is {mode, version}.
-    switchMode: (cred, mode) => call('PATCH', `${eventPath(cred.id)}/mode`, cred.secret, { mode }),
+    switchMode: (cred, mode) => call('PATCH', `${eventPath(cred.id)}/mode`, null, { mode }),
     // data is {t, d, version, responses, totals}, with parties, tables and each unattached reply's id in guest-list
     // mode.
-    loadResponses: (cred) => call('GET', `${eventPath(cred.id)}/responses`, cred.secret),
+    loadResponses: (cred) => call('GET', `${eventPath(cred.id)}/responses`, null),
     // Attaches an earlier unattached reply to a party without a reply; data is null.
     attachReply: (cred, responseId, partyId) =>
-      call('POST', `${replyPath(cred.id, responseId)}/attach`, cred.secret, { partyId }),
+      call('POST', `${replyPath(cred.id, responseId)}/attach`, null, { partyId }),
     // Creates the guest's reply {name, attending, partySize, answers?, note}, or updates it when cred.version is set.
     // The page language goes with it for the server's count. data is {version, created}.
     saveReply: (eventId, cred, reply) => save(replyPath(eventId, cred.id), cred, { ...reply, lang: code }),
@@ -92,25 +97,11 @@ export function createClient(fetchFn = fetch, { lang = 'en', onEnded = undefined
     // Removes the guest's reply at cred.version; a reply that is already gone counts as withdrawn. data is null.
     withdrawReply: (eventId, cred) =>
       call('DELETE', replyPath(eventId, cred.id), cred.secret, { version: cred.version }),
-    // A registration challenge for a passkey of the event; data is {challenge}. cred.secret must be the
-    // management secret, because an access token cannot save passkeys.
-    passkeyChallenge: (cred) => call('POST', `${eventPath(cred.id)}/passkeys/challenge`, cred.secret, {}),
-    // Saves the passkey from the base64url registration {clientDataJSON, attestationObject}; data is {}.
-    savePasskey: (cred, registration) => call('POST', `${eventPath(cred.id)}/passkeys`, cred.secret, registration),
-    // Lists the invitation's passkeys as {passkeys: [{id, createdAt}]} using either management credential.
-    listPasskeys: (cred) => call('GET', `${eventPath(cred.id)}/passkeys`, cred.secret),
-    // Removes one passkey using the management secret; a passkey that is already gone counts as removed.
-    removePasskey: (cred, id) => call('DELETE', `${eventPath(cred.id)}/passkeys`, cred.secret, { id }),
-    // A sign-in challenge without a known invitation; data is {challenge}.
-    signInChallenge: () => call('POST', '/api/passkeys/challenge', null, {}),
-    // Signs in with the base64url {id, clientDataJSON, authenticatorData, signature}; data is
-    // {eventId, token, expiresAt}, and the token works in place of the management secret until expiresAt.
-    signIn: (assertion) => call('POST', '/api/passkeys/sign-in', null, assertion),
     // Adds one party using an id that the tracker can reuse after a lost confirmation.
-    addParty: (cred, id, party) => call('PUT', partyPath(cred.id, id), cred.secret, { ...party, lang: code }),
-    // Revokes or regenerates a party's links using the management secret.
+    addParty: (cred, id, party) => call('PUT', partyPath(cred.id, id), null, { ...party, lang: code }),
+    // Revokes or regenerates a party's links.
     changePartyLink: (cred, id, action, linkGeneration = null) =>
-      call('PATCH', `${partyPath(cred.id, id)}/link`, cred.secret, { action, linkGeneration }),
+      call('PATCH', `${partyPath(cred.id, id)}/link`, null, { action, linkGeneration }),
     // Adds entries with retryable ids. added counts the entries the API confirmed, including replays.
     async addParties(cred, entries, defaultSeats, lang = code) {
       const path = `${eventPath(cred.id)}/parties`;
@@ -124,7 +115,7 @@ export function createClient(fetchFn = fetch, { lang = 'en', onEnded = undefined
           if (body.entries.length > 1) body.entries.pop();
           break;
         }
-        const result = await call('POST', path, cred.secret, body);
+        const result = await call('POST', path, null, body);
         if (!result.ok) return { ...result, added };
         added += body.entries.length;
       }
@@ -132,28 +123,27 @@ export function createClient(fetchFn = fetch, { lang = 'en', onEnded = undefined
     },
     // Invites the parties of ids to the sub-events of subEventIds; data is null.
     setPartySubEvents: (cred, ids, subEventIds) =>
-      call('PATCH', `${eventPath(cred.id)}/parties`, cred.secret, { ids, subEvents: subEventIds }),
+      call('PATCH', `${eventPath(cred.id)}/parties`, null, { ids, subEvents: subEventIds }),
     // Sets, changes or clears (null) the RSVP deadline of a guest-list invitation.
-    setDeadline: (cred, deadline) => call('PATCH', `${eventPath(cred.id)}/deadline`, cred.secret, { deadline }),
+    setDeadline: (cred, deadline) => call('PATCH', `${eventPath(cred.id)}/deadline`, null, { deadline }),
     // Lets the host record or edit a party's reply in the tracker, even after the RSVP deadline.
-    saveHostPartyReply: (cred, id, reply) => call('PATCH', `${partyPath(cred.id, id)}/reply`, cred.secret, reply),
+    saveHostPartyReply: (cred, id, reply) => call('PATCH', `${partyPath(cred.id, id)}/reply`, null, reply),
     // Creates a table with a reusable id or updates the current version.
-    saveTable: (cred, id, table) => call('PUT', tablePath(cred.id, id), cred.secret, table),
-    removeTable: (cred, id, version) => call('DELETE', tablePath(cred.id, id), cred.secret, { version }),
+    saveTable: (cred, id, table) => call('PUT', tablePath(cred.id, id), null, table),
+    removeTable: (cred, id, version) => call('DELETE', tablePath(cred.id, id), null, { version }),
     // Publishes the seating plan with true and unpublishes it with false.
-    setSeatingPublished: (cred, published) =>
-      call('PATCH', `${eventPath(cred.id)}/seating`, cred.secret, { published }),
-    assignParty: (cred, id, tableId) => call('PATCH', `${partyPath(cred.id, id)}/table`, cred.secret, { tableId }),
+    setSeatingPublished: (cred, published) => call('PATCH', `${eventPath(cred.id)}/seating`, null, { published }),
+    assignParty: (cred, id, tableId) => call('PATCH', `${partyPath(cred.id, id)}/table`, null, { tableId }),
     loadParty: (eventId, cred) => call('GET', partyPath(eventId, cred.id), cred.secret),
-    renameParty: (cred, id, name) => call('PATCH', managePartyPath(cred.id, id), cred.secret, { name }),
-    deleteParty: (cred, id) => call('DELETE', managePartyPath(cred.id, id), cred.secret),
+    renameParty: (cred, id, name) => call('PATCH', managePartyPath(cred.id, id), null, { name }),
+    deleteParty: (cred, id) => call('DELETE', managePartyPath(cred.id, id), null),
     savePartyReply: (eventId, cred, reply) =>
       call('PATCH', partyPath(eventId, cred.id), cred.secret, { ...reply, version: cred.version, lang: code }),
     withdrawPartyReply: (eventId, cred) =>
       call('DELETE', partyPath(eventId, cred.id), cred.secret, { version: cred.version }),
     loadPartyView: (eventId, cred) => call('GET', `${partyPath(eventId, cred.id)}/view`, cred.secret),
     // Sets a party's reply seats from the tracker; data is {version}.
-    setPartySeats: (cred, id, update) => call('PATCH', `${partyPath(cred.id, id)}/seats`, cred.secret, update),
+    setPartySeats: (cred, id, update) => call('PATCH', `${partyPath(cred.id, id)}/seats`, null, update),
     // The account routes. The session cookie goes with each request, so no method takes a credential. A sign-up and a
     // new verification link send their page language for the email; data is {} for both.
     signUp: (email, password) => call('POST', '/api/account/sign-up', null, { email, password, lang: code }),

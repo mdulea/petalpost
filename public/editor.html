@@ -326,10 +326,6 @@
             <p class="status" id="publishStatus" role="status"></p>
             <div class="published" id="published" tabindex="-1" hidden>
               <h3 class="outcome" id="publishOutcome" hidden></h3>
-              <p class="warning">
-                Save the management link somewhere private. Anyone with it can see the replies and delete the
-                invitation. Petalpost cannot recover a lost management link.
-              </p>
               <div class="field">
                 <label for="eventLink">Invitation link for your guests</label>
                 <div class="copy-row">
@@ -343,13 +339,8 @@
                   </button>
                 </div>
               </div>
-              <div class="field">
-                <label for="manageLink">Management link, private</label>
-                <div class="copy-row">
-                  <input class="input" id="manageLink" readonly />
-                  <button class="btn btn-ghost btn-small" type="button" id="copyManageLink">Copy</button>
-                </div>
-              </div>
+              <p class="hint">See the replies on the tracker. It opens from My invitations in any browser where you sign in.</p>
+              <a class="btn btn-ghost btn-small" href="#" id="trackerLink">Open the tracker</a>
             </div>
           </section>
         </div>
