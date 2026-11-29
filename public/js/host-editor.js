@@ -49,7 +49,7 @@ import { resolvePublishResult } from './publish-recovery.js';
 import { attachCounter } from './reply-fields.js';
 import { editorPage, manageLink, newId, newSecret } from './rsvp.js';
 import { leaveFor } from './site-header.js';
-import { ACCENTS, formatWhen, getTemplate, renderInvite } from './templates.js';
+import { ACCENTS, TEXT_BLOCKS, formatWhen, getTemplate, renderInvite } from './templates.js';
 
 const SUB_EVENT_INPUTS = { name: 'text', date: 'date', time: 'time', venue: 'text' };
 
@@ -71,8 +71,6 @@ function downloadDataUrl(dataUrl, filename) {
 
 // The editor steps in order. Each names the data-step-panel that holds its controls.
 const STEPS = ['design', 'details', 'review'];
-// Focusing the field of a text block picks that block in the Text style panel.
-const FIELD_BLOCKS = { eyebrow: 'eyebrow', title: 'title', hosts: 'hosts', message: 'message', rsvp: 'rsvp' };
 
 export function initHostEditor({ state, storage, lang, locale }) {
   const editorCopy = UI[lang].editor;
@@ -250,9 +248,10 @@ export function initHostEditor({ state, storage, lang, locale }) {
     for (const select of styleSelects) select.value = String(style[select.dataset.style] ?? '');
   }
 
+  // Focusing the field of a text block picks that block in the Text style panel.
   form.addEventListener('focusin', (e) => {
-    const block = FIELD_BLOCKS[/** @type {HTMLInputElement} */ (e.target).name];
-    if (!block || styleBlock.value === block) return;
+    const block = /** @type {HTMLInputElement} */ (e.target).name;
+    if (!TEXT_BLOCKS.includes(block) || styleBlock.value === block) return;
     styleBlock.value = block;
     fillStyle();
   });

@@ -108,7 +108,6 @@ For a passkey, the server stores the credential id, the public key, the save dat
 
 A host cannot:
 
-- add a photo to the invitation;
 - recover a lost management link, although a saved passkey still opens the management page;
 - switch back to the open mode once the guest list has a party;
 - delete a single reply or edit an open-mode reply, its seats or its meal counts;
