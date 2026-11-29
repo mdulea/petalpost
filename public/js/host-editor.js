@@ -1,7 +1,10 @@
 // Host editor mode for editor.html and ro/editor.html. Initialized only when the page is opened by a host, so guest
-// visits skip template gallery rendering, photo tooling, and editor form setup.
+// visits skip editor form setup. The editor runs in the steps of STEPS: Design for the card text, its text style and
+// the accent, Details for the date, the place, the sub-events and the menu, and Review for the previews, the mode and
+// publishing. The live preview follows every control in every step.
 import { createClient, createCounter } from './api-client.js';
 import {
+  RISE,
   canShareLink,
   copyLink,
   createLimitAlert,
@@ -11,7 +14,7 @@ import {
   shareLinkNative,
   showOutcome,
 } from './editor-shared.js';
-import { UI, accentLabel, categoryLabel, localeOf, pagePath } from './i18n.js';
+import { UI, accentLabel, localeOf, pagePath } from './i18n.js';
 import {
   EDITABLE,
   FIELDS,
@@ -22,10 +25,9 @@ import {
   SUB_EVENT_LIMITS,
   addMenuOption,
   addSubEvent,
-  changePhoto,
   eventLink,
   eventPreviewMeta,
-  makeInviteData,
+  mapLink,
   moveSubEvent,
   removeMenuOption,
   removeSubEvent,
@@ -33,10 +35,10 @@ import {
   resetInvite,
   saveDraft,
   savePublishedEvent,
+  setTextStyle,
   shareLink,
   slug,
   storedPublishedEvent,
-  switchTemplate,
   updateInvite,
   updateSubEvent,
   whatsappLink,
@@ -47,7 +49,7 @@ import { resolvePublishResult } from './publish-recovery.js';
 import { attachCounter } from './reply-fields.js';
 import { editorPage, manageLink, newId, newSecret } from './rsvp.js';
 import { leaveFor } from './site-header.js';
-import { ACCENTS, categoriesFor, getTemplate, renderInvite, templatesFor } from './templates.js';
+import { ACCENTS, formatWhen, getTemplate, renderInvite } from './templates.js';
 
 const SUB_EVENT_INPUTS = { name: 'text', date: 'date', time: 'time', venue: 'text' };
 
@@ -67,28 +69,13 @@ function downloadDataUrl(dataUrl, filename) {
   link.click();
 }
 
-// Photos are downscaled to 1200px JPEG so drafts fit in browser storage.
-async function decodePhoto(file) {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    const scale = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(img.naturalWidth * scale);
-    canvas.height = Math.round(img.naturalHeight * scale);
-    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL('image/jpeg', 0.85);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
+// The editor steps in order. Each names the data-step-panel that holds its controls.
+const STEPS = ['design', 'details', 'review'];
+// Focusing the field of a text block picks that block in the Text style panel.
+const FIELD_BLOCKS = { eyebrow: 'eyebrow', title: 'title', hosts: 'hosts', message: 'message', rsvp: 'rsvp' };
 
 export function initHostEditor({ state, storage, lang, locale }) {
   const editorCopy = UI[lang].editor;
-  const catalog = templatesFor(lang);
-  const categories = categoriesFor(lang);
 
   const form = /** @type {HTMLFormElement} */ (document.getElementById('form'));
   const previewCard = document.getElementById('previewCard');
@@ -104,10 +91,28 @@ export function initHostEditor({ state, storage, lang, locale }) {
     saveTimer = setTimeout(() => saveDraft(state, storage, lang), 250);
   }
 
+  const main = document.getElementById('main');
+  const phonePreview = document.getElementById('phonePreview');
+  const directions = document.getElementById('directions');
+  const directionsLink = /** @type {HTMLAnchorElement} */ (document.getElementById('directionsLink'));
+  const summary = document.getElementById('summary');
+
   function render() {
     renderInviteCard(previewCard, state, lang, locale);
-    form.classList.toggle('has-photo', Boolean(state.photo));
+    // The phone preview is drawn only on the Review step, where it shows, so its text fits its own size.
+    if (!phonePreview.hidden) {
+      mountInvites(document.getElementById('phoneCard'), renderInvite(getTemplate(state.t, lang), state.d, { locale }));
+    }
     /** @type {HTMLAnchorElement} */ (document.getElementById('previewGuest')).href = shareUrl();
+    document.getElementById('templateName').textContent = getTemplate(state.t, lang).name;
+    const directionsUrl = mapLink(state.d);
+    directions.hidden = !directionsUrl;
+    directionsLink.href = directionsUrl ?? '#';
+    const none = summary.dataset.none;
+    document.getElementById('summaryTitle').textContent = state.d.title || none;
+    document.getElementById('summaryWhen').textContent = formatWhen(state.d.date, state.d.time, locale) || none;
+    document.getElementById('summaryWhere').textContent =
+      [state.d.venue, state.d.address].filter(Boolean).join(', ') || none;
   }
 
   function commit() {
@@ -236,46 +241,31 @@ export function initHostEditor({ state, storage, lang, locale }) {
     /** @type {HTMLElement} */ (next?.querySelector('input') ?? addMenuOptionButton).focus();
   });
 
+  // Text style controls: the block select and the font, size and color selects of the chosen block.
+  const styleBlock = /** @type {HTMLSelectElement} */ (document.getElementById('styleBlock'));
+  const styleSelects = /** @type {HTMLSelectElement[]} */ ([...form.querySelectorAll('select[data-style]')]);
+
+  function fillStyle() {
+    const style = state.d.styles?.[styleBlock.value] ?? {};
+    for (const select of styleSelects) select.value = String(style[select.dataset.style] ?? '');
+  }
+
+  form.addEventListener('focusin', (e) => {
+    const block = FIELD_BLOCKS[/** @type {HTMLInputElement} */ (e.target).name];
+    if (!block || styleBlock.value === block) return;
+    styleBlock.value = block;
+    fillStyle();
+  });
+
   function fillForm() {
     EDITABLE.forEach((f) => {
       form.elements[f].value = state.d[f] ?? '';
     });
     fillSubEvents();
     fillMenu();
+    fillStyle();
     showCounts();
   }
-
-  // Template picker.
-  const pickerTabs = document.getElementById('pickerTabs');
-  pickerTabs.innerHTML = categories
-    .map((c) => `<button class="filter" type="button" data-category="${c}">${categoryLabel(c, lang)}</button>`)
-    .join('');
-
-  function renderPicker(category) {
-    const active = categories.includes(category) ? category : categories[0];
-    pickerTabs
-      .querySelectorAll('.filter')
-      .forEach((/** @type {HTMLElement} */ b) => b.setAttribute('aria-pressed', String(b.dataset.category === active)));
-    mountInvites(
-      document.getElementById('picker'),
-      catalog
-        .filter((t) => t.category === active)
-        .map(
-          (t) => `
-      <label class="picker-item">
-        <input type="radio" name="template" value="${t.id}" ${t.id === state.t ? 'checked' : ''}>
-        ${renderInvite(t, makeInviteData(t, undefined, lang), { inline: true, decorative: true, locale })}
-        <span class="picker-name">${t.name}</span>
-      </label>`,
-        )
-        .join(''),
-    );
-  }
-
-  pickerTabs.addEventListener('click', (e) => {
-    const tab = /** @type {HTMLElement} */ (/** @type {Element} */ (e.target).closest('.filter'));
-    if (tab) renderPicker(tab.dataset.category);
-  });
 
   // Accent swatches.
   document.getElementById('swatches').innerHTML =
@@ -298,15 +288,49 @@ export function initHostEditor({ state, storage, lang, locale }) {
       if (renameMenuOption(state, Number(dataset.menuIndex), value, lang)) commit();
       return;
     }
-    if (name === 'template') {
-      switchTemplate(state, value, lang);
-      fillForm();
-    } else if (!updateInvite(state, name, value, lang)) {
+    if (e.target === styleBlock) {
+      fillStyle();
       return;
     }
+    if (dataset.style) {
+      if (setTextStyle(state, styleBlock.value, dataset.style, value, lang)) commit();
+      settlePreview();
+      return;
+    }
+    if (!updateInvite(state, name, value, lang)) return;
     commit();
-    if (name === 'template' || name === 'accent') settlePreview();
+    if (name === 'accent') settlePreview();
   });
+
+  // Steps. The step buttons and Back and Continue show one step's panels. The new panel rises in like a confirmation
+  // panel and takes focus, so a screen reader starts reading the step.
+  const stepButtons = /** @type {HTMLButtonElement[]} */ ([...document.querySelectorAll('#steps .editor-step')]);
+  const stepPanels = /** @type {HTMLElement[]} */ ([...form.querySelectorAll('[data-step-panel]')]);
+  const stepBack = /** @type {HTMLButtonElement} */ (document.getElementById('stepBack'));
+  const stepNext = /** @type {HTMLButtonElement} */ (document.getElementById('stepNext'));
+
+  function showStep(step, { focus = true } = {}) {
+    const index = STEPS.indexOf(step);
+    main.dataset.step = step;
+    for (const button of stepButtons) {
+      if (button.dataset.step === step) button.setAttribute('aria-current', 'step');
+      else button.removeAttribute('aria-current');
+    }
+    for (const panel of stepPanels) panel.hidden = panel.dataset.stepPanel !== step;
+    stepBack.hidden = index === 0;
+    stepNext.hidden = index === STEPS.length - 1;
+    phonePreview.hidden = step !== 'review';
+    render();
+    if (!focus) return;
+    const panel = stepPanels.find((p) => p.dataset.stepPanel === step);
+    panel.focus({ preventScroll: true });
+    panel.scrollIntoView({ block: 'nearest' });
+    animate([panel], RISE, { duration: 250, easing: 'ease-out' });
+  }
+
+  for (const button of stepButtons) button.addEventListener('click', () => showStep(button.dataset.step));
+  stepBack.addEventListener('click', () => showStep(STEPS[STEPS.indexOf(main.dataset.step) - 1]));
+  stepNext.addEventListener('click', () => showStep(STEPS[STEPS.indexOf(main.dataset.step) + 1]));
 
   // On narrow layouts keep focused controls clear of the floating Preview button.
   const jumpPreview = document.querySelector('.jump-preview');
@@ -322,44 +346,6 @@ export function initHostEditor({ state, storage, lang, locale }) {
       });
     });
   });
-
-  async function loadPhoto(file) {
-    if (file !== null && (!file || !file.type.startsWith('image/'))) {
-      setStatus(editorCopy.chooseImage);
-      return;
-    }
-    const result = await changePhoto(state, file === null ? null : decodePhoto(file), storage, lang);
-    if (result === 'superseded') return;
-    if (result === 'refused') {
-      setStatus(editorCopy.imageRefused);
-      return;
-    }
-    commit();
-    if (file === null) setStatus('');
-    else if (result === 'saved') setStatus(editorCopy.photoAdded, { keep: true });
-    else setStatus(editorCopy.photoTooLarge, { keep: true });
-  }
-
-  const dropzone = document.getElementById('dropzone');
-  const photoInput = /** @type {HTMLInputElement} */ (document.getElementById('photoInput'));
-  photoInput.addEventListener('change', () => {
-    if (photoInput.files[0]) loadPhoto(photoInput.files[0]);
-    photoInput.value = '';
-  });
-  dropzone.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    dropzone.classList.add('is-over');
-  });
-  dropzone.addEventListener('dragleave', (e) => {
-    if (!dropzone.contains(/** @type {Node} */ (e.relatedTarget))) dropzone.classList.remove('is-over');
-  });
-  dropzone.addEventListener('drop', (e) => {
-    e.preventDefault();
-    dropzone.classList.remove('is-over');
-    loadPhoto(e.dataTransfer.files[0]);
-  });
-
-  document.getElementById('removePhoto').addEventListener('click', () => loadPhoto(null));
 
   document.getElementById('reset').addEventListener('click', () => {
     if (!window.confirm(editorCopy.resetConfirm)) return;
@@ -470,7 +456,10 @@ export function initHostEditor({ state, storage, lang, locale }) {
 
   publishButton.addEventListener('click', async () => {
     if (state.d.mode === 'guestList' && !state.d.date) {
+      // The Details step hides the publish status, so the status under the preview repeats the message.
       publishStatus.textContent = editorCopy.guestListDate;
+      setStatus(editorCopy.guestListDate, { keep: true });
+      showStep('details', { focus: false });
       document.getElementById('date').focus();
       return;
     }
@@ -537,6 +526,5 @@ export function initHostEditor({ state, storage, lang, locale }) {
 
   showPublished();
   fillForm();
-  renderPicker(getTemplate(state.t, lang).category);
-  render();
+  showStep(STEPS[0], { focus: false });
 }

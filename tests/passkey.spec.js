@@ -10,7 +10,7 @@
 // Run: pnpm test:browser tests/passkey.spec.js
 import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
-import { newHost, newBrowser, publish } from './browser-setup.js';
+import { editorStep, newBrowser, newHost, publish } from './browser-setup.js';
 
 // A Chromium virtual platform authenticator with user verification, which answers without a prompt.
 async function addAuthenticator(page) {
@@ -133,8 +133,11 @@ test('a passkey session manages parties without personal link controls', async (
   const { page, problems } = await newHost(browser);
   await addAuthenticator(page);
   await page.goto('/editor.html?t=birthday');
+  await editorStep(page, 'review');
   await page.check('input[name="mode"][value="guestList"]');
+  await editorStep(page, 'design');
   await page.fill('#title', 'Passkey guest list');
+  await editorStep(page, 'review');
   await page.click('#publish');
   const manageLink = page.locator('#manageLink');
   await expect(manageLink).toHaveValue(/manage\.html#/);

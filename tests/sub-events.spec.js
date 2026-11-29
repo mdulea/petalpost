@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
 import { MAX_SUB_EVENTS } from '../public/js/invite.js';
 import { formatWhen } from '../public/js/templates.js';
-import { newHost, newBrowser } from './browser-setup.js';
+import { editorStep, newBrowser, newHost } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding', locale: 'en-US' },
@@ -16,6 +16,7 @@ const LANGS = [
 
 // Adds a sub-event and fills the fields of its name, date, time and venue.
 async function addSubEvent(page, { name, date, time, venue }) {
+  await editorStep(page, 'details');
   await page.click('#addSubEvent');
   const item = page.locator('#subEvents > li').last();
   await expect(item.locator('[data-field="name"]')).toBeFocused();
@@ -55,6 +56,7 @@ for (const { lang, editor, locale } of LANGS) {
     await addSubEvent(page, { ...civil, name: 'Party' });
     await addSubEvent(page, church);
     await addSubEvent(page, dinner);
+    await editorStep(page, 'details');
     await page.locator('#sub0-name').fill(civil.name);
     await page.getByRole('button', { name: UI[lang].subEvents.part(3).upLabel }).click();
     await expect(page.getByRole('button', { name: UI[lang].subEvents.part(2).upLabel })).toBeFocused();
@@ -74,6 +76,7 @@ for (const { lang, editor, locale } of LANGS) {
     expect(await subEventNames(page)).toEqual(['Civil', 'Church']);
     await expect(page.locator('#sub1-venue')).toHaveValue(church.venue);
 
+    await editorStep(page, 'review');
     await page.click('#publish');
     await expect(page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
     const guest = await newBrowser(browser);
@@ -99,9 +102,11 @@ for (const { lang, editor, locale } of LANGS) {
     const { page } = host;
     await page.goto(editor);
     await page.fill('#title', 'Ana & Mihai');
+    await editorStep(page, 'details');
     await page.fill('#date', '2027-06-12');
     await page.fill('#time', '16:00');
     await expect(page.locator('#subEvents > li')).toHaveCount(0);
+    await editorStep(page, 'review');
     await page.click('#publish');
     await expect(page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
     const guest = await newBrowser(browser);
@@ -118,6 +123,8 @@ for (const { lang, editor, locale } of LANGS) {
 
 test(`the add button stops at ${MAX_SUB_EVENTS} sub-events`, async ({ page }) => {
   await page.goto('editor.html?t=wedding');
+  await editorStep(page, 'details');
+  await editorStep(page, 'details');
   for (let i = 0; i < MAX_SUB_EVENTS; i += 1) await page.click('#addSubEvent');
   await expect(page.locator('#subEvents > li')).toHaveCount(MAX_SUB_EVENTS);
   await expect(page.locator('#addSubEvent')).toBeDisabled();

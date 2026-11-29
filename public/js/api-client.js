@@ -68,12 +68,9 @@ export function createClient(fetchFn = fetch, { lang = 'en', onEnded = undefined
   const tablePath = (eventId, id) => `${eventPath(eventId)}/tables/${encodeURIComponent(id)}`;
 
   return {
-    // Creates the event, or updates it when cred.version is set. record is the editor's {t, d}; the photo
-    // position stays local. The page language goes with it for the server's count. data is {version, created}.
-    publish(cred, record) {
-      const { photoY, ...d } = record.d;
-      return save(eventPath(cred.id), cred, { t: record.t, d, lang: code });
-    },
+    // Creates the event, or updates it when cred.version is set. record is the editor's {t, d}. The page language
+    // goes with it for the server's count. data is {version, created}.
+    publish: (cred, record) => save(eventPath(cred.id), cred, { t: record.t, d: record.d, lang: code }),
     // Public presentation fields {t, d} of an event.
     loadEvent: (id) => call('GET', eventPath(id)),
     saveUpdate: (cred, updateNotice) => call('PATCH', eventPath(cred.id), cred.secret, { updateNotice }),

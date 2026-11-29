@@ -5,7 +5,7 @@
 // clock that the test moves.
 // Run: pnpm test:browser tests/countdowns.spec.js
 import { expect, test } from '@playwright/test';
-import { newHost, newBrowser } from './browser-setup.js';
+import { editorStep, newBrowser, newHost } from './browser-setup.js';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -41,9 +41,13 @@ for (const lang of ['en', 'ro']) {
     const copy = COPY[lang];
     const host = await newHost(browser);
     await host.page.goto(copy.editor);
+    await editorStep(host.page, 'review');
     await host.page.check('input[name="mode"][value="guestList"]');
+    await editorStep(host.page, 'design');
     await host.page.fill('#title', 'Daria');
+    await editorStep(host.page, 'details');
     await host.page.fill('#date', '2099-06-20');
+    await editorStep(host.page, 'review');
     await host.page.click('#publish');
     await expect(host.page.locator('#manageLink')).toHaveValue(/manage\.html#/);
     const manage = await host.page.locator('#manageLink').inputValue();

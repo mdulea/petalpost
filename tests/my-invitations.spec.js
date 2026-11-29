@@ -7,7 +7,7 @@
 // link; no page breaks the Content-Security-Policy or throws.
 // Run: pnpm test:browser tests/my-invitations.spec.js
 import { expect, test } from '@playwright/test';
-import { PASSWORD, emailLink, newBrowser, publish, signIn } from './browser-setup.js';
+import { editorStep, emailLink, newBrowser, PASSWORD, publish, signIn } from './browser-setup.js';
 
 const TITLE = 'Zoe turns 30';
 
@@ -15,6 +15,7 @@ const TITLE = 'Zoe turns 30';
 async function draftAndPublish(page) {
   await page.goto('editor.html?t=birthday');
   await page.fill('#title', TITLE);
+  await editorStep(page, 'review');
   await page.click('#publish');
 }
 
@@ -22,6 +23,7 @@ async function draftAndPublish(page) {
 async function publishesDraft(page) {
   await expect(page).toHaveURL(/\/editor\.html$/);
   await expect(page.locator('#title')).toHaveValue(TITLE);
+  await editorStep(page, 'review');
   await page.click('#publish');
   await expect(page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
 }

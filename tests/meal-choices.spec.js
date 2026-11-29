@@ -7,7 +7,7 @@
 // Run: pnpm test:browser tests/meal-choices.spec.js
 import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
-import { newHost, newBrowser } from './browser-setup.js';
+import { editorStep, newBrowser, newHost } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding' },
@@ -17,6 +17,7 @@ const LANGS = [
 // Adds a menu option for each name in the editor.
 async function addMenu(page, names) {
   for (const name of names) {
+    await editorStep(page, 'details');
     await page.click('#addMenuOption');
     await page.locator('#menuOptions input').last().fill(name);
   }
@@ -47,6 +48,7 @@ for (const { lang, editor } of LANGS) {
     await host.page.goto(editor);
     await host.page.fill('#title', 'Ana & Mihai');
     await addMenu(host.page, ['Standard', 'Vegetarian']);
+    await editorStep(host.page, 'review');
     await host.page.click('#publish');
     await expect(host.page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
     const invitation = await host.page.locator('#eventLink').inputValue();
@@ -91,7 +93,9 @@ for (const { lang, editor } of LANGS) {
     const host = await newHost(browser);
     await host.page.goto(editor);
     await addMenu(host.page, ['Standard', 'Child']);
+    await editorStep(host.page, 'review');
     await host.page.check('input[name="mode"][value="guestList"]');
+    await editorStep(host.page, 'review');
     await host.page.click('#publish');
     await expect(host.page.locator('#manageLink')).toHaveValue(/manage\.html#/);
     await host.page.goto(await host.page.locator('#manageLink').inputValue());
@@ -143,9 +147,12 @@ test('the editor stops at 6 menu options, and an invitation without them shows n
   await host.page.goto('editor.html?t=wedding');
   await addMenu(host.page, ['A', 'B', 'C', 'D', 'E', 'F']);
   await expect(host.page.locator('#addMenuOption')).toBeDisabled();
+  await editorStep(host.page, 'details');
+  await editorStep(host.page, 'details');
   for (let i = 0; i < 6; i++) await host.page.locator('#menuOptions button').first().click();
   await expect(host.page.locator('#menuOptions li')).toHaveCount(0);
   await expect(host.page.locator('#addMenuOption')).toBeFocused();
+  await editorStep(host.page, 'review');
   await host.page.click('#publish');
   await expect(host.page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
   const guest = await newBrowser(browser);

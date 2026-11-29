@@ -5,7 +5,7 @@
 // Also checks the reminder queue, localized WhatsApp text and marks that last for the tab session.
 // Run: pnpm test:browser tests/personal-link.spec.js
 import { expect, test } from '@playwright/test';
-import { newHost, newBrowser } from './browser-setup.js';
+import { editorStep, newBrowser, newHost } from './browser-setup.js';
 
 const COPY = {
   en: {
@@ -91,7 +91,9 @@ for (const lang of ['en', 'ro']) {
     const otherCopy = COPY[otherLang];
     const host = await newHost(browser);
     await host.page.goto(copy.editor);
+    await editorStep(host.page, 'review');
     await host.page.check('input[name="mode"][value="guestList"]');
+    await editorStep(host.page, 'review');
     await host.page.click('#publish');
     const manage = host.page.locator('#manageLink');
     await expect(manage).toHaveValue(/manage\.html#/);
@@ -149,8 +151,11 @@ for (const lang of ['en', 'ro']) {
     const otherCopy = COPY[otherLang];
     const host = await newHost(browser, { permissions: ['clipboard-read', 'clipboard-write'] });
     await host.page.goto(copy.editor);
+    await editorStep(host.page, 'review');
     await host.page.check('input[name="mode"][value="guestList"]');
+    await editorStep(host.page, 'design');
     await host.page.fill('#title', 'Daria');
+    await editorStep(host.page, 'review');
     await host.page.click('#publish');
     const manage = host.page.locator('#manageLink');
     await expect(manage).toHaveValue(/manage\.html#/);
@@ -325,8 +330,11 @@ for (const lang of ['en', 'ro']) {
     const copy = COPY[lang];
     const host = await newHost(browser, { permissions: ['clipboard-read', 'clipboard-write'] });
     await host.page.goto(copy.editor);
+    await editorStep(host.page, 'review');
     await host.page.check('input[name="mode"][value="guestList"]');
+    await editorStep(host.page, 'design');
     await host.page.fill('#title', 'Daria');
+    await editorStep(host.page, 'review');
     await host.page.click('#publish');
     const manage = host.page.locator('#manageLink');
     await expect(manage).toHaveValue(/manage\.html#/);

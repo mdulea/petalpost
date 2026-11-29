@@ -6,7 +6,7 @@
     <title>Petalpost | Make your invite</title>
     <meta
       name="description"
-      content="Choose a template, add your photo, names, date and address, then publish it to collect replies or download a PNG."
+      content="Choose a template, add names, a date and an address, pick the fonts and colors, then publish it to collect replies or download a PNG."
     />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://www.petalpost.ro/editor.html" />
@@ -21,7 +21,7 @@
     <meta property="og:title" content="Petalpost | Make your invite" />
     <meta
       property="og:description"
-      content="Choose a template, add your photo, names, date and address, then publish it to collect replies or download a PNG."
+      content="Choose a template, add names, a date and an address, pick the fonts and colors, then publish it to collect replies or download a PNG."
     />
     <meta property="og:url" content="https://www.petalpost.ro/editor.html" />
     <meta property="og:image" content="https://www.petalpost.ro/og-image.png" />
@@ -100,164 +100,282 @@
           <h1>Make it yours</h1>
           <p>Changes save in this browser as you type.</p>
           <p class="editor-intro owner-only">
-            Choose a design, add your photo and fill in the names, date, time, venue, address and a short note. Pick an
-            accent color, then publish the invite to collect replies or download it as an image. Need ideas? See the
+            Write the card text and choose its look, add the date and place, then review the invitation. Publish it to
+            collect replies or download it as an image. Need ideas? See the
             <a href="/invitation-wording.html">invitation wording guide</a> and
             <a href="/when-to-send-invitations.html">when to send invitations</a>.
           </p>
         </div>
       </div>
 
-      <form class="editor-form" id="form" autocomplete="off" novalidate>
-        <section class="panel" id="templates-panel" aria-labelledby="h-template">
-          <h2 id="h-template">
-            <svg class="icon"><use href="#i-layout" /></svg>Template
-          </h2>
-          <div
-            class="filters picker-tabs"
-            id="pickerTabs"
-            role="group"
-            aria-label="Show templates for an occasion"
-          ></div>
-          <div class="picker" id="picker" role="radiogroup" aria-labelledby="h-template"></div>
-        </section>
-
-        <section class="panel" id="photo-panel" aria-labelledby="h-photo">
-          <h2 id="h-photo">
-            <svg class="icon"><use href="#i-image" /></svg>Photo
-          </h2>
-          <label class="dropzone" id="dropzone">
-            <input type="file" id="photoInput" accept="image/*" />
-            <svg class="icon"><use href="#i-upload" /></svg>
-            <strong>Upload a photo</strong>
-            <span class="hint">Drop an image here or tap to choose. It replaces the illustration.</span>
-          </label>
-          <div class="photo-tools">
-            <div class="field">
-              <label for="photoY">Photo position</label>
-              <input class="range" type="range" id="photoY" name="photoY" min="0" max="100" value="50" />
-            </div>
-            <button class="btn btn-ghost btn-small" type="button" id="removePhoto">
-              <svg class="icon"><use href="#i-trash" /></svg>Use the illustration instead
+      <nav class="editor-steps owner-only" id="steps" aria-label="Editor steps">
+        <ol class="step-list">
+          <li>
+            <button class="editor-step" type="button" data-step="design" aria-current="step">
+              <span class="step-number">1</span>Design
             </button>
-          </div>
-        </section>
+          </li>
+          <li>
+            <button class="editor-step" type="button" data-step="details">
+              <span class="step-number">2</span>Details
+            </button>
+          </li>
+          <li>
+            <button class="editor-step" type="button" data-step="review">
+              <span class="step-number">3</span>Review
+            </button>
+          </li>
+        </ol>
+      </nav>
 
-        <section class="panel" id="details-panel" aria-labelledby="h-details">
-          <h2 id="h-details">
-            <svg class="icon"><use href="#i-pen" /></svg>Details
-          </h2>
-          <div class="field">
-            <label for="eyebrow">Opening line</label>
-            <input class="input" id="eyebrow" name="eyebrow" />
-          </div>
-          <div class="field">
-            <label for="title">Event name or names</label>
-            <input class="input" id="title" name="title" />
-          </div>
-          <div class="field">
-            <label for="hosts">Hosted by</label>
-            <input class="input" id="hosts" name="hosts" />
-          </div>
-        </section>
+      <form class="editor-form" id="form" autocomplete="off" novalidate>
+        <div class="step-panel" data-step-panel="design" tabindex="-1" aria-label="Design">
+          <section class="panel" id="template-panel" aria-labelledby="h-template">
+            <h2 id="h-template">
+              <svg class="icon"><use href="#i-layout" /></svg>Template
+            </h2>
+            <div class="template-row">
+              <p class="template-name" id="templateName"></p>
+              <a class="btn btn-ghost btn-small" href="/templates.html">Change template</a>
+            </div>
+          </section>
 
-        <section class="panel" aria-labelledby="h-when">
-          <h2 id="h-when">
-            <svg class="icon"><use href="#i-calendar" /></svg>When and where
-          </h2>
-          <div class="field-row">
+          <section class="panel" id="text-panel" aria-labelledby="h-text">
+            <h2 id="h-text">
+              <svg class="icon"><use href="#i-pen" /></svg>Card text
+            </h2>
             <div class="field">
-              <label for="date">Date</label>
-              <input class="input" type="date" id="date" name="date" />
+              <label for="eyebrow">Opening line</label>
+              <input class="input" id="eyebrow" name="eyebrow" />
             </div>
             <div class="field">
-              <label for="time">Start time</label>
-              <input class="input" type="time" id="time" name="time" />
+              <label for="title">Event name or names</label>
+              <input class="input" id="title" name="title" />
             </div>
-          </div>
-          <div class="field">
-            <label for="venue">Venue</label>
-            <input class="input" id="venue" name="venue" />
-          </div>
-          <div class="field">
-            <label for="address">Address</label>
-            <input class="input" id="address" name="address" />
-            <span class="hint">Guests get a map button for this address.</span>
-          </div>
-        </section>
-
-        <section class="panel" id="sub-events-panel" aria-labelledby="h-sub-events">
-          <h2 id="h-sub-events">
-            <svg class="icon"><use href="#i-calendar" /></svg>Schedule
-          </h2>
-          <p class="hint">
-            Add the parts of your event, such as the ceremony and the party. Guests see each part, and the calendar file
-            gets one entry for each part with a date.
-          </p>
-          <ol class="sub-events" id="subEvents"></ol>
-          <button class="btn btn-ghost btn-small" type="button" id="addSubEvent">
-            <svg class="icon"><use href="#i-plus" /></svg>Add a part
-          </button>
-        </section>
-
-        <section class="panel" id="menu-panel" aria-labelledby="h-menu">
-          <h2 id="h-menu">
-            <svg class="icon"><use href="#i-heart" /></svg>Menu
-          </h2>
-          <p class="hint">
-            Add the menu options you offer, such as standard, vegetarian and child. A guest who attends gives the number
-            of people for each option.
-          </p>
-          <ol class="sub-events" id="menuOptions"></ol>
-          <button class="btn btn-ghost btn-small" type="button" id="addMenuOption">
-            <svg class="icon"><use href="#i-plus" /></svg>Add a menu option
-          </button>
-        </section>
-
-        <section class="panel" aria-labelledby="h-note">
-          <h2 id="h-note">
-            <svg class="icon"><use href="#i-heart" /></svg>Note and reply
-          </h2>
-          <div class="field">
-            <label for="message">Short note</label>
-            <textarea class="input" id="message" name="message"></textarea>
-            <span class="hint">Up to two lines show on the card.</span>
-          </div>
-          <div class="field">
-            <label for="rsvp">How to reply</label>
-            <input class="input" id="rsvp" name="rsvp" />
-          </div>
-          <div class="field" role="radiogroup" aria-labelledby="h-mode" aria-describedby="modeHint">
-            <span class="field-label" id="h-mode">Who can reply</span>
-            <div class="choices">
-              <label class="choice"><input type="radio" name="mode" value="open" checked />Anyone with the link</label>
-              <label class="choice"><input type="radio" name="mode" value="guestList" />Only my guest list</label>
+            <div class="field">
+              <label for="hosts">Hosted by</label>
+              <input class="input" id="hosts" name="hosts" />
             </div>
-            <span class="hint" id="modeHint"
-              >Choose who can reply when you first publish. You can switch an open invitation to a guest list from its
-              tracker. With a guest list, the invitation link shows the invitation without a reply form.</span
-            >
-          </div>
-        </section>
+            <div class="field">
+              <label for="message">Short note</label>
+              <textarea class="input" id="message" name="message"></textarea>
+              <span class="hint">Up to two lines show on the card.</span>
+            </div>
+            <div class="field">
+              <label for="rsvp">How to reply</label>
+              <input class="input" id="rsvp" name="rsvp" />
+            </div>
+          </section>
 
-        <section class="panel" id="color-panel" aria-labelledby="h-color">
-          <h2 id="h-color">
-            <svg class="icon"><use href="#i-palette" /></svg>Accent color
-          </h2>
-          <div class="swatches" id="swatches" role="radiogroup" aria-labelledby="h-color"></div>
-        </section>
+          <section class="panel" id="style-panel" aria-labelledby="h-style">
+            <h2 id="h-style">
+              <svg class="icon"><use href="#i-sparkles" /></svg>Text style
+            </h2>
+            <p class="hint">Choose a text block, then its font, size and color. The preview changes at once.</p>
+            <div class="field">
+              <label for="styleBlock">Text block</label>
+              <select class="input" id="styleBlock">
+                <option value="eyebrow">Opening line</option>
+                <option value="title">Event name</option>
+                <option value="hosts">Hosted by</option>
+                <option value="details">Date, venue and address</option>
+                <option value="message">Short note</option>
+                <option value="rsvp">How to reply</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="styleFont">Font</label>
+                <select class="input" id="styleFont" data-style="font">
+                  <option value="">Template font</option>
+                  <option value="serif">Classic italic</option>
+                  <option value="display">Modern serif</option>
+                  <option value="script">Handwritten</option>
+                  <option value="sans">Rounded sans</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="styleSize">Size</label>
+                <select class="input" id="styleSize" data-style="size">
+                  <option value="">Template size</option>
+                  <option value="-2">Much smaller</option>
+                  <option value="-1">Smaller</option>
+                  <option value="1">Larger</option>
+                  <option value="2">Much larger</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="styleColor">Color</label>
+              <select class="input" id="styleColor" data-style="color">
+                <option value="">Template color</option>
+                <option value="ink">Ink</option>
+                <option value="accent">Accent color</option>
+              </select>
+            </div>
+          </section>
+
+          <section class="panel" id="color-panel" aria-labelledby="h-color">
+            <h2 id="h-color">
+              <svg class="icon"><use href="#i-palette" /></svg>Accent color
+            </h2>
+            <div class="swatches" id="swatches" role="radiogroup" aria-labelledby="h-color"></div>
+          </section>
+        </div>
+
+        <div class="step-panel" data-step-panel="details" tabindex="-1" aria-label="Details" hidden>
+          <section class="panel" aria-labelledby="h-when">
+            <h2 id="h-when">
+              <svg class="icon"><use href="#i-calendar" /></svg>When and where
+            </h2>
+            <div class="field-row">
+              <div class="field">
+                <label for="date">Date</label>
+                <input class="input" type="date" id="date" name="date" />
+              </div>
+              <div class="field">
+                <label for="time">Start time</label>
+                <input class="input" type="time" id="time" name="time" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="venue">Venue</label>
+              <input class="input" id="venue" name="venue" />
+            </div>
+            <div class="field">
+              <label for="address">Address</label>
+              <input class="input" id="address" name="address" />
+              <p class="hint directions" id="directions" hidden>
+                Guests get this directions link:
+                <a id="directionsLink" href="#" target="_blank" rel="noopener">Open the address in Google Maps</a>
+              </p>
+            </div>
+          </section>
+
+          <section class="panel" id="sub-events-panel" aria-labelledby="h-sub-events">
+            <h2 id="h-sub-events">
+              <svg class="icon"><use href="#i-calendar" /></svg>Schedule
+            </h2>
+            <p class="hint">
+              Add the parts of your event, such as the ceremony and the party. Guests see each part, and the calendar
+              file gets one entry for each part with a date.
+            </p>
+            <ol class="sub-events" id="subEvents"></ol>
+            <button class="btn btn-ghost btn-small" type="button" id="addSubEvent">
+              <svg class="icon"><use href="#i-plus" /></svg>Add a part
+            </button>
+          </section>
+
+          <section class="panel" id="menu-panel" aria-labelledby="h-menu">
+            <h2 id="h-menu">
+              <svg class="icon"><use href="#i-heart" /></svg>Menu
+            </h2>
+            <p class="hint">
+              Add the menu options you offer, such as standard, vegetarian and child. A guest who attends gives the
+              number of people for each option.
+            </p>
+            <ol class="sub-events" id="menuOptions"></ol>
+            <button class="btn btn-ghost btn-small" type="button" id="addMenuOption">
+              <svg class="icon"><use href="#i-plus" /></svg>Add a menu option
+            </button>
+          </section>
+        </div>
+
+        <div class="step-panel" data-step-panel="review" tabindex="-1" aria-label="Review" hidden>
+          <section class="panel" id="summary-panel" aria-labelledby="h-summary">
+            <h2 id="h-summary">
+              <svg class="icon"><use href="#i-eye" /></svg>Summary
+            </h2>
+            <dl class="summary" id="summary" data-none="Not set yet">
+              <dt>Event</dt>
+              <dd id="summaryTitle"></dd>
+              <dt>When</dt>
+              <dd id="summaryWhen"></dd>
+              <dt>Where</dt>
+              <dd id="summaryWhere"></dd>
+            </dl>
+          </section>
+
+          <section class="panel" id="mode-panel">
+            <div class="field" role="radiogroup" aria-labelledby="h-mode" aria-describedby="modeHint">
+              <span class="field-label" id="h-mode">Who can reply</span>
+              <div class="choices">
+                <label class="choice"
+                  ><input type="radio" name="mode" value="open" checked />Anyone with the link</label
+                >
+                <label class="choice"><input type="radio" name="mode" value="guestList" />Only my guest list</label>
+              </div>
+              <span class="hint" id="modeHint"
+                >Choose who can reply when you first publish. You can switch an open invitation to a guest list from its
+                tracker. With a guest list, the invitation link shows the invitation without a reply form.</span
+              >
+            </div>
+          </section>
+
+          <section class="panel" id="publish-panel" aria-labelledby="h-publish">
+            <h2 id="h-publish">
+              <svg class="icon"><use href="#i-send" /></svg>Publish and share
+            </h2>
+            <button class="btn btn-primary" type="button" id="publish">
+              <svg class="icon"><use href="#i-send" /></svg>Publish
+            </button>
+            <p class="hint share-note">
+              Publish stores the text, the template, the colors and the text style, and guests reply from the invitation
+              link. After you change the invite, publish again to update it.
+            </p>
+            <p class="status" id="publishStatus" role="status"></p>
+            <div class="published" id="published" tabindex="-1" hidden>
+              <h3 class="outcome" id="publishOutcome" hidden></h3>
+              <p class="warning">
+                Save the management link somewhere private. Anyone with it can see the replies and delete the
+                invitation. Petalpost cannot recover a lost management link.
+              </p>
+              <div class="field">
+                <label for="eventLink">Invitation link for your guests</label>
+                <div class="copy-row">
+                  <input class="input" id="eventLink" readonly />
+                  <button class="btn btn-ghost btn-small" type="button" id="copyEventLink">Copy</button>
+                  <a class="btn btn-ghost btn-small" href="#" id="whatsappEventLink" target="_blank" rel="noopener"
+                    ><svg class="icon"><use href="#i-send" /></svg>Send on WhatsApp</a
+                  >
+                  <button class="btn btn-ghost btn-small" type="button" id="shareEventLink" hidden>
+                    <svg class="icon"><use href="#i-share" /></svg>Share
+                  </button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="manageLink">Management link, private</label>
+                <div class="copy-row">
+                  <input class="input" id="manageLink" readonly />
+                  <button class="btn btn-ghost btn-small" type="button" id="copyManageLink">Copy</button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="step-nav">
+          <button class="btn btn-ghost" type="button" id="stepBack" hidden>Back</button>
+          <button class="btn btn-primary" type="button" id="stepNext">
+            Continue<svg class="icon"><use href="#i-arrow" /></svg>
+          </button>
+        </div>
       </form>
 
       <div class="preview-col" id="preview">
         <p class="sample-notice" id="sampleNotice" hidden></p>
-        <div class="preview-stage">
-          <div class="preview-card" id="previewCard"></div>
+        <div class="preview-pair">
+          <figure class="preview-stage">
+            <div class="preview-card" id="previewCard"></div>
+            <figcaption class="preview-label">Desktop</figcaption>
+          </figure>
+          <figure class="phone-preview" id="phonePreview" hidden>
+            <div class="phone-screen" id="phoneCard"></div>
+            <figcaption class="preview-label">Phone</figcaption>
+          </figure>
         </div>
         <p class="countdown" id="countdown" hidden></p>
         <div class="actions" id="share-panel">
-          <button class="btn btn-primary owner-only" type="button" id="publish">
-            <svg class="icon"><use href="#i-send" /></svg>Publish
-          </button>
           <button class="btn btn-ghost owner-only" type="button" id="downloadPng">
             <svg class="icon"><use href="#i-download" /></svg>Download PNG
           </button>
@@ -283,38 +401,6 @@
           </h2>
           <ol class="schedule-list" id="scheduleList"></ol>
         </section>
-        <p class="hint share-note owner-only">
-          Publish stores the text, template and color, and guests reply from the invitation link. The photo stays in
-          this browser. To send it, download the PNG. After you change the invite, publish again to update it.
-        </p>
-        <p class="status owner-only" id="publishStatus" role="status"></p>
-        <div class="published owner-only" id="published" tabindex="-1" hidden>
-          <h3 class="outcome" id="publishOutcome" hidden></h3>
-          <p class="warning">
-            Save the management link somewhere private. Anyone with it can see the replies and delete the invitation.
-            Petalpost cannot recover a lost management link.
-          </p>
-          <div class="field">
-            <label for="eventLink">Invitation link for your guests</label>
-            <div class="copy-row">
-              <input class="input" id="eventLink" readonly />
-              <button class="btn btn-ghost btn-small" type="button" id="copyEventLink">Copy</button>
-              <a class="btn btn-ghost btn-small" href="#" id="whatsappEventLink" target="_blank" rel="noopener"
-                ><svg class="icon"><use href="#i-send" /></svg>Send on WhatsApp</a
-              >
-              <button class="btn btn-ghost btn-small" type="button" id="shareEventLink" hidden>
-                <svg class="icon"><use href="#i-share" /></svg>Share
-              </button>
-            </div>
-          </div>
-          <div class="field">
-            <label for="manageLink">Management link, private</label>
-            <div class="copy-row">
-              <input class="input" id="manageLink" readonly />
-              <button class="btn btn-ghost btn-small" type="button" id="copyManageLink">Copy</button>
-            </div>
-          </div>
-        </div>
         <div id="personalSections" hidden></div>
         <form class="panel rsvp" id="rsvpForm" autocomplete="off" novalidate hidden>
           <h2 id="h-rsvp">

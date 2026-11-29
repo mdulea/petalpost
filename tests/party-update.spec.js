@@ -3,7 +3,7 @@
 // that personal links and view links show the latest update.
 // Run: pnpm test:browser tests/party-update.spec.js
 import { expect, test } from '@playwright/test';
-import { newHost, newBrowser } from './browser-setup.js';
+import { editorStep, newBrowser, newHost } from './browser-setup.js';
 
 const COPY = {
   en: {
@@ -42,8 +42,11 @@ for (const lang of ['en', 'ro']) {
     const otherLang = lang === 'en' ? 'ro' : 'en';
     const host = await newHost(browser);
     await host.page.goto(copy.editor);
+    await editorStep(host.page, 'review');
     await host.page.check('input[name="mode"][value="guestList"]');
+    await editorStep(host.page, 'design');
     await host.page.fill('#title', 'Daria');
+    await editorStep(host.page, 'review');
     await host.page.click('#publish');
     const manage = host.page.locator('#manageLink');
     await expect(manage).toHaveValue(/manage\.html#/);

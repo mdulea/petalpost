@@ -12,7 +12,7 @@ import {
   viewLink,
   viewLinkSecret,
 } from './rsvp.js';
-import { ACCENTS, formatWhen, getTemplate, localizeTemplate, PHOTO_URL, TEMPLATES } from './templates.js';
+import { ACCENTS, formatWhen, getTemplate, localizeTemplate, TEMPLATES, TEXT_BLOCKS, TEXT_STYLE } from './templates.js';
 
 // Text fields and their length limits; editor.js copies each limit to its input. Date and time have none.
 export const FIELD_LIMITS = {
@@ -49,7 +49,7 @@ export const MODES = ['open', 'guestList'];
 // The mode of untrusted invitation data. A d without a mode, such as one stored before invitations had modes, is open.
 export const modeOf = (d) => (MODES.includes(d?.mode) ? d.mode : 'open');
 // Every name the editor form writes, and every key of a record.
-export const EDITABLE = [...FIELDS, 'photoY', 'accent', 'mode'];
+export const EDITABLE = [...FIELDS, 'accent', 'mode'];
 // Date and time take the editor input formats, YYYY-MM-DD for a real day and HH:MM, or empty for a cleared input.
 const FIELD_FORMATS = {
   date: (v) => v === '' || isValidDate(v),
@@ -125,6 +125,18 @@ export const menuLabels = (d, lang = 'en') =>
     name: option.name || UI[normalizeLang(lang)].menu.untitled(i + 1),
   }));
 
+// The valid properties of an untrusted block style, or null when none is valid. A size is a number of TEXT_STYLE.size
+// or its text, as a select sends it.
+function makeBlockStyle(source) {
+  if (!source || typeof source !== 'object') return null;
+  const style = {};
+  if (TEXT_STYLE.font.includes(source.font)) style.font = source.font;
+  const size = typeof source.size === 'string' ? Number(source.size) : source.size;
+  if (TEXT_STYLE.size.includes(size)) style.size = size;
+  if (TEXT_STYLE.color.includes(source.color)) style.color = source.color;
+  return Object.keys(style).length ? style : null;
+}
+
 // Untrusted source at index becomes a sub-event: a valid id kept or else its position, each valid field cut to its
 // limit, and an empty string for any other field.
 function makeSubEvent(source, index) {
@@ -148,8 +160,6 @@ export function makeInviteData(template, source, lang = 'en') {
     if (typeof s[f] !== 'string' || (FIELD_FORMATS[f] && !FIELD_FORMATS[f](s[f]))) return;
     d[f] = FIELD_LIMITS[f] ? s[f].slice(0, FIELD_LIMITS[f]) : s[f];
   });
-  // The photo position is a percentage within the editor slider's 0 to 100 range.
-  d.photoY = s.photoY != null && Number.isFinite(Number(s.photoY)) ? Math.min(100, Math.max(0, Number(s.photoY))) : 50;
   d.accent = ACCENTS.some((a) => a.hex === s.accent) ? s.accent : null;
   d.mode = modeOf(s);
   const subEvents = Array.isArray(s.subEvents) ? s.subEvents.slice(0, MAX_SUB_EVENTS).map(makeSubEvent) : [];
@@ -170,6 +180,14 @@ export function makeInviteData(template, source, lang = 'en') {
     return { id, name: typeof o.name === 'string' ? o.name.slice(0, MENU_OPTION_LIMIT) : '' };
   });
   if (!d.menu.length) delete d.menu;
+  // A record whose blocks all keep the template's look has no styles key, so it keeps the shape of a record from
+  // before styles existed.
+  const styles = {};
+  for (const block of TEXT_BLOCKS) {
+    const style = makeBlockStyle(s.styles?.[block]);
+    if (style) styles[block] = style;
+  }
+  if (Object.keys(styles).length) d.styles = styles;
   return d;
 }
 
@@ -177,6 +195,19 @@ export function makeInviteData(template, source, lang = 'en') {
 export function updateInvite(state, name, value, lang = 'en') {
   if (!EDITABLE.includes(name)) return false;
   state.d = makeInviteData(getTemplate(state.t, lang), { ...state.d, [name]: value }, lang);
+  return true;
+}
+
+// Editor input for one style property of a text block, through the same rules as makeInviteData. An empty value
+// gives the property back to the template. Returns false for an unknown block or property.
+export function setTextStyle(state, block, property, value, lang = 'en') {
+  if (!TEXT_BLOCKS.includes(block) || !Object.hasOwn(TEXT_STYLE, property)) return false;
+  const style = { ...state.d.styles?.[block], [property]: value };
+  state.d = makeInviteData(
+    getTemplate(state.t, lang),
+    { ...state.d, styles: { ...state.d.styles, [block]: style } },
+    lang,
+  );
   return true;
 }
 
@@ -253,10 +284,10 @@ export function removeMenuOption(state, index, lang = 'en') {
   return true;
 }
 
-// Text goes back to the template sample, the accent to the template default; the photo position and mode stay.
+// Text goes back to the template sample, the accent and the text style to the template's; the mode stays.
 // Sub-events and menu options are text, so a reset removes them.
 export function resetInvite(state, lang = 'en') {
-  state.d = makeInviteData(getTemplate(state.t, lang), { photoY: state.d.photoY, mode: state.d.mode }, lang);
+  state.d = makeInviteData(getTemplate(state.t, lang), { mode: state.d.mode }, lang);
 }
 
 // Fields still holding the old template's sample text take the new template's text; edited and cleared fields stay.
@@ -287,8 +318,9 @@ function restoreInvite(value, lang = 'en') {
 // with one id are refused. An empty list leaves the key out of the result, and a page loaded before sub-events
 // existed sends none. d may also hold menu: up to MAX_MENU_OPTIONS objects of exactly a SUB_EVENT_ID id, which no
 // other option has, and a name of at most MENU_OPTION_LIMIT characters. An empty menu leaves the key out of the
-// result, and a page loaded before menus existed sends none. The photo position stays with the owner's draft, so d
-// has no photoY.
+// result, and a page loaded before menus existed sends none. d may also hold styles: an object keyed by blocks of
+// TEXT_BLOCKS, each a non-empty object of TEXT_STYLE properties with values from their lists. Empty styles leave the
+// key out of the result, and a page loaded before styles existed sends none.
 export function readPublished(value) {
   if (!value || typeof value !== 'object' || !TEMPLATES.some((t) => t.id === value.t)) return null;
   const s = value.d;
@@ -299,7 +331,8 @@ export function readPublished(value) {
     1 +
     (hasMode ? 1 : 0) +
     (Object.hasOwn(s, 'subEvents') ? 1 : 0) +
-    (Object.hasOwn(s, 'menu') ? 1 : 0);
+    (Object.hasOwn(s, 'menu') ? 1 : 0) +
+    (Object.hasOwn(s, 'styles') ? 1 : 0);
   if (Object.keys(s).length !== keys || (hasMode && !MODES.includes(s.mode))) return null;
   const valid = FIELDS.every((f) => fits(s[f], FIELD_LIMITS[f], FIELD_FORMATS[f]));
   if (!valid || !(s.accent === null || ACCENTS.some((a) => a.hex === s.accent))) return null;
@@ -323,6 +356,18 @@ export function readPublished(value) {
     fits(o.name, MENU_OPTION_LIMIT);
   if (!Array.isArray(menu) || menu.length > MAX_MENU_OPTIONS || !menu.every(validOption)) return null;
   if (new Set(menu.map((o) => o.id)).size !== menu.length) return null;
+  const styles = s.styles ?? {};
+  const validStyle = (style) =>
+    style &&
+    typeof style === 'object' &&
+    Object.keys(style).length > 0 &&
+    Object.entries(style).every(([k, v]) => Object.hasOwn(TEXT_STYLE, k) && TEXT_STYLE[k].includes(v));
+  const validStyles =
+    styles &&
+    typeof styles === 'object' &&
+    !Array.isArray(styles) &&
+    Object.entries(styles).every(([block, style]) => TEXT_BLOCKS.includes(block) && validStyle(style));
+  if (!validStyles) return null;
   const d = {};
   [...FIELDS, 'accent'].forEach((f) => {
     d[f] = s[f];
@@ -335,6 +380,9 @@ export function readPublished(value) {
     }));
   }
   if (menu.length) d.menu = menu.map(({ id, name }) => ({ id, name }));
+  if (Object.keys(styles).length) {
+    d.styles = Object.fromEntries(Object.entries(styles).map(([block, style]) => [block, { ...style }]));
+  }
   return { t: value.t, d };
 }
 
@@ -416,20 +464,20 @@ export function reportLink(url, lang = 'en') {
   return `mailto:${CONTACT}?subject=${encodeURIComponent(copy.subject)}&body=${encodeURIComponent(copy.body(url))}`;
 }
 
-// A photo is a JPEG or PNG data URL, or null for none.
-const isPhoto = (url) => url === null || PHOTO_URL.test(url);
-
 // Editor URLs: ?t= opens a template for the owner, ?view=1 opens the guest view. openInvite parses both.
 export const editorUrl = (id, lang = 'en') =>
   `${normalizeLang(lang) === 'ro' ? '/ro/editor.html' : 'editor.html'}?t=${encodeURIComponent(id)}`;
 
-// Share links open the guest view; the photo position stays with the owner's draft.
+// The template preview page of a template, where a host picks it for the editor.
+export const templatePreviewUrl = (id, lang = 'en') =>
+  `${normalizeLang(lang) === 'ro' ? '/ro/model.html' : '/template.html'}?t=${encodeURIComponent(id)}`;
+
+// Share links open the guest view.
 export function shareLink(base, record) {
-  const { photoY, ...fields } = record.d;
-  return `${base}?view=1#d=${encodeState({ t: record.t, d: fields })}`;
+  return `${base}?view=1#d=${encodeState({ t: record.t, d: record.d })}`;
 }
 
-// The stored draft keeps the whole record, photo position included; openInvite reads it back.
+// The stored draft keeps the whole record; openInvite reads it back.
 export function draftOf(record) {
   return JSON.stringify({ t: record.t, d: record.d });
 }
@@ -450,22 +498,21 @@ function readPublishedEvent(text) {
   return { id, secret, version };
 }
 
-// Load order: an /e/<id> path always opens the guest view for that published event; otherwise a share link wins and
-// carries no photo; otherwise the stored draft or a new invite, switched to the ?t= template. Inputs are the raw
+// Load order: an /e/<id> path always opens the guest view for that published event; otherwise a share link
+// wins; otherwise the stored draft or a new invite, switched to the ?t= template. Inputs are the raw
 // pathname, search, hash and storage strings; guest is true for /e/<id> or ?view=1.
 // sample is true for a client-only sample guest view (?view=1&sample=1 without a #d= hash), which renders the
-// requested or default template and ignores any e parameter and stored owner draft, photo or event identity.
+// requested or default template and ignores any e parameter and stored owner draft or event identity.
 // event is the public id of a published event for /e/<id> or a legacy ?view=1&e=<id> link, which the page loads;
 // until then the state holds a new invite that the page must not show. publishedEvent is the owner's stored event
 // identity, or null; a guest view gets null and never writes it.
 // broken is true for a guest view without a readable link, such as one a messaging app cut short. It opens a new
-// invite that the page must not show, and never the stored draft or photo, which belong to this browser's owner.
+// invite that the page must not show, and never the stored draft, which belongs to this browser's owner.
 export function openInvite({
   pathname = '',
   search = '',
   hash = '',
   draft = null,
-  photo = null,
   publishedEvent = null,
   lang = 'en',
 }) {
@@ -477,7 +524,6 @@ export function openInvite({
     const event = match && ID_PATTERN.test(match[1]) ? match[1] : null;
     return {
       ...restoreInvite({ t: requested }, code),
-      photo: null,
       guest: true,
       sample: false,
       broken: !event,
@@ -489,13 +535,11 @@ export function openInvite({
   const owned = guest ? null : readPublishedEvent(publishedEvent);
   const hasShareHash = hash.startsWith('#d=');
   const shared = hasShareHash ? restoreInvite(decodeState(hash.slice(3)), code) : null;
-  if (shared)
-    return { ...shared, photo: null, guest, sample: false, broken: false, event: null, publishedEvent: owned };
+  if (shared) return { ...shared, guest, sample: false, broken: false, event: null, publishedEvent: owned };
   if (guest) {
     if (hasShareHash) {
       return {
         ...restoreInvite({ t: requested }, code),
-        photo: null,
         guest,
         sample: false,
         broken: true,
@@ -506,7 +550,6 @@ export function openInvite({
     if (params.get('sample') === '1') {
       return {
         ...restoreInvite({ t: requested }, code),
-        photo: null,
         guest,
         sample: true,
         broken: false,
@@ -517,7 +560,6 @@ export function openInvite({
     const event = ID_PATTERN.test(params.get('e') ?? '') ? params.get('e') : null;
     return {
       ...restoreInvite({ t: requested }, code),
-      photo: null,
       guest,
       sample: false,
       broken: !event,
@@ -533,7 +575,6 @@ export function openInvite({
   }
   const state = {
     ...(restoreInvite(saved, code) || restoreInvite({ t: requested }, code)),
-    photo: isPhoto(photo) ? photo : null,
     guest,
     sample: false,
     broken: false,
@@ -544,7 +585,7 @@ export function openInvite({
   return state;
 }
 
-// Storage keeps the owner's draft, photo and published event identity for a reload. storage has the localStorage
+// Storage keeps the owner's draft and published event identity for a reload. storage has the localStorage
 // shape; a blocked or full storage throws, and the reads and writes below treat that as no value or a refused write.
 // Romanian drafts stay under a separate namespace so switching locales never loads English sample text as a draft.
 const storageKey = (name, lang = 'en') => (normalizeLang(lang) === 'ro' ? `petalpost:ro:${name}` : `petalpost:${name}`);
@@ -567,10 +608,9 @@ function writeStorage(storage, key, value) {
   }
 }
 
-// The stored draft, photo and event identity strings, as openInvite takes them.
+// The stored draft and event identity strings, as openInvite takes them.
 export const storedInvite = (storage, lang = 'en') => ({
   draft: readStorage(storage, storageKey('draft', lang)),
-  photo: readStorage(storage, storageKey('photo', lang)),
   publishedEvent: readStorage(storage, storageKey('event', lang)),
 });
 
@@ -639,31 +679,6 @@ export const forgetInvitation = (storage, id) =>
     storage,
     storedInvitations(storage).filter((e) => e.id !== id),
   );
-
-const photoChanges = new WeakMap();
-
-// The only writer of the photo: a JPEG or PNG data URL, a promise for one, or null to remove it.
-// The latest request wins, even when decoding completes out of order; older requests return 'superseded'.
-// Returns 'refused' and keeps the current photo for anything else, such as the "data:," export of an empty canvas.
-// Returns 'unsaved' when the photo does not fit in storage: it shows now and the stored one is removed. Otherwise
-// 'saved'.
-export async function changePhoto(state, source, storage, lang = 'en') {
-  const request = {};
-  photoChanges.set(state, request);
-  let url;
-  try {
-    url = await source;
-  } catch {
-    url = undefined;
-  }
-  if (photoChanges.get(state) !== request) return 'superseded';
-  if (!isPhoto(url)) return 'refused';
-  state.photo = url;
-  const key = storageKey('photo', lang);
-  if (state.guest || writeStorage(storage, key, url)) return 'saved';
-  writeStorage(storage, key, null);
-  return 'unsaved';
-}
 
 // Share links store {t, d} as URL-safe base64 JSON in the hash.
 const encodeState = (value) => toBase64url(new TextEncoder().encode(JSON.stringify(value)));

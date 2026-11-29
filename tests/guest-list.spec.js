@@ -19,7 +19,7 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { UI } from '../public/js/i18n.js';
-import { newHost, newBrowser } from './browser-setup.js';
+import { editorStep, newBrowser, newHost } from './browser-setup.js';
 
 const COPY = {
   en: {
@@ -82,8 +82,11 @@ async function publishIn(page, lang, mode) {
   const copy = COPY[lang];
   await page.goto(copy.editor);
   await expect(page.locator('input[name="mode"]:checked')).toHaveValue('open');
+  await editorStep(page, 'review');
   if (mode === 'guestList') await page.check('input[name="mode"][value="guestList"]');
+  await editorStep(page, 'design');
   await page.fill('#title', copy.title);
+  await editorStep(page, 'review');
   await page.click('#publish');
   await expect(page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
   await expect(page.locator('input[name="mode"]:checked')).toHaveValue(mode);
@@ -197,15 +200,21 @@ for (const lang of ['en', 'ro']) {
   }) => {
     const host = await newHost(browser);
     await host.page.goto(copy.editor);
+    await editorStep(host.page, 'review');
     await host.page.check('input[name="mode"][value="guestList"]');
+    await editorStep(host.page, 'design');
     await host.page.fill('#title', copy.title);
+    await editorStep(host.page, 'details');
     await host.page.fill('#date', '');
+    await editorStep(host.page, 'review');
     await host.page.click('#publish');
     await expect(host.page.locator('#publishStatus')).toHaveText(copy.dateRequired);
     await expect(host.page.locator('#date')).toBeFocused();
     await expect(host.page.locator('#published')).toBeHidden();
 
+    await editorStep(host.page, 'details');
     await host.page.fill('#date', '2020-01-01');
+    await editorStep(host.page, 'review');
     await host.page.click('#publish');
     await expect(host.page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
     const invitation = await host.page.locator('#eventLink').inputValue();

@@ -6,7 +6,7 @@
     <title>Petalpost | Creează invitația ta</title>
     <meta
       name="description"
-      content="Alege un model, adaugă fotografia, numele, data și adresa, apoi publică invitația pentru confirmări sau descarcă un PNG."
+      content="Alege un model, adaugă numele, data și adresa, alege fonturile și culorile, apoi publică invitația pentru confirmări sau descarcă un PNG."
     />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://www.petalpost.ro/ro/editor.html" />
@@ -21,7 +21,7 @@
     <meta property="og:title" content="Petalpost | Creează invitația ta" />
     <meta
       property="og:description"
-      content="Alege un model, adaugă fotografia, numele, data și adresa, apoi publică invitația pentru confirmări sau descarcă un PNG."
+      content="Alege un model, adaugă numele, data și adresa, alege fonturile și culorile, apoi publică invitația pentru confirmări sau descarcă un PNG."
     />
     <meta property="og:url" content="https://www.petalpost.ro/ro/editor.html" />
     <meta property="og:image" content="https://www.petalpost.ro/ro/og-image.png" />
@@ -100,168 +100,285 @@
           <h1>Personalizează invitația</h1>
           <p>Modificările se salvează automat în acest browser pe măsură ce scrii.</p>
           <p class="editor-intro owner-only">
-            Alege un model, adaugă fotografia ta și completează numele, data, ora, locația, adresa și o notă scurtă.
-            Alege o culoare de accent, apoi publică invitația pentru a colecta confirmări sau descarc-o ca imagine. Ai
-            nevoie de idei? Vezi
+            Scrie textul invitației și alege cum arată, adaugă data și locul, apoi verifică invitația. Publică-o pentru
+            a colecta confirmări sau descarc-o ca imagine. Ai nevoie de idei? Vezi
             <a href="/ro/text-invitatii.html">ghidul de texte pentru invitații</a> și
             <a href="/ro/cand-sa-trimiti-invitatiile.html">când să trimiți invitațiile</a>.
           </p>
         </div>
       </div>
 
-      <form class="editor-form" id="form" autocomplete="off" novalidate>
-        <section class="panel" id="templates-panel" aria-labelledby="h-template">
-          <h2 id="h-template">
-            <svg class="icon"><use href="#i-layout" /></svg>Model
-          </h2>
-          <div
-            class="filters picker-tabs"
-            id="pickerTabs"
-            role="group"
-            aria-label="Arată modelele pentru o ocazie"
-          ></div>
-          <div class="picker" id="picker" role="radiogroup" aria-labelledby="h-template"></div>
-        </section>
-
-        <section class="panel" id="photo-panel" aria-labelledby="h-photo">
-          <h2 id="h-photo">
-            <svg class="icon"><use href="#i-image" /></svg>Fotografie
-          </h2>
-          <label class="dropzone" id="dropzone">
-            <input type="file" id="photoInput" accept="image/*" />
-            <svg class="icon"><use href="#i-upload" /></svg>
-            <strong>Încarcă o fotografie</strong>
-            <span class="hint">Trage o imagine aici sau atinge pentru a alege. Va înlocui ilustrația.</span>
-          </label>
-          <div class="photo-tools">
-            <div class="field">
-              <label for="photoY">Poziția fotografiei</label>
-              <input class="range" type="range" id="photoY" name="photoY" min="0" max="100" value="50" />
-            </div>
-            <button class="btn btn-ghost btn-small" type="button" id="removePhoto">
-              <svg class="icon"><use href="#i-trash" /></svg>Folosește ilustrația
+      <nav class="editor-steps owner-only" id="steps" aria-label="Pașii editorului">
+        <ol class="step-list">
+          <li>
+            <button class="editor-step" type="button" data-step="design" aria-current="step">
+              <span class="step-number">1</span>Design
             </button>
-          </div>
-        </section>
+          </li>
+          <li>
+            <button class="editor-step" type="button" data-step="details">
+              <span class="step-number">2</span>Detalii
+            </button>
+          </li>
+          <li>
+            <button class="editor-step" type="button" data-step="review">
+              <span class="step-number">3</span>Verificare
+            </button>
+          </li>
+        </ol>
+      </nav>
 
-        <section class="panel" id="details-panel" aria-labelledby="h-details">
-          <h2 id="h-details">
-            <svg class="icon"><use href="#i-pen" /></svg>Detalii
-          </h2>
-          <div class="field">
-            <label for="eyebrow">Rând de introducere</label>
-            <input class="input" id="eyebrow" name="eyebrow" />
-          </div>
-          <div class="field">
-            <label for="title">Titlul evenimentului sau numele</label>
-            <input class="input" id="title" name="title" />
-          </div>
-          <div class="field">
-            <label for="hosts">Gazde / din partea cui</label>
-            <input class="input" id="hosts" name="hosts" />
-          </div>
-        </section>
+      <form class="editor-form" id="form" autocomplete="off" novalidate>
+        <div class="step-panel" data-step-panel="design" tabindex="-1" aria-label="Design">
+          <section class="panel" id="template-panel" aria-labelledby="h-template">
+            <h2 id="h-template">
+              <svg class="icon"><use href="#i-layout" /></svg>Model
+            </h2>
+            <div class="template-row">
+              <p class="template-name" id="templateName"></p>
+              <a class="btn btn-ghost btn-small" href="/ro/modele.html">Schimbă modelul</a>
+            </div>
+          </section>
 
-        <section class="panel" aria-labelledby="h-when">
-          <h2 id="h-when">
-            <svg class="icon"><use href="#i-calendar" /></svg>Când și unde
-          </h2>
-          <div class="field-row">
+          <section class="panel" id="text-panel" aria-labelledby="h-text">
+            <h2 id="h-text">
+              <svg class="icon"><use href="#i-pen" /></svg>Textul invitației
+            </h2>
             <div class="field">
-              <label for="date">Data</label>
-              <input class="input" type="date" id="date" name="date" />
+              <label for="eyebrow">Rând de introducere</label>
+              <input class="input" id="eyebrow" name="eyebrow" />
             </div>
             <div class="field">
-              <label for="time">Ora (24h)</label>
-              <input class="input" type="time" id="time" name="time" />
+              <label for="title">Titlul evenimentului sau numele</label>
+              <input class="input" id="title" name="title" />
             </div>
-          </div>
-          <div class="field">
-            <label for="venue">Locație</label>
-            <input class="input" id="venue" name="venue" />
-          </div>
-          <div class="field">
-            <label for="address">Adresă</label>
-            <input class="input" id="address" name="address" />
-            <span class="hint">Invitații primesc un buton de hartă pentru această adresă.</span>
-          </div>
-        </section>
+            <div class="field">
+              <label for="hosts">Gazde / din partea cui</label>
+              <input class="input" id="hosts" name="hosts" />
+            </div>
+            <div class="field">
+              <label for="message">Mesaj scurt</label>
+              <textarea class="input" id="message" name="message"></textarea>
+              <span class="hint">Pe card apar cel mult două rânduri.</span>
+            </div>
+            <div class="field">
+              <label for="rsvp">Cum confirmă invitații</label>
+              <input class="input" id="rsvp" name="rsvp" />
+            </div>
+          </section>
 
-        <section class="panel" id="sub-events-panel" aria-labelledby="h-sub-events">
-          <h2 id="h-sub-events">
-            <svg class="icon"><use href="#i-calendar" /></svg>Programul
-          </h2>
-          <p class="hint">
-            Adaugă momentele evenimentului, precum cununia și petrecerea. Invitații văd fiecare moment, iar fișierul de
-            calendar primește câte o intrare pentru fiecare moment cu dată.
-          </p>
-          <ol class="sub-events" id="subEvents"></ol>
-          <button class="btn btn-ghost btn-small" type="button" id="addSubEvent">
-            <svg class="icon"><use href="#i-plus" /></svg>Adaugă un moment
-          </button>
-        </section>
+          <section class="panel" id="style-panel" aria-labelledby="h-style">
+            <h2 id="h-style">
+              <svg class="icon"><use href="#i-sparkles" /></svg>Stilul textului
+            </h2>
+            <p class="hint">
+              Alege un bloc de text, apoi fontul, mărimea și culoarea lui. Previzualizarea se schimbă imediat.
+            </p>
+            <div class="field">
+              <label for="styleBlock">Bloc de text</label>
+              <select class="input" id="styleBlock">
+                <option value="eyebrow">Rând de introducere</option>
+                <option value="title">Titlul evenimentului</option>
+                <option value="hosts">Gazde</option>
+                <option value="details">Data, locația și adresa</option>
+                <option value="message">Mesaj scurt</option>
+                <option value="rsvp">Cum confirmă invitații</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="styleFont">Font</label>
+                <select class="input" id="styleFont" data-style="font">
+                  <option value="">Fontul modelului</option>
+                  <option value="serif">Clasic cursiv</option>
+                  <option value="display">Serif modern</option>
+                  <option value="script">Scris de mână</option>
+                  <option value="sans">Sans rotunjit</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="styleSize">Mărime</label>
+                <select class="input" id="styleSize" data-style="size">
+                  <option value="">Mărimea modelului</option>
+                  <option value="-2">Mult mai mic</option>
+                  <option value="-1">Mai mic</option>
+                  <option value="1">Mai mare</option>
+                  <option value="2">Mult mai mare</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="styleColor">Culoare</label>
+              <select class="input" id="styleColor" data-style="color">
+                <option value="">Culoarea modelului</option>
+                <option value="ink">Cerneală</option>
+                <option value="accent">Culoarea de accent</option>
+              </select>
+            </div>
+          </section>
 
-        <section class="panel" id="menu-panel" aria-labelledby="h-menu">
-          <h2 id="h-menu">
-            <svg class="icon"><use href="#i-heart" /></svg>Meniul
-          </h2>
-          <p class="hint">
-            Adaugă felurile de meniu pe care le oferi, precum standard, vegetarian și pentru copii. Un invitat care vine
-            scrie numărul de persoane pentru fiecare fel.
-          </p>
-          <ol class="sub-events" id="menuOptions"></ol>
-          <button class="btn btn-ghost btn-small" type="button" id="addMenuOption">
-            <svg class="icon"><use href="#i-plus" /></svg>Adaugă un fel de meniu
-          </button>
-        </section>
+          <section class="panel" id="color-panel" aria-labelledby="h-color">
+            <h2 id="h-color">
+              <svg class="icon"><use href="#i-palette" /></svg>Culoare de accent
+            </h2>
+            <div class="swatches" id="swatches" role="radiogroup" aria-labelledby="h-color"></div>
+          </section>
+        </div>
 
-        <section class="panel" aria-labelledby="h-note">
-          <h2 id="h-note">
-            <svg class="icon"><use href="#i-heart" /></svg>Mesaj și confirmare
-          </h2>
-          <div class="field">
-            <label for="message">Mesaj scurt</label>
-            <textarea class="input" id="message" name="message"></textarea>
-            <span class="hint">Pe card apar cel mult două rânduri.</span>
-          </div>
-          <div class="field">
-            <label for="rsvp">Cum confirmă invitații</label>
-            <input class="input" id="rsvp" name="rsvp" />
-          </div>
-          <div class="field" role="radiogroup" aria-labelledby="h-mode" aria-describedby="modeHint">
-            <span class="field-label" id="h-mode">Cine poate confirma</span>
-            <div class="choices">
-              <label class="choice"><input type="radio" name="mode" value="open" checked />Oricine are linkul</label>
-              <label class="choice"
-                ><input type="radio" name="mode" value="guestList" />Doar lista mea de invitați</label
+        <div class="step-panel" data-step-panel="details" tabindex="-1" aria-label="Detalii" hidden>
+          <section class="panel" aria-labelledby="h-when">
+            <h2 id="h-when">
+              <svg class="icon"><use href="#i-calendar" /></svg>Când și unde
+            </h2>
+            <div class="field-row">
+              <div class="field">
+                <label for="date">Data</label>
+                <input class="input" type="date" id="date" name="date" />
+              </div>
+              <div class="field">
+                <label for="time">Ora (24h)</label>
+                <input class="input" type="time" id="time" name="time" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="venue">Locație</label>
+              <input class="input" id="venue" name="venue" />
+            </div>
+            <div class="field">
+              <label for="address">Adresă</label>
+              <input class="input" id="address" name="address" />
+              <p class="hint directions" id="directions" hidden>
+                Invitații primesc acest link de direcții:
+                <a id="directionsLink" href="#" target="_blank" rel="noopener">Deschide adresa în Google Maps</a>
+              </p>
+            </div>
+          </section>
+
+          <section class="panel" id="sub-events-panel" aria-labelledby="h-sub-events">
+            <h2 id="h-sub-events">
+              <svg class="icon"><use href="#i-calendar" /></svg>Programul
+            </h2>
+            <p class="hint">
+              Adaugă momentele evenimentului, precum cununia și petrecerea. Invitații văd fiecare moment, iar fișierul
+              de calendar primește câte o intrare pentru fiecare moment cu dată.
+            </p>
+            <ol class="sub-events" id="subEvents"></ol>
+            <button class="btn btn-ghost btn-small" type="button" id="addSubEvent">
+              <svg class="icon"><use href="#i-plus" /></svg>Adaugă un moment
+            </button>
+          </section>
+
+          <section class="panel" id="menu-panel" aria-labelledby="h-menu">
+            <h2 id="h-menu">
+              <svg class="icon"><use href="#i-heart" /></svg>Meniul
+            </h2>
+            <p class="hint">
+              Adaugă felurile de meniu pe care le oferi, precum standard, vegetarian și pentru copii. Un invitat care
+              vine scrie numărul de persoane pentru fiecare fel.
+            </p>
+            <ol class="sub-events" id="menuOptions"></ol>
+            <button class="btn btn-ghost btn-small" type="button" id="addMenuOption">
+              <svg class="icon"><use href="#i-plus" /></svg>Adaugă un fel de meniu
+            </button>
+          </section>
+        </div>
+
+        <div class="step-panel" data-step-panel="review" tabindex="-1" aria-label="Verificare" hidden>
+          <section class="panel" id="summary-panel" aria-labelledby="h-summary">
+            <h2 id="h-summary">
+              <svg class="icon"><use href="#i-eye" /></svg>Rezumat
+            </h2>
+            <dl class="summary" id="summary" data-none="Încă necompletat">
+              <dt>Eveniment</dt>
+              <dd id="summaryTitle"></dd>
+              <dt>Când</dt>
+              <dd id="summaryWhen"></dd>
+              <dt>Unde</dt>
+              <dd id="summaryWhere"></dd>
+            </dl>
+          </section>
+
+          <section class="panel" id="mode-panel">
+            <div class="field" role="radiogroup" aria-labelledby="h-mode" aria-describedby="modeHint">
+              <span class="field-label" id="h-mode">Cine poate confirma</span>
+              <div class="choices">
+                <label class="choice"><input type="radio" name="mode" value="open" checked />Oricine are linkul</label>
+                <label class="choice"
+                  ><input type="radio" name="mode" value="guestList" />Doar lista mea de invitați</label
+                >
+              </div>
+              <span class="hint" id="modeHint"
+                >Alegi cine poate confirma la prima publicare. Poți trece o invitație deschisă la lista de invitați din
+                pagina de administrare. Cu lista de invitați, linkul invitației arată invitația fără formularul de
+                confirmare.</span
               >
             </div>
-            <span class="hint" id="modeHint"
-              >Alegi cine poate confirma la prima publicare. Poți trece o invitație deschisă la lista de invitați din
-              pagina de administrare. Cu lista de invitați, linkul invitației arată invitația fără formularul de
-              confirmare.</span
-            >
-          </div>
-        </section>
+          </section>
 
-        <section class="panel" id="color-panel" aria-labelledby="h-color">
-          <h2 id="h-color">
-            <svg class="icon"><use href="#i-palette" /></svg>Culoare de accent
-          </h2>
-          <div class="swatches" id="swatches" role="radiogroup" aria-labelledby="h-color"></div>
-        </section>
+          <section class="panel" id="publish-panel" aria-labelledby="h-publish">
+            <h2 id="h-publish">
+              <svg class="icon"><use href="#i-send" /></svg>Publică și distribuie
+            </h2>
+            <button class="btn btn-primary" type="button" id="publish">
+              <svg class="icon"><use href="#i-send" /></svg>Publică
+            </button>
+            <p class="hint share-note">
+              Publicarea salvează textul, modelul, culorile și stilul textului, iar invitații răspund din linkul
+              invitației. După orice modificare, publică din nou pentru a actualiza.
+            </p>
+            <p class="status" id="publishStatus" role="status"></p>
+            <div class="published" id="published" tabindex="-1" hidden>
+              <h3 class="outcome" id="publishOutcome" hidden></h3>
+              <p class="warning">
+                Salvează linkul de administrare într-un loc privat. Oricine îl are poate vedea confirmările și șterge
+                invitația. Petalpost nu poate recupera un link de administrare pierdut.
+              </p>
+              <div class="field">
+                <label for="eventLink">Linkul invitației pentru invitați</label>
+                <div class="copy-row">
+                  <input class="input" id="eventLink" readonly />
+                  <button class="btn btn-ghost btn-small" type="button" id="copyEventLink">Copiază</button>
+                  <a class="btn btn-ghost btn-small" href="#" id="whatsappEventLink" target="_blank" rel="noopener"
+                    ><svg class="icon"><use href="#i-send" /></svg>Trimite pe WhatsApp</a
+                  >
+                  <button class="btn btn-ghost btn-small" type="button" id="shareEventLink" hidden>
+                    <svg class="icon"><use href="#i-share" /></svg>Distribuie
+                  </button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="manageLink">Link de administrare, privat</label>
+                <div class="copy-row">
+                  <input class="input" id="manageLink" readonly />
+                  <button class="btn btn-ghost btn-small" type="button" id="copyManageLink">Copiază</button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="step-nav">
+          <button class="btn btn-ghost" type="button" id="stepBack" hidden>Înapoi</button>
+          <button class="btn btn-primary" type="button" id="stepNext">
+            Continuă<svg class="icon"><use href="#i-arrow" /></svg>
+          </button>
+        </div>
       </form>
 
       <div class="preview-col" id="preview">
         <p class="sample-notice" id="sampleNotice" hidden></p>
-        <div class="preview-stage">
-          <div class="preview-card" id="previewCard"></div>
+        <div class="preview-pair">
+          <figure class="preview-stage">
+            <div class="preview-card" id="previewCard"></div>
+            <figcaption class="preview-label">Desktop</figcaption>
+          </figure>
+          <figure class="phone-preview" id="phonePreview" hidden>
+            <div class="phone-screen" id="phoneCard"></div>
+            <figcaption class="preview-label">Telefon</figcaption>
+          </figure>
         </div>
         <p class="countdown" id="countdown" hidden></p>
         <div class="actions" id="share-panel">
-          <button class="btn btn-primary owner-only" type="button" id="publish">
-            <svg class="icon"><use href="#i-send" /></svg>Publică
-          </button>
           <button class="btn btn-ghost owner-only" type="button" id="downloadPng">
             <svg class="icon"><use href="#i-download" /></svg>Descarcă PNG
           </button>
@@ -287,39 +404,6 @@
           </h2>
           <ol class="schedule-list" id="scheduleList"></ol>
         </section>
-        <p class="hint share-note owner-only">
-          Publicarea salvează textul, modelul și culoarea, iar invitații răspund direct din linkul invitației.
-          Fotografia rămâne în acest browser. Pentru a o trimite, descarcă PNG. După orice modificare, publică din nou
-          pentru a actualiza.
-        </p>
-        <p class="status owner-only" id="publishStatus" role="status"></p>
-        <div class="published owner-only" id="published" tabindex="-1" hidden>
-          <h3 class="outcome" id="publishOutcome" hidden></h3>
-          <p class="warning">
-            Salvează linkul de administrare într-un loc privat. Oricine îl are poate vedea confirmările și șterge
-            invitația. Petalpost nu poate recupera un link de administrare pierdut.
-          </p>
-          <div class="field">
-            <label for="eventLink">Linkul invitației pentru invitați</label>
-            <div class="copy-row">
-              <input class="input" id="eventLink" readonly />
-              <button class="btn btn-ghost btn-small" type="button" id="copyEventLink">Copiază</button>
-              <a class="btn btn-ghost btn-small" href="#" id="whatsappEventLink" target="_blank" rel="noopener"
-                ><svg class="icon"><use href="#i-send" /></svg>Trimite pe WhatsApp</a
-              >
-              <button class="btn btn-ghost btn-small" type="button" id="shareEventLink" hidden>
-                <svg class="icon"><use href="#i-share" /></svg>Distribuie
-              </button>
-            </div>
-          </div>
-          <div class="field">
-            <label for="manageLink">Link de administrare, privat</label>
-            <div class="copy-row">
-              <input class="input" id="manageLink" readonly />
-              <button class="btn btn-ghost btn-small" type="button" id="copyManageLink">Copiază</button>
-            </div>
-          </div>
-        </div>
         <div id="personalSections" hidden></div>
         <form class="panel rsvp" id="rsvpForm" autocomplete="off" novalidate hidden>
           <h2 id="h-rsvp">

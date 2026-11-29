@@ -1,17 +1,17 @@
-// Fails when, at any tested viewport in Chromium or WebKit, the landing, template feed, editor, guest, sample guest,
-// invitation, management, privacy, terms, About, guide, occasion, account or My invitations page, or an English page
-// showing the Romanian language banner, scrolls sideways, a form control leaves its panel, single-line inputs differ in
-// height, fields sharing a row differ in top, height or overlap horizontally, the spacing between stacked fields is
-// uneven, the floating Preview button leaves the panels' right edge, a control is smaller than its target size, or the
-// Preview button covers a control that has keyboard focus. Target sizes: 44px where the primary pointer is touch, which
-// is iOS's minimum, and 24px elsewhere, which is WCAG 2.2 Target Size (Minimum). Links inside a sentence are exempt, as
-// WCAG allows. A stretched link is measured by the card it covers. The widths are both sides of every width breakpoint
-// in css/styles.css plus common phone, tablet and desktop widths, so a new breakpoint is tested without editing this
-// file.
+// Fails when, at any tested viewport in Chromium or WebKit, the landing, template feed, template preview, editor on
+// each of its steps, guest, sample guest, invitation, management, privacy, terms, About, guide, occasion, account or My
+// invitations page, or an English page showing the Romanian language banner, scrolls sideways, a form control leaves
+// its panel, single-line inputs differ in height, fields sharing a row differ in top, height or overlap horizontally,
+// the spacing between stacked fields is uneven, the floating Preview button leaves the panels' right edge, a control is
+// smaller than its target size, or the Preview button covers a control that has keyboard focus. Target sizes: 44px
+// where the primary pointer is touch, which is iOS's minimum, and 24px elsewhere, which is WCAG 2.2 Target Size
+// (Minimum). Links inside a sentence are exempt, as WCAG allows. A stretched link is measured by the card it covers.
+// The widths are both sides of every width breakpoint in css/styles.css plus common phone, tablet and desktop widths,
+// so a new breakpoint is tested without editing this file.
 // Run: pnpm test:browser
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { publish, signIn } from './browser-setup.js';
+import { editorStep, publish, signIn } from './browser-setup.js';
 
 const CSS = readFileSync(new URL('../public/css/styles.css', import.meta.url), 'utf8');
 const BREAKPOINTS = [...CSS.matchAll(/\((max|min)-width:\s*(\d+)px\)/g)].flatMap(([, side, px]) =>
@@ -125,13 +125,20 @@ async function checkAllViewports(page) {
   expect(failures).toEqual([]);
 }
 
-test('the editor keeps its grid at every viewport', async ({ page }) => {
+test('the editor keeps its grid at every viewport on every step', async ({ page }) => {
   await page.goto('editor.html?t=birthday');
+  await page.selectOption('#styleBlock', 'title');
+  await page.selectOption('#styleSize', '2');
+  await checkAllViewports(page);
+  await editorStep(page, 'details');
   await page.fill('#date', '2026-12-12');
   await page.fill('#time', '14:00');
+  await page.click('#addSubEvent');
+  await page.click('#addMenuOption');
+  await checkAllViewports(page);
+  await editorStep(page, 'review');
   await checkAllViewports(page);
 });
-
 // Tabs from the page top through the form at each narrow viewport, where the Preview button floats.
 test('the Preview button never covers the focused control', async ({ page }) => {
   // Triples the project timeout: Chromium takes about 27 seconds, and Linux WebKit with two workers about 3.5 minutes.
@@ -184,8 +191,13 @@ test('the sample guest invitation fits every viewport', async ({ page }) => {
   await checkAllViewports(page);
 });
 
-test('the English and Romanian template feeds fit every viewport', async ({ page }) => {
-  for (const path of ['templates.html', '/ro/modele.html']) {
+test('the English and Romanian template feeds and template previews fit every viewport', async ({ page }) => {
+  for (const path of [
+    'templates.html',
+    '/ro/modele.html',
+    'template.html?t=wedding',
+    '/ro/model.html?t=mot-foarfeca',
+  ]) {
     await page.goto(path);
     await checkAllViewports(page);
   }
@@ -243,6 +255,7 @@ test('the editor after publishing, the invitation with a saved reply and the man
 }) => {
   await signIn(page);
   await page.goto('editor.html?t=birthday');
+  await editorStep(page, 'review');
   await page.click('#publish');
   await expect(page.locator('#published')).toBeVisible();
   const manage = await page.locator('#manageLink').inputValue();

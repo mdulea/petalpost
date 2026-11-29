@@ -10,7 +10,8 @@ export default [
   { ignores: ['public/vendor/', 'dist/', '.pglite/', '.worktrees/'] },
   js.configs.recommended,
   {
-    // Destructuring a key next to a rest element drops that key from the copy, as shareLink does with photoY.
+    // Destructuring a key next to a rest element drops that key from the copy, as projectInvitation does with
+    // updateNotice.
     rules: { 'no-unused-vars': ['error', { ignoreRestSiblings: true }] },
   },
   {

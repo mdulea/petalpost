@@ -4,7 +4,7 @@
 // Run: pnpm test:browser tests/seating.spec.js
 import { expect, test } from '@playwright/test';
 import { readCredential, viewLink, viewLinkSecret } from '../public/js/rsvp.js';
-import { newHost, newBrowser } from './browser-setup.js';
+import { editorStep, newBrowser, newHost } from './browser-setup.js';
 
 // The table rows of the seating plan. Each table row has a heading with the table name; its party rows have none.
 const tableRows = (plan) => plan.getByRole('listitem').filter({ has: plan.page().getByRole('heading') });
@@ -60,8 +60,11 @@ for (const lang of ['en', 'ro']) {
       touch ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : {},
     );
     await page.goto(words.editor);
+    await editorStep(page, 'review');
     await page.check('input[name="mode"][value="guestList"]');
+    await editorStep(page, 'design');
     await page.fill('#title', 'Daria');
+    await editorStep(page, 'review');
     await page.click('#publish');
     const manage = page.locator('#manageLink');
     await expect(manage).toHaveValue(/manage\.html#/);
@@ -119,8 +122,11 @@ async function trackerWithTable(browser, options = {}) {
   const host = await newHost(browser, options);
   const { page } = host;
   await page.goto(words.editor);
+  await editorStep(page, 'review');
   await page.check('input[name="mode"][value="guestList"]');
+  await editorStep(page, 'design');
   await page.fill('#title', 'Daria');
+  await editorStep(page, 'review');
   await page.click('#publish');
   const manage = page.locator('#manageLink');
   await expect(manage).toHaveValue(/manage\.html#/);
@@ -210,8 +216,11 @@ for (const lang of ['en', 'ro']) {
   test(`in ${lang}, only a published plan shows a seated party its table on the personal link`, async ({ browser }) => {
     const { page, problems } = await newHost(browser);
     await page.goto(words.editor);
+    await editorStep(page, 'review');
     await page.check('input[name="mode"][value="guestList"]');
+    await editorStep(page, 'design');
     await page.fill('#title', 'Daria');
+    await editorStep(page, 'review');
     await page.click('#publish');
     const manage = page.locator('#manageLink');
     await expect(manage).toHaveValue(/manage\.html#/);

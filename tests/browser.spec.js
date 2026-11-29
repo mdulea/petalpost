@@ -1,22 +1,24 @@
-// Fails when the landing gallery or its occasion filter, a content page, the Romanian editor's Moț tab and templates,
-// the Moț page gallery, the editor preview, the draft reload, the guest view, the sample guest invitation, the reply
-// form field errors with their descriptions and focus in English and Romanian, including the note error after its hint
-// and a pasted tab that becomes a space, the characters-left counters of the editor fields, the guest name and the
-// guest note, which counts code points and keeps text past its limit, with their descriptions and limit announcement in
-// English and Romanian, the calendar download with its alarms, the event countdown in English and Romanian, which
-// counts days, then hours on the last day, hides at the start and shows nothing without a date, the photo upload and
-// its notice, the delivery actions under the preview, the PNG download, the link preview generator or the Romanian
-// language banner breaks in Chromium, a test tagged @webkit also fails in WebKit, or a page, including a page with
-// structured data, breaks the Content-Security-Policy. The banner checks fail when it is missing for a Romanian browser
-// on a paired English page, its link misses the paired page, it shows for an English browser or on a page without a
-// pair, a close does not last across pages, a close with blocked storage breaks the page, or it writes a cookie,
-// requests another origin or changes the canonical and hreflang links.
+// Fails when the landing gallery or its occasion filter, a content page, the Romanian template preview of a Moț
+// template and its way into the editor, the Moț page gallery, the editor preview, the editor steps with the text style
+// and directions link, the draft reload, the guest view, the sample guest invitation, the reply form field errors with
+// their descriptions and focus in English and Romanian, including the note error after its hint and a pasted tab that
+// becomes a space, the characters-left counters of the editor fields, the guest name and the guest note, which counts
+// code points and keeps text past its limit, with their descriptions and limit announcement in English and Romanian,
+// the calendar download with its alarms, the event countdown in English and Romanian, which counts days, then hours on
+// the last day, hides at the start and shows nothing without a date, the place of Download PNG and Publish, the PNG
+// download with a text style and without a photo or an account, the link preview generator or the Romanian language
+// banner breaks in Chromium, a test tagged @webkit also fails in WebKit, or a page, including a page with structured
+// data, breaks the Content-Security-Policy. The banner checks fail when it is missing for a Romanian browser on a
+// paired English page, its link misses the paired page, it shows for an English browser or on a page without a pair, a
+// close does not last across pages, a close with blocked storage breaks the page, or it writes a cookie, requests
+// another origin or changes the canonical and hreflang
+// links.
 // The filter checks also fail when a category change misses its 150ms fade-out or its 200ms fade-in with an 8px rise,
 // rapid clicks end on another category or leave an animation running, or filtering animates under reduced motion.
-// The motion checks fail when a template or accent change misses the preview's 180ms settle from opacity 0.6 or a
+// The motion checks fail when a text style or accent change misses the preview's 180ms settle from opacity 0.6 or a
 // text edit animates it, rapid changes leave the preview faded, on an earlier accent or with an animation running, a
-// share link or the sample invitation misses its single 400ms reveal with a 12px rise, or the preview, the guest view
-// or the countdown animates under reduced motion.
+// share link or the sample invitation misses its single 400ms reveal with a 12px rise, or the preview, the guest view,
+// the countdown or a step change animates under reduced motion.
 // Run: pnpm test:browser
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
@@ -24,13 +26,7 @@ import { ROUTE_PAIRS, canonicalPath } from '../public/js/i18n.js';
 import { HERO_TEMPLATES, RO_HERO_TEMPLATES, inviteColors, templatesFor } from '../public/js/templates.js';
 import { OCCASIONS } from '../scripts/occasions.js';
 import { OCCASIONS_RO } from '../scripts/occasions-ro.js';
-import { watch } from './browser-setup.js';
-
-// A 1x1 PNG, the smallest photo the editor accepts.
-const PIXEL = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-  'base64',
-);
+import { editorStep, watch } from './browser-setup.js';
 
 test('the landing page shows every English template', async ({ page }) => {
   const problems = watch(page);
@@ -201,15 +197,15 @@ const GUEST_REVEAL = [
 ];
 const runningPreviewAnimations = (page) =>
   page.evaluate(() => document.getElementById('previewCard').getAnimations().length);
-const otherWedding = templatesFor('en').find((t) => t.category === 'Wedding' && t.id !== 'wedding');
+const wedding = templatesFor('en').find((t) => t.id === 'wedding');
 
-test('a template or accent change settles the preview from opacity 0.6 to 1 over 180ms, and a text edit does not', async ({
+test('a text style or accent change settles the preview from opacity 0.6 to 1 over 180ms, and a text edit does not', async ({
   page,
 }) => {
   await recordAnimations(page, '#previewCard');
   await page.goto('editor.html?t=wedding');
   await page.fill('#title', 'Ana and Luca');
-  await page.click(`.picker-item:has(input[value="${otherWedding.id}"])`);
+  await page.selectOption('#styleFont', 'script');
   await page.click('.swatch:has(input[value="#52704C"])');
   await expect.poll(() => runningPreviewAnimations(page)).toBe(0);
   expect((await recordedAnimations(page)).map((call) => [call.keyframes, call.duration])).toEqual([
@@ -220,28 +216,27 @@ test('a template or accent change settles the preview from opacity 0.6 to 1 over
 });
 
 // The changes land in one task, so each one starts before the previous one finishes.
-test('rapid template and accent changes leave the latest preview fully visible with no animation running', async ({
+test('rapid text style and accent changes leave the latest preview fully visible with no animation running', async ({
   page,
 }) => {
   await page.goto('editor.html?t=wedding');
-  const running = await page.evaluate((template) => {
-    for (const [name, value] of [
-      ['template', template],
-      ['accent', '#52704C'],
-      ['accent', '#4F6993'],
-    ]) {
-      const input = /** @type {HTMLInputElement} */ (document.querySelector(`input[name="${name}"][value="${value}"]`));
+  const running = await page.evaluate(() => {
+    const font = /** @type {HTMLSelectElement} */ (document.getElementById('styleFont'));
+    font.value = 'script';
+    font.dispatchEvent(new Event('input', { bubbles: true }));
+    for (const value of ['#52704C', '#4F6993']) {
+      const input = /** @type {HTMLInputElement} */ (document.querySelector(`input[name="accent"][value="${value}"]`));
       input.checked = true;
       input.dispatchEvent(new Event('input', { bubbles: true }));
     }
     return document.getElementById('previewCard').getAnimations().length;
-  }, otherWedding.id);
+  });
   expect(running).toBe(1);
   await expect.poll(() => runningPreviewAnimations(page)).toBe(0);
   expect(await page.locator('#previewCard').evaluate((card) => getComputedStyle(card).opacity)).toBe('1');
   await expect(page.locator('#previewCard .invite')).toHaveAttribute(
     'style',
-    new RegExp(`--i-accent:${inviteColors(otherWedding, '#4F6993').accent}`),
+    new RegExp(`--i-accent:${inviteColors(wedding, '#4F6993').accent}`),
   );
 });
 
@@ -272,13 +267,17 @@ test('under reduced motion the preview and the guest view change without animati
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await recordAnimations(page, '#previewCard');
   await page.goto('editor.html?t=wedding');
-  await page.click(`.picker-item:has(input[value="${otherWedding.id}"])`);
+  await page.selectOption('#styleFont', 'script');
   await page.click('.swatch:has(input[value="#52704C"])');
   await expect(page.locator('#previewCard .invite')).toHaveAttribute(
     'style',
-    new RegExp(`--i-accent:${inviteColors(otherWedding, '#52704C').accent}`),
+    new RegExp(`--i-accent:${inviteColors(wedding, '#52704C').accent}`),
   );
+  await editorStep(page, 'details');
+  await editorStep(page, 'review');
+  await expect(page.locator('#phoneCard .invite')).toBeVisible();
   expect(await recordedAnimations(page)).toEqual([]);
+  expect(await page.locator('[data-step-panel="review"]').evaluate((panel) => panel.getAnimations().length)).toBe(0);
   expect(await runningPreviewAnimations(page)).toBe(0);
   await page.goto(await page.locator('#previewGuest').getAttribute('href'));
   await expect(page.locator('body')).toHaveClass(/view-mode/);
@@ -313,6 +312,7 @@ test('a share link opens the guest view and its calendar file in another browser
 async function countdownGuest(page, browser, editor, now, date = '2026-12-12') {
   await page.goto(editor);
   await page.fill('#title', 'Zoe turns 30');
+  await editorStep(page, 'details');
   await page.fill('#date', date);
   await page.fill('#time', '14:00');
   const link = await page.locator('#previewGuest').getAttribute('href');
@@ -359,29 +359,75 @@ test('under reduced motion the countdown shows and changes without animation', a
   expect(await guest.locator('#countdown').evaluate((element) => element.getAnimations().length)).toBe(0);
 });
 
-// Publish and Download PNG are the only ways to send the invite, and both sit under the preview.
-test('the delivery actions under the preview are Publish and Download PNG', async ({ page }) => {
-  await page.goto('editor.html');
-  await expect(page.locator('#share-panel button:is(#publish, #downloadPng)')).toHaveCount(2);
-  await expect(page.locator('#copyLink')).toHaveCount(0);
-  await expect(page.locator('#form #publish')).toHaveCount(0);
+// The steps show one at a time, Back and Continue walk them in order, and every control changes the preview at once.
+test('the editor walks through Design, Details and Review, and each control updates the preview', async ({ page }) => {
+  const problems = watch(page);
+  await page.goto('editor.html?t=wedding');
+  const step = () => page.locator('#steps [aria-current="step"]');
+  await expect(step()).toHaveAttribute('data-step', 'design');
+  await expect(page.locator('#stepBack')).toBeHidden();
+  await expect(page.locator('#templateName')).toHaveText('Sage Vows');
+  await page.fill('#hosts', 'With love, Ana');
+  await expect(page.locator('#styleBlock')).toHaveValue('hosts');
+  await page.selectOption('#styleFont', 'sans');
+  await expect(page.locator('#previewCard .invite-hosts')).toHaveText('With love, Ana');
+  await expect(page.locator('#previewCard .invite-hosts')).toHaveCSS('font-family', /Nunito/);
+  await page.selectOption('#styleBlock', 'title');
+  await expect(page.locator('#styleFont')).toHaveValue('');
+  await page.selectOption('#styleColor', 'accent');
+  await expect(page.locator('#previewCard .invite-title')).toHaveAttribute('style', /color:var\(--i-accent\)/);
+  await page.click('#stepNext');
+  await expect(step()).toHaveAttribute('data-step', 'details');
+  await expect(page.locator('[data-step-panel="details"]')).toBeFocused();
+  await expect(page.locator('#title')).toBeHidden();
+  await page.fill('#venue', 'The Glasshouse');
+  await expect(page.locator('#previewCard .invite-venue')).toHaveText('The Glasshouse');
+  await page.fill('#address', '1200 Flora Way');
+  await expect(page.locator('#directionsLink')).toHaveAttribute(
+    'href',
+    'https://www.google.com/maps/search/?api=1&query=1200%20Flora%20Way',
+  );
+  await page.fill('#address', '');
+  await expect(page.locator('#directions')).toBeHidden();
+  await page.click('#stepNext');
+  await expect(step()).toHaveAttribute('data-step', 'review');
+  await expect(page.locator('#stepNext')).toBeHidden();
+  await expect(page.locator('#summaryWhere')).toHaveText('The Glasshouse');
+  await expect(page.locator('#phoneCard .invite-title')).toHaveAttribute('style', /color:var\(--i-accent\)/);
+  await page.click('#stepBack');
+  await expect(step()).toHaveAttribute('data-step', 'details');
+  await page.reload();
+  await expect(page.locator('#previewCard .invite-hosts')).toHaveCSS('font-family', /Nunito/);
+  expect(problems).toEqual([]);
 });
 
-const PHOTO_NOTICE =
-  'Photo added. It stays in this browser, so the invitation link shows the illustration. To send the photo, download the PNG.';
+// Publish and Download PNG are the only ways to send the invite. Download PNG sits under the preview on every step, and
+// Publish sits in the Review step.
+test('Download PNG sits under the preview and Publish in the Review step', async ({ page }) => {
+  await page.goto('editor.html');
+  await expect(page.locator('#share-panel button#downloadPng')).toHaveCount(1);
+  await expect(page.locator('[data-step-panel="review"] #publish')).toHaveCount(1);
+  await expect(page.locator('#copyLink')).toHaveCount(0);
+  await expect(page.locator('#publish')).toBeHidden();
+  await editorStep(page, 'review');
+  await expect(page.locator('#publish')).toBeVisible();
+  await expect(page.locator('#downloadPng')).toBeVisible();
+});
 
-test('a photo upload and the PNG download work', async ({ page }) => {
+// The editor has no photo upload, and the PNG needs no account: this browser never signs in.
+test('the PNG download works with the text style and without a photo or an account', async ({ page }) => {
   const problems = watch(page);
   await page.goto('editor.html');
-  await page.setInputFiles('#photoInput', { name: 'pixel.png', mimeType: 'image/png', buffer: PIXEL });
-  await expect(page.locator('#status')).toHaveText(PHOTO_NOTICE);
-  await expect(page.locator('#previewCard .invite-photo')).toBeVisible();
+  await expect(page.locator('input[type="file"]')).toHaveCount(0);
+  await page.selectOption('#styleBlock', 'title');
+  await page.selectOption('#styleColor', 'accent');
   await page.waitForFunction(() => typeof htmlToImage === 'object');
   const download = page.waitForEvent('download');
   await page.click('#downloadPng');
   const png = await readFile(await (await download).path());
   expect(png.subarray(1, 4).toString()).toBe('PNG');
   expect(png.length).toBeGreaterThan(10000);
+  await expect(page.locator('#status')).toHaveText('Invite downloaded.');
   expect(problems).toEqual([]);
 });
 
@@ -615,20 +661,16 @@ test('the link preview generator draws the hero templates in English and Romania
   expect(problems).toEqual([]);
 });
 
-test('the Romanian editor shows the four Moț templates after the Botez tab and opens Foarfecă și șuviță', async ({
-  page,
-}) => {
+test('the Romanian template preview shows Foarfecă și șuviță and opens it in the editor', async ({ page }) => {
   const problems = watch(page);
-  await page.goto('/ro/editor.html?t=mot-foarfeca');
-  const tabs = await page.locator('#pickerTabs .filter').evaluateAll((buttons) => buttons.map((b) => b.textContent));
-  expect(tabs.indexOf('Moț')).toBe(tabs.indexOf('Botez') + 1);
-  await expect(page.locator('#pickerTabs .filter[aria-pressed="true"]')).toHaveText('Moț');
-  await expect(page.locator('#picker .picker-name')).toHaveText([
-    'Foarfecă și șuviță',
-    'Tava cu obiecte',
-    'Turta',
-    'Primul an',
-  ]);
+  await page.goto('/ro/model.html?t=mot-foarfeca');
+  await expect(page.locator('h1')).toHaveText('Foarfecă și șuviță');
+  await expect(page.locator('#previewTags .feed-tag').first()).toHaveText('Moț');
+  await expect(page.locator('#previewArt .invite-title')).toHaveText('Moțul Sofiei');
+  await expect(page.locator('main')).not.toContainText(/lei|preț|hârtie|mostră|tipăr/i);
+  await page.click('#previewCustomize');
+  await expect(page).toHaveURL(/\/ro\/editor\.html\?t=mot-foarfeca$/);
+  await expect(page.locator('#templateName')).toHaveText('Foarfecă și șuviță');
   await expect(page.locator('#previewCard .invite-title')).toHaveText('Moțul Sofiei');
   expect(problems).toEqual([]);
 });
