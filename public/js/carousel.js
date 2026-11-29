@@ -7,9 +7,10 @@ export const CAROUSEL_SPRING = { mass: 1, stiffness: 180, damping: 25 };
 export const SWIPE_THRESHOLD = 120;
 
 // A CSS easing that follows a damped spring released from 0 towards 1 with no starting velocity, and the time in
-// milliseconds the spring takes to settle within 0.1% of 1. The easing is a linear() function with points at even
+// milliseconds the spring takes to settle within 0.1% of 1. The easing is a linear() function with 41 points at even
 // intervals over that time, rounded to 4 decimals, so it works in CSS transitions and in the Web Animations API.
-export function springEasing({ mass, stiffness, damping }, points = 40) {
+export function springEasing({ mass, stiffness, damping }) {
+  const points = 40;
   const dt = 1 / 1000;
   let x = 0;
   let v = 0;

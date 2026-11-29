@@ -240,15 +240,15 @@ const footer = (lang) => {
   </footer>`;
 };
 
-// The envelope logo: a rounded envelope in terracotta with a sage leaf seal where the flap closes.
-export const LOGO = `<svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+// The envelope logo is a rounded envelope in terracotta with a sage leaf seal where the flap closes.
+const LOGO = `<svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
   <rect x="3.5" y="9" width="33" height="23" rx="4" fill="#FBEFE7" stroke="#A9524C" stroke-width="2" />
   <path d="M5 11.5l15 10.5 15-10.5" fill="none" stroke="#A9524C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
   <path d="M20 17.2c3.6 1.6 4.6 5.6 0 9.6-4.6-4-3.6-8 0-9.6z" fill="#5B7A52" />
   <path d="M20 19.4v6" stroke="#FBEFE7" stroke-width="1.1" stroke-linecap="round" />
 </svg>`;
 
-// The site header of every page: the logo, the main links, the language chip and Make your own. Its pen icon is
+// Every page has this site header with the logo, the main links, the language chip and Make your own. Its pen icon is
 // inline, because pages without icons.js show the header too. site-header.js shrinks it on scroll.
 const header = (file) => {
   const lang = fileLang(file);
