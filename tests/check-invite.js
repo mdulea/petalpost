@@ -912,7 +912,6 @@ const apiLimits = {
   replyNoteLimit: 1,
   dailyEvents: 1,
   eventResponses: 1,
-  eventPasskeys: 1,
   partyNameLimit: 1,
   partySeatsLimit: 1,
   eventParties: 1,

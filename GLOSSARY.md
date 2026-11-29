@@ -118,7 +118,7 @@ A missing invitation, a storage error, or an unknown template shows the generic 
 
 **Management link**
 
-The private link of an invitation published before accounts, which opened its tracker. It is no host credential. Opened by a signed-in host with a confirmed email address, it adds its invitation to that host's account once, if the invitation has no owner. After that it opens nothing.
+The private link of an invitation published before accounts, which opened its tracker. It is no host credential. Opened by a signed-in host with a confirmed email address, it adds its invitation to that host's account once, if the invitation has no owner. After that it opens nothing for any other account, and the owner's tracker opens from My invitations.
 
 **Tracker**
 

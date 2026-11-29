@@ -19,6 +19,12 @@ export async function isEnded(db, id) {
   return (await db.query('select 1 from ended_events where id = $1', [id])).rows.length > 0;
 }
 
+// The Refusal for an invitation id without a row: 410 eventEnded after retention, else 404 eventMissing.
+async function absent(db, id) {
+  const ended = await isEnded(db, id);
+  return new Refusal(ended ? 410 : 404, ended ? 'eventEnded' : 'eventMissing');
+}
+
 // Resolves a published invitation for HTML/public rendering without throwing: status is 200, 410 (ended) or 404.
 export async function findInvitation(db, id) {
   const event = (await db.query('select t, d, version from events where id = $1', [id])).rows[0] ?? null;
@@ -37,8 +43,7 @@ export async function readInvitation(db, id, options = {}) {
   const event = (await db.query(`select t, d, version from events where id = $1${lock ? ` for ${lock}` : ''}`, [id]))
     .rows[0];
   if (event) return event;
-  const ended = await isEnded(db, id);
-  throw new Refusal(ended ? 410 : 404, ended ? 'eventEnded' : 'eventMissing');
+  throw await absent(db, id);
 }
 
 // The signed-in account of the request, or a 401 Refusal without a session.
@@ -69,18 +74,15 @@ export async function verifyHost(tx, id, host, options = {}) {
       id,
     ])
   ).rows[0];
-  if (!row) {
-    const ended = await isEnded(tx, id);
-    throw new Refusal(ended ? 410 : 404, ended ? 'eventEnded' : 'eventMissing');
-  }
+  if (!row) throw await absent(tx, id);
   if (host.id !== row.owner_id) throw new Refusal(403, 'eventForbidden');
   return { id, version: row.version, t: row.t, d: row.d, linkKey: row.link_key };
 }
 
 // Gives an invitation from before accounts, which has no owner, to the confirmed account host when the request's
 // Bearer secret is its management secret. The secret becomes the link key, so the party links stay the same. The
-// claim works once: an invitation with an owner refuses every management secret with 403 claimOwned, and a claim
-// again by its owner changes nothing.
+// claim works once: an invitation with an owner refuses every management secret of another account with 403
+// claimOwned, and a claim again by its owner with the same secret changes nothing, so a lost answer can be retried.
 /**
  * @param {any} db
  * @param {string} id
@@ -92,13 +94,10 @@ export function claimInvitation(db, id, host, request) {
   if (!host.verified) throw new Refusal(403, 'verifyClaim', { verify: true });
   return db.transaction(async (tx) => {
     const row = (await tx.query('select owner_id, secret_hash from events where id = $1 for update', [id])).rows[0];
-    if (!row) {
-      const ended = await isEnded(tx, id);
-      throw new Refusal(ended ? 410 : 404, ended ? 'eventEnded' : 'eventMissing');
-    }
-    if (row.owner_id === host.id) return;
-    if (row.owner_id !== null) throw new Refusal(403, 'claimOwned');
+    if (!row) throw await absent(tx, id);
+    if (row.owner_id !== null && row.owner_id !== host.id) throw new Refusal(403, 'claimOwned');
     if (!matches(secret, row.secret_hash)) throw new Refusal(403, 'eventForbidden');
+    if (row.owner_id === host.id) return;
     await tx.query('update events set owner_id = $2, link_key = $3, updated_at = now() where id = $1', [
       id,
       host.id,

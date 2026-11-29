@@ -1,15 +1,16 @@
 // Fails when publishing stops needing a confirmed account, or the one host access check of the tracker and invitation
 // management routes lets in a stranger or keeps out the owner. Checks: a signed-out publish gets 401 and stores
 // nothing; an unconfirmed account gets 403 with verify, and publishes once it confirms; the owner's session, in a
-// browser without the management secret, lists the invitation under My invitations, opens its tracker with each
-// party's personal secret, which still opens the party's personal link, and passes the access check of every tracker
-// and management route; a stranger account gets 403 on every one of those routes, a request without a session gets
-// 401 on each, also with the management secret, and another account's My invitations leaves the invitation out; on an
+// browser without the management secret, lists the invitation under My invitations, opens its tracker with each party's
+// personal secret, which still opens the party's personal link, and passes the access check of every tracker and
+// management route; a stranger account gets 403 on every one of those routes, a request without a session gets 401 on
+// each, also with the management secret, and another account's My invitations leaves the invitation out; on an
 // invitation from before accounts, a stranger account with the management secret gets 403 on every route; a confirmed
 // account claims that invitation once with its management secret, which lists it under My invitations and opens its
-// tracker with the same personal links, a second claim by the owner changes nothing, and another account's claim with
-// the same secret gets 403; a claim without a session gets 401, an unconfirmed account gets 403 with verify, a wrong
-// secret gets 403 and leaves the invitation without an owner, and a missing invitation gets 404.
+// tracker with the same personal links, a second claim by the owner with the same secret changes nothing and with
+// another secret gets 403, and another account's claim with the same secret gets 403; a claim without a session gets
+// 401, an unconfirmed account gets 403 with verify, a wrong secret gets 403 and leaves the invitation without an owner,
+// and a missing invitation gets 404.
 // Each test uses fresh accounts and ids in the shared migrated in-memory PGlite database of tests/api-setup.js.
 // Run: pnpm exec node --test tests/check-invitation-access.js
 import assert from 'node:assert/strict';
@@ -150,6 +151,7 @@ test('a confirmed account claims an invitation without an owner once, and keeps 
       parties: tracker.data.parties.map(({ name, secret }) => [name, secret]),
       personal: (await event.guests.loadParty(event.cred.id, radu.personal)).status,
       again: (await claimer.claimInvitation(event.cred)).status,
+      againWrongSecret: (await claimer.claimInvitation({ id: event.cred.id, secret: newSecret() })).status,
       taken: [(await other.claimInvitation(event.cred)).status, (await other.claimInvitation(event.cred)).message],
       otherTracker: (await other.loadResponses(event.cred)).status,
     },
@@ -160,6 +162,7 @@ test('a confirmed account claims an invitation without an owner once, and keeps 
       parties: [['Familia Radu', radu.personal.secret]],
       personal: 200,
       again: 204,
+      againWrongSecret: 403,
       taken: [
         403,
         'This management link no longer works, because the invitation belongs to an account. ' +
