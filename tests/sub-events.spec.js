@@ -64,10 +64,11 @@ for (const { lang, editor, locale } of LANGS) {
     expect(await subEventNames(page)).toEqual(['Civil', 'Church']);
     await expect(page.locator('#scheduleList .schedule-name')).toHaveText(['Civil', 'Church']);
 
-    // The editor stores the draft 250ms after the last change, so the reload waits for it.
+    // The editor stores the draft 250ms after the last change, so the reload waits for it. Until then the draft is
+    // missing and the poll reads undefined.
     const key = lang === 'ro' ? 'petalpost:ro:draft' : 'petalpost:draft';
     await expect
-      .poll(() => page.evaluate((k) => JSON.parse(localStorage.getItem(k)).d.subEvents.map((s) => s.name), key))
+      .poll(() => page.evaluate((k) => JSON.parse(localStorage.getItem(k))?.d.subEvents.map((s) => s.name), key))
       .toEqual(['Civil', 'Church']);
     await page.reload();
     expect(await subEventNames(page)).toEqual(['Civil', 'Church']);

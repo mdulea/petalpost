@@ -1,8 +1,8 @@
 // Generates the site HTML that crawlers must read without running JavaScript, from the template catalog,
 // scripts/occasions.js and scripts/occasions-ro.js: one page per occasion in English and Romanian, and the
 // regions between <!-- generated:NAME --> and <!-- /generated:NAME --> markers in public/ and public/ro/ pages, which
-// are the hreflang links, JSON-LD structured data, landing galleries, landing template counts, occasion links and every
-// page header and footer.
+// are the hreflang links, JSON-LD structured data, landing galleries, landing template counts, the template feed
+// filters and cards, occasion links and every page header and footer.
 // It also writes sitemap.xml with every indexed page and its lastmod date. scripts/lastmod.json keeps each indexed
 // page's date with a fingerprint of its content: the page text outside its generated regions, or the occasion copy of
 // an occasion page. A page whose fingerprint changed gets today's UTC date, so a change inside a generated region, such
@@ -17,6 +17,9 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { format, resolveConfig } from 'prettier';
 import {
+  COLOR_LABELS,
+  STYLE_LABELS,
+  UI,
   alternatesFor,
   canonicalPath,
   categoryLabel,
@@ -26,7 +29,14 @@ import {
   routeForFile,
 } from '../public/js/i18n.js';
 import { CONTACT, editorUrl, makeInviteData } from '../public/js/invite.js';
-import { categoriesFor, popularTemplatesFor, renderInvite, templatesFor } from '../public/js/templates.js';
+import {
+  TEMPLATE_COLORS,
+  TEMPLATE_STYLES,
+  categoriesFor,
+  popularTemplatesFor,
+  renderInvite,
+  templatesFor,
+} from '../public/js/templates.js';
 import { OCCASIONS } from './occasions.js';
 import { OCCASIONS_RO } from './occasions-ro.js';
 
@@ -50,7 +60,7 @@ const PAGE_COPY = {
     navLabel: 'Main',
     navLinks: [
       { href: '/#occasions', label: 'Occasions' },
-      { href: '/#templates', label: 'Templates' },
+      { href: '/templates.html', label: 'Templates' },
       { href: '/invitation-wording.html', label: 'Guides' },
     ],
     makeYourOwn: 'Make your own',
@@ -89,7 +99,7 @@ const PAGE_COPY = {
     navLabel: 'Navigare principală',
     navLinks: [
       { href: '/ro/#occasions', label: 'Ocazii' },
-      { href: '/ro/#templates', label: 'Modele' },
+      { href: '/ro/modele.html', label: 'Modele' },
       { href: '/ro/text-invitatii.html', label: 'Ghiduri' },
     ],
     makeYourOwn: 'Creează invitația',
@@ -209,6 +219,51 @@ const card = (t, lang) => {
   </article>`;
 };
 
+// One filter group of the template feed: a heading and a row of buttons, each with the value it filters by in
+// data-value. The All button starts pressed, and feed.js slides the capsule behind the pressed button.
+const feedGroup = (filter, title, options) => `
+  <div class="feed-group" role="group" aria-labelledby="feed-${filter}">
+    <h2 class="feed-group-title" id="feed-${filter}">${title}</h2>
+    <div class="feed-options" data-filter="${filter}">
+      <span class="feed-capsule" aria-hidden="true"></span>
+      ${options.map(({ value, label, swatch }) => `<button class="feed-option" type="button" data-value="${value}" aria-pressed="${value === 'all'}">${swatch ? '<span class="feed-swatch"></span>' : ''}${label}</button>`).join('')}
+    </div>
+  </div>`;
+
+// The template feed: the occasion, style and color filters, the match count and one card per template of the page's
+// language. Each card names its filter values in data attributes for feed.js, which also draws the invitation into
+// the card's empty art box. The art box shimmers until then.
+const feed = (file) => {
+  const lang = fileLang(file);
+  const copy = UI[lang].templateFeed;
+  const templates = templatesFor(lang);
+  const all = { value: 'all', label: copy.all };
+  const cards = templates.map(
+    (t) => `
+    <li class="feed-card" data-category="${t.category}" data-style="${t.style}" data-color="${t.color}">
+      <div class="feed-mat"><span class="feed-envelope" aria-hidden="true"></span><div class="feed-art" data-template="${t.id}"></div></div>
+      <h2 class="feed-name"><a class="feed-link" href="${editorUrl(t.id, lang)}">${t.name}</a></h2>
+      <p class="feed-occasion">${categoryLabel(t.category, lang)}</p>
+      <p class="feed-tags"><span class="feed-tag">${STYLE_LABELS[lang][t.style]}</span><span class="feed-tag">${COLOR_LABELS[lang][t.color]}</span></p>
+    </li>`,
+  );
+  return `
+  <aside class="feed-filters" aria-labelledby="feed-filters-title">
+    <p class="feed-filters-title" id="feed-filters-title">${copy.filters}</p>
+    ${feedGroup('occasion', copy.occasion, [all, ...categoriesFor(lang).map((c) => ({ value: c, label: categoryLabel(c, lang) }))])}
+    ${feedGroup('style', copy.style, [all, ...TEMPLATE_STYLES.map((s) => ({ value: s, label: STYLE_LABELS[lang][s] }))])}
+    ${feedGroup('color', copy.color, [all, ...TEMPLATE_COLORS.map((c) => ({ value: c, label: COLOR_LABELS[lang][c], swatch: true }))])}
+  </aside>
+  <div class="feed-results">
+    <p class="feed-count" id="feedCount" role="status">${copy.count(templates.length)}</p>
+    <ul class="feed-grid" id="feedGrid" role="list">${cards.join('')}</ul>
+    <div class="feed-empty" id="feedEmpty" hidden>
+      <p>${copy.none}</p>
+      <button class="btn btn-ghost" type="button" id="feedClear">${copy.clear}</button>
+    </div>
+  </div>`;
+};
+
 // Footer links are root-relative so 404.html and nested /ro/ pages link cleanly to the same destinations.
 const footer = (lang) => {
   const copy = PAGE_COPY[lang];
@@ -279,6 +334,7 @@ const REGIONS = {
       .map((t) => card(t, lang))
       .join('');
   },
+  feed,
   occasions: (file) => {
     const lang = fileLang(file);
     return occasionLinks(categoriesFor(lang), lang);

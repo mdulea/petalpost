@@ -131,8 +131,9 @@ A guest cannot see other guests' replies or the totals.
 - `public/` holds every file the site serves, laid out as its URLs:
   - `index.html` is the landing page, `editor.html` is the editor and the guest view, and `manage.html` is the host's management page.
   - The occasion pages show one occasion's templates and advice. `pnpm pages` generates one page for each entry in `scripts/occasions.js` and `scripts/occasions-ro.js`, at the file that the entry names, such as `birthday-invitations.html`. Do not edit them by hand.
+  - `templates.html` is the template feed, which filters every template by occasion, style and color. `pnpm pages` writes its filters and cards.
   - `invitation-wording.html` and `when-to-send-invitations.html` are the guides, and `about.html`, `privacy.html`, `terms.html` and `404.html` are the remaining pages.
-  - `ro/` holds the Romanian site: `ro/index.html`, `ro/editor.html`, `ro/manage.html`, the Romanian occasion pages, the hand-written guides `ro/text-invitatii.html`, `ro/cand-sa-trimiti-invitatiile.html` and `ro/invitatii-digitale-sau-tiparite.html`, which is the only guide without an English pair, and `ro/despre.html`, `ro/confidentialitate.html` and `ro/termeni.html`.
+  - `ro/` holds the Romanian site: `ro/index.html`, `ro/editor.html`, `ro/manage.html`, the template feed `ro/modele.html`, the Romanian occasion pages, the hand-written guides `ro/text-invitatii.html`, `ro/cand-sa-trimiti-invitatiile.html` and `ro/invitatii-digitale-sau-tiparite.html`, which is the only guide without an English pair, and `ro/despre.html`, `ro/confidentialitate.html` and `ro/termeni.html`.
   - `js/` holds the page scripts:
     - `templates.js` is the template catalog and the `renderInvite` renderer.
     - `invite.js` handles invite records, share links, the storage policy, update and party sub-event validation, and the calendar file. It has no DOM access, so the Node checks import it.
@@ -145,7 +146,7 @@ A guest cannot see other guests' replies or the totals.
     - `publish-recovery.js` and `guest-route.js` hold the DOM-free host publish recovery and five-way guest-view route transitions.
     - `mount.js` puts rendered invites into the page and fits their text. It runs only in the browser.
     - `motion.js` holds the motion rules: Web Animations API only, a new animation cancels the running one, and nothing animates under reduced motion. It runs only in the browser.
-    - `editor.js` dispatches `editor.html` and `ro/editor.html` to `host-editor.js` or `guest-view.js` so guest visits skip host setup; `manage.js` and `landing.js` are the entry modules of the tracker and the landing page. `carousel.js` holds the DOM-free spring and slot rules of the landing page card carousel, and `site-header.js`, which every page loads from its generated header, shrinks the sticky header on scroll.
+    - `editor.js` dispatches `editor.html` and `ro/editor.html` to `host-editor.js` or `guest-view.js` so guest visits skip host setup; `manage.js` and `landing.js` are the entry modules of the tracker and the landing page, and `feed.js` is the entry module of the template feed. `carousel.js` holds the DOM-free spring and slot rules of the landing page card carousel, and `site-header.js`, which every page loads from its generated header, shrinks the sticky header on scroll.
     - `tracker/` holds the DOM-free `coordinator.js` and `batch-parties.js` modules alongside one module for each section of the tracker. `public/js/tracker/sections.js` lists them with the modes that show each one. A new section adds its module, one entry in that list and its `<section>` element in `manage.html` and `ro/manage.html`, and `check-site.js` fails when the list and the pages disagree. `page.js` is the entry module of the occasion pages, the guides and the About page.
     - `icons.js` injects the inline SVG sprite.
     - `analytics.js` is a classic script that sets up the Vercel Web Analytics queue.
@@ -161,7 +162,7 @@ A guest cannot see other guests' replies or the totals.
   - `server.js` is the local server for `pnpm dev` and the browser tests.
   - `browser-port.js` picks the port that the browser tests run the server on.
   - `build.js` copies `public/` into `dist/`, which Vercel serves.
-  - `pages.js` generates the HTML that search engines must read without running JavaScript: the English and Romanian occasion pages, the hreflang links, the JSON-LD structured data on the home, occasion and guide pages, the landing galleries and occasion links, every page header and footer, and `sitemap.xml`. It fills the regions between `<!-- generated:NAME -->` markers. `lastmod.json` keeps each indexed page's sitemap date with a fingerprint of its content. `occasions.js` holds the English occasion copy, and `occasions-ro.js` holds the Romanian occasion copy.
+  - `pages.js` generates the HTML that search engines must read without running JavaScript: the English and Romanian occasion pages, the hreflang links, the JSON-LD structured data on the home, occasion and guide pages, the landing galleries and occasion links, the template feed filters and cards, every page header and footer, and `sitemap.xml`. It fills the regions between `<!-- generated:NAME -->` markers. `lastmod.json` keeps each indexed page's sitemap date with a fingerprint of its content. `occasions.js` holds the English occasion copy, and `occasions-ro.js` holds the Romanian occasion copy.
   - `og-card.html` and `og-card.js` generate `og-image.png`.
   - `previews.js` writes the link preview image of each template through `preview-card.html` and `preview-card.js`.
   - `worktree.js` adds and removes the worktrees that [Workflow](#workflow) describes.
@@ -171,7 +172,7 @@ A guest cannot see other guests' replies or the totals.
 - `tests/` holds the checks that `pnpm check` runs:
   - `check-*.js` are the Node checks that `pnpm test` runs. The header comment of `check-site.js` states what the file covers, and the header comment of each other file lists what it checks.
   - `api-setup.js` starts the API against an in-memory PGlite database and publishes an invitation for the Node checks, `passkey-authenticator.js` is the software authenticator of the passkey checks, and `browser-setup.js` holds the page watcher, the separate browser and the publish step of the browser tests.
-  - `browser.spec.js`, `rsvp.spec.js`, `guest-list.spec.js`, `passkey.spec.js`, `sub-events.spec.js`, `sub-event-replies.spec.js`, `meal-choices.spec.js`, `party-sub-events.spec.js` and `layout.spec.js` hold the browser tests that `pnpm test:browser` runs. `rsvp.spec.js` publishes, replies and manages invitations through the real API, with a separate browser for the host and each guest. `layout.spec.js` checks alignment, target sizes and that the Preview button never covers the focused field. It runs at both sides of every width breakpoint in `public/css/styles.css` and at common phone, tablet and desktop sizes up to 4K.
+  - `browser.spec.js`, `feed.spec.js`, `rsvp.spec.js`, `guest-list.spec.js`, `passkey.spec.js`, `sub-events.spec.js`, `sub-event-replies.spec.js`, `meal-choices.spec.js`, `party-sub-events.spec.js` and `layout.spec.js` hold the browser tests that `pnpm test:browser` runs. `rsvp.spec.js` publishes, replies and manages invitations through the real API, with a separate browser for the host and each guest. `layout.spec.js` checks alignment, target sizes and that the Preview button never covers the focused field. It runs at both sides of every width breakpoint in `public/css/styles.css` and at common phone, tablet and desktop sizes up to 4K.
   - Playwright writes its output to `node_modules/.cache/playwright/`. Every tool already ignores `node_modules/`.
 - `.github/workflows/checks.yml` runs `pnpm check` on each pull request event and on each push to `main`.
 - `.claude/settings.json` runs `scripts/command-guard.js` before each shell command that Claude Code runs.
@@ -221,7 +222,7 @@ It starts `scripts/server.js` on a free port with an in-memory database, so it r
 When the selector matches nothing or the path answers with an error status, it writes no file and exits with status 1.
 Git Bash rewrites an argument that starts with `/` into a Windows path, so write the path without the leading `/`, such as `ro/` for the Romanian home page.
 
-`test` runs the Prettier format check, ESLint and the browser port, carousel, command guard, contrast, countdown, DOM-free, filter, invite, paths, RSVP, screenshot, site and worktree checks in `tests/` with the Node.js test runner.
+`test` runs the Prettier format check, ESLint and the browser port, carousel, command guard, contrast, countdown, DOM-free, filter, invite, paths, RSVP, screenshot, site, template feed and worktree checks in `tests/` with the Node.js test runner.
 The RSVP and site checks run the API against an in-memory PGlite database.
 It does not run the type check or the browser tests.
 
@@ -246,7 +247,7 @@ The tests fail when a page breaks the Content-Security-Policy.
 `UI` in `public/js/i18n.js` holds the strings that scripts write into pages, with one group per feature under `en` and `ro`.
 The `editor` group has the host's editor and publishing strings, `guest` has the guest view and reply form, `manage` has the management page, and `passkey` has the passkey messages of the management page and the home page.
 The `guestList` group has the tracker guest list strings, `seating` has the seating plan strings, `deadline` has the RSVP deadline strings, `countdowns` has the tracker's deadline and deletion countdowns with their nudges and the personal link's deadline countdown, `partyUpdate` has the tracker strings of the update for every party, and `personal` has the party greeting, update heading, reply form and view link sharing strings.
-The `subEvents` group has the editor fields and buttons of each sub-event, and `subEventReplies` has the answers to each sub-event in the reply forms, the tracker and the CSV files. The `menu` group has the editor fields of each menu option and the meal counts in the reply forms, the tracker and the CSV files.
+The `templateFeed` group has the template feed filters, match count and empty state. The `subEvents` group has the editor fields and buttons of each sub-event, and `subEventReplies` has the answers to each sub-event in the reply forms, the tracker and the CSV files. The `menu` group has the editor fields of each menu option and the meal counts in the reply forms, the tracker and the CSV files.
 A script reads its group once, such as `UI[lang].guest`.
 A new feature adds its own group under `en` and under `ro`, with the same keys in both, and leaves the other groups unchanged.
 `apiMessages` in the same file holds the API error messages for both languages.
@@ -266,15 +267,15 @@ A new feature adds its own group under `en` and under `ro`, with the same keys i
 
 ### Add a template
 
-1. Add an entry to `TEMPLATES` in `public/js/templates.js` with `id`, `name`, `category`, `tagline`, `frame`, `titleFont`, `colors`, `defaults` and `art`. Published invitations store the id, so never change it after release. Sample text that `defaults` leaves out comes from the category's first template.
+1. Add an entry to `TEMPLATES` in `public/js/templates.js` with `id`, `name`, `category`, `style`, `color`, `tagline`, `frame`, `titleFont`, `colors`, `defaults` and `art`. `style` is a value of `TEMPLATE_STYLES` and `color` a value of `TEMPLATE_COLORS`, which the template feed filters by. A new style or color also needs its labels in `STYLE_LABELS` and `COLOR_LABELS` in `public/js/i18n.js`, and a new color needs its swatch rule in `public/css/styles.css`. Published invitations store the id, so never change it after release. Sample text that `defaults` leaves out comes from the category's first template.
 2. For a template in one language only, set `locales`, such as `locales: ['ro']`, and write `name`, `tagline` and `defaults` in that language.
 3. For a template in both languages, add its Romanian `name`, `tagline` and `defaults` to `RO_TEMPLATE_COPY` in `public/js/templates-ro.js`, keyed by the id.
 4. For a new `frame` or `titleFont` value, add the `.frame-<frame>` or `.font-<titleFont>` rule to `public/css/styles.css`.
-5. Run `pnpm pages`. It writes the template into the galleries of the home page and the occasion page.
+5. Run `pnpm pages`. It writes the template into the galleries of the home page and the occasion page, and into the template feed.
 6. Run `pnpm previews`. It writes the template's link preview image into `public/previews/`.
 7. Update the tests that count templates: the Romanian gallery filter counts in `browser.spec.js`, and for a Moț template the id list in `check-invite.js` and the Moț picker and gallery tests in `browser.spec.js`.
 
-`check-contrast.js` fails when the template's colors or an accent swatch on its background drop below 4.5:1, `check-invite.js` fails when a template in both languages has no Romanian copy, and `check-site.js` fails when a frame or font has no CSS rule or the template has no link preview image.
+`check-contrast.js` fails when the template's colors or an accent swatch on its background drop below 4.5:1, `check-invite.js` fails when a template in both languages has no Romanian copy, `check-template-feed.js` fails when its style or color is unknown, and `check-site.js` fails when a frame or font has no CSS rule or the template has no link preview image.
 
 ### Add an API route
 

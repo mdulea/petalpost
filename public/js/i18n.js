@@ -22,6 +22,7 @@ export const localeOf = (lang) => (normalizeLang(lang) === 'ro' ? 'ro-RO' : 'en-
 // guide: true marks the hand-written guides.
 export const ROUTE_PAIRS = [
   { key: 'home', en: 'index.html', ro: 'ro/index.html', indexed: true },
+  { key: 'templates', en: 'templates.html', ro: 'ro/modele.html', indexed: true },
   { key: 'editor', en: 'editor.html', ro: 'ro/editor.html', indexed: true },
   { key: 'manage', en: 'manage.html', ro: 'ro/manage.html', indexed: false },
   { key: 'birthday', en: 'birthday-invitations.html', ro: 'ro/invitatii-zi-de-nastere.html', indexed: true },
@@ -129,6 +130,35 @@ export const CATEGORY_LABELS = {
  */
 export const categoryLabel = (category, lang = 'en') => CATEGORY_LABELS[normalizeLang(lang)][category] ?? category;
 
+// Labels of the template styles and colors in templates.js, which the template feed filters by.
+export const STYLE_LABELS = {
+  en: { playful: 'Playful', botanical: 'Botanical', elegant: 'Elegant', cozy: 'Cozy' },
+  ro: { playful: 'Jucăuș', botanical: 'Botanic', elegant: 'Elegant', cozy: 'Primitor' },
+};
+
+export const COLOR_LABELS = {
+  en: {
+    blush: 'Blush',
+    sage: 'Sage',
+    blue: 'Blue',
+    lilac: 'Lilac',
+    honey: 'Honey',
+    terracotta: 'Terracotta',
+    ivory: 'Ivory',
+    dark: 'Dark',
+  },
+  ro: {
+    blush: 'Roz pudrat',
+    sage: 'Verde salvie',
+    blue: 'Albastru',
+    lilac: 'Lila',
+    honey: 'Miere',
+    terracotta: 'Teracotă',
+    ivory: 'Ivoriu',
+    dark: 'Închis',
+  },
+};
+
 export const ACCENT_LABELS = {
   en: {
     '#A44E47': 'Rose',
@@ -165,6 +195,16 @@ export const UI = {
       remove: 'Remove',
       removeLabel: (title) => `Remove ${title} from My invitations`,
       carouselStatus: (n, total, occasion) => `Design ${n} of ${total}: ${occasion}`,
+    },
+    templateFeed: {
+      filters: 'Filters',
+      all: 'All',
+      occasion: 'Occasion',
+      style: 'Style',
+      color: 'Color',
+      count: (n) => `Showing ${n} template${n === 1 ? '' : 's'}`,
+      none: 'No template matches these filters.',
+      clear: 'Show all templates',
     },
     editor: {
       defaultSwatch: 'Template default',
@@ -491,6 +531,16 @@ export const UI = {
       remove: 'Elimină',
       removeLabel: (title) => `Elimină ${title} din Invitațiile mele`,
       carouselStatus: (n, total, occasion) => `Modelul ${n} din ${total}: ${occasion}`,
+    },
+    templateFeed: {
+      filters: 'Filtre',
+      all: 'Toate',
+      occasion: 'Ocazie',
+      style: 'Stil',
+      color: 'Culoare',
+      count: (n) => `Se afișează ${roCount(n, ['un model', 'modele'])}`,
+      none: 'Niciun model nu se potrivește acestor filtre.',
+      clear: 'Arată toate modelele',
     },
     editor: {
       defaultSwatch: 'Culoarea modelului',
