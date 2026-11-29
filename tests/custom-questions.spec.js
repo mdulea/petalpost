@@ -79,7 +79,7 @@ for (const { lang, editor } of LANGS) {
     await host.page.click('#publish');
     await expect(host.page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
     const invitation = await host.page.locator('#eventLink').inputValue();
-    const manage = await host.page.locator('#manageLink').inputValue();
+    const manage = await host.page.locator('#trackerLink').getAttribute('href');
 
     const guest = await newBrowser(browser);
     await guest.page.goto(invitation);
