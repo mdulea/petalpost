@@ -544,15 +544,15 @@ test('every page starts with a skip link to its main element', () => {
   assert.deepEqual(missing, []);
 });
 
-// The hero keeps today's pick and the occasion chips without a statistics widget, and the steps lead with their CSS
-// numerals instead of icon tiles.
+// The hero holds the card carousel and the occasion chips without a statistics widget, and the steps lead
+// with their CSS numerals instead of icon tiles.
 test('index.html and ro/index.html show no hero statistics and no step icon tiles', () => {
   for (const file of ['index.html', 'ro/index.html']) {
     const index = read(file);
-    const hero = index.slice(index.indexOf('<aside class="hero-side"'), index.indexOf('</aside>'));
-    assert.match(hero, /id="todaysPick"/, file);
-    assert.match(hero, /class="chips"/, file);
-    assert.doesNotMatch(hero, /class="stat|id="templateCount"|id="accentCount"/, file);
+    const hero = index.slice(index.indexOf('<section class="hero"'), index.indexOf('</section>'));
+    assert.match(hero, /id="carousel"/, file);
+    assert.match(hero, /<nav class="chips hero-occasions"\s+id="occasions"/, file);
+    assert.doesNotMatch(hero, /class="stats?[" ]|id="templateCount"|id="accentCount"/, file);
     const steps = index.slice(
       index.indexOf('<ol class="steps"'),
       index.indexOf('</ol>', index.indexOf('<ol class="steps"')),

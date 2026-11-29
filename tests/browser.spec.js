@@ -397,7 +397,7 @@ test('the hero sample link opens a client-only sample guest invitation with loca
 
   await recordAnimations(page, '#previewCard');
   await page.goto('/');
-  await page.click('.hero .cta-row a[href="editor.html?view=1&sample=1"]');
+  await page.click('.hero a[href="editor.html?view=1&sample=1"]');
   await expect(page.locator('body')).toHaveClass(/view-mode/);
   await expect(page.locator('#previewCard .invite')).toBeVisible();
   await expect(page.locator('#sampleNotice')).toBeVisible();

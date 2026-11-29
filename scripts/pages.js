@@ -2,7 +2,7 @@
 // scripts/occasions.js and scripts/occasions-ro.js: one page per occasion in English and Romanian, and the
 // regions between <!-- generated:NAME --> and <!-- /generated:NAME --> markers in public/ and public/ro/ pages, which
 // are the hreflang links, JSON-LD structured data, landing galleries, landing template counts, occasion links and every
-// page footer.
+// page header and footer.
 // It also writes sitemap.xml with every indexed page and its lastmod date. scripts/lastmod.json keeps each indexed
 // page's date with a fingerprint of its content: the page text outside its generated regions, or the occasion copy of
 // an occasion page. A page whose fingerprint changed gets today's UTC date, so a change inside a generated region, such
@@ -48,9 +48,12 @@ const PAGE_COPY = {
     brandLabel: 'Petalpost home',
     skip: 'Skip to content',
     navLabel: 'Main',
-    allTemplates: 'All templates',
-    allTemplatesHref: '/#templates',
-    createInvite: 'Create invite',
+    navLinks: [
+      { href: '/#occasions', label: 'Occasions' },
+      { href: '/#templates', label: 'Templates' },
+      { href: '/invitation-wording.html', label: 'Guides' },
+    ],
+    makeYourOwn: 'Make your own',
     editorHref: '/editor.html',
     startInvite: 'Start your invite',
     popular: 'Popular',
@@ -84,9 +87,12 @@ const PAGE_COPY = {
     brandLabel: 'Petalpost acasă',
     skip: 'Sari la conținut',
     navLabel: 'Navigare principală',
-    allTemplates: 'Toate modelele',
-    allTemplatesHref: '/ro/#templates',
-    createInvite: 'Creează invitație',
+    navLinks: [
+      { href: '/ro/#occasions', label: 'Ocazii' },
+      { href: '/ro/#templates', label: 'Modele' },
+      { href: '/ro/text-invitatii.html', label: 'Ghiduri' },
+    ],
+    makeYourOwn: 'Creează invitația',
     editorHref: '/ro/editor.html',
     startInvite: 'Începe invitația',
     popular: 'Popular',
@@ -234,7 +240,37 @@ const footer = (lang) => {
   </footer>`;
 };
 
+// The envelope logo: a rounded envelope in terracotta with a sage leaf seal where the flap closes.
+export const LOGO = `<svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+  <rect x="3.5" y="9" width="33" height="23" rx="4" fill="#FBEFE7" stroke="#A9524C" stroke-width="2" />
+  <path d="M5 11.5l15 10.5 15-10.5" fill="none" stroke="#A9524C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M20 17.2c3.6 1.6 4.6 5.6 0 9.6-4.6-4-3.6-8 0-9.6z" fill="#5B7A52" />
+  <path d="M20 19.4v6" stroke="#FBEFE7" stroke-width="1.1" stroke-linecap="round" />
+</svg>`;
+
+// The site header of every page: the logo, the main links, the language chip and Make your own. Its pen icon is
+// inline, because pages without icons.js show the header too. site-header.js shrinks it on scroll.
+const header = (file) => {
+  const lang = fileLang(file);
+  const copy = PAGE_COPY[lang];
+  return `
+  <header class="site-header">
+    <div class="header-bar">
+      <a class="brand" href="${copy.footerHome.href}" aria-label="${copy.brandLabel}">${LOGO}<span class="brand-name">Petalpost</span></a>
+      <nav class="nav" aria-label="${copy.navLabel}">
+        ${copy.navLinks.map(({ href, label }) => `<a class="nav-link" href="${href}">${label}</a>`).join('')}
+      </nav>
+      <div class="header-actions">
+        <a class="pill pill-lang" href="${languageSwitchHref(file)}" hreflang="${copy.switchLang}" lang="${copy.switchLang}" aria-label="${copy.switchLabel}">${copy.switchShort}</a>
+        <a class="pill pill-cta" href="${copy.editorHref}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg><span class="cta-label">${copy.makeYourOwn}</span></a>
+      </div>
+    </div>
+  </header>
+  <script type="module" src="/js/site-header.js"></script>`;
+};
+
 const REGIONS = {
+  header,
   hreflang: (file) => hreflangLinks(file),
   structured: structuredData,
   gallery: (file) => {
@@ -248,27 +284,6 @@ const REGIONS = {
     return occasionLinks(categoriesFor(lang), lang);
   },
   footer: (file) => footer(fileLang(file)),
-};
-
-const header = (file, lang) => {
-  const copy = PAGE_COPY[lang];
-  const switchHref = languageSwitchHref(file);
-  return `
-  <header class="site-header">
-    <a class="brand" href="${copy.footerHome.href}" aria-label="${copy.brandLabel}">
-      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
-        <rect x="4" y="10" width="32" height="22" rx="4" fill="#F9E6E2" stroke="#A9524C" stroke-width="2" />
-        <path d="M5 12l15 11 15-11" fill="none" stroke="#A9524C" stroke-width="2" stroke-linejoin="round" />
-        <path d="M20 19c-1.6-2.4-5-1.4-5 1.2 0 2.4 5 5.3 5 5.3s5-2.9 5-5.3c0-2.6-3.4-3.6-5-1.2z" fill="#7C9A74" />
-      </svg>
-      Petalpost
-    </a>
-    <nav class="nav" aria-label="${copy.navLabel}">
-      <a class="pill" href="${copy.allTemplatesHref}"><svg class="icon"><use href="#i-layout" /></svg>${copy.allTemplates}</a>
-      <a class="pill pill-lang" href="${switchHref}" hreflang="${copy.switchLang}" lang="${copy.switchLang}" aria-label="${copy.switchLabel}">${copy.switchShort}</a>
-      <a class="pill pill-cta" href="${copy.editorHref}"><svg class="icon"><use href="#i-pen" /></svg>${copy.createInvite}</a>
-    </nav>
-  </header>`;
 };
 
 const guideSection = ({ heading, intro = [], paragraphs = [], list, quotes }) => `
@@ -313,7 +328,7 @@ function occasionPage(category, lang) {
   </head>
   <body>
     <a class="skip-link" href="#main">${copy.skip}</a>
-    ${header(o.file, lang)}
+    <!-- generated:header -->${header(o.file)}<!-- /generated:header -->
     <main id="main">
       <section class="section" aria-labelledby="occasion-title">
         <div class="section-head">

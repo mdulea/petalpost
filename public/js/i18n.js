@@ -164,6 +164,7 @@ export const UI = {
       ended: 'Ended',
       remove: 'Remove',
       removeLabel: (title) => `Remove ${title} from My invitations`,
+      carouselStatus: (n, total, occasion) => `Design ${n} of ${total}: ${occasion}`,
     },
     editor: {
       defaultSwatch: 'Template default',
@@ -489,6 +490,7 @@ export const UI = {
       ended: 'Încheiată',
       remove: 'Elimină',
       removeLabel: (title) => `Elimină ${title} din Invitațiile mele`,
+      carouselStatus: (n, total, occasion) => `Modelul ${n} din ${total}: ${occasion}`,
     },
     editor: {
       defaultSwatch: 'Culoarea modelului',

@@ -1,19 +1,12 @@
 import './icons.js';
 import './language-banner.js';
 import { UI, categoryLabel, localeOf, normalizeLang } from './i18n.js';
-import {
-  BANNER_TEMPLATE,
-  categoriesFor,
-  formatDate,
-  getTemplate,
-  heroTemplatesFor,
-  renderInvite,
-  templatesFor,
-} from './templates.js';
+import { categoriesFor, formatDate, renderInvite, templatesFor } from './templates.js';
 import { mountInvites } from './mount.js';
 import { editorUrl, endInvitation, forgetInvitation, makeInviteData, storedInvitations } from './invite.js';
 import { animate, stopMotion } from './motion.js';
 import { createClient } from './api-client.js';
+import { CAROUSEL_SPRING, SWIPE_THRESHOLD, carouselSlot, springEasing } from './carousel.js';
 import { findInvitation, passkeysSupported } from './passkey.js';
 import { manageLink, signedInLink } from './rsvp.js';
 
@@ -23,36 +16,105 @@ const copy = UI[lang].landing;
 const catalog = templatesFor(lang);
 const categories = categoriesFor(lang);
 
-// Hero fan.
+// The hero carousel shows the first design of each occasion, with the front card linking to the editor. The cards
+// beside it stay inert. Its slots and spring come from carousel.js; css/styles.css places each slot and falls back to
+// its own easing where the browser lacks linear().
+const carousel = document.getElementById('carousel');
+const track = document.getElementById('carouselTrack');
+const dots = document.getElementById('carouselDots');
+const carouselStatus = document.getElementById('carouselStatus');
+const designs = categories.map((c) => catalog.find((t) => t.category === c));
 mountInvites(
-  document.getElementById('heroFan'),
-  heroTemplatesFor(lang)
-    .map((id) => {
-      const t = getTemplate(id, lang);
-      return renderInvite(t, makeInviteData(t, undefined, lang), {
-        href: editorUrl(id, lang),
+  track,
+  designs
+    .map((t) =>
+      renderInvite(t, makeInviteData(t, undefined, lang), {
+        href: editorUrl(t.id, lang),
         label: copy.useTemplate(t.name),
         locale,
-      });
-    })
+      }),
+    )
     .join(''),
 );
+const slides = /** @type {HTMLElement[]} */ ([...track.children]);
+dots.innerHTML = designs.map(() => '<span class="dot"></span>').join('');
+const spring = springEasing(CAROUSEL_SPRING);
+if (CSS.supports('transition-timing-function', spring.easing)) {
+  carousel.style.setProperty('--spring', spring.easing);
+  carousel.style.setProperty('--spring-duration', `${spring.duration}ms`);
+}
+let active = 0;
 
-// Today's pick rotates daily so returning visitors see a different template.
-const dayIndex = Math.floor(Date.now() / 86400000) % catalog.length;
-const pick = catalog[dayIndex];
-const pickLink = /** @type {HTMLAnchorElement} */ (document.getElementById('todaysPick'));
-pickLink.href = editorUrl(pick.id, lang);
-mountInvites(
-  pickLink,
-  `${renderInvite(pick, makeInviteData(pick, undefined, lang), { decorative: true, locale })}<div><strong>${pick.name}</strong><span>${pick.tagline}</span></div>`,
-);
+// Brings the card at index to the front. A move the visitor asked for is announced to screen readers.
+function showDesign(index, announce) {
+  active = (index + designs.length) % designs.length;
+  slides.forEach((slide, i) => {
+    const slot = carouselSlot(i, active, designs.length);
+    slide.dataset.slot = String(slot);
+    slide.inert = slot !== 0;
+  });
+  [...dots.children].forEach((dot, i) => dot.toggleAttribute('data-active', i === active));
+  if (announce) {
+    carouselStatus.textContent = copy.carouselStatus(
+      active + 1,
+      designs.length,
+      categoryLabel(designs[active].category, lang),
+    );
+  }
+}
+showDesign(0, false);
 
-const banner = getTemplate(BANNER_TEMPLATE, lang);
-mountInvites(
-  document.getElementById('bannerArt'),
-  renderInvite(banner, makeInviteData(banner, undefined, lang), { locale }),
-);
+const prevButton = document.getElementById('carouselPrev');
+const nextButton = document.getElementById('carouselNext');
+prevButton.hidden = false;
+nextButton.hidden = false;
+prevButton.addEventListener('click', () => showDesign(active - 1, true));
+nextButton.addEventListener('click', () => showDesign(active + 1, true));
+carousel.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft') showDesign(active - 1, true);
+  if (e.key === 'ArrowRight') showDesign(active + 1, true);
+});
+
+// A touch or pen drag moves the front card with the finger, and a release past SWIPE_THRESHOLD shows the next or
+// previous card. A mouse drag does nothing, so a click on the front card still opens the editor.
+let dragStart = null;
+track.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'mouse') dragStart = e.clientX;
+});
+track.addEventListener('pointermove', (e) => {
+  if (dragStart === null) return;
+  const front = slides[active];
+  front.dataset.dragging = '';
+  front.style.translate = `${Math.max(-SWIPE_THRESHOLD, Math.min(SWIPE_THRESHOLD, e.clientX - dragStart))}px 0`;
+});
+const endDrag = (e) => {
+  if (dragStart === null) return;
+  const dx = e.clientX - dragStart;
+  dragStart = null;
+  const front = slides[active];
+  delete front.dataset.dragging;
+  front.style.translate = '';
+  if (e.type === 'pointerup' && Math.abs(dx) >= SWIPE_THRESHOLD) showDesign(active - Math.sign(dx), true);
+};
+track.addEventListener('pointerup', endDrag);
+track.addEventListener('pointercancel', endDrag);
+
+// On a desktop with a mouse, the envelope and the cards drift with the cursor at two depths. Touch screens and
+// reduced motion keep them still.
+const hero = /** @type {HTMLElement} */ (document.querySelector('.hero'));
+const mouse = matchMedia('(hover: hover) and (pointer: fine)');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+hero.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse' || !mouse.matches || reduced.matches) return;
+  const box = carousel.getBoundingClientRect();
+  const clamp = (n) => Math.max(-1, Math.min(1, n)).toFixed(3);
+  carousel.style.setProperty('--px', clamp(((e.clientX - box.left) / box.width) * 2 - 1));
+  carousel.style.setProperty('--py', clamp(((e.clientY - box.top) / box.height) * 2 - 1));
+});
+hero.addEventListener('pointerleave', () => {
+  carousel.style.setProperty('--px', '0');
+  carousel.style.setProperty('--py', '0');
+});
 
 // My invitations lists the management pages this browser opened, and stays hidden while it is empty or storage is
 // blocked. Each listed invitation that has not ended is loaded once, and a 404 or 410 marks it as ended. The load
@@ -153,32 +215,6 @@ filters.addEventListener('click', (e) => {
   const button = /** @type {HTMLElement} */ (/** @type {Element} */ (e.target).closest('.filter'));
   if (button) applyFilter(button.dataset.filter);
 });
-
-// Below 640px, css/styles.css shows the Create invite bar while it has data-shown, which it gets while neither the
-// hero button nor the footer is on screen. The browser scrolls a focused control into view only when it is off
-// screen, so a control under the bar stays hidden; this scrolls a keyboard-focused control above the bar after the
-// browser's own scroll, and again when the bar appears.
-const stickyCta = document.getElementById('stickyCta');
-const onScreen = new Map();
-const barObserver = new IntersectionObserver((entries) => {
-  for (const entry of entries) onScreen.set(entry.target, entry.isIntersecting);
-  const shown = ![...onScreen.values()].some(Boolean);
-  stickyCta.toggleAttribute('data-shown', shown);
-  if (shown) keepFocusAboveBar();
-});
-barObserver.observe(document.querySelector('.hero .btn-primary'));
-barObserver.observe(document.querySelector('.site-footer'));
-
-function keepFocusAboveBar() {
-  const focused = document.activeElement;
-  if (!stickyCta.hasAttribute('data-shown') || !stickyCta.offsetHeight) return;
-  if (!focused?.matches(':focus-visible') || stickyCta.contains(focused)) return;
-  // The bar may still be sliding in, so its top comes from its height, not its current box.
-  const top = innerHeight - stickyCta.offsetHeight;
-  const rect = focused.getBoundingClientRect();
-  if (rect.bottom > top && rect.top < innerHeight) scrollBy({ top: rect.bottom - top + 16, behavior: 'instant' });
-}
-document.addEventListener('focusin', () => requestAnimationFrame(keepFocusAboveBar));
 
 // "Find my invitations" signs in with a passkey of this site and opens that invitation's management page.
 const findButton = /** @type {HTMLButtonElement} */ (document.getElementById('findInvitations'));
