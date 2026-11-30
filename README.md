@@ -293,9 +293,6 @@ A limit that an error message names also goes into `LIMITS` in `server/api.js`, 
 ### Tooling notes
 
 - `.gitattributes` forces LF line endings. A CRLF checkout makes `pnpm format:check` fail on every file and makes the vendored library hash check fail.
-- The same check rejects `pnpm check`, `pnpm check:fast` or `pnpm test:browser` piped into `tail`, `head` or `grep` without `set -o pipefail`, and such a command that ends in `; echo exit $?`. Both forms exit with the status of the last program, so a failed check looks like a passed one.
-- When `pnpm` cannot start the check, the hook exits with status 2 and blocks every shell command, with a message that names the `pnpm` command. Fix `pnpm` on the PATH, and the next command runs the check again.
-- A clone needs symbolic links turned on. On Windows, turn on Developer Mode and run `git config core.symlinks true` before cloning or before checking the link out again. Otherwise Git writes the link as a plain text file, and `check-skill-links.js` fails with a message that names both settings.
 - pnpm refuses package releases younger than its minimum release age. When you upgrade a dependency, pick a release older than that age.
 
 ## Deployment

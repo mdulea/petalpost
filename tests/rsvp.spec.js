@@ -520,7 +520,7 @@ test('deleting the invitation shows guests a missing message and lets the host p
   );
 
   const guest = await newBrowser(browser);
-  await openGuest(guest.page, invitation, 'openReply');
+  await guest.page.goto(invitation);
   await expect(guest.page.locator('#status')).toHaveText('This invitation does not exist. It may have been deleted.');
   await expect(guest.page.locator('#previewCard')).toBeHidden();
   await expect(guest.page.locator('#rsvpForm')).toBeHidden();
