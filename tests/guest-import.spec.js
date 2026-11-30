@@ -90,6 +90,8 @@ test('in ro, a dropped file imports, and the import keeps the 300-party limit', 
   await page.click('#importSubmit');
   await expect(page.locator('#partyStatus')).toHaveText('299 de grupuri au fost adăugate pe lista de invitați.');
   await expect(rows(page)).toHaveCount(299);
+  // The Guests rows show before the other tabs render the 299 parties, and the load clears its status once they have.
+  await expect(page.locator('#manageStatus')).toHaveText('');
 
   await drop('Nume\nMaria\nIoana\n');
   await expect(page.locator('#importSummary')).toHaveText(
