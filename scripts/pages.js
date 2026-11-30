@@ -358,7 +358,7 @@ const languageSheet = (file) => {
       <p class="lang-sheet-lead">${copy.lead}</p>
       <fieldset class="lang-options">
         <legend class="visually-hidden">${copy.title}</legend>
-        ${['en', 'ro'].map(option).join('')}
+        ${Object.keys(LANGUAGE_NAMES).map(option).join('')}
       </fieldset>
       <div class="lang-sheet-actions">
         <button class="btn btn-ghost" type="submit" value="cancel">${copy.cancel}</button>

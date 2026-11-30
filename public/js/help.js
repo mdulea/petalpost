@@ -9,7 +9,7 @@ import { UI, normalizeLang } from './i18n.js';
 const copy = UI[normalizeLang(document.documentElement.lang)].help;
 const faq = document.getElementById('helpFaq');
 const search = /** @type {HTMLInputElement} */ (document.getElementById('helpSearch'));
-const count = document.getElementById('helpCount');
+const matchCount = document.getElementById('helpCount');
 
 for (const button of faq.querySelectorAll('.faq-question button')) {
   button.addEventListener('click', () => {
@@ -32,5 +32,5 @@ search.addEventListener('input', () => {
     /** @type {HTMLElement} */ (group).hidden = groupShown === 0;
     shown += groupShown;
   }
-  count.textContent = !query.trim() ? '' : shown ? copy.count(shown) : copy.none;
+  matchCount.textContent = !query.trim() ? '' : shown ? copy.count(shown) : copy.none;
 });

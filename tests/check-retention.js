@@ -3,7 +3,8 @@
 // and autumn daylight saving changes and even when updated on the day after the event; with sub-events, the day
 // after the latest sub-event date counts, also for a party invited only to an earlier sub-event; the deletion removes
 // its parties and their replies; afterwards the public invitation API, the tracker API, the personal link API, the view
-// link API and the /e/{id} and /ro/e/{id} pages return 410 with "This invitation has ended" (and its Romanian wording)
+// link API and the /e/{id} and /ro/e/{id} pages return 410, the pages as the ended page with "This invitation has ended"
+// (and its Romanian wording) and a link to the editor,
 // without event details; a retried publish cannot restore an ended link; open-mode reply edit links (GET, PUT, DELETE)
 // return 410 after an open invitation switches to guest-list mode and expires under retention; open invitations keep
 // the 90-day rule, including one without a date; daily retention deletes at the exact instant computed by
@@ -162,6 +163,8 @@ for (const lang of ['en', 'ro']) {
     const html = await page.text();
     assert.equal(page.status, 410);
     assert.ok(html.includes(`<title>${ENDED[lang].title}</title>`));
+    assert.match(html, lang === 'ro' ? /href="\/ro\/editor\.html"/ : /href="\/editor\.html"/);
+    assert.ok(html.includes('<main class="ended"'));
     assert.ok(!html.includes('Zoë turns 7'));
     assert.ok(!html.includes('Familia Radu'));
   });
