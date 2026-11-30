@@ -71,8 +71,10 @@ export function createClient(fetchFn = fetch, { lang = 'en', onEnded = undefined
 
   return {
     // Creates the event, or updates it when cred.version is set. record is the editor's {t, d}. The page language
-    // goes with it for the server's count. data is {version, created}.
-    publish: (cred, record) => save(eventPath(cred.id), cred, { t: record.t, d: record.d, lang: code }),
+    // goes with it for the server's count. draftId, when given, names the account's draft that the publish deletes.
+    // data is {version, created}.
+    publish: (cred, record, draftId = undefined) =>
+      save(eventPath(cred.id), cred, { t: record.t, d: record.d, lang: code, draft: draftId }),
     // Gives the invitation without an owner, whose management secret cred.secret is, to the signed-in account; data is
     // null. A 401 means signed out, and a 403 with data.verify means the email address is unconfirmed.
     claimInvitation: (cred) => call('POST', `${eventPath(cred.id)}/claim`, cred.secret, {}),
@@ -167,9 +169,22 @@ export function createClient(fetchFn = fetch, { lang = 'en', onEnded = undefined
     // Emails a confirmation link to the new address in the page language after checking the password; the address
     // changes once the host opens the link. data is {}.
     changeEmail: (email, password) => call('POST', '/api/account/email', null, { email, password, lang: code }),
-    // data is the account export: {exportedAt, account, invitations}.
+    // data is the account export: {exportedAt, account, invitations, drafts}.
     exportAccount: () => call('GET', '/api/account/export'),
     // Deletes the account with its sessions, invitations and their replies after checking the password; data is null.
     deleteAccount: (password) => call('POST', '/api/account/delete', null, { password }),
+    // The account's invitation drafts. data is {drafts: [{id, t, d, eventId, updatedAt}]}, newest change first.
+    loadDrafts: () => call('GET', '/api/account/drafts'),
+    // data is {t, d, eventId, eventVersion}.
+    loadDraft: (id) => call('GET', `/api/drafts/${encodeURIComponent(id)}`),
+    // Creates or replaces the draft id with record {t, d}. event is the {id, version} of the published invitation
+    // whose changes the draft holds, or null. data is {updatedAt}.
+    saveDraft: (id, record, event = null) =>
+      call('PUT', `/api/drafts/${encodeURIComponent(id)}`, null, { t: record.t, d: record.d, event }),
+    // data is null; a draft that is already gone counts as deleted.
+    deleteDraft: (id) => call('DELETE', `/api/drafts/${encodeURIComponent(id)}`),
+    // The account's draft of changes to the published invitation id, or the invitation itself with draftId null.
+    // data is {draftId, t, d, version}.
+    loadEventDraft: (id) => call('GET', `${eventPath(id)}/draft`),
   };
 }

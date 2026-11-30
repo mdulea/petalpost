@@ -477,13 +477,15 @@ export function shareLink(base, record) {
   return `${base}?view=1#d=${encodeState({ t: record.t, d: record.d })}`;
 }
 
-// The stored draft keeps the whole record; openInvite reads it back.
+// The stored draft keeps the whole record and its draftId, when it has one; openInvite reads it back.
 export function draftOf(record) {
-  return JSON.stringify({ t: record.t, d: record.d });
+  const { t, d } = record;
+  return JSON.stringify(record.draftId ? { id: record.draftId, t, d } : { t, d });
 }
 
 // The owner's stored event identity {id, secret, version} from its JSON text, or null. version is null until
-// the first publish succeeds, so a retry after a lost confirmation reuses the id and secret.
+// the first publish succeeds, so a retry after a lost confirmation reuses the id and secret. secret is null for an
+// invitation that the signed-in host's session manages.
 function readPublishedEvent(text) {
   let value;
   try {
@@ -494,13 +496,14 @@ function readPublishedEvent(text) {
   if (!value || typeof value !== 'object') return null;
   const { id, secret, version } = value;
   const validVersion = version === null || (Number.isInteger(version) && version > 0);
-  if (!ID_PATTERN.test(id) || !SECRET_PATTERN.test(secret) || !validVersion) return null;
+  if (!ID_PATTERN.test(id) || !(secret === null || SECRET_PATTERN.test(secret)) || !validVersion) return null;
   return { id, secret, version };
 }
 
 // Load order: an /e/<id> path always opens the guest view for that published event; otherwise a share link
 // wins; otherwise the stored draft or a new invite, switched to the ?t= template. Inputs are the raw
-// pathname, search, hash and storage strings; guest is true for /e/<id> or ?view=1.
+// pathname, search, hash and storage strings; guest is true for /e/<id> or ?view=1. The state of a stored draft with an
+// id has it as draftId.
 // sample is true for a client-only sample guest view (?view=1&sample=1 without a #d= hash), which renders the
 // requested or default template and ignores any e parameter and stored owner draft or event identity.
 // event is the public id of a published event for /e/<id> or a legacy ?view=1&e=<id> link, which the page loads;
@@ -573,8 +576,10 @@ export function openInvite({
   } catch {
     saved = null;
   }
+  const draftId = ID_PATTERN.test(saved?.id) ? saved.id : null;
   const state = {
     ...(restoreInvite(saved, code) || restoreInvite({ t: requested }, code)),
+    ...(draftId ? { draftId } : {}),
     guest,
     sample: false,
     broken: false,
@@ -618,6 +623,12 @@ export const storedInvite = (storage, lang = 'en') => ({
 // since this page opened.
 export const storedPublishedEvent = (storage, lang = 'en') =>
   readPublishedEvent(readStorage(storage, storageKey('event', lang)));
+
+// Removes the stored draft and event identity, once the signed-in host's account holds them.
+export function clearStoredInvite(storage, lang = 'en') {
+  writeStorage(storage, storageKey('draft', lang), null);
+  writeStorage(storage, storageKey('event', lang), null);
+}
 
 // The guest view never writes: a share link opens on the owner's origin and would overwrite the owner's draft.
 export function saveDraft(state, storage, lang = 'en') {

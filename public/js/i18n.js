@@ -494,6 +494,13 @@ export const UI = {
       untitled: 'Untitled invitation',
       noUpcoming: 'You have no upcoming invitations. Make one in the editor and publish it.',
       noPast: 'You have no past invitations.',
+      noDrafts: 'You have no drafts. While you are signed in, the editor saves every change here.',
+      draft: 'Draft',
+      changes: 'Unpublished changes',
+      deleteDraft: (title) => `Delete the draft ${title}`,
+      deleteDraftConfirm: 'Delete this draft? This cannot be undone.',
+      deleteChangesConfirm: 'Delete these unpublished changes? The published invitation stays as it is.',
+      draftDeleted: 'The draft is deleted.',
     },
     account: {
       sent: (email) => `We sent an email to ${email}. Open the link in it to continue.`,
@@ -842,6 +849,13 @@ export const UI = {
       untitled: 'Invitație fără titlu',
       noUpcoming: 'Nu ai invitații care urmează. Creează una în editor și publică-o.',
       noPast: 'Nu ai invitații trecute.',
+      noDrafts: 'Nu ai ciorne. Cât ești conectat, editorul salvează aici fiecare modificare.',
+      draft: 'Ciornă',
+      changes: 'Modificări nepublicate',
+      deleteDraft: (title) => `Șterge ciorna ${title}`,
+      deleteDraftConfirm: 'Ștergi această ciornă? Acțiunea nu poate fi anulată.',
+      deleteChangesConfirm: 'Ștergi aceste modificări nepublicate? Invitația publicată rămâne neschimbată.',
+      draftDeleted: 'Ciorna a fost ștearsă.',
     },
     account: {
       sent: (email) => `Am trimis un email la ${email}. Deschide linkul din el ca să continui.`,
@@ -900,7 +914,7 @@ export const UI = {
  *   replyNameLimit: number, partySizeLimit: number, replyNoteLimit: number, dailyEvents: number,
  *   eventResponses: number, partyNameLimit: number, partySeatsLimit: number,
  *   eventParties: number, updateNoticeLimit: number, passwordMin: number, passwordMax: number,
- *   signUpsPerDay: number
+ *   signUpsPerDay: number, draftsLimit: number
  * }} limits
  */
 export function apiMessages(
@@ -918,6 +932,7 @@ export function apiMessages(
     passwordMin,
     passwordMax,
     signUpsPerDay,
+    draftsLimit,
   },
 ) {
   if (normalizeLang(lang) === 'ro') {
@@ -989,6 +1004,8 @@ export function apiMessages(
       resetLink: 'Acest link de resetare a expirat sau a fost deja folosit. Cere unul nou.',
       password: 'Parola nu este corectă.',
       emailTaken: 'Această adresă de email are deja un cont Petalpost.',
+      draftMissing: 'Această ciornă nu mai există. Este posibil să fi fost publicată sau ștearsă.',
+      draftLimit: `Ai deja ${draftsLimit} de ciorne. Publică sau șterge una din Invitațiile mele și încearcă din nou.`,
     };
   }
   return {
@@ -1059,5 +1076,7 @@ export function apiMessages(
     resetLink: 'This reset link has expired or was already used. Ask for a new one.',
     password: 'The password is wrong.',
     emailTaken: 'This email address already has a Petalpost account.',
+    draftMissing: 'This draft no longer exists. It may have been published or deleted.',
+    draftLimit: `You already have ${draftsLimit} drafts. Publish or delete one in My invitations and try again.`,
   };
 }

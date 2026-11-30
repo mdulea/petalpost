@@ -919,6 +919,7 @@ const apiLimits = {
   passwordMin: 1,
   passwordMax: 1,
   signUpsPerDay: 1,
+  draftsLimit: 1,
 };
 const parityGaps = (groups) => {
   const [en, ro] = [keyPaths(groups.en), keyPaths(groups.ro)];

@@ -83,6 +83,7 @@ const ROUTES = {
   seating: (c, cred) => c.setSeatingPublished(cred, true),
   removeTable: (c, cred, { tableId }) => c.removeTable(cred, tableId, 1),
   removeParty: (c, cred, { partyId }) => c.deleteParty(cred, partyId),
+  eventDraft: (c, cred) => c.loadEventDraft(cred.id),
   delete: (c, cred) => c.deleteEvent(cred),
 };
 

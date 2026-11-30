@@ -69,9 +69,15 @@
     <main class="my-invitations" id="main">
       <div class="my-invitations-head">
         <h1>My invitations</h1>
-        <p>The invitations you published with your account. Open one to see its replies and manage its guests.</p>
+        <p>
+          Your drafts and the invitations you published with your account. Open a draft to keep editing it, or an
+          invitation to see its replies and manage its guests.
+        </p>
       </div>
       <div class="feed-options my-invitations-tabs" role="group" aria-label="Show invitations">
+        <button class="feed-option" type="button" data-tab="drafts" aria-pressed="false">
+          Drafts <span data-count></span>
+        </button>
         <button class="feed-option" type="button" data-tab="upcoming" aria-pressed="true">
           Upcoming <span data-count></span>
         </button>
