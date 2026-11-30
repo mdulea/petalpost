@@ -17,4 +17,4 @@ function init({ copy, client, cred, setStatus, showOnly, runAction }) {
   });
 }
 
-export const section = { id: 'deleteInvitation', modes: MODES, init };
+export const section = { id: 'deleteInvitation', modes: MODES, ownerOnly: true, init };

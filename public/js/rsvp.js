@@ -235,7 +235,7 @@ export async function partyLinkSecret(parentSecret, partyId, purpose, generation
 
 // A private link fragment #<prefix><id>.<secret> gives {id, secret}, or null when it is incomplete or malformed.
 // Prefixes are '' for the management link of an invitation from before accounts, 'r=' for reply edit, 'p=' for
-// personal and 'v=' for view links.
+// personal, 'v=' for view links and 'co-host=' for co-host invites.
 export function readCredential(hash, prefix) {
   if (!hash.startsWith(`#${prefix}`)) return null;
   const [id, secret, ...rest] = hash.slice(prefix.length + 1).split('.');

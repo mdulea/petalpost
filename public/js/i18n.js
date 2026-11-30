@@ -431,6 +431,9 @@ export const UI = {
       no: 'No',
       seats: 'People attending',
       note: 'Note',
+      openCurrent: 'Anyone with the invitation link can reply.',
+      guestListCurrent: 'Only guests with a personal link can reply.',
+      switchToOpenConfirm: 'Switch to open mode? Anyone with the invitation link will be able to reply.',
       switchConfirm:
         'Switch this invitation to the guest-list mode? Your invitation link and earlier replies stay, and the public link stops taking new replies.',
       attachTo: 'Attach to party',
@@ -582,6 +585,21 @@ export const UI = {
       incompleteMessage: 'This management link is incomplete. Open the whole link from where you saved it.',
       claiming: 'Adding the invitation to your account.',
       claimFailedHeading: 'This management link does not work',
+    },
+    coHosts: {
+      acceptHeading: 'Co-host invite',
+      acceptAs: (email) => `Accept this invite as ${email}.`,
+      remove: 'Remove',
+      removeMember: (email) => `Remove ${email}`,
+      revoke: 'Revoke link',
+      pending: (date) => `Link expires on ${date}`,
+      copied: 'Link copied.',
+      copyManually: 'Select and copy the link.',
+    },
+    endInvitation: {
+      description: 'Guests lose access to the invitation. You can still see their replies in the tracker.',
+      confirm: 'End this invitation? Guests will lose access.',
+      ended: 'The invitation has ended.',
     },
     myInvitations: {
       loading: 'Loading your invitations.',
@@ -844,6 +862,9 @@ export const UI = {
       no: 'Nu',
       seats: 'Număr de persoane',
       note: 'Notă',
+      openCurrent: 'Oricine are linkul invitației poate răspunde.',
+      guestListCurrent: 'Doar invitații cu un link personal pot răspunde.',
+      switchToOpenConfirm: 'Treci la modul deschis? Oricine are linkul invitației va putea răspunde.',
       switchConfirm:
         'Treci această invitație la modul listă de invitați? Linkul invitației și răspunsurile anterioare rămân, iar linkul public nu va mai primi răspunsuri noi.',
       attachTo: 'Asociază unui grup',
@@ -999,6 +1020,22 @@ export const UI = {
       claiming: 'Se adaugă invitația în contul tău.',
       claimFailedHeading: 'Acest link de administrare nu funcționează',
     },
+    coHosts: {
+      acceptHeading: 'Invitație de coorganizare',
+      acceptAs: (email) => `Accepți invitația cu adresa ${email}.`,
+      remove: 'Elimină',
+      removeMember: (email) => `Elimină ${email}`,
+      revoke: 'Retrage linkul',
+      pending: (date) => `Linkul expiră la ${date}`,
+      copied: 'Link copiat.',
+      copyManually: 'Selectează și copiază linkul.',
+    },
+    endInvitation: {
+      description:
+        'Invitații pierd accesul la invitație. Poți vedea în continuare răspunsurile în pagina de organizare.',
+      confirm: 'Închei această invitație? Invitații vor pierde accesul.',
+      ended: 'Invitația s-a încheiat.',
+    },
     myInvitations: {
       loading: 'Se încarcă invitațiile.',
       untitled: 'Invitație fără titlu',
@@ -1108,6 +1145,9 @@ export function apiMessages(
       eventMissing: 'Această invitație nu există. Este posibil să fi fost ștearsă.',
       eventEnded: 'Această invitație s-a încheiat.',
       replyMissing: 'Acest răspuns nu există. Este posibil să fi fost retras sau șters împreună cu invitația.',
+      verifyCoHost: 'Confirmă adresa de e-mail ca să accepți invitația de coorganizare.',
+      coHostInviteMissing: 'Linkul de coorganizare a expirat, a fost folosit sau a fost retras.',
+      coHostAlreadyOwner: 'Această invitație îți aparține deja.',
       eventForbidden: 'Acest link nu oferă acces la această invitație.',
       replyForbidden: 'Acest link nu oferă acces la acest răspuns.',
       eventChanged:
@@ -1180,6 +1220,9 @@ export function apiMessages(
     eventMissing: 'This invitation does not exist. It may have been deleted.',
     eventEnded: 'This invitation has ended.',
     replyMissing: 'This reply does not exist. It may have been withdrawn or deleted with the invitation.',
+    verifyCoHost: 'Verify your email address to accept the co-host invite.',
+    coHostInviteMissing: 'This co-host invite link has expired, has been used or has been revoked.',
+    coHostAlreadyOwner: 'You already own this invitation.',
     eventForbidden: 'This link does not give access to this invitation.',
     replyForbidden: 'This link does not give access to this reply.',
     eventChanged:

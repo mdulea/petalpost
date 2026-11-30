@@ -12,8 +12,8 @@
 //                                          makes it the account's address once opened through /api/account/verify;
 //                                          202 {}, also when the address has an account, which gets no email
 // GET  /api/account/export                 session; the attachment EXPORT_FILE with {exportedAt, account,
-//                                          invitations, drafts}: each invitation the account owns with its parties
-//                                          and replies, and each draft of the account, and no secret or hash
+//                                          invitations, coHostedInvitations, drafts}; owned invitations include
+//                                          parties and replies. The export contains no secret or hash.
 // POST /api/account/delete                 session; {password} deletes the account, and the database deletes its
 //                                          sessions, links, invitations and their parties and replies with it;
 //                                          removes the cookie; 204
@@ -28,6 +28,7 @@
 import { normalizeLang } from '../../public/js/i18n.js';
 import { SECRET_PATTERN } from '../../public/js/rsvp.js';
 import { countToday, normalizeEmail, saltedKey, sessionCookie, sessionToken, signedInAccount } from '../accounts.js';
+import { listAccountInvitations, projectInvitation } from '../invitations.js';
 import { deliver, emailChangeMail, noAccountMail, resetMail } from '../mail.js';
 import { hashPassword, passwordProblem } from '../passwords.js';
 import { confirmPassword, ipOf, pageUrl, RESENDS_PER_DAY, sendLink } from './account.js';
@@ -162,7 +163,7 @@ async function changeEmail(context) {
 async function exportAccount(context) {
   const { db, now } = context;
   const { id } = await requireAccount(context);
-  const [account, invitations, parties, replies, drafts] = await Promise.all([
+  const [account, invitations, parties, replies, drafts, accessible] = await Promise.all([
     db.query('select email, verified_at, lang, created_at from accounts where id = $1', [id]),
     db.query('select id, t, d, created_at, updated_at from events where owner_id = $1 order by created_at, id', [id]),
     db.query(
@@ -178,6 +179,7 @@ async function exportAccount(context) {
       [id],
     ),
     db.query('select id, t, d, event_id, updated_at from drafts where account_id = $1 order by updated_at, id', [id]),
+    listAccountInvitations(db, id),
   ]);
   const isoTime = (value) => (value === null ? null : new Date(value).toISOString());
   const ofEvent = (rows, eventId) => rows.filter((row) => row.event_id === eventId);
@@ -221,6 +223,9 @@ async function exportAccount(context) {
         updatedAt: isoTime(r.updated_at),
       })),
     })),
+    coHostedInvitations: accessible
+      .filter((row) => !row.is_owner)
+      .map((row) => ({ id: row.id, ...projectInvitation(row) })),
     drafts: drafts.rows.map((draft) => ({
       id: draft.id,
       t: draft.t,

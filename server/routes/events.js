@@ -7,21 +7,23 @@
 //                                          per UTC day
 // GET /api/events/{id}                     public; {t, d}
 // PATCH /api/events/{id}                   host; {updateNotice} sets or removes the latest update; 204
-// DELETE /api/events/{id}                  host; removes the event and its responses; 204
+// DELETE /api/events/{id}                  owner; removes the event and its responses; 204
 // PATCH /api/events/{id}/deadline          host; {deadline} sets, changes or clears (null) the RSVP deadline
 // PATCH /api/events/{id}/mode              host; {mode} switches mode; 400 without a date for the guest-list mode;
 //                                          409 when parties block the open mode
+// POST /api/events/{id}/end               host; closes guest access and keeps tracker data; 204
 // POST /api/events/{id}/claim              confirmed session and the Bearer management secret of an invitation
 //                                          without an owner; {} makes the account its owner; 204, also when the
 //                                          account owns it already; 403 claimOwned for any other owner
 //
-// "host" is the one access check of server/invitations.js: the session of the owning account.
+// A host is the owner or a co-host, authorized by the shared invitation access check.
 import { isValidDate } from '../../public/js/countdown.js';
 import { MODES, readPublished, validateUpdateNotice } from '../../public/js/invite.js';
 import { ID_PATTERN } from '../../public/js/rsvp.js';
 import {
   claimInvitation,
   deleteInvitation,
+  endInvitation,
   hostOf,
   projectInvitation,
   putInvitation,
@@ -38,6 +40,7 @@ export const routes = [
   },
   { pattern: /^\/api\/events\/([^/]+)\/deadline$/, methods: { PATCH: setDeadline } },
   { pattern: /^\/api\/events\/([^/]+)\/mode$/, methods: { PATCH: switchMode } },
+  { pattern: /^\/api\/events\/([^/]+)\/end$/, methods: { POST: endEvent } },
   { pattern: /^\/api\/events\/([^/]+)\/claim$/, methods: { POST: claim } },
 ];
 
@@ -82,6 +85,12 @@ async function saveUpdate({ db, request, ids: [id], now }) {
 async function deleteEvent({ db, request, ids: [id], now }) {
   const host = await hostOf(db, request, now());
   await deleteInvitation(db, id, host);
+  return json(204, null);
+}
+
+async function endEvent({ db, request, ids: [id], now }) {
+  const host = await hostOf(db, request, now());
+  await endInvitation(db, id, host, now());
   return json(204, null);
 }
 

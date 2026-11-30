@@ -111,6 +111,7 @@ test('the guest-list migration keeps an earlier invitation and reply and their r
     '010_account_settings.sql',
     '011_question_answers.sql',
     '012_invitation_drafts.sql',
+    '013_co_hosts.sql',
   ]);
   const owner = (await setup(db)).client();
   const claimed = await owner.claimInvitation(cred);

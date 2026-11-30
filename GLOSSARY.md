@@ -67,7 +67,7 @@ _Avoid_ `user`, `profile` and `login` for this concept.
 
 **Co-host**
 
-A second host who helps the host with one invitation. Until co-hosts get access of their own, only the owning account opens the tracker.
+A host who accepts an invite to manage someone else's invitation from their own account. The owner controls co-host access and can delete the invitation.
 
 **Guest**
 
@@ -142,7 +142,7 @@ The private link of an invitation published before accounts, which opened its tr
 
 **Tracker**
 
-The host's page for one published invitation. The owner opens it from My invitations with their account in any browser. It lists the replies, and in the guest-list mode it lists every party with its personal link, status, seats and reply, shows the reminder queue, lets the host set an optional RSVP deadline, lets the host edit a party's reply, and lets the host arrange and publish the seating plan.
+The host's page for one published invitation. The owner and co-hosts open it from My invitations with their own accounts. It lists the replies, and in the guest-list mode it lists every party with its personal link, status, seats and reply, shows the reminder queue, lets the host set an optional RSVP deadline, lets the host edit a party's reply, and lets the host arrange and publish the seating plan.
 _Avoid_ `dashboard`, `admin page` and `management page`.
 
 **Update**
@@ -172,7 +172,7 @@ _Avoid_ `nudge` and `follow-up`.
 
 **My invitations**
 
-The page in the account menu that lists the published invitations the host's account owns, split into upcoming and past by the event date. Each one opens its tracker in any browser where the host signs in. An invitation published before accounts joins the list once its management link adds it to the account.
+The page in the account menu that lists the host's drafts and published invitations they own or co-host. The event date determines whether a published invitation appears under Upcoming or Past.
 
 **Reply edit link**
 

@@ -3,6 +3,7 @@
 // one entry here.
 import { routes as account } from './account.js';
 import { routes as accountSettings } from './account-settings.js';
+import { routes as coHosts } from './co-hosts.js';
 import { routes as drafts } from './drafts.js';
 import { routes as events } from './events.js';
 import { routes as parties } from './parties.js';
@@ -11,4 +12,15 @@ import { routes as retention } from './retention.js';
 import { routes as seating } from './seating.js';
 import { routes as stats } from './stats.js';
 
-export const ROUTES = [account, accountSettings, drafts, events, parties, replies, retention, seating, stats].flat();
+export const ROUTES = [
+  account,
+  accountSettings,
+  coHosts,
+  drafts,
+  events,
+  parties,
+  replies,
+  retention,
+  seating,
+  stats,
+].flat();

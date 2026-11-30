@@ -257,6 +257,8 @@ export async function listTrackerResponses(db, eventId, host) {
       payload: {
         ...projectInvitation(event, { includeUpdate: true }),
         version: event.version,
+        isOwner: event.isOwner,
+        ended: event.ended,
         responses,
         totals: tally(responses),
         parties,
@@ -312,7 +314,7 @@ export async function readPartyView(db, eventId, partyId, secret) {
     rows: [party],
   } = await db.query(
     `select p.name, p.view_hash, p.revoked, p.sub_events, e.t, e.d
-     from parties p join events e on e.id = p.event_id where p.id = $1 and p.event_id = $2`,
+     from parties p join events e on e.id = p.event_id where p.id = $1 and p.event_id = $2 and e.ended_at is null`,
     [partyId, eventId],
   );
   if (!party && (await isEnded(db, eventId))) throw new Refusal(410, 'eventEnded');
@@ -328,7 +330,7 @@ export async function readPartyPersonal(db, eventId, partyId, secret, now) {
     `select p.name, p.default_seats, p.sub_events, p.secret_hash, p.revoked, e.t, e.d, ${PARTY_REPLY_COLUMNS},
             t.name as table_name
      from parties p join events e on e.id = p.event_id left join responses r on r.party_id = p.id
-     left join seating_tables t on t.id = p.table_id where p.id = $1 and p.event_id = $2`,
+     left join seating_tables t on t.id = p.table_id where p.id = $1 and p.event_id = $2 and e.ended_at is null`,
     [partyId, eventId],
   );
   if (!party && (await isEnded(db, eventId))) throw new Refusal(410, 'eventEnded');
@@ -364,7 +366,8 @@ async function currentPartyReply(tx, partyId, ids) {
 async function lockPartyForGuestReply(tx, eventId, partyId, secret, now) {
   const {
     rows: [event],
-  } = await tx.query('select d from events where id = $1 for key share', [eventId]);
+  } = await tx.query('select d, ended_at from events where id = $1 for key share', [eventId]);
+  if (event?.ended_at) throw new Refusal(410, 'eventEnded');
   const {
     rows: [party],
   } = await tx.query(

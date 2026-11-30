@@ -1,6 +1,7 @@
 // The reply routes of server/api.js:
 //
-// GET /api/events/{id}/responses                host; {t, d, version, responses, totals, parties?, tables?,
+// GET /api/events/{id}/responses                host; {t, d, version, isOwner, ended, responses,
+//                                               totals, parties?, tables?,
 //                                               updateNotice?}; each party has secret, its personal secret or null
 // PUT /api/events/{id}/responses/{rid}          edit secret; {name, attending, partySize, answers?, meals?, note?,
 //                                               version?, lang?}
@@ -10,7 +11,7 @@
 // POST /api/events/{id}/responses/{rid}/attach  host; {partyId} attaches an earlier reply to a
 //                                               party; 204
 //
-// "host" is the one access check of server/invitations.js: the session of the owning account.
+// A host is the owner or a co-host, authorized by the shared invitation access check.
 import { ID_PATTERN } from '../../public/js/rsvp.js';
 import {
   attachReplyToParty,
