@@ -4,7 +4,9 @@
 // their descriptions and focus in English and Romanian, including the note error after its hint and a pasted tab that
 // becomes a space, the characters-left counters of the editor fields, the guest name and the guest note, which counts
 // code points and keeps text past its limit, with their descriptions and limit announcement in English and Romanian,
-// the Envelope step in the step walk, the calendar download with its alarms, the event countdown in English and
+// the Envelope step in the step walk, the calendar download with its alarms, the Google Calendar, Outlook and
+// directions links that open in a new tab, a guest page that embeds a map, the reply toggle's 250ms slide and its
+// stillness under reduced motion, the event countdown in English and
 // Romanian, which counts days, then hours on the last day, hides at the start and shows nothing without a date, the
 // place of Download PNG and Publish, the PNG download with a text style and without a photo or an account, the link
 // preview generator or the Romanian language banner breaks in Chromium, a test tagged @webkit also fails in WebKit, or
@@ -386,7 +388,7 @@ test('the editor walks through Design, Details, RSVP, Envelope and Review, and e
   await page.fill('#address', '1200 Flora Way');
   await expect(page.locator('#directionsLink')).toHaveAttribute(
     'href',
-    'https://www.google.com/maps/search/?api=1&query=1200%20Flora%20Way',
+    'https://www.google.com/maps/dir/?api=1&destination=1200%20Flora%20Way',
   );
   await page.fill('#address', '');
   await expect(page.locator('#directions')).toBeHidden();
@@ -484,6 +486,37 @@ test('the hero sample link opens a client-only sample guest invitation with loca
   expect((await recordedAnimations(page)).map((call) => [call.keyframes, call.duration])).toEqual([
     [GUEST_REVEAL, 400],
   ]);
+  expect(problems).toEqual([]);
+});
+
+test('the guest view opens calendars and directions in new tabs, embeds no map and slides the reply toggle in 250ms', async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await page.goto('editor.html?view=1&sample=1');
+  const where = page.locator('#whenWhere');
+  await expect(where).toBeVisible();
+  const google = where.getByRole('link', { name: 'Google Calendar' });
+  const outlook = where.getByRole('link', { name: 'Outlook' });
+  const directions = where.getByRole('link', { name: 'Get directions' });
+  for (const link of [google, outlook, directions]) await expect(link).toHaveAttribute('target', '_blank');
+  await expect(google).toHaveAttribute('href', /^https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE&/);
+  await expect(outlook).toHaveAttribute('href', /^https:\/\/outlook\.live\.com\/calendar\/0\/action\/compose\?/);
+  await expect(directions).toHaveAttribute('href', /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=/);
+  await expect(page.locator('iframe, embed, object')).toHaveCount(0);
+
+  const toggle = page.locator('#rsvpForm .segmented');
+  const fill = () =>
+    toggle.evaluate((el) => {
+      const style = getComputedStyle(el, '::before');
+      return { duration: style.transitionDuration, translate: style.translate };
+    });
+  expect(await fill()).toEqual({ duration: '0.25s, 0.25s', translate: 'none' });
+  await page.getByRole('radio', { name: 'No, I cannot come' }).check();
+  await expect.poll(async () => (await fill()).translate).toBe('100%');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect((await fill()).duration).toBe('0s');
   expect(problems).toEqual([]);
 });
 

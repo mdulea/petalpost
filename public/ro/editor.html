@@ -474,7 +474,6 @@
             <figcaption class="preview-label">Telefon</figcaption>
           </figure>
         </div>
-        <p class="countdown" id="countdown" hidden></p>
         <div class="actions" id="share-panel">
           <button class="btn btn-ghost owner-only" type="button" id="downloadPng">
             <svg class="icon"><use href="#i-download" /></svg>Descarcă PNG
@@ -488,89 +487,106 @@
           <button class="btn btn-ghost btn-small owner-only" type="button" id="reset">
             <svg class="icon"><use href="#i-reset" /></svg>Resetează textul
           </button>
-          <button class="btn btn-primary guest-only" type="button" id="addCalendar">
-            <svg class="icon"><use href="#i-calendar" /></svg>Adaugă în calendar
-          </button>
-          <a class="btn btn-ghost guest-only" id="openMap" target="_blank" rel="noopener"
-            ><svg class="icon"><use href="#i-pin" /></svg>Deschide harta</a
-          >
         </div>
         <figure class="rsvp-preview owner-only" id="rsvpPreview" hidden>
           <div class="panel rsvp" id="rsvpPreviewForm"></div>
           <figcaption class="preview-label">Formularul de răspuns al invitatului</figcaption>
         </figure>
-        <section class="panel schedule" id="schedule" aria-labelledby="h-schedule" hidden>
-          <h2 id="h-schedule">
-            <svg class="icon"><use href="#i-calendar" /></svg>Programul
-          </h2>
-          <ol class="schedule-list" id="scheduleList"></ol>
-        </section>
-        <div id="personalSections" hidden></div>
-        <form class="panel rsvp" id="rsvpForm" autocomplete="off" novalidate hidden>
-          <h2 id="h-rsvp">
-            <svg class="icon"><use href="#i-send" /></svg>Confirmă participarea
-          </h2>
-          <div class="field">
-            <label for="guestName">Numele tău</label>
-            <input class="input" id="guestName" name="name" autocomplete="name" />
-          </div>
-          <div class="field" role="radiogroup" aria-labelledby="h-attending">
-            <span class="field-label" id="h-attending">Vei participa?</span>
-            <div class="choices">
-              <label class="choice"><input type="radio" name="attending" value="yes" checked />Da, voi veni</label>
-              <label class="choice"><input type="radio" name="attending" value="no" />Nu pot ajunge</label>
+        <div class="guest-col" id="guestCol">
+          <p class="countdown" id="countdown" hidden></p>
+          <section class="panel schedule" id="schedule" aria-labelledby="h-schedule" hidden>
+            <h2 id="h-schedule">
+              <svg class="icon"><use href="#i-calendar" /></svg>Programul
+            </h2>
+            <ol class="schedule-list" id="scheduleList"></ol>
+          </section>
+          <div id="personalSections" hidden></div>
+          <form class="panel rsvp" id="rsvpForm" autocomplete="off" novalidate hidden>
+            <h2 id="h-rsvp">
+              <svg class="icon"><use href="#i-send" /></svg>Confirmă participarea
+            </h2>
+            <div class="field">
+              <label for="guestName">Numele tău</label>
+              <input class="input" id="guestName" name="name" autocomplete="name" />
             </div>
-          </div>
-          <div class="field">
-            <label for="partySize">Număr de persoane, inclusiv tu</label>
-            <input class="input" type="number" id="partySize" name="partySize" min="1" value="1" />
-          </div>
-          <div class="field">
-            <label for="guestNote">Notă (opțional)</label>
-            <textarea class="input" id="guestNote" name="note" aria-describedby="guestNoteHint"></textarea>
-            <span class="hint" id="guestNoteHint">Restricții alimentare sau un mesaj. Doar gazda îl vede.</span>
-          </div>
-          <button class="btn btn-primary" type="submit" id="sendReply">
-            <svg class="icon"><use href="#i-send" /></svg>Trimite răspunsul
-          </button>
-          <p class="status" id="rsvpStatus" role="status"></p>
-          <div class="published" id="replySaved" tabindex="-1" hidden>
-            <h3 class="outcome" id="replyOutcome" hidden></h3>
-            <p class="warning">
-              Păstrează acest link privat dacă vrei să modifici sau să retragi răspunsul mai târziu. Oricine îl are îți
-              poate schimba sau retrage răspunsul.
-            </p>
-            <label class="field-label" for="replyLink">Linkul tău de modificare</label>
-            <div class="copy-row">
-              <input class="input" id="replyLink" readonly />
-              <button class="btn btn-ghost btn-small" type="button" id="copyReplyLink">Copiază</button>
+            <div class="field" role="radiogroup" aria-labelledby="h-attending">
+              <span class="field-label" id="h-attending">Vei participa?</span>
+              <div class="choices segmented">
+                <label class="choice"><input type="radio" name="attending" value="yes" checked />Da, voi veni</label>
+                <label class="choice"><input type="radio" name="attending" value="no" />Nu pot ajunge</label>
+              </div>
             </div>
-            <button class="btn btn-rose btn-small" type="button" id="withdrawReply">
-              <svg class="icon"><use href="#i-trash" /></svg>Retrage răspunsul
+            <div class="field">
+              <label for="partySize">Număr de persoane, inclusiv tu</label>
+              <input class="input" type="number" id="partySize" name="partySize" min="1" value="1" />
+            </div>
+            <div class="field">
+              <label for="guestNote">Notă (opțional)</label>
+              <textarea class="input" id="guestNote" name="note" aria-describedby="guestNoteHint"></textarea>
+              <span class="hint" id="guestNoteHint">Restricții alimentare sau un mesaj. Doar gazda îl vede.</span>
+            </div>
+            <button class="btn btn-primary" type="submit" id="sendReply">
+              <svg class="icon"><use href="#i-send" /></svg>Trimite răspunsul
             </button>
+            <p class="status" id="rsvpStatus" role="status"></p>
+            <div class="published" id="replySaved" tabindex="-1" hidden>
+              <h3 class="outcome" id="replyOutcome" hidden></h3>
+              <p class="warning">
+                Păstrează acest link privat dacă vrei să modifici sau să retragi răspunsul mai târziu. Oricine îl are
+                îți poate schimba sau retrage răspunsul.
+              </p>
+              <label class="field-label" for="replyLink">Linkul tău de modificare</label>
+              <div class="copy-row">
+                <input class="input" id="replyLink" readonly />
+                <button class="btn btn-ghost btn-small" type="button" id="copyReplyLink">Copiază</button>
+              </div>
+              <button class="btn btn-rose btn-small" type="button" id="withdrawReply">
+                <svg class="icon"><use href="#i-trash" /></svg>Retrage răspunsul
+              </button>
+            </div>
+          </form>
+          <section class="panel rsvp" id="replyWithdrawn" tabindex="-1" aria-labelledby="h-withdrawn" hidden>
+            <h2 id="h-withdrawn">
+              <svg class="icon"><use href="#i-trash" /></svg>Răspuns retras
+            </h2>
+            <p class="hint">Gazda nu îți mai vede răspunsul.</p>
+            <button class="btn btn-primary btn-small" type="button" id="replyAgain">
+              <svg class="icon"><use href="#i-send" /></svg>Răspunde din nou
+            </button>
+          </section>
+          <p class="hint" id="guestListNotice" hidden>
+            Gazda primește confirmări doar prin linkul personal trimis fiecărui invitat. Acest link arată invitația.
+          </p>
+          <section class="panel where" id="whenWhere" aria-labelledby="h-where" hidden>
+            <h2 id="h-where">
+              <svg class="icon"><use href="#i-pin" /></svg>Când și unde
+            </h2>
+            <p class="where-when" id="whereWhen"></p>
+            <p class="where-place" id="wherePlace"></p>
+            <div class="calendar-links" id="calendarLinks">
+              <h3>Adaugă în calendar</h3>
+              <ul class="calendar-list" id="calendarList"></ul>
+              <button class="btn btn-ghost btn-small" type="button" id="addCalendar">
+                <svg class="icon"><use href="#i-calendar" /></svg>Fișier calendar
+              </button>
+            </div>
+            <a class="btn btn-primary" id="openMap" target="_blank" rel="noopener"
+              ><svg class="icon"><use href="#i-pin" /></svg>Vezi traseul</a
+            >
+          </section>
+          <div class="reply-cta" id="replyCta" hidden>
+            <p>
+              Organizezi un eveniment? Creează gratuit o invitație, apoi public-o cu un cont gratuit ca să primești
+              confirmări.
+            </p>
+            <a class="btn btn-ghost btn-small" href="/ro/?from=invite#templates">
+              <svg class="icon"><use href="#i-pen" /></svg>Vezi modelele gratuite
+            </a>
           </div>
-        </form>
-        <section class="panel rsvp" id="replyWithdrawn" tabindex="-1" aria-labelledby="h-withdrawn" hidden>
-          <h2 id="h-withdrawn">
-            <svg class="icon"><use href="#i-trash" /></svg>Răspuns retras
-          </h2>
-          <p class="hint">Gazda nu îți mai vede răspunsul.</p>
-          <button class="btn btn-primary btn-small" type="button" id="replyAgain">
-            <svg class="icon"><use href="#i-send" /></svg>Răspunde din nou
-          </button>
-        </section>
-        <p class="hint" id="guestListNotice" hidden>
-          Gazda primește confirmări doar prin linkul personal trimis fiecărui invitat. Acest link arată invitația.
-        </p>
-        <div class="reply-cta" id="replyCta" hidden>
-          <p>Organizezi un eveniment? Creează o invitație gratuită cu confirmări incluse, fără cont.</p>
-          <a class="btn btn-ghost btn-small" href="/ro/?from=invite#templates">
-            <svg class="icon"><use href="#i-pen" /></svg>Vezi modelele gratuite
-          </a>
+          <p class="hint" id="reportRow" hidden>
+            Această invitație conține conținut ilegal? <a id="reportLink" href="#">Raportează invitația</a>
+          </p>
         </div>
-        <p class="hint" id="reportRow" hidden>
-          Această invitație conține conținut ilegal? <a id="reportLink" href="#">Raportează invitația</a>
-        </p>
         <p class="status" id="status" role="status"></p>
       </div>
 

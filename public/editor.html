@@ -468,7 +468,6 @@
             <figcaption class="preview-label">Phone</figcaption>
           </figure>
         </div>
-        <p class="countdown" id="countdown" hidden></p>
         <div class="actions" id="share-panel">
           <button class="btn btn-ghost owner-only" type="button" id="downloadPng">
             <svg class="icon"><use href="#i-download" /></svg>Download PNG
@@ -482,89 +481,108 @@
           <button class="btn btn-ghost btn-small owner-only" type="button" id="reset">
             <svg class="icon"><use href="#i-reset" /></svg>Reset text
           </button>
-          <button class="btn btn-primary guest-only" type="button" id="addCalendar">
-            <svg class="icon"><use href="#i-calendar" /></svg>Add to calendar
-          </button>
-          <a class="btn btn-ghost guest-only" id="openMap" target="_blank" rel="noopener"
-            ><svg class="icon"><use href="#i-pin" /></svg>Open map</a
-          >
         </div>
         <figure class="rsvp-preview owner-only" id="rsvpPreview" hidden>
           <div class="panel rsvp" id="rsvpPreviewForm"></div>
           <figcaption class="preview-label">Guest reply form</figcaption>
         </figure>
-        <section class="panel schedule" id="schedule" aria-labelledby="h-schedule" hidden>
-          <h2 id="h-schedule">
-            <svg class="icon"><use href="#i-calendar" /></svg>Schedule
-          </h2>
-          <ol class="schedule-list" id="scheduleList"></ol>
-        </section>
-        <div id="personalSections" hidden></div>
-        <form class="panel rsvp" id="rsvpForm" autocomplete="off" novalidate hidden>
-          <h2 id="h-rsvp">
-            <svg class="icon"><use href="#i-send" /></svg>Reply to the host
-          </h2>
-          <div class="field">
-            <label for="guestName">Your name</label>
-            <input class="input" id="guestName" name="name" autocomplete="name" />
-          </div>
-          <div class="field" role="radiogroup" aria-labelledby="h-attending">
-            <span class="field-label" id="h-attending">Will you come?</span>
-            <div class="choices">
-              <label class="choice"><input type="radio" name="attending" value="yes" checked />Yes, I will come</label>
-              <label class="choice"><input type="radio" name="attending" value="no" />No, I cannot come</label>
+        <div class="guest-col" id="guestCol">
+          <p class="countdown" id="countdown" hidden></p>
+          <section class="panel schedule" id="schedule" aria-labelledby="h-schedule" hidden>
+            <h2 id="h-schedule">
+              <svg class="icon"><use href="#i-calendar" /></svg>Schedule
+            </h2>
+            <ol class="schedule-list" id="scheduleList"></ol>
+          </section>
+          <div id="personalSections" hidden></div>
+          <form class="panel rsvp" id="rsvpForm" autocomplete="off" novalidate hidden>
+            <h2 id="h-rsvp">
+              <svg class="icon"><use href="#i-send" /></svg>Reply to the host
+            </h2>
+            <div class="field">
+              <label for="guestName">Your name</label>
+              <input class="input" id="guestName" name="name" autocomplete="name" />
             </div>
-          </div>
-          <div class="field">
-            <label for="partySize">People in your party, you included</label>
-            <input class="input" type="number" id="partySize" name="partySize" min="1" value="1" />
-          </div>
-          <div class="field">
-            <label for="guestNote">Note (optional)</label>
-            <textarea class="input" id="guestNote" name="note" aria-describedby="guestNoteHint"></textarea>
-            <span class="hint" id="guestNoteHint">Dietary needs or a message. Visible only to the host.</span>
-          </div>
-          <button class="btn btn-primary" type="submit" id="sendReply">
-            <svg class="icon"><use href="#i-send" /></svg>Send reply
-          </button>
-          <p class="status" id="rsvpStatus" role="status"></p>
-          <div class="published" id="replySaved" tabindex="-1" hidden>
-            <h3 class="outcome" id="replyOutcome" hidden></h3>
-            <p class="warning">
-              Keep this private link to change or withdraw your reply later. Anyone with it can change or withdraw your
-              reply.
-            </p>
-            <label class="field-label" for="replyLink">Your edit link</label>
-            <div class="copy-row">
-              <input class="input" id="replyLink" readonly />
-              <button class="btn btn-ghost btn-small" type="button" id="copyReplyLink">Copy</button>
+            <div class="field" role="radiogroup" aria-labelledby="h-attending">
+              <span class="field-label" id="h-attending">Will you come?</span>
+              <div class="choices segmented">
+                <label class="choice"
+                  ><input type="radio" name="attending" value="yes" checked />Yes, I will come</label
+                >
+                <label class="choice"><input type="radio" name="attending" value="no" />No, I cannot come</label>
+              </div>
             </div>
-            <button class="btn btn-rose btn-small" type="button" id="withdrawReply">
-              <svg class="icon"><use href="#i-trash" /></svg>Withdraw my reply
+            <div class="field">
+              <label for="partySize">People in your party, you included</label>
+              <input class="input" type="number" id="partySize" name="partySize" min="1" value="1" />
+            </div>
+            <div class="field">
+              <label for="guestNote">Note (optional)</label>
+              <textarea class="input" id="guestNote" name="note" aria-describedby="guestNoteHint"></textarea>
+              <span class="hint" id="guestNoteHint">Dietary needs or a message. Visible only to the host.</span>
+            </div>
+            <button class="btn btn-primary" type="submit" id="sendReply">
+              <svg class="icon"><use href="#i-send" /></svg>Send reply
             </button>
+            <p class="status" id="rsvpStatus" role="status"></p>
+            <div class="published" id="replySaved" tabindex="-1" hidden>
+              <h3 class="outcome" id="replyOutcome" hidden></h3>
+              <p class="warning">
+                Keep this private link to change or withdraw your reply later. Anyone with it can change or withdraw
+                your reply.
+              </p>
+              <label class="field-label" for="replyLink">Your edit link</label>
+              <div class="copy-row">
+                <input class="input" id="replyLink" readonly />
+                <button class="btn btn-ghost btn-small" type="button" id="copyReplyLink">Copy</button>
+              </div>
+              <button class="btn btn-rose btn-small" type="button" id="withdrawReply">
+                <svg class="icon"><use href="#i-trash" /></svg>Withdraw my reply
+              </button>
+            </div>
+          </form>
+          <section class="panel rsvp" id="replyWithdrawn" tabindex="-1" aria-labelledby="h-withdrawn" hidden>
+            <h2 id="h-withdrawn">
+              <svg class="icon"><use href="#i-trash" /></svg>Reply withdrawn
+            </h2>
+            <p class="hint">The host no longer sees your reply.</p>
+            <button class="btn btn-primary btn-small" type="button" id="replyAgain">
+              <svg class="icon"><use href="#i-send" /></svg>Reply again
+            </button>
+          </section>
+          <p class="hint" id="guestListNotice" hidden>
+            The host takes replies only through the personal link sent to each guest. This link shows the invitation.
+          </p>
+          <section class="panel where" id="whenWhere" aria-labelledby="h-where" hidden>
+            <h2 id="h-where">
+              <svg class="icon"><use href="#i-pin" /></svg>When and where
+            </h2>
+            <p class="where-when" id="whereWhen"></p>
+            <p class="where-place" id="wherePlace"></p>
+            <div class="calendar-links" id="calendarLinks">
+              <h3>Add to calendar</h3>
+              <ul class="calendar-list" id="calendarList"></ul>
+              <button class="btn btn-ghost btn-small" type="button" id="addCalendar">
+                <svg class="icon"><use href="#i-calendar" /></svg>Calendar file
+              </button>
+            </div>
+            <a class="btn btn-primary" id="openMap" target="_blank" rel="noopener"
+              ><svg class="icon"><use href="#i-pin" /></svg>Get directions</a
+            >
+          </section>
+          <div class="reply-cta" id="replyCta" hidden>
+            <p>
+              Planning an event of your own? Design an invitation for free, then publish it with a free account to
+              collect replies.
+            </p>
+            <a class="btn btn-ghost btn-small" href="/?from=invite#templates">
+              <svg class="icon"><use href="#i-pen" /></svg>Browse free templates
+            </a>
           </div>
-        </form>
-        <section class="panel rsvp" id="replyWithdrawn" tabindex="-1" aria-labelledby="h-withdrawn" hidden>
-          <h2 id="h-withdrawn">
-            <svg class="icon"><use href="#i-trash" /></svg>Reply withdrawn
-          </h2>
-          <p class="hint">The host no longer sees your reply.</p>
-          <button class="btn btn-primary btn-small" type="button" id="replyAgain">
-            <svg class="icon"><use href="#i-send" /></svg>Reply again
-          </button>
-        </section>
-        <p class="hint" id="guestListNotice" hidden>
-          The host takes replies only through the personal link sent to each guest. This link shows the invitation.
-        </p>
-        <div class="reply-cta" id="replyCta" hidden>
-          <p>Planning an event of your own? Make a free invite with RSVP tracking, no account needed.</p>
-          <a class="btn btn-ghost btn-small" href="/?from=invite#templates">
-            <svg class="icon"><use href="#i-pen" /></svg>Browse free templates
-          </a>
+          <p class="hint" id="reportRow" hidden>
+            Is this invitation illegal? <a id="reportLink" href="#">Report this invitation</a>
+          </p>
         </div>
-        <p class="hint" id="reportRow" hidden>
-          Is this invitation illegal? <a id="reportLink" href="#">Report this invitation</a>
-        </p>
         <p class="status" id="status" role="status"></p>
       </div>
 

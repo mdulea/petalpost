@@ -2133,6 +2133,70 @@ textarea.input {
     grid-template-columns: 1fr;
   }
 }
+/* Accept and decline as one pill: the fill slides to the checked half in 250ms with a slight overshoot. The radios
+   cover their halves, so a click or a key press reaches them. */
+.choices.segmented {
+  position: relative;
+  isolation: isolate;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  padding: 4px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--bg);
+}
+.segmented::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 4px auto 4px 4px;
+  width: calc(50% - 4px);
+  border-radius: 999px;
+  background: var(--sage-deep);
+  box-shadow: var(--shadow);
+  transition:
+    translate 250ms cubic-bezier(0.34, 1.4, 0.64, 1),
+    opacity 250ms ease-out;
+}
+.segmented:has(.choice:last-child input:checked)::before {
+  translate: 100% 0;
+}
+.segmented:not(:has(input:checked))::before {
+  opacity: 0;
+}
+.segmented .choice {
+  position: relative;
+  justify-content: center;
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  text-align: center;
+  transition: color 250ms ease-out;
+}
+.segmented .choice:has(input:checked) {
+  box-shadow: none;
+  color: var(--bg);
+}
+.segmented .choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.segmented .choice:has(input:focus-visible) {
+  outline: 3px solid var(--sage-deep);
+  outline-offset: 3px;
+}
+.segmented:has(input:disabled) {
+  opacity: 0.6;
+}
+.segmented:has(input:disabled) .choice,
+.segmented .choice input:disabled {
+  cursor: default;
+}
 
 .manage {
   max-width: 1200px;
@@ -2680,14 +2744,99 @@ textarea.input {
 }
 .view-mode .editor {
   grid-template-columns: 1fr;
-  max-width: 760px;
+  max-width: 1160px;
 }
 .view-mode .preview-col {
   position: static;
 }
-.invite-hidden .preview-stage,
-.invite-hidden #share-panel {
+.view-mode #share-panel,
+.invite-hidden .preview-pair {
   display: none;
+}
+.view-mode .preview-stage {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.guest-col {
+  display: none;
+}
+.view-mode .guest-col {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  width: 100%;
+  max-width: 520px;
+}
+.guest-col > .panel {
+  width: 100%;
+  margin: 0;
+}
+.view-mode #rsvpForm > h2 {
+  justify-content: center;
+  font-size: clamp(28px, 3vw, 36px);
+}
+.view-mode #rsvpForm > h2 .icon {
+  display: none;
+}
+/* On a wide screen the card stays in view beside the reply column. */
+@media (min-width: 961px) {
+  .view-mode:not(.invite-hidden) .preview-col {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
+    column-gap: clamp(32px, 6vw, 96px);
+    align-items: start;
+  }
+  .view-mode .sample-notice,
+  .view-mode #status {
+    grid-column: 1 / -1;
+  }
+  .view-mode:not(.invite-hidden) .preview-pair {
+    position: sticky;
+    top: calc(var(--header-small) + 20px);
+  }
+}
+
+/* When and where: the date and place, the calendar links and the directions button. */
+.where {
+  display: grid;
+  gap: 12px;
+}
+.where > h2 {
+  margin-bottom: 4px;
+}
+.where-when {
+  font-weight: 700;
+}
+.where-place {
+  color: var(--muted);
+}
+.calendar-links {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.calendar-links h3 {
+  font-size: 19px;
+}
+.calendar-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.calendar-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.calendar-name {
+  flex-basis: 100%;
+  font-weight: 700;
+}
+.where #openMap {
+  justify-content: center;
 }
 
 /* Reduced motion keeps color and border feedback and removes movement: no entrance, carousel slide, header slide,
@@ -3489,7 +3638,9 @@ textarea.input {
 
 @media (prefers-reduced-motion: reduce) {
   .faq-answer,
-  .faq-chevron {
+  .faq-chevron,
+  .segmented::before,
+  .segmented .choice {
     transition: none;
   }
   .ended-flap {
