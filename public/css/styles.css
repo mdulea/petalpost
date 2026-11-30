@@ -2799,13 +2799,12 @@ textarea.input {
 
 /* The sealed envelope of the guest page, from the 4-guest layer sheet. Its parts share the card's grid cell, so the
    envelope centers on the card: the card's width and 7/10 of it tall. From the back up the stack is the back, the
-   liner, the card, the pocket, the closed flap and the seal, then the open and skip buttons. Inside, the card is 0.44
-   of its size. Once the flap is open it drops below the card, and once the card is out of the pocket it rises above
+   liner, the card, the pocket, the closed flap and the seal, then the open and skip buttons. opening.js scales the card
+   down inside. Once the flap is open it drops below the card, and once the card is out of the pocket it rises above
    it. The flap is 150 of the envelope's 224 units deep, and the seal sits at its tip, 140 units down. */
 .is-sealed > .preview-card {
   grid-area: 1 / 1;
   z-index: 3;
-  transform: scale(0.44);
 }
 .is-out > .preview-card {
   z-index: 7;

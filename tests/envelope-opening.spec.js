@@ -91,10 +91,10 @@ test('every guest link opens from the sealed envelope, once, with a key press', 
       ['opening-flap', 400],
       ['previewCard', 450],
       ['previewCard', 500],
-      ...['opening-back', 'opening-liner', 'opening-pocket', 'opening-seal', 'opening-open', 'opening-skip'].map(
+      ...['opening-back', 'opening-liner', 'opening-pocket', 'opening-flap', 'opening-seal', 'opening-open'].map(
         (part) => [part, 300],
       ),
-      ['opening-flap', 300],
+      ['opening-skip', 300],
     ]);
     expect(animations[3].keyframes.map((frame) => frame.transform)).toEqual([
       'perspective(900px) rotateX(0deg)',

@@ -8,7 +8,7 @@ import { animate, reducedMotion, stopMotion } from './motion.js';
 // The card's scale inside the envelope and its rise out of the pocket, as a share of its own height.
 const INSIDE = 'scale(0.44)';
 const RISEN = 'translateY(-26%) scale(0.44)';
-const FLAP = (angle) => `perspective(900px) rotateX(${angle}deg)`;
+const flapTransform = (angle) => `perspective(900px) rotateX(${angle}deg)`;
 // The seal glow pulse, and the break, which starts 50ms before the glow ends.
 const GLOW = [
   { filter: 'drop-shadow(0 0 0 rgba(255, 214, 128, 0))' },
@@ -30,9 +30,10 @@ export function sealCard(card, style, initial, copy) {
   const stage = card.parentElement;
   stage.insertAdjacentHTML('beforeend', renderSealedEnvelope(style, initial, copy));
   stage.classList.add('is-sealed');
+  card.style.transform = INSIDE;
   const parts = [.../** @type {NodeListOf<HTMLElement>} */ (stage.querySelectorAll('.opening-part'))];
   const part = (name) => parts.find((element) => element.classList.contains(`opening-${name}`));
-  const seal = part('seal');
+  const [seal, flap, open, skip] = ['seal', 'flap', 'open', 'skip'].map(part);
   const halves = /** @type {HTMLElement[]} */ ([...seal.children]);
   let started = false;
   let done = false;
@@ -43,6 +44,7 @@ export function sealCard(card, style, initial, copy) {
     const focused = stage.contains(document.activeElement);
     stopMotion([card, seal, ...halves, ...parts]);
     for (const element of parts) element.remove();
+    card.style.transform = '';
     stage.classList.remove('is-sealed', 'is-opening', 'is-open', 'is-out');
     if (focused) {
       card.tabIndex = -1;
@@ -66,12 +68,14 @@ export function sealCard(card, style, initial, copy) {
       ),
     ]);
     if (done) return;
-    await animate([part('flap')], [{ transform: FLAP(0) }, { transform: FLAP(180) }], {
+    await animate([flap], [{ transform: flapTransform(0) }, { transform: flapTransform(180) }], {
       duration: 400,
       easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
       fill: 'forwards',
     });
     if (done) return;
+    // The open flap keeps its angle while the envelope fades.
+    flap.style.transform = flapTransform(180);
     stage.classList.add('is-open');
     await animate([card], [{ transform: INSIDE }, { transform: RISEN }], {
       duration: 450,
@@ -86,29 +90,13 @@ export function sealCard(card, style, initial, copy) {
         easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
         fill: 'forwards',
       }),
-      animate(
-        parts.filter((element) => element !== part('flap')),
-        [{ opacity: 1 }, { opacity: 0 }],
-        { duration: 300, easing: 'ease-out', fill: 'forwards' },
-      ),
-      animate(
-        [part('flap')],
-        [
-          { transform: FLAP(180), opacity: 1 },
-          { transform: FLAP(180), opacity: 0 },
-        ],
-        {
-          duration: 300,
-          easing: 'ease-out',
-          fill: 'forwards',
-        },
-      ),
+      animate(parts, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-out', fill: 'forwards' }),
     ]);
     finish();
   }
 
-  part('open').addEventListener('click', play);
-  part('skip').addEventListener('click', finish);
-  part('open').focus({ preventScroll: true });
+  open.addEventListener('click', play);
+  skip.addEventListener('click', finish);
+  open.focus({ preventScroll: true });
   return true;
 }
