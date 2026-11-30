@@ -1,6 +1,6 @@
 // Checks DOM-free guest-list logic: pasted names keep one name per non-empty line, totals count accepted seats,
-// declined parties and pending parties, including earlier replies without a party, and search with the status
-// filter matches normalized names and link or reply state.
+// declined parties and pending parties, including earlier replies without a party, search with the status
+// filter matches normalized names and link or reply state, and the sub-event filter matches the invited parties.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { normalizePartySearch, parsePartyNames, partyMatches, partyTotals } from '../public/js/guest-list.js';
@@ -31,23 +31,43 @@ test('totals sum accepted seats, declined parties and parties without a reply', 
 
 test('search and status filter match normalized party names and reply state', () => {
   const replied = { name: 'Ștefan Popescu', reply: { attending: true, partySize: 2 } };
+  const declined = { name: 'Mia', reply: { attending: false, partySize: 0 } };
   const pending = { name: 'Ana Ionescu', reply: null };
   const opened = { ...pending, firstOpenedAt: '2026-11-26T12:00:00.000Z' };
   const query = normalizePartySearch('  ștefan ');
   assert.deepEqual(
     [
       partyMatches(replied, query, 'all'),
-      partyMatches(replied, query, 'replied'),
+      partyMatches(replied, query, 'attending'),
+      partyMatches(replied, query, 'declined'),
       partyMatches(replied, query, 'pending'),
+      partyMatches(declined, '', 'declined'),
+      partyMatches(declined, '', 'attending'),
       partyMatches(pending, query, 'all'),
       partyMatches(pending, '', 'pending'),
-      partyMatches(pending, '', 'replied'),
+      partyMatches(pending, '', 'attending'),
+      partyMatches(pending, '', 'declined'),
       partyMatches(pending, '', 'notOpened'),
       partyMatches(pending, '', 'opened'),
       partyMatches(opened, 'ana', 'opened'),
       partyMatches(opened, 'ana', 'pending'),
       partyMatches(opened, 'stefan', 'opened'),
     ],
-    [true, true, false, false, true, false, true, false, true, true, false],
+    [true, true, false, false, true, false, false, true, false, false, true, false, true, true, false],
+  );
+});
+
+test('the sub-event filter matches the parties invited to that sub-event', () => {
+  const both = { name: 'Ana', reply: null, subEvents: ['church', 'party'] };
+  const party = { name: 'Ion', reply: null, subEvents: ['party'] };
+  assert.deepEqual(
+    [
+      partyMatches(both, '', 'all', 'church'),
+      partyMatches(party, '', 'all', 'church'),
+      partyMatches(party, '', 'all', 'party'),
+      partyMatches(party, '', 'all', 'all'),
+      partyMatches(party, '', 'attending', 'party'),
+    ],
+    [true, false, true, true, false],
   );
 });

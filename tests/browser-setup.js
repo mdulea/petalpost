@@ -94,20 +94,21 @@ export async function publish(page, title, fields = {}) {
 }
 
 // Records each Web Animations API call on an element that matches selector as {id, keyframes, duration} in
-// window.animations.
+// window.animations, with delay added for an animation that starts after a delay.
 export const recordAnimations = (page, selector) =>
   page.addInitScript((selector) => {
     const record = /** @type {any} */ (window);
     const animate = Element.prototype.animate;
     record.animations = [];
     Element.prototype.animate = function (keyframes, options) {
+      const { duration, delay } = /** @type {KeyframeAnimationOptions} */ (options);
       if (this.matches(selector))
-        record.animations.push({
-          id: this.id,
-          keyframes,
-          duration: /** @type {KeyframeAnimationOptions} */ (options).duration,
-        });
+        record.animations.push({ id: this.id, keyframes, duration, ...(delay ? { delay } : {}) });
       return animate.call(this, keyframes, options);
     };
   }, selector);
 export const recordedAnimations = (page) => page.evaluate(() => /** @type {any} */ (window).animations);
+
+// Picks the status chip of value, one of PARTY_FILTERS in guest-list.js, on the tracker's Guests tab. The chip's radio
+// button is visually hidden, so the click goes to its label.
+export const filterParties = (page, value) => page.locator(`#partyFilter label:has(input[value="${value}"])`).click();

@@ -11,14 +11,15 @@
 // and in the totals, stops taking public replies, lets the host attach a reply to a party so its personal link shows
 // it, and makes the old reply edit link show the unavailable message; no page breaks the Content-Security-Policy or
 // throws.
-// The tracker also pastes, searches, filters, exports, renames and deletes parties in both languages.
+// The tracker also pastes, searches, filters by status chip with counts, exports, renames and deletes parties in both
+// languages.
 // A maximum-length paste fills the list, and the page refuses an extra party.
 // A retry after a lost batch response keeps the same names, seats and language and creates no duplicates.
 // Each test uses its own browser contexts for the host and every guest, so no test shares storage with another.
 // Run: pnpm test:browser tests/guest-list.spec.js
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { editorStep, newBrowser, newHost } from './browser-setup.js';
+import { editorStep, filterParties, newBrowser, newHost } from './browser-setup.js';
 
 const COPY = {
   en: {
@@ -174,9 +175,10 @@ for (const lang of ['en', 'ro']) {
     await expect(rows.filter({ visible: true })).toHaveCount(2);
     await expect(rows.filter({ hasText: 'Daria' })).toBeVisible();
     await expect(rows.filter({ hasText: 'Victor' })).toBeVisible();
-    await page.locator('#partyFilter').selectOption('replied');
+    await expect(page.locator('#partyFilter .chip-count')).toHaveText(['2', '0', '1', '1', '1', '0']);
+    await filterParties(page, 'declined');
     await expect(rows.filter({ visible: true }).locator('strong')).toHaveText(['Daria']);
-    await page.locator('#partyFilter').selectOption('pending');
+    await filterParties(page, 'pending');
     await expect(rows.filter({ visible: true }).locator('strong')).toHaveText(['Victor']);
     await expect(page.locator('#partyTotals li')).toHaveText(copy.totals);
     const downloadReady = page.waitForEvent('download');
@@ -190,7 +192,7 @@ for (const lang of ['en', 'ro']) {
     await victor.getByRole('button', { name: copy.rename }).click();
     const violeta = rows.filter({ hasText: 'Violeta' });
     await expect(violeta).toBeVisible();
-    await page.locator('#partyFilter').selectOption('replied');
+    await filterParties(page, 'declined');
     page.once('dialog', (dialog) => dialog.accept());
     await rows.filter({ hasText: 'Daria' }).getByRole('button', { name: copy.remove }).click();
     await expect(rows).toHaveCount(2);

@@ -1,7 +1,8 @@
 // Fails when inviting a party to a subset of the sub-events breaks in the browser, in English and Romanian. Checks:
 // the host picks the sub-events of one party in its row and of every party the search shows at once; the tracker
-// totals of each sub-event count only the invited parties and show the invited parties without a reply; the personal
-// link and the view link show only the party's sub-events, and the guest answers only those; no page breaks the
+// totals of each sub-event count only the invited parties and show the invited parties without a reply; the rows
+// show their sub-events, and the sub-event filter shows only the parties invited to it; the personal link and the
+// view link show only the party's sub-events, and the guest answers only those; no page breaks the
 // Content-Security-Policy or throws.
 // Run: pnpm test:browser tests/party-sub-events.spec.js
 import { expect, test } from '@playwright/test';
@@ -75,6 +76,12 @@ for (const { lang, editor } of LANGS) {
     await expect(ionChoice.getByLabel('Civil')).not.toBeChecked();
     await expect(raduChoice.getByLabel('Church')).not.toBeChecked();
     await expect(partyTotals).toHaveText([totals('Civil', { pending: 1 }), totals('Church', { pending: 1 })]);
+    await expect(radu.locator('.party-chips li')).toHaveText(['Civil']);
+    await host.page.locator('#partySubEvent').selectOption({ label: 'Church' });
+    await expect(host.page.locator('#partyList > li').filter({ visible: true }).locator('strong')).toHaveText([
+      'Ion Pop',
+    ]);
+    await host.page.locator('#partySubEvent').selectOption('all');
 
     const personal = await radu.locator('input[readonly]').first().inputValue();
     const [previewPage] = await Promise.all([

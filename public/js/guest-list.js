@@ -1,5 +1,5 @@
-// DOM-free guest-list helpers: party name validation, paste parsing, whole-list and sub-event totals and search/status
-// filtering.
+// DOM-free guest-list helpers: party name validation, paste parsing, whole-list and sub-event totals, and search,
+// status and sub-event filtering.
 import { PARTY_LIMITS, partyStatus, subEventTally } from './rsvp.js';
 
 export function validPartyName(name) {
@@ -46,11 +46,23 @@ export const partySubEventTally = (ids, parties, unattached = []) =>
 // Normalizes a search query for case- and Unicode-insensitive matching against party names.
 export const normalizePartySearch = (text) => text.trim().toLocaleLowerCase().normalize();
 
-// Matches a normalized name query and a link status, including 'pending' for any party without a reply.
-export function partyMatches(party, query, filter) {
-  const status = partyStatus(party);
-  return (
-    party.name.toLocaleLowerCase().normalize().includes(query) &&
-    (filter === 'all' || status === filter || (filter === 'pending' && status !== 'replied'))
-  );
+// The status filters of the Guests tab, in the order its chips show them.
+export const PARTY_FILTERS = ['all', 'attending', 'declined', 'pending', 'notOpened', 'opened'];
+
+// A party's reply kind: 'attending' or 'declined' by its reply, or 'pending' without one.
+export const partyReplyKind = (party) => (party.reply ? (party.reply.attending ? 'attending' : 'declined') : 'pending');
+
+// Whether a party matches the status filter, one of PARTY_FILTERS: 'attending', 'declined' and 'pending' by its reply
+// kind, and 'notOpened' or 'opened' by its personal link loads before a reply.
+function matchesStatusFilter(party, filter) {
+  if (filter === 'all') return true;
+  const kind = partyReplyKind(party);
+  return filter === kind || (kind === 'pending' && filter === partyStatus(party));
 }
+
+// Matches a normalized name query, a status filter from PARTY_FILTERS and a sub-event id the party is invited to, or
+// 'all' for any sub-event.
+export const partyMatches = (party, query, filter, subEvent = 'all') =>
+  party.name.toLocaleLowerCase().normalize().includes(query) &&
+  matchesStatusFilter(party, filter) &&
+  (subEvent === 'all' || party.subEvents.includes(subEvent));

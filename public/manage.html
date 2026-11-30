@@ -229,48 +229,159 @@
             </div>
           </section>
 
-          <section class="panel" id="guestList" aria-labelledby="h-guest-list" hidden>
-            <h2 id="h-guest-list">
-              <svg class="icon"><use href="#i-heart" /></svg>Guest list
-            </h2>
-            <form id="addParty">
-              <div class="field">
-                <label for="partyName">Party names, one per line</label>
-                <textarea class="input" id="partyName" name="name" rows="3" required></textarea>
+          <section class="panel guests" id="guestList" aria-labelledby="h-guest-list" hidden>
+            <div class="guests-head">
+              <h2 id="h-guest-list">
+                <svg class="icon"><use href="#i-heart" /></svg>Guest list
+              </h2>
+              <ul class="totals" id="partyTotals"></ul>
+            </div>
+
+            <div class="add-guests">
+              <div class="add-guests-tabs" id="addGuestsTabs" role="tablist" aria-label="Add guests">
+                <button
+                  class="tracker-tab"
+                  type="button"
+                  role="tab"
+                  id="tab-type-names"
+                  aria-controls="typeNames"
+                  aria-selected="true"
+                >
+                  Type names
+                </button>
+                <button
+                  class="tracker-tab"
+                  type="button"
+                  role="tab"
+                  id="tab-import-csv"
+                  aria-controls="importCsv"
+                  aria-selected="false"
+                  tabindex="-1"
+                >
+                  Import a CSV file
+                </button>
               </div>
-              <div class="field">
-                <label for="defaultSeats">Default seats</label>
-                <input class="input" id="defaultSeats" name="defaultSeats" type="number" min="1" value="1" required />
+              <div id="typeNames" role="tabpanel" aria-labelledby="tab-type-names">
+                <form id="addParty">
+                  <div class="field">
+                    <label for="partyName">Party names, one per line</label>
+                    <textarea class="input" id="partyName" name="name" rows="3" required></textarea>
+                  </div>
+                  <div class="field">
+                    <label for="defaultSeats">Default seats</label>
+                    <input
+                      class="input"
+                      id="defaultSeats"
+                      name="defaultSeats"
+                      type="number"
+                      min="1"
+                      value="1"
+                      required
+                    />
+                  </div>
+                  <div class="field">
+                    <label for="partyLang">Language</label>
+                    <select class="input" id="partyLang" name="lang">
+                      <option value="en" selected>English</option>
+                      <option value="ro">Romanian</option>
+                    </select>
+                  </div>
+                  <button class="btn btn-primary btn-small" type="submit">Add to guest list</button>
+                </form>
               </div>
-              <div class="field">
-                <label for="partyLang">Language</label>
-                <select class="input" id="partyLang" name="lang">
-                  <option value="en" selected>English</option>
-                  <option value="ro">Romanian</option>
-                </select>
+              <div id="importCsv" role="tabpanel" aria-labelledby="tab-import-csv" hidden>
+                <label class="drop-zone" id="importDrop">
+                  <svg class="icon"><use href="#i-upload" /></svg>
+                  <span><strong>Drop a CSV file here</strong> or choose one</span>
+                  <span class="hint">The file stays in this browser until you import it.</span>
+                  <input class="visually-hidden" id="importFile" type="file" accept=".csv,.txt,text/csv,text/plain" />
+                </label>
+                <div class="import-preview" id="importPreview" hidden>
+                  <label class="check-line">
+                    <input type="checkbox" id="importHeader" checked />The first row holds column names
+                  </label>
+                  <div class="import-columns">
+                    <div class="field">
+                      <label for="importName">Name column</label>
+                      <select class="input" id="importName"></select>
+                    </div>
+                    <div class="field">
+                      <label for="importSeats">Default seats column</label>
+                      <select class="input" id="importSeats"></select>
+                    </div>
+                    <div class="field">
+                      <label for="importLang">Language column</label>
+                      <select class="input" id="importLang"></select>
+                    </div>
+                  </div>
+                  <p class="hint">
+                    An empty or missing seats cell gives 1 seat. An empty or missing language cell gives English.
+                  </p>
+                  <div class="import-table-wrap">
+                    <table class="import-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">Row</th>
+                          <th scope="col">Name</th>
+                          <th scope="col">Seats</th>
+                          <th scope="col">Language</th>
+                        </tr>
+                      </thead>
+                      <tbody id="importRows"></tbody>
+                    </table>
+                  </div>
+                  <p class="hint" id="importSummary"></p>
+                  <div class="reply-actions">
+                    <button class="btn btn-primary btn-small" type="button" id="importSubmit">Import</button>
+                    <button class="btn btn-ghost btn-small" type="button" id="importCancel">Cancel</button>
+                  </div>
+                </div>
               </div>
-              <button class="btn btn-primary btn-small" type="submit">Add to guest list</button>
-            </form>
+            </div>
             <p class="status" role="status" id="partyStatus"></p>
-            <ul class="totals" id="partyTotals"></ul>
             <div id="unattachedReplies" hidden>
               <h3 id="h-unattached-replies">Replies without a personal link</h3>
               <ul class="reply-list" id="unattachedList"></ul>
             </div>
-            <div class="field">
-              <label for="partySearch">Search by name</label>
-              <input class="input" id="partySearch" type="search" />
+            <div class="guests-tools">
+              <div class="field">
+                <label for="partySearch">Search by name</label>
+                <input class="input" id="partySearch" type="search" />
+              </div>
+              <div class="field" id="partySubEventField" hidden>
+                <label for="partySubEvent">Invited to</label>
+                <select class="input" id="partySubEvent">
+                  <option value="all">Every part</option>
+                </select>
+              </div>
             </div>
-            <div class="field">
-              <label for="partyFilter">Party status</label>
-              <select class="input" id="partyFilter">
-                <option value="all">All parties</option>
-                <option value="replied">Replied</option>
-                <option value="pending">No reply yet</option>
-                <option value="notOpened">Not opened</option>
-                <option value="opened">Opened</option>
-              </select>
-            </div>
+            <fieldset class="guest-filters" id="partyFilter">
+              <legend class="visually-hidden">Party status</legend>
+              <label class="filter-chip">
+                <input class="visually-hidden" type="radio" name="partyFilter" value="all" checked />All
+                <span class="chip-count" data-count="all"></span>
+              </label>
+              <label class="filter-chip">
+                <input class="visually-hidden" type="radio" name="partyFilter" value="attending" />Attending
+                <span class="chip-count" data-count="attending"></span>
+              </label>
+              <label class="filter-chip">
+                <input class="visually-hidden" type="radio" name="partyFilter" value="declined" />Declined
+                <span class="chip-count" data-count="declined"></span>
+              </label>
+              <label class="filter-chip">
+                <input class="visually-hidden" type="radio" name="partyFilter" value="pending" />No reply yet
+                <span class="chip-count" data-count="pending"></span>
+              </label>
+              <label class="filter-chip">
+                <input class="visually-hidden" type="radio" name="partyFilter" value="notOpened" />Not opened
+                <span class="chip-count" data-count="notOpened"></span>
+              </label>
+              <label class="filter-chip">
+                <input class="visually-hidden" type="radio" name="partyFilter" value="opened" />Opened
+                <span class="chip-count" data-count="opened"></span>
+              </label>
+            </fieldset>
             <div class="reply-actions">
               <button class="btn btn-ghost btn-small" id="refreshParties" type="button">Refresh</button>
               <button class="btn btn-ghost btn-small" id="downloadGuestList" type="button">
@@ -280,7 +391,7 @@
             <div id="bulkSubEvents" hidden></div>
             <p class="hint" id="noParties">No parties on the guest list yet.</p>
             <p class="hint" id="noMatchingParties" hidden>No parties match.</p>
-            <ul class="reply-list" id="partyList"></ul>
+            <ul class="reply-list party-list" id="partyList"></ul>
           </section>
         </div>
 

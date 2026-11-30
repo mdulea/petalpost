@@ -67,3 +67,30 @@ export function countUp(element, from, to) {
   element.textContent = String(from);
   requestAnimationFrame(frame);
 }
+
+// The delay between the starts of rows that move into place, and the offset a newly shown row rises from, from the
+// 3-host motion sheet.
+const ROW_STAGGER = 30;
+const ROW_RISE = 12;
+
+// Slides each element that moved into its place: from its earlier top in tops, a Map of each element shown before to
+// its getBoundingClientRect().top, or up from ROW_RISE px below with a fade in for an element without one. An element
+// at its earlier top stays still. Each slide starts ROW_STAGGER ms after the one before, in the order of elements, and
+// eases past its place and back as the sheet's spring does. Nothing moves under reduced motion.
+export function staggerInto(elements, tops) {
+  stopMotion(elements);
+  if (reducedMotion()) return;
+  let index = 0;
+  for (const element of elements) {
+    const before = tops.get(element);
+    const offset = before === undefined ? ROW_RISE : before - element.getBoundingClientRect().top;
+    if (offset === 0) continue;
+    element.animate(
+      [
+        { transform: `translateY(${offset}px)`, opacity: before === undefined ? 0 : 1 },
+        { transform: 'none', opacity: 1 },
+      ],
+      { duration: 400, delay: index++ * ROW_STAGGER, easing: 'cubic-bezier(0.34, 1.4, 0.64, 1)', fill: 'backwards' },
+    );
+  }
+}

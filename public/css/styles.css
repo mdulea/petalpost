@@ -2427,6 +2427,218 @@ textarea.input {
   margin: 0 0 4px;
   padding-left: 18px;
 }
+/* The Guests tab of a guest list, from screens 14 and 15: the heading beside the totals, the Add guests card with its
+   two tabs, the status chips with their counts, and a row per party that opens with its summary line. */
+.guests-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.guests-head .totals {
+  flex: 1 1 360px;
+  max-width: 520px;
+}
+.add-guests {
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+.add-guests-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 14px;
+  border-bottom: 1.5px solid var(--line);
+  overflow-x: auto;
+}
+.add-guests-tabs .tracker-tab {
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+}
+.add-guests-tabs .tracker-tab[aria-selected='true'] {
+  background: transparent;
+  color: var(--ink);
+  border-bottom-color: var(--sage-deep);
+}
+.drop-zone {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 28px 16px;
+  border: 2px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  text-align: center;
+  cursor: pointer;
+}
+.drop-zone .icon {
+  width: 32px;
+  height: 32px;
+}
+.drop-zone.is-over,
+.drop-zone:hover {
+  border-color: var(--sage-deep);
+  background: var(--sage-soft);
+}
+.drop-zone:has(:focus-visible) {
+  outline: 3px solid var(--sage-deep);
+  outline-offset: 2px;
+}
+.import-preview {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+.check-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.check-line input {
+  accent-color: var(--sage-deep);
+}
+.import-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.import-columns .field {
+  margin-bottom: 0;
+}
+.import-table-wrap {
+  max-height: 320px;
+  overflow: auto;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.import-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.import-table th,
+.import-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.import-table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-2);
+}
+.import-table tr.is-error td {
+  color: var(--rose-deep);
+  background: var(--rose-soft);
+  font-weight: 700;
+}
+.guests-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.guest-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 8px 0 16px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  font-weight: 700;
+  cursor: pointer;
+}
+.filter-chip:has(input:checked) {
+  border-color: var(--sage-deep);
+  background: var(--sage-deep);
+  color: var(--surface);
+}
+.filter-chip:has(:focus-visible) {
+  outline: 3px solid var(--sage-deep);
+  outline-offset: 2px;
+}
+.chip-count {
+  min-width: 28px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--sand);
+  color: var(--ink);
+  font-size: 13px;
+  text-align: center;
+}
+.party-list .party {
+  gap: 8px;
+  padding: 14px 0;
+}
+.party-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.party-summary strong {
+  flex: 1 1 160px;
+  font-size: 17px;
+}
+.party-summary > span:not(.status-pill) {
+  font-size: 14px;
+  color: var(--muted);
+}
+.status-pill {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.status-pill.is-attending {
+  background: var(--sage-deep);
+  color: var(--surface);
+}
+.status-pill.is-declined {
+  background: var(--rose-soft);
+  color: var(--rose-deep);
+}
+.status-pill.is-pending {
+  background: var(--surface-2);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--mustard);
+}
+.party-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.party-chips li {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--sage-soft);
+  color: var(--sage-hover);
+  font-size: 13px;
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .import-columns,
+  .guests-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 #personalReply fieldset {
   min-width: 0;
   margin: 0;
