@@ -6,14 +6,14 @@
 // code points and keeps text past its limit, with their descriptions and limit announcement in English and Romanian,
 // the Envelope step in the step walk, the calendar download with its alarms, the Google Calendar, Outlook and
 // directions links that open in a new tab, a guest page that embeds a map, the reply toggle's 250ms slide and its
-// stillness under reduced motion, the event countdown in English and
-// Romanian, which counts days, then hours on the last day, hides at the start and shows nothing without a date, the
-// place of Download PNG and Publish, the PNG download with a text style and without a photo or an account, the link
-// preview generator or the Romanian language banner breaks in Chromium, a test tagged @webkit also fails in WebKit, or
-// a page, including a page with structured data, breaks the Content-Security-Policy. The banner checks fail when it is
-// missing for a Romanian browser on a paired English page, its link misses the paired page, it shows for an English
-// browser or on a page without a pair, a close does not last across pages, a close with blocked storage breaks the
-// page, or it writes a cookie, requests another origin or changes the canonical and hreflang links.
+// stillness under reduced motion, the event countdown in English and Romanian, which counts days, then hours on the
+// last day, hides at the start and shows nothing without a date, the place of Download PNG and Publish, the PNG
+// download with a text style and without a photo or an account, the link preview generator or the Romanian language
+// banner breaks in Chromium, a test tagged @webkit also fails in WebKit, or a page, including a page with structured
+// data, breaks the Content-Security-Policy. The banner checks fail when it is missing for a Romanian browser on a
+// paired English page, its link misses the paired page, it shows for an English browser or on a page without a pair,
+// a close does not last across pages, a close with blocked storage breaks the page, or it writes a cookie, requests
+// another origin or changes the canonical and hreflang links.
 // The filter checks also fail when a category change misses its 150ms fade-out or its 200ms fade-in with an 8px rise,
 // rapid clicks end on another category or leave an animation running, or filtering animates under reduced motion.
 // The motion checks fail when a text style or accent change misses the preview's 180ms settle from opacity 0.6 or a
@@ -489,9 +489,7 @@ test('the hero sample link opens a client-only sample guest invitation with loca
   expect(problems).toEqual([]);
 });
 
-test('the guest view opens calendars and directions in new tabs, embeds no map and slides the reply toggle in 250ms', async ({
-  page,
-}) => {
+test('the guest view opens calendars and directions in new tabs and embeds no map', async ({ page }) => {
   const problems = watch(page);
   await page.goto('editor.html?view=1&sample=1');
   const where = page.locator('#whenWhere');
@@ -504,7 +502,12 @@ test('the guest view opens calendars and directions in new tabs, embeds no map a
   await expect(outlook).toHaveAttribute('href', /^https:\/\/outlook\.live\.com\/calendar\/0\/action\/compose\?/);
   await expect(directions).toHaveAttribute('href', /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=/);
   await expect(page.locator('iframe, embed, object')).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
 
+test('the reply toggle slides its fill in 250ms and holds still under reduced motion', async ({ page }) => {
+  const problems = watch(page);
+  await page.goto('editor.html?view=1&sample=1');
   const toggle = page.locator('#rsvpForm .segmented');
   const fill = () =>
     toggle.evaluate((el) => {

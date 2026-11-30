@@ -125,7 +125,7 @@ A host cannot:
 
 A guest can:
 
-- open the invitation link in any browser, see each sub-event's name, date, time and venue, add the event to Google Calendar or Outlook.com through a link for each sub-event, or to any calendar app through a calendar file with one entry for each sub-event and reminders one day and two hours before each entry, and open directions to the address in a map in a new tab. No page embeds a map;
+- open the invitation link in any browser, see each sub-event's name, date, time and venue, add the event to Google Calendar or Outlook.com through a link for each sub-event, or to any calendar app through a calendar file with one entry for each sub-event and reminders one day and two hours before each entry, and open directions to the address in a map in a new tab, as no page embeds a map;
 - see the days left before the event, then the hours on its day;
 - reply with a name of up to 80 characters, whether the party attends, a party size of up to 10 and an optional note of up to 300 characters for the host. With sub-events, the guest answers yes or no with a party size for each sub-event in place of the single answer, and the reply's party size is the largest of them. With menu options, a guest who attends gives the number of people for each menu option, and the numbers add up to the reply's party size. A guest who declines gives none. With the host's questions, the guest may answer each one with up to 100 characters, whether or not the party attends;
 - view, change or withdraw an open-mode reply through its reply edit link;

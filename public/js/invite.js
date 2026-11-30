@@ -893,7 +893,7 @@ export function outlookCalendarLink(data, entry) {
 export function buildIcs(data, now) {
   const entries = calendarEntries(data);
   if (!entries.length) return null;
-  const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const stamp = `${compactTime(now)}Z`;
   const description = icsEscape(calendarDetails(data));
   const events = entries.flatMap((e) => [
     'BEGIN:VEVENT',

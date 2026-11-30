@@ -50,9 +50,35 @@ export function initGuestView({ state, lang, locale }) {
   document.body.classList.add('view-mode');
   document.body.classList.toggle('invite-hidden', state.broken || Boolean(state.event));
 
-  // The When and where panel: the date, the place, a Google Calendar and an Outlook link for each calendar entry, the
-  // calendar file, and directions that open in a new tab. Hidden when the invitation has neither a date nor an address.
-  function renderWhenWhere() {
+  // One calendar entry's list item: its name when the invitation has several entries, then its Google Calendar and
+  // Outlook links, which open in a new tab.
+  function calendarItem(entry, named) {
+    const item = document.createElement('li');
+    if (named) {
+      const name = document.createElement('span');
+      name.className = 'calendar-name';
+      name.textContent = entry.name;
+      item.append(name);
+    }
+    for (const [service, href] of [
+      ['Google Calendar', googleCalendarLink(state.d, entry)],
+      ['Outlook', outlookCalendarLink(state.d, entry)],
+    ]) {
+      const link = document.createElement('a');
+      link.className = 'btn btn-ghost btn-small';
+      link.href = href;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.textContent = service;
+      if (named) link.setAttribute('aria-label', `${service}, ${entry.name}`);
+      item.append(link);
+    }
+    return item;
+  }
+
+  // The When and where panel: the date, the place, the calendar links and file, and the directions link, which opens
+  // in a new tab. Hidden when the invitation has neither a date nor an address.
+  function renderWhenWhereAndDirections() {
     const d = state.d;
     const entries = calendarEntries(d);
     const mapUrl = mapLink(d);
@@ -66,39 +92,16 @@ export function initGuestView({ state, lang, locale }) {
     place.textContent = [d.venue, d.address].filter(Boolean).join(', ');
     place.hidden = !place.textContent;
     document.getElementById('calendarLinks').hidden = !entries.length;
-    const named = entries.length > 1;
-    document.getElementById('calendarList').replaceChildren(
-      ...entries.map((entry) => {
-        const item = document.createElement('li');
-        if (named) {
-          const name = document.createElement('span');
-          name.className = 'calendar-name';
-          name.textContent = entry.name;
-          item.append(name);
-        }
-        for (const [service, href] of [
-          ['Google Calendar', googleCalendarLink(d, entry)],
-          ['Outlook', outlookCalendarLink(d, entry)],
-        ]) {
-          const link = document.createElement('a');
-          link.className = 'btn btn-ghost btn-small';
-          link.href = href;
-          link.target = '_blank';
-          link.rel = 'noopener';
-          link.textContent = service;
-          if (named) link.setAttribute('aria-label', `${service}, ${entry.name}`);
-          item.append(link);
-        }
-        return item;
-      }),
-    );
+    document
+      .getElementById('calendarList')
+      .replaceChildren(...entries.map((entry) => calendarItem(entry, entries.length > 1)));
     document.getElementById('whenWhere').hidden = !entries.length && !mapUrl;
   }
 
   function render() {
     // Fill the When and where panel before mountInvites forces layout so setting href does not trigger a button CSS
     // transition.
-    renderWhenWhere();
+    renderWhenWhereAndDirections();
     renderInviteCard(previewCard, state, lang, locale);
   }
 
