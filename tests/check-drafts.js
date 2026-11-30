@@ -9,7 +9,7 @@
 // copy, and a draft of changes to an invitation the account does not manage moves as a new draft; the account store
 // sends saves in order, and a change made while a publish is in flight saves as a draft of changes to the published
 // invitation; the editor opens a draft by ?draft= or ?event=, opens a new invitation with a message when the draft is
-// gone, and falls back to the browser draft when the session has ended.
+// gone, and falls back to the browser draft when the session has ended; the account export holds the drafts.
 // Each test uses fresh accounts and ids in the shared migrated in-memory PGlite database of tests/api-setup.js.
 // Run: pnpm exec node --test tests/check-drafts.js
 import assert from 'node:assert/strict';
@@ -293,5 +293,23 @@ test('the editor opens an account draft by its address', async () => {
       gone: [undefined, 'wedding', 'This draft no longer exists. It may have been published or deleted.'],
       signedOut: null,
     },
+  );
+});
+
+test("the account export holds the account's drafts", async () => {
+  const { client } = await setup();
+  const owner = client();
+  const cred = host();
+  await owner.publish(cred, party);
+  const [fresh, changes] = [newId(), newId()];
+  await owner.saveDraft(fresh, draft('New one'));
+  await owner.saveDraft(changes, party, { id: cred.id, version: 1 });
+  const { data } = await owner.exportAccount();
+  assert.deepEqual(
+    data.drafts.map((d) => [d.id, d.d.title, d.eventId, typeof d.updatedAt]).sort(),
+    [
+      [changes, party.d.title, cred.id, 'string'],
+      [fresh, 'New one', null, 'string'],
+    ].sort(),
   );
 });

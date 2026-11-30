@@ -169,7 +169,7 @@ export function createClient(fetchFn = fetch, { lang = 'en', onEnded = undefined
     // Emails a confirmation link to the new address in the page language after checking the password; the address
     // changes once the host opens the link. data is {}.
     changeEmail: (email, password) => call('POST', '/api/account/email', null, { email, password, lang: code }),
-    // data is the account export: {exportedAt, account, invitations}.
+    // data is the account export: {exportedAt, account, invitations, drafts}.
     exportAccount: () => call('GET', '/api/account/export'),
     // Deletes the account with its sessions, invitations and their replies after checking the password; data is null.
     deleteAccount: (password) => call('POST', '/api/account/delete', null, { password }),
