@@ -292,6 +292,8 @@ A limit that an error message names also goes into `LIMITS` in `server/api.js`, 
 - Claude Code rejects an agent shell command that starts with `node` or `npx`, or calls either after a command separator, and its message names `pnpm exec`. A global Node.js install on the PATH can run another version than the one `package.json` pins. `.claude/settings.json` runs the check, and `check-command-guard.js` tests it against allowed and rejected sample commands.
 - The same check rejects `pnpm check`, `pnpm check:fast` or `pnpm test:browser` piped into `tail`, `head` or `grep` without `set -o pipefail`, and such a command that ends in `; echo exit $?`. Both forms exit with the status of the last program, so a failed check looks like a passed one.
 - When `pnpm` cannot start the check, the hook exits with status 2 and blocks every shell command, with a message that names the `pnpm` command. Fix `pnpm` on the PATH, and the next command runs the check again.
+- `.claude/skills/` holds the only copy of the repository skills. `.agents/skills` is a relative symbolic link to it, and Codex and Google Antigravity both read skills from `.agents/skills`. Edit skills only in `.claude/skills/`. ESLint, Prettier and `.vercelignore` skip `.agents/`.
+- A clone needs symbolic links turned on. On Windows, turn on Developer Mode and run `git config core.symlinks true` before cloning or before checking the link out again. Otherwise Git writes the link as a plain text file, and `check-skill-links.js` fails with a message that names both settings.
 - pnpm refuses package releases younger than its minimum release age. When you upgrade a dependency, pick a release older than that age.
 
 ## Deployment

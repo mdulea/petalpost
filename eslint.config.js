@@ -7,7 +7,7 @@ const LOCAL_ORIGIN_MESSAGE =
   'Open a path such as /editor.html. Playwright resolves it against the base address of the run.';
 
 export default [
-  { ignores: ['public/vendor/', 'dist/', '.pglite/', '.worktrees/'] },
+  { ignores: ['public/vendor/', 'dist/', '.pglite/', '.worktrees/', '.agents/'] },
   js.configs.recommended,
   {
     // Destructuring a key next to a rest element drops that key from the copy, as shareLink does with photoY.

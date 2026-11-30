@@ -23,5 +23,6 @@ docs/
 AGENTS.md
 .github/
 .claude/
+.agents/
 playwright.config.js
 tests/
