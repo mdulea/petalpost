@@ -1,11 +1,11 @@
 // Checks that a host shares a party's personal link message in its language, previews the party's page without
-// recording an opened time, filters parties by status (not opened, opened, replied), and sees opened times, replies,
+// recording an opened time, filters parties by status (not opened, opened, attending), and sees opened times, replies,
 // edits and withdrawal in both languages. Also checks revoke, regenerate and the unavailable page in both languages.
 // Also checks guest replies above default seats, over-default markers, accepted seats and host seat edits.
 // Also checks the reminder queue, localized WhatsApp text and marks that last for the tab session.
 // Run: pnpm test:browser tests/personal-link.spec.js
 import { expect, test } from '@playwright/test';
-import { editorStep, newBrowser, newHost } from './browser-setup.js';
+import { editorStep, filterParties, newBrowser, newHost } from './browser-setup.js';
 
 const COPY = {
   en: {
@@ -218,17 +218,16 @@ for (const lang of ['en', 'ro']) {
     await expect(row).toContainText(copy.firstOpened);
     await expect(row).toContainText(copy.lastOpened);
 
-    const filter = host.page.locator('#partyFilter');
     const visibleRows = host.page.locator('#partyList li').filter({ visible: true });
-    await filter.selectOption('opened');
+    await filterParties(host.page, 'opened');
     await expect(visibleRows).toHaveCount(1);
     await expect(row).toBeVisible();
-    await filter.selectOption('notOpened');
+    await filterParties(host.page, 'notOpened');
     await expect(visibleRows).toHaveCount(1);
     await expect(abroadRow).toBeVisible();
-    await filter.selectOption('replied');
+    await filterParties(host.page, 'attending');
     await expect(visibleRows).toHaveCount(0);
-    await filter.selectOption('all');
+    await filterParties(host.page, 'all');
     await expect(visibleRows).toHaveCount(2);
 
     const form = guest.page.locator('#personalReply');
@@ -243,10 +242,10 @@ for (const lang of ['en', 'ro']) {
     await expect(row).toContainText(/Yes, 2|Da, 2/);
     await expect(row).toContainText('Fără nuci');
     await expect(row).toContainText(copy.firstOpened);
-    await filter.selectOption('replied');
+    await filterParties(host.page, 'attending');
     await expect(visibleRows).toHaveCount(1);
     await expect(row).toBeVisible();
-    await filter.selectOption('all');
+    await filterParties(host.page, 'all');
 
     const oldLink = await newBrowser(browser);
     const expectUnavailable = async (url = link) => {

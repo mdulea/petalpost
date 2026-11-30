@@ -476,11 +476,13 @@ for (const file of ['manage.html', 'ro/manage.html']) {
 }
 
 // tabs.js opens a tab by showing the panel its aria-controls names, so each tab controls a panel labelled by the tab,
-// and every tracker section sits in one of those panels.
+// and every tracker section sits in one of those panels. The tabs inside a panel, such as those of Add guests on the
+// Guests tab, are not tracker tabs.
 for (const file of ['manage.html', 'ro/manage.html']) {
   test(`${file} puts every tracker section in the panel of a tab`, () => {
     const body = read(file).match(/id="manageContent"[\s\S]*<\/main>/)[0];
-    const tabs = [...body.matchAll(/<button\b[^>]*role="tab"[^>]*>/g)].map(([tag]) => ({
+    const list = body.match(/id="trackerTabs"[\s\S]*?<\/div>/)[0];
+    const tabs = [...list.matchAll(/<button\b[^>]*role="tab"[^>]*>/g)].map(([tag]) => ({
       id: tag.match(/\bid="([^"]+)"/)[1],
       panel: tag.match(/aria-controls="([^"]+)"/)[1],
     }));
@@ -488,7 +490,7 @@ for (const file of ['manage.html', 'ro/manage.html']) {
       tabs.map(({ id }) => id),
       ['tab-overview', 'tab-guests', 'tab-seating', 'tab-messages', 'tab-settings'],
     );
-    const panels = body.split(/(?=<div\b[^>]*role="tabpanel")/).slice(1);
+    const panels = body.split(/(?=<div class="tab-panel\b[^>]*role="tabpanel")/).slice(1);
     assert.deepEqual(
       panels.map((panel) => [panel.match(/\bid="([^"]+)"/)[1], panel.match(/aria-labelledby="([^"]+)"/)[1]]),
       tabs.map(({ id, panel }) => [panel, id]),

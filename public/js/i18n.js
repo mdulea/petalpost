@@ -412,6 +412,24 @@ export const UI = {
       attached: 'Reply attached to party.',
       noPartyToAttach: 'Add a party without a reply to attach this reply.',
     },
+    // The guest-list CSV import of the Guests tab. An error names the problem in one row of the file.
+    guestImport: {
+      tooBig: 'Choose a CSV file of up to 1 MB.',
+      unreadable: 'This file cannot be read. Choose a CSV file.',
+      empty: 'The file has no parties.',
+      column: (n) => `Column ${n}`,
+      notInFile: 'Not in the file',
+      errors: {
+        name: (max) => `Enter a name of up to ${max} characters.`,
+        seats: (max) => `Enter seats from 1 to ${max}.`,
+        lang: 'Enter English or Romanian.',
+      },
+      ready: (n) => `${n} ${n === 1 ? 'party is' : 'parties are'} ready to import.`,
+      skipped: (n) => `${n} ${n === 1 ? 'row has an error and is skipped' : 'rows have errors and are skipped'}.`,
+      submit: (n) => `Import ${n} ${n === 1 ? 'party' : 'parties'}`,
+      added: (n) => `${n} ${n === 1 ? 'party' : 'parties'} added to the guest list.`,
+      retry: 'Import again to add the rest. A party already added is not added twice.',
+    },
     deadline: {
       none: 'No RSVP deadline is set. Replies stay open until the invitation ends.',
       open: (date) => `Replies close on ${date} at 23:59 Europe/Bucharest time.`,
@@ -782,6 +800,23 @@ export const UI = {
       attach: 'Asociază',
       attached: 'Răspunsul a fost asociat grupului.',
       noPartyToAttach: 'Adaugă un grup fără răspuns ca să asociezi acest răspuns.',
+    },
+    guestImport: {
+      tooBig: 'Alege un fișier CSV de cel mult 1 MB.',
+      unreadable: 'Fișierul nu poate fi citit. Alege un fișier CSV.',
+      empty: 'Fișierul nu are niciun grup.',
+      column: (n) => `Coloana ${n}`,
+      notInFile: 'Nu există în fișier',
+      errors: {
+        name: (max) => `Introdu un nume de cel mult ${max} de caractere.`,
+        seats: (max) => `Introdu între 1 și ${max} de locuri.`,
+        lang: 'Introdu engleză sau română.',
+      },
+      ready: (n) => `${roCount(n, ['Un grup este pregătit', 'grupuri sunt pregătite'])} pentru import.`,
+      skipped: (n) => `${roCount(n, ['Un rând are o eroare și este omis', 'rânduri au erori și sunt omise'])}.`,
+      submit: (n) => `Importă ${roCount(n, ['un grup', 'grupuri'])}`,
+      added: (n) => `${roCount(n, ['Un grup a fost adăugat', 'grupuri au fost adăugate'])} pe lista de invitați.`,
+      retry: 'Importă din nou ca să adaugi restul. Un grup deja adăugat nu se adaugă a doua oară.',
     },
     deadline: {
       none: 'Nu este setat niciun termen de confirmare. Confirmările rămân deschise până la încheierea invitației.',

@@ -14,6 +14,7 @@ const DOM_FREE = [
   'public/js/csv.js',
   'public/js/drafts.js',
   'public/js/envelope.js',
+  'public/js/guest-import.js',
   'public/js/guest-list.js',
   'public/js/guest-route.js',
   'public/js/help-search.js',
