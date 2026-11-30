@@ -517,22 +517,28 @@ const WORDING = {
   message: 'Hi',
   rsvp: 'Reply',
 };
-test("copied wording replaces the stored draft's text and keeps its template, details and colors", () => {
+const DRAFT_ID = 'BBBBBBBBBBBBBBBBBBBBBB';
+// The editor address opens the copied draft by its id, so a signed-in editor, which moves the browser's draft to the
+// account under that id, opens it too.
+test("copied wording replaces the stored draft's text and keeps its id, template, details and colors", () => {
   const store = memory();
-  const draft = ctx.openInvite({ search: '?t=wedding' });
+  const draft = { ...ctx.openInvite({ search: '?t=wedding' }), draftId: DRAFT_ID };
   ctx.updateInvite(draft, 'venue', 'The Old Mill');
   ctx.updateInvite(draft, 'accent', ctx.ACCENTS[1].hex);
   ctx.saveDraft(draft, store);
-  assert.equal(ctx.copyWording(store, { ...WORDING, venue: 'Ignored' }, 'birthday'), '/editor.html');
+  assert.equal(ctx.copyWording(store, { ...WORDING, venue: 'Ignored' }, 'birthday'), `/editor.html?draft=${DRAFT_ID}`);
   const opened = ctx.openInvite(ctx.storedInvite(store));
   assert.equal(opened.t, 'wedding');
+  assert.equal(opened.draftId, DRAFT_ID);
   assert.deepEqual(opened.d, { ...draft.d, ...WORDING });
 });
 
 test('copied wording without a draft starts the given template, in the page language', () => {
   const store = memory();
-  assert.equal(ctx.copyWording(store, { title: 'Nunta Elenei' }, 'cununie-verighete', 'ro'), '/ro/editor.html');
+  const path = ctx.copyWording(store, { title: 'Nunta Elenei' }, 'cununie-verighete', 'ro');
   const opened = ctx.openInvite({ ...ctx.storedInvite(store, 'ro'), lang: 'ro' });
+  assert.equal(path, `/ro/editor.html?draft=${opened.draftId}`);
+  assert.match(opened.draftId, /^[A-Za-z0-9_-]{22}$/);
   assert.equal(opened.t, 'cununie-verighete');
   assert.equal(opened.d.title, 'Nunta Elenei');
   assert.equal(store.items.has('petalpost:draft'), false);

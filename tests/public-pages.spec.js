@@ -4,12 +4,12 @@
 // guide keeps its address in both languages and the Romanian-only guide has no English pair; a Help question opens
 // and closes its answer over 300ms on grid-template-rows, the search shows only matching questions with their count,
 // and the Help page has a Romanian pair; "Copy wording to editor" fills the editor's text fields and keeps the draft's
-// template; the ended page offers Make your own and no host contact, and has no live chat. Under reduced motion
-// neither the sheet nor the accordions animate. No page breaks the Content-Security-Policy.
+// template, and a signed-in host gets the wording in a draft of the account; the ended page offers Make your own and
+// no host contact, and has no live chat. Under reduced motion neither the sheet nor the accordions animate. No page breaks the Content-Security-Policy.
 // Run: pnpm test:browser tests/public-pages.spec.js
 import { expect, test } from '@playwright/test';
 import { ROUTE_PAIRS } from '../public/js/i18n.js';
-import { watch } from './browser-setup.js';
+import { newBrowser, signIn, signInOnPage, watch } from './browser-setup.js';
 
 // Opens the language sheet and returns the animations running on it right after it opens.
 async function openSheet(page) {
@@ -123,12 +123,30 @@ test('"Copy wording to editor" fills the text fields and keeps the template of t
   await expect.poll(() => page.evaluate(() => localStorage.getItem('petalpost:draft'))).toContain('Draft title');
   await page.goto('/invitation-wording.html');
   await page.getByRole('button', { name: 'Copy wording to editor' }).click();
-  await expect(page).toHaveURL(/\/editor\.html$/);
+  await expect(page).toHaveURL(/\/editor\.html\?draft=[\w-]{22}$/);
   await expect(page.locator('#title')).toHaveValue('Mia turns seven');
   await expect(page.locator('#eyebrow')).toHaveValue('Please join us for');
   await expect(page.locator('#hosts')).toHaveValue('Hosted by Ana and the Lopez family');
   await expect(page.locator('#rsvp')).toHaveValue('RSVP to Ana by December 5');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('petalpost:draft')).t)).toBe('wedding');
+  expect(problems).toEqual([]);
+});
+
+test('a signed-in host copies wording into a draft of the account', async ({ browser }) => {
+  const email = await signIn((await newBrowser(browser)).page);
+  const { page, problems } = await newBrowser(browser);
+  await signInOnPage(page, email);
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto('/ro/text-invitatii.html');
+  await page.getByRole('button', { name: 'Copiază textul în editor' }).click();
+  await expect(page).toHaveURL(/\/ro\/editor\.html\?draft=[\w-]{22}$/);
+  await expect(page.locator('#title')).toHaveValue('Elena & Toma');
+  await expect(page.locator('#rsvp')).toHaveValue('Confirmări până pe 1 mai');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('petalpost:ro:draft'))).toBeNull();
+  await page.reload();
+  await expect(page.locator('#title')).toHaveValue('Elena & Toma');
+  const drafts = await page.evaluate(async () => (await (await fetch('/api/account/drafts')).json()).drafts);
+  expect(drafts).toHaveLength(1);
   expect(problems).toEqual([]);
 });
 
