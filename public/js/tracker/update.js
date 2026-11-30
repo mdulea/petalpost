@@ -8,10 +8,10 @@ import { UPDATE_NOTICE_LIMIT, updateMessage, validateUpdateNotice, whatsappUrl }
 // The update of the last load. A reload keeps text the host has typed since then.
 let saved = '';
 // The parties, update and language of the last load, so that picking an audience re-renders the queue without a load.
-let shown = null;
+let lastLoad = null;
 
 const text = () => /** @type {HTMLTextAreaElement} */ (document.getElementById('updateText'));
-const picked = () =>
+const pickedAudience = () =>
   /** @type {HTMLInputElement} */ (document.querySelector('#audiences input[name="audience"]:checked')).value;
 const setStatus = (message) => {
   document.getElementById('updateStatus').textContent = message;
@@ -41,7 +41,7 @@ function init({ client, cred, lang, runAction }) {
     if (window.confirm(words.removeConfirm)) return save(null, words.removed);
   });
   document.getElementById('audiences').addEventListener('change', () => {
-    if (shown) renderQueue();
+    if (lastLoad) renderQueue();
   });
 }
 
@@ -65,10 +65,10 @@ function queueItem(party, updateNotice, words) {
 
 // Lists the parties of the picked audience with a WhatsApp link each, or nothing without a saved update.
 function renderQueue() {
-  const { parties, updateNotice, lang } = shown;
+  const { parties, updateNotice, lang } = lastLoad;
   const words = UI[lang].guestList;
   const items = updateNotice
-    ? audienceParties(parties, picked()).map((party) => queueItem(party, updateNotice, words))
+    ? audienceParties(parties, pickedAudience()).map((party) => queueItem(party, updateNotice, words))
     : [];
   document.getElementById('updateQueue').replaceChildren(...items);
   document.getElementById('noAudienceParties').hidden = !updateNotice || items.length > 0;
@@ -77,7 +77,7 @@ function renderQueue() {
 function show({ parties, updateNotice = '' }, { lang }) {
   if (text().value === saved) text().value = updateNotice;
   saved = updateNotice;
-  shown = { parties, updateNotice, lang };
+  lastLoad = { parties, updateNotice, lang };
   document.getElementById('removeUpdate').hidden = !updateNotice;
   document.getElementById('audiences').hidden = !updateNotice;
   for (const audience of AUDIENCES) {
