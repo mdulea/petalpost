@@ -235,7 +235,7 @@
           <section class="panel guests" id="guestList" aria-labelledby="h-guest-list" hidden>
             <div class="guests-head">
               <h2 id="h-guest-list">
-                <svg class="icon"><use href="#i-heart" /></svg>Reply mode
+                <svg class="icon"><use href="#i-heart" /></svg>Guest list
               </h2>
               <ul class="totals" id="partyTotals"></ul>
             </div>
@@ -480,74 +480,86 @@
         </div>
 
         <div class="tab-panel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
-          <section class="panel" id="switchMode" aria-labelledby="h-switch-mode" hidden>
-            <h2 id="h-switch-mode">
-              <svg class="icon"><use href="#i-heart" /></svg>Guest list
-            </h2>
-            <p class="hint" id="modeSummary"></p>
-            <button class="btn btn-ghost btn-small" type="button" id="switchToGuestList">
-              Switch to guest-list mode
-            </button>
-            <button class="btn btn-ghost btn-small" type="button" id="switchToOpen" hidden>Switch to open mode</button>
-            <p class="status" role="status" id="switchModeStatus"></p>
-          </section>
+          <h2 class="tracker-settings-heading">Settings &amp; permissions</h2>
+          <div class="tracker-settings-layout">
+            <nav class="tracker-settings-nav" id="settingsNav" aria-label="Settings sections"></nav>
+            <div class="tracker-settings-cards">
+              <section class="panel" id="switchMode" aria-labelledby="h-switch-mode" hidden>
+                <h3 id="h-switch-mode">
+                  <svg class="icon"><use href="#i-heart" /></svg>Reply mode
+                </h3>
+                <p class="hint" id="modeSummary"></p>
+                <button class="btn btn-ghost btn-small" type="button" id="switchToGuestList">
+                  Switch to guest-list mode
+                </button>
+                <button class="btn btn-ghost btn-small" type="button" id="switchToOpen" hidden>
+                  Switch to open mode
+                </button>
+                <p class="status" role="status" id="switchModeStatus"></p>
+              </section>
 
-          <section class="panel" id="rsvpDeadline" aria-labelledby="h-deadline" hidden>
-            <h2 id="h-deadline">RSVP deadline</h2>
-            <p class="hint" id="deadlineSummary">
-              No RSVP deadline is set. Replies stay open until the invitation ends.
-            </p>
-            <form id="deadlineForm">
-              <div class="field">
-                <label for="deadlineDate">Close replies after this date</label>
-                <input class="input" id="deadlineDate" name="deadline" type="date" />
-                <span class="hint">Checked at 23:59 Europe/Bucharest time.</span>
-              </div>
-              <div class="reply-actions">
-                <button class="btn btn-primary btn-small" type="submit">Save deadline</button>
-                <button class="btn btn-ghost btn-small" type="button" id="clearDeadline" hidden>Clear deadline</button>
-              </div>
-            </form>
-            <p class="status" role="status" id="deadlineStatus"></p>
-          </section>
+              <section class="panel" id="rsvpDeadline" aria-labelledby="h-deadline" hidden>
+                <h3 id="h-deadline">RSVP deadline</h3>
+                <p class="hint" id="deadlineSummary">
+                  No RSVP deadline is set. Replies stay open until the invitation ends.
+                </p>
+                <form id="deadlineForm">
+                  <div class="field">
+                    <label for="deadlineDate">Close replies after this date</label>
+                    <input class="input" id="deadlineDate" name="deadline" type="date" />
+                    <span class="hint">Checked at 23:59 Europe/Bucharest time.</span>
+                  </div>
+                  <div class="reply-actions">
+                    <button class="btn btn-primary btn-small" type="submit">Save deadline</button>
+                    <button class="btn btn-ghost btn-small" type="button" id="clearDeadline" hidden>
+                      Clear deadline
+                    </button>
+                  </div>
+                </form>
+                <p class="status" role="status" id="deadlineStatus"></p>
+              </section>
 
-          <section class="panel" id="coHosts" aria-labelledby="h-co-hosts" hidden>
-            <h2 id="h-co-hosts">Co-hosts</h2>
-            <p class="hint">Co-hosts can edit the invitation, manage replies and send updates.</p>
-            <ul class="co-host-list" id="coHostMembers" hidden></ul>
-            <button class="btn btn-primary btn-small" type="button" id="createCoHostInvite">Create co-host link</button>
-            <p class="hint">Each link works once and expires after 7 days.</p>
-            <div class="field" id="coHostShare" hidden>
-              <label for="coHostLink">Co-host invite link</label>
-              <div class="reply-actions">
-                <input class="input" type="text" id="coHostLink" readonly />
-                <button class="btn btn-ghost btn-small" type="button" id="copyCoHostLink">Copy link</button>
-              </div>
+              <section class="panel" id="coHosts" aria-labelledby="h-co-hosts" hidden>
+                <h3 id="h-co-hosts">Co-hosts</h3>
+                <p class="hint">Co-hosts can edit the invitation, manage replies and send updates.</p>
+                <ul class="co-host-list" id="coHostMembers" hidden></ul>
+                <button class="btn btn-primary btn-small" type="button" id="createCoHostInvite">
+                  Create co-host link
+                </button>
+                <p class="hint">Each link works once and expires after 7 days.</p>
+                <div class="field" id="coHostShare" hidden>
+                  <label for="coHostLink">Co-host invite link</label>
+                  <div class="reply-actions">
+                    <input class="input" type="text" id="coHostLink" readonly />
+                    <button class="btn btn-ghost btn-small" type="button" id="copyCoHostLink">Copy link</button>
+                  </div>
+                </div>
+                <ul class="co-host-list" id="coHostInvites" hidden></ul>
+                <p class="status" role="status" id="coHostStatus"></p>
+              </section>
+
+              <section class="panel" id="endInvitation" aria-labelledby="h-end-invitation" hidden>
+                <h3 id="h-end-invitation">End invitation</h3>
+                <p class="hint" id="endInvitationHint">
+                  Guests lose access to the invitation. You can still see their replies in the tracker.
+                </p>
+                <button class="btn btn-rose btn-small" type="button" id="endEvent">End invitation</button>
+                <p class="status" role="status" id="endInvitationStatus"></p>
+              </section>
+
+              <section class="panel" id="deleteInvitation" aria-labelledby="h-delete" hidden>
+                <h3 id="h-delete">
+                  <svg class="icon"><use href="#i-trash" /></svg>Delete
+                </h3>
+                <p class="hint">
+                  Deleting removes the invitation and every reply from Petalpost. Guests can no longer open it.
+                </p>
+                <button class="btn btn-rose btn-small" type="button" id="deleteEvent">
+                  <svg class="icon"><use href="#i-trash" /></svg>Delete the invitation
+                </button>
+              </section>
             </div>
-            <ul class="co-host-list" id="coHostInvites" hidden></ul>
-            <p class="status" role="status" id="coHostStatus"></p>
-          </section>
-
-          <section class="panel" id="endInvitation" aria-labelledby="h-end-invitation" hidden>
-            <h2 id="h-end-invitation">End invitation</h2>
-            <p class="hint" id="endInvitationHint">
-              Guests lose access to the invitation. You can still see their replies in the tracker.
-            </p>
-            <button class="btn btn-rose btn-small" type="button" id="endEvent">End invitation</button>
-            <p class="status" role="status" id="endInvitationStatus"></p>
-          </section>
-
-          <section class="panel" id="deleteInvitation" aria-labelledby="h-delete" hidden>
-            <h2 id="h-delete">
-              <svg class="icon"><use href="#i-trash" /></svg>Delete
-            </h2>
-            <p class="hint">
-              Deleting removes the invitation and every reply from Petalpost. Guests can no longer open it.
-            </p>
-            <button class="btn btn-rose btn-small" type="button" id="deleteEvent">
-              <svg class="icon"><use href="#i-trash" /></svg>Delete the invitation
-            </button>
-          </section>
+          </div>
         </div>
       </div>
     </main>

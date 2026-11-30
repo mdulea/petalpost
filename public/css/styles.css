@@ -2249,6 +2249,65 @@ textarea.input {
   outline: 3px solid var(--sage-deep);
   outline-offset: 2px;
 }
+#panel-settings {
+  max-width: 900px;
+}
+
+.tracker-settings-heading {
+  font-size: clamp(30px, 4vw, 46px);
+  margin-bottom: 20px;
+}
+
+.tracker-settings-nav {
+  display: none;
+}
+
+.tracker-settings-cards > .panel {
+  border-radius: 14px;
+}
+
+.tracker-settings-cards h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 21px;
+  margin-bottom: 10px;
+}
+
+.tracker-settings-cards h3 .icon {
+  color: var(--sage-deep);
+}
+
+@media (min-width: 800px) {
+  .tracker-settings-layout {
+    display: grid;
+    grid-template-columns: minmax(9rem, 1fr) minmax(0, 3fr);
+    gap: clamp(20px, 4vw, 48px);
+  }
+
+  .tracker-settings-nav {
+    display: grid;
+    align-content: start;
+    gap: 4px;
+  }
+
+  .tracker-settings-nav button {
+    background: transparent;
+    border: 0;
+    border-inline-start: 3px solid transparent;
+    padding: 8px 12px;
+    color: var(--ink);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .tracker-settings-nav button:hover,
+  .tracker-settings-nav button:focus-visible {
+    border-inline-start-color: var(--sage-deep);
+  }
+}
+
 .co-host-list {
   list-style: none;
   padding: 0;

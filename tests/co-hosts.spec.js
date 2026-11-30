@@ -8,11 +8,15 @@ test('a guest creates an account from a co-host link and can manage the invitati
   const { invitation, manage } = await publish(owner.page, title, { date: '2099-06-20' });
   await owner.page.goto(manage);
   await owner.page.getByRole('tab', { name: 'Settings' }).click();
+  const settings = owner.page.getByRole('navigation', { name: 'Settings sections' });
+  await settings.getByRole('button', { name: 'Co-hosts' }).click();
+  await expect(owner.page.getByRole('heading', { name: 'Co-hosts', exact: true })).toBeFocused();
   await owner.page.getByRole('button', { name: 'Create co-host link' }).click();
   const link = owner.page.getByLabel('Co-host invite link');
   await expect(link).toHaveValue(/#co-host=/);
 
   const coHost = await newBrowser(browser);
+  await coHost.page.setViewportSize({ width: 390, height: 844 });
   await coHost.page.goto(await link.inputValue());
   await expect(coHost.page).toHaveURL(/sign-in/);
   await coHost.page.getByRole('link', { name: 'Create an account' }).click();
@@ -33,6 +37,7 @@ test('a guest creates an account from a co-host link and can manage the invitati
   await coHost.page.goto('/my-invitations.html');
   await coHost.page.getByRole('link', { name: title }).click();
   await coHost.page.getByRole('tab', { name: 'Settings' }).click();
+  await expect(coHost.page.getByRole('navigation', { name: 'Settings sections' })).toBeHidden();
   await expect(coHost.page.getByRole('button', { name: 'Create co-host link' })).toBeHidden();
   await expect(coHost.page.getByRole('button', { name: 'Delete the invitation' })).toBeHidden();
   coHost.page.once('dialog', (dialog) => dialog.accept());

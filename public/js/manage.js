@@ -24,6 +24,7 @@ const id = coHostInvite?.id ?? claim?.id ?? location.hash.slice(1);
 const cred = ID_PATTERN.test(id) ? { id } : null;
 const content = document.getElementById('manageContent');
 const statusEl = document.getElementById('manageStatus');
+const settingsNav = document.getElementById('settingsNav');
 let latestLoad = 0;
 
 // A heading and message for a page that cannot show the event, such as after a failed load or a deletion.
@@ -94,6 +95,9 @@ async function showEvent(data, request) {
       if (!el.hidden) return section.show?.(view, page);
     }),
   );
+  for (const button of settingsNav.querySelectorAll('button')) {
+    button.hidden = document.getElementById(button.getAttribute('aria-controls')).hidden;
+  }
   showTabs();
 }
 
@@ -162,8 +166,26 @@ async function showCoHostInvite() {
   });
 }
 
+// The desktop Settings navigation jumps to the same cards displayed in a single column on mobile.
+function initSettingsNav() {
+  for (const section of document.querySelectorAll('#panel-settings section')) {
+    const heading = document.getElementById(section.getAttribute('aria-labelledby'));
+    heading.tabIndex = -1;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = heading.textContent.trim();
+    button.setAttribute('aria-controls', section.id);
+    button.addEventListener('click', () => {
+      heading.focus({ preventScroll: true });
+      section.scrollIntoView({ block: 'start' });
+    });
+    settingsNav.append(button);
+  }
+}
+
 function startTracker() {
   initTabs();
+  initSettingsNav();
   SECTIONS.forEach((section) => section.init?.(page));
   return load();
 }

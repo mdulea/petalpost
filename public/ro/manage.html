@@ -235,7 +235,7 @@
           <section class="panel guests" id="guestList" aria-labelledby="h-guest-list" hidden>
             <div class="guests-head">
               <h2 id="h-guest-list">
-                <svg class="icon"><use href="#i-heart" /></svg>Mod de răspuns
+                <svg class="icon"><use href="#i-heart" /></svg>Lista de invitați
               </h2>
               <ul class="totals" id="partyTotals"></ul>
             </div>
@@ -482,78 +482,87 @@
         </div>
 
         <div class="tab-panel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
-          <section class="panel" id="switchMode" aria-labelledby="h-switch-mode" hidden>
-            <h2 id="h-switch-mode">
-              <svg class="icon"><use href="#i-heart" /></svg>Lista de invitați
-            </h2>
-            <p class="hint" id="modeSummary"></p>
-            <button class="btn btn-ghost btn-small" type="button" id="switchToGuestList">
-              Treci la modul listă de invitați
-            </button>
-            <button class="btn btn-ghost btn-small" type="button" id="switchToOpen" hidden>
-              Treci la modul deschis
-            </button>
-            <p class="status" role="status" id="switchModeStatus"></p>
-          </section>
+          <h2 class="tracker-settings-heading">Setări și permisiuni</h2>
+          <div class="tracker-settings-layout">
+            <nav class="tracker-settings-nav" id="settingsNav" aria-label="Secțiunile setărilor"></nav>
+            <div class="tracker-settings-cards">
+              <section class="panel" id="switchMode" aria-labelledby="h-switch-mode" hidden>
+                <h3 id="h-switch-mode">
+                  <svg class="icon"><use href="#i-heart" /></svg>Mod de răspuns
+                </h3>
+                <p class="hint" id="modeSummary"></p>
+                <button class="btn btn-ghost btn-small" type="button" id="switchToGuestList">
+                  Treci la modul listă de invitați
+                </button>
+                <button class="btn btn-ghost btn-small" type="button" id="switchToOpen" hidden>
+                  Treci la modul deschis
+                </button>
+                <p class="status" role="status" id="switchModeStatus"></p>
+              </section>
 
-          <section class="panel" id="rsvpDeadline" aria-labelledby="h-deadline" hidden>
-            <h2 id="h-deadline">Termen de confirmare</h2>
-            <p class="hint" id="deadlineSummary">
-              Nu este setat niciun termen de confirmare. Confirmările rămân deschise până la încheierea invitației.
-            </p>
-            <form id="deadlineForm">
-              <div class="field">
-                <label for="deadlineDate">Închide confirmările după această dată</label>
-                <input class="input" id="deadlineDate" name="deadline" type="date" />
-                <span class="hint">Verificat la 23:59, ora Europe/Bucharest.</span>
-              </div>
-              <div class="reply-actions">
-                <button class="btn btn-primary btn-small" type="submit">Salvează termenul</button>
-                <button class="btn btn-ghost btn-small" type="button" id="clearDeadline" hidden>Șterge termenul</button>
-              </div>
-            </form>
-            <p class="status" role="status" id="deadlineStatus"></p>
-          </section>
+              <section class="panel" id="rsvpDeadline" aria-labelledby="h-deadline" hidden>
+                <h3 id="h-deadline">Termen de confirmare</h3>
+                <p class="hint" id="deadlineSummary">
+                  Nu este setat niciun termen de confirmare. Confirmările rămân deschise până la încheierea invitației.
+                </p>
+                <form id="deadlineForm">
+                  <div class="field">
+                    <label for="deadlineDate">Închide confirmările după această dată</label>
+                    <input class="input" id="deadlineDate" name="deadline" type="date" />
+                    <span class="hint">Verificat la 23:59, ora Europe/Bucharest.</span>
+                  </div>
+                  <div class="reply-actions">
+                    <button class="btn btn-primary btn-small" type="submit">Salvează termenul</button>
+                    <button class="btn btn-ghost btn-small" type="button" id="clearDeadline" hidden>
+                      Șterge termenul
+                    </button>
+                  </div>
+                </form>
+                <p class="status" role="status" id="deadlineStatus"></p>
+              </section>
 
-          <section class="panel" id="coHosts" aria-labelledby="h-co-hosts" hidden>
-            <h2 id="h-co-hosts">Coorganizatori</h2>
-            <p class="hint">Coorganizatorii pot edita invitația, gestiona răspunsurile și trimite actualizări.</p>
-            <ul class="co-host-list" id="coHostMembers" hidden></ul>
-            <button class="btn btn-primary btn-small" type="button" id="createCoHostInvite">
-              Creează un link de coorganizare
-            </button>
-            <p class="hint">Fiecare link poate fi folosit o singură dată și expiră după 7 zile.</p>
-            <div class="field" id="coHostShare" hidden>
-              <label for="coHostLink">Link de coorganizare</label>
-              <div class="reply-actions">
-                <input class="input" type="text" id="coHostLink" readonly />
-                <button class="btn btn-ghost btn-small" type="button" id="copyCoHostLink">Copiază linkul</button>
-              </div>
+              <section class="panel" id="coHosts" aria-labelledby="h-co-hosts" hidden>
+                <h3 id="h-co-hosts">Coorganizatori</h3>
+                <p class="hint">Coorganizatorii pot edita invitația, gestiona răspunsurile și trimite actualizări.</p>
+                <ul class="co-host-list" id="coHostMembers" hidden></ul>
+                <button class="btn btn-primary btn-small" type="button" id="createCoHostInvite">
+                  Creează un link de coorganizare
+                </button>
+                <p class="hint">Fiecare link poate fi folosit o singură dată și expiră după 7 zile.</p>
+                <div class="field" id="coHostShare" hidden>
+                  <label for="coHostLink">Link de coorganizare</label>
+                  <div class="reply-actions">
+                    <input class="input" type="text" id="coHostLink" readonly />
+                    <button class="btn btn-ghost btn-small" type="button" id="copyCoHostLink">Copiază linkul</button>
+                  </div>
+                </div>
+                <ul class="co-host-list" id="coHostInvites" hidden></ul>
+                <p class="status" role="status" id="coHostStatus"></p>
+              </section>
+
+              <section class="panel" id="endInvitation" aria-labelledby="h-end-invitation" hidden>
+                <h3 id="h-end-invitation">Încheie invitația</h3>
+                <p class="hint" id="endInvitationHint">
+                  Invitații pierd accesul la invitație. Poți vedea în continuare răspunsurile în pagina de organizare.
+                </p>
+                <button class="btn btn-rose btn-small" type="button" id="endEvent">Încheie invitația</button>
+                <p class="status" role="status" id="endInvitationStatus"></p>
+              </section>
+
+              <section class="panel" id="deleteInvitation" aria-labelledby="h-delete" hidden>
+                <h3 id="h-delete">
+                  <svg class="icon"><use href="#i-trash" /></svg>Ștergere
+                </h3>
+                <p class="hint">
+                  Ștergerea elimină invitația și toate răspunsurile de pe Petalpost. Invitații nu o vor mai putea
+                  deschide.
+                </p>
+                <button class="btn btn-rose btn-small" type="button" id="deleteEvent">
+                  <svg class="icon"><use href="#i-trash" /></svg>Șterge invitația
+                </button>
+              </section>
             </div>
-            <ul class="co-host-list" id="coHostInvites" hidden></ul>
-            <p class="status" role="status" id="coHostStatus"></p>
-          </section>
-
-          <section class="panel" id="endInvitation" aria-labelledby="h-end-invitation" hidden>
-            <h2 id="h-end-invitation">Încheie invitația</h2>
-            <p class="hint" id="endInvitationHint">
-              Invitații pierd accesul la invitație. Poți vedea în continuare răspunsurile în pagina de organizare.
-            </p>
-            <button class="btn btn-rose btn-small" type="button" id="endEvent">Încheie invitația</button>
-            <p class="status" role="status" id="endInvitationStatus"></p>
-          </section>
-
-          <section class="panel" id="deleteInvitation" aria-labelledby="h-delete" hidden>
-            <h2 id="h-delete">
-              <svg class="icon"><use href="#i-trash" /></svg>Ștergere
-            </h2>
-            <p class="hint">
-              Ștergerea elimină invitația și toate răspunsurile de pe Petalpost. Invitații nu o vor mai putea deschide.
-            </p>
-            <button class="btn btn-rose btn-small" type="button" id="deleteEvent">
-              <svg class="icon"><use href="#i-trash" /></svg>Șterge invitația
-            </button>
-          </section>
+          </div>
         </div>
       </div>
     </main>
