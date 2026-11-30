@@ -10,8 +10,9 @@
 // new replies and makes old reply edit links unavailable; switching an open invitation without a date is refused;
 // switching back to the open mode works without parties and is refused once a party exists; attaching an earlier
 // reply to a party without a reply moves it to that party, keeps the guest-list totals across unattached and party
-// replies, shows it on the party's personal link, lets the guest update it, and refuses attaching to a party with a
-// reply or attaching an attached reply to another party.
+// replies, gives the party's reply in the management read the time of its last change, shows it on the party's
+// personal link, lets the guest update it, and refuses attaching to a party with a reply or attaching an attached
+// reply to another party.
 // Each test uses fresh random ids and client IPs in the shared migrated in-memory PGlite database of
 // tests/api-setup.js.
 // Run: pnpm exec node tests/check-guest-list.js
@@ -302,7 +303,10 @@ for (const lang of ['en', 'ro']) {
     );
     assert.deepEqual(partyTotals(after.parties, after.responses), { accepted: 3, declined: 1, pending: 1 });
     const attachedParty = after.parties.find((p) => p.id === partyA);
-    assert.deepEqual(attachedParty.reply, { attending: true, partySize: 3, note: 'Vegan', version: 2 });
+    // The tracker read adds the time of the reply's last change, which orders the Overview tab's recent replies.
+    const { updatedAt, ...attachedReply } = attachedParty.reply;
+    assert.deepEqual(attachedReply, { attending: true, partySize: 3, note: 'Vegan', version: 2 });
+    assert.ok(updatedAt >= replyA.updatedAt, `${updatedAt} is at or after ${replyA.updatedAt}`);
 
     // The party's personal link shows the attached reply, and the old reply edit link no longer works.
     const personal = { id: partyA, secret: await partyLinkSecret(cred.secret, partyA, 'personal') };

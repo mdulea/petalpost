@@ -72,6 +72,7 @@ for (const { lang, editor } of LANGS) {
     await expect(form.getByLabel('Vegetarian')).toHaveValue('1');
 
     await host.page.goto(manage);
+    await host.page.click('#tab-guests');
     await expect(host.page.locator('#responseList > li')).toContainText(
       counts([
         ['Standard', 2],
@@ -99,6 +100,7 @@ for (const { lang, editor } of LANGS) {
     await host.page.click('#publish');
     await expect(host.page.locator('#trackerLink')).toHaveAttribute('href', /manage\.html#/);
     await host.page.goto(await host.page.locator('#trackerLink').getAttribute('href'));
+    await host.page.click('#tab-guests');
     await host.page.locator('#partyName').fill('Familia Radu');
     await host.page.locator('#partyLang').selectOption(lang);
     await host.page.locator('#addParty button[type="submit"]').click();

@@ -78,6 +78,7 @@ for (const { lang, editor } of LANGS) {
     await expect(form.getByRole('group', { name: 'Church' }).getByLabel(copy.no, { exact: true })).toBeChecked();
 
     await host.page.goto(manage);
+    await host.page.click('#tab-guests');
     const reply = host.page.locator('#responseList > li');
     await expect(reply).toContainText(line('Civil', { attending: true, partySize: 2 }));
     await expect(reply).toContainText(line('Church', { attending: false, partySize: 0 }));
@@ -104,6 +105,7 @@ for (const { lang, editor } of LANGS) {
     await host.page.click('#publish');
     await expect(host.page.locator('#trackerLink')).toHaveAttribute('href', /manage\.html#/);
     await host.page.goto(await host.page.locator('#trackerLink').getAttribute('href'));
+    await host.page.click('#tab-guests');
     await host.page.locator('#partyName').fill('Familia Radu');
     await host.page.locator('#partyLang').selectOption(lang);
     await host.page.locator('#addParty button[type="submit"]').click();
@@ -167,6 +169,7 @@ test('a reply saved before the host added sub-events shows no answer to them unt
   await host.page.click('#publish');
   await expect(host.page.locator('#publishOutcome')).toHaveText(UI.en.editor.changesPublishedHeading);
   await host.page.goto(manage);
+  await host.page.click('#tab-guests');
   await expect(host.page.locator('#responseList > li')).toContainText(copy.line('Civil', copy.noAnswer));
   await expect(host.page.locator('#totals .total-line')).toHaveText([
     copy.totals({ name: 'Civil', yes: 0, no: 0, attending: 0, unanswered: 1 }),

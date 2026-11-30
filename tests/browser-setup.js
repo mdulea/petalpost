@@ -84,3 +84,22 @@ export async function publish(page, title, fields = {}) {
     manage: await page.locator('#trackerLink').getAttribute('href'),
   };
 }
+
+// Records each Web Animations API call on an element that matches selector as {id, keyframes, duration} in
+// window.animations.
+export const recordAnimations = (page, selector) =>
+  page.addInitScript((selector) => {
+    const record = /** @type {any} */ (window);
+    const animate = Element.prototype.animate;
+    record.animations = [];
+    Element.prototype.animate = function (keyframes, options) {
+      if (this.matches(selector))
+        record.animations.push({
+          id: this.id,
+          keyframes,
+          duration: /** @type {KeyframeAnimationOptions} */ (options).duration,
+        });
+      return animate.call(this, keyframes, options);
+    };
+  }, selector);
+export const recordedAnimations = (page) => page.evaluate(() => /** @type {any} */ (window).animations);

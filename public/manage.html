@@ -8,6 +8,7 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="css/fonts.css" />
     <link rel="stylesheet" href="css/styles.css" />
+    <script src="/vendor/html-to-image.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -73,18 +74,116 @@
         <p class="status" id="manageStatus" role="status"></p>
       </div>
 
-      <div class="manage-body" id="manageContent" hidden>
-        <div class="preview-stage">
-          <div class="preview-card" id="managePreview"></div>
+      <div id="manageContent" hidden>
+        <div class="tracker-tabs" id="trackerTabs" role="tablist" aria-label="Tracker sections">
+          <button
+            class="tracker-tab"
+            type="button"
+            role="tab"
+            id="tab-overview"
+            data-tab="overview"
+            aria-controls="panel-overview"
+            aria-selected="true"
+            tabindex="0"
+          >
+            Overview
+          </button>
+          <button
+            class="tracker-tab"
+            type="button"
+            role="tab"
+            id="tab-guests"
+            data-tab="guests"
+            aria-controls="panel-guests"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            Guests
+          </button>
+          <button
+            class="tracker-tab"
+            type="button"
+            role="tab"
+            id="tab-seating"
+            data-tab="seating"
+            aria-controls="panel-seating"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            Seating
+          </button>
+          <button
+            class="tracker-tab"
+            type="button"
+            role="tab"
+            id="tab-messages"
+            data-tab="messages"
+            aria-controls="panel-messages"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            Messages
+          </button>
+          <button
+            class="tracker-tab"
+            type="button"
+            role="tab"
+            id="tab-settings"
+            data-tab="settings"
+            aria-controls="panel-settings"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            Settings
+          </button>
         </div>
 
-        <div>
-          <section class="panel" id="countdowns" aria-labelledby="h-countdowns" hidden>
-            <h2 id="h-countdowns">Coming up</h2>
-            <p class="hint" id="deadlineCountdown" hidden></p>
-            <p class="hint" id="deletionCountdown" hidden></p>
-          </section>
+        <div class="tab-panel overview-body" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+          <div>
+            <section class="panel overview" id="overview" aria-labelledby="h-overview">
+              <h2 id="h-overview">Reply summary</h2>
+              <ul class="overview-totals" id="overviewTotals"></ul>
+              <div class="overview-ring">
+                <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+                  <circle class="ring-track" cx="60" cy="60" r="52" />
+                  <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="52" />
+                </svg>
+                <p class="ring-center" id="ringCenter">
+                  <strong id="ringPercent"></strong><span id="ringLabel"></span>
+                </p>
+              </div>
+              <div class="reply-actions quick-actions">
+                <button class="btn btn-primary btn-small" type="button" id="quickShare">
+                  <svg class="icon"><use href="#i-link" /></svg>Share the invitation link
+                </button>
+                <button class="btn btn-ghost btn-small" type="button" id="quickPng">
+                  <svg class="icon"><use href="#i-download" /></svg>Download PNG
+                </button>
+                <button class="btn btn-ghost btn-small" type="button" id="quickUpdate" hidden>
+                  <svg class="icon"><use href="#i-send" /></svg>Write an update
+                </button>
+                <button class="btn btn-ghost btn-small" type="button" id="quickReminders" hidden>
+                  <svg class="icon"><use href="#i-send" /></svg>Send reminders
+                </button>
+              </div>
+              <h3 id="h-recent-replies">Recent replies</h3>
+              <ul class="reply-list" id="recentReplies" aria-labelledby="h-recent-replies"></ul>
+              <p class="hint" id="noRecentReplies" hidden>No replies yet.</p>
+            </section>
 
+            <section class="panel" id="countdowns" aria-labelledby="h-countdowns" hidden>
+              <h2 id="h-countdowns">Coming up</h2>
+              <p class="hint" id="deadlineCountdown" hidden></p>
+              <p class="hint" id="deletionCountdown" hidden></p>
+            </section>
+          </div>
+
+          <div class="preview-stage">
+            <div class="preview-card" id="managePreview"></div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panel-guests" role="tabpanel" aria-labelledby="tab-guests" hidden>
           <section class="panel" id="replies" aria-labelledby="h-replies">
             <h2 id="h-replies">
               <svg class="icon"><use href="#i-send" /></svg>Replies
@@ -100,20 +199,6 @@
                 <svg class="icon"><use href="#i-download" /></svg>Download CSV
               </button>
             </div>
-          </section>
-
-          <section class="panel" id="switchMode" aria-labelledby="h-switch-mode" hidden>
-            <h2 id="h-switch-mode">
-              <svg class="icon"><use href="#i-heart" /></svg>Guest list
-            </h2>
-            <p class="hint">
-              Switch to the guest-list mode to give each party a personal link. Your invitation link and earlier replies
-              stay, and the public link stops taking new replies.
-            </p>
-            <button class="btn btn-ghost btn-small" type="button" id="switchToGuestList">
-              Switch to guest-list mode
-            </button>
-            <p class="status" role="status" id="switchModeStatus"></p>
           </section>
 
           <section class="panel" id="guestList" aria-labelledby="h-guest-list" hidden>
@@ -169,36 +254,15 @@
             <p class="hint" id="noMatchingParties" hidden>No parties match.</p>
             <ul class="reply-list" id="partyList"></ul>
           </section>
+        </div>
 
-          <section class="panel" id="reminders" aria-labelledby="h-reminders" hidden>
-            <h2 id="h-reminders">Reminder queue</h2>
-            <ul class="totals" id="reminderCount"></ul>
-            <ul class="reply-list" id="reminderList"></ul>
-          </section>
-
-          <section class="panel" id="rsvpDeadline" aria-labelledby="h-deadline" hidden>
-            <h2 id="h-deadline">RSVP deadline</h2>
-            <p class="hint" id="deadlineSummary">
-              No RSVP deadline is set. Replies stay open until the invitation ends.
-            </p>
-            <form id="deadlineForm">
-              <div class="field">
-                <label for="deadlineDate">Close replies after this date</label>
-                <input class="input" id="deadlineDate" name="deadline" type="date" />
-                <span class="hint">Checked at 23:59 Europe/Bucharest time.</span>
-              </div>
-              <div class="reply-actions">
-                <button class="btn btn-primary btn-small" type="submit">Save deadline</button>
-                <button class="btn btn-ghost btn-small" type="button" id="clearDeadline" hidden>Clear deadline</button>
-              </div>
-            </form>
-            <p class="status" role="status" id="deadlineStatus"></p>
-          </section>
-
+        <div class="tab-panel" id="panel-seating" role="tabpanel" aria-labelledby="tab-seating" hidden>
           <section class="panel" id="seatingPlan" aria-labelledby="h-seating-plan" hidden>
             <h2 id="h-seating-plan">Seating plan</h2>
             <ul class="reply-list" id="seatingTables"></ul>
             <div id="addTable"></div>
+            <h3 id="h-seating-parties">Parties</h3>
+            <ul class="reply-list" id="seatingParties" aria-labelledby="h-seating-parties"></ul>
             <p class="hint" id="seatingSummary">Guests do not see their table yet.</p>
             <p class="status" role="status" id="seatingStatus"></p>
             <div class="reply-actions">
@@ -206,7 +270,9 @@
               <button class="btn btn-ghost btn-small" id="printSeating" type="button">Print seating plan</button>
             </div>
           </section>
+        </div>
 
+        <div class="tab-panel" id="panel-messages" role="tabpanel" aria-labelledby="tab-messages" hidden>
           <section class="panel" id="partyUpdate" aria-labelledby="h-party-update" hidden>
             <h2 id="h-party-update">
               <svg class="icon"><use href="#i-send" /></svg>Update for every party
@@ -226,6 +292,12 @@
             <ul class="reply-list" id="updateQueue"></ul>
           </section>
 
+          <section class="panel" id="reminders" aria-labelledby="h-reminders" hidden>
+            <h2 id="h-reminders" tabindex="-1">Reminder queue</h2>
+            <ul class="totals" id="reminderCount"></ul>
+            <ul class="reply-list" id="reminderList"></ul>
+          </section>
+
           <section class="panel" id="invitationLink" aria-labelledby="h-share">
             <h2 id="h-share">
               <svg class="icon"><use href="#i-link" /></svg>Invitation link
@@ -243,6 +315,41 @@
             <p class="hint" id="eventLinkNoReplies" hidden>
               This link shows the invitation without a reply form. Guests reply only through their personal links.
             </p>
+          </section>
+        </div>
+
+        <div class="tab-panel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+          <section class="panel" id="switchMode" aria-labelledby="h-switch-mode" hidden>
+            <h2 id="h-switch-mode">
+              <svg class="icon"><use href="#i-heart" /></svg>Guest list
+            </h2>
+            <p class="hint">
+              Switch to the guest-list mode to give each party a personal link. Your invitation link and earlier replies
+              stay, and the public link stops taking new replies.
+            </p>
+            <button class="btn btn-ghost btn-small" type="button" id="switchToGuestList">
+              Switch to guest-list mode
+            </button>
+            <p class="status" role="status" id="switchModeStatus"></p>
+          </section>
+
+          <section class="panel" id="rsvpDeadline" aria-labelledby="h-deadline" hidden>
+            <h2 id="h-deadline">RSVP deadline</h2>
+            <p class="hint" id="deadlineSummary">
+              No RSVP deadline is set. Replies stay open until the invitation ends.
+            </p>
+            <form id="deadlineForm">
+              <div class="field">
+                <label for="deadlineDate">Close replies after this date</label>
+                <input class="input" id="deadlineDate" name="deadline" type="date" />
+                <span class="hint">Checked at 23:59 Europe/Bucharest time.</span>
+              </div>
+              <div class="reply-actions">
+                <button class="btn btn-primary btn-small" type="submit">Save deadline</button>
+                <button class="btn btn-ghost btn-small" type="button" id="clearDeadline" hidden>Clear deadline</button>
+              </div>
+            </form>
+            <p class="status" role="status" id="deadlineStatus"></p>
           </section>
 
           <section class="panel" id="deleteInvitation" aria-labelledby="h-delete">

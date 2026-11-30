@@ -2,16 +2,16 @@
 // All mutations run through page.runAction so writes serialize across every tracker section. Party personal links are
 // pre-derived once per load by manage.js on party.links, and preview view links are derived lazily on click.
 import { guestListCsv, guestListCsvName } from '../csv.js';
-import { normalizePartySearch, partyMatches, partySubEventTally, partyTotals, validPartyName } from '../guest-list.js';
+import { normalizePartySearch, partyMatches, partySubEventTally, validPartyName } from '../guest-list.js';
 import { UI } from '../i18n.js';
 import { menuLabels, personalMessage, subEventLabels, whatsappUrl } from '../invite.js';
 import { createMealFields, createReplyFields } from '../reply-fields.js';
+import { replyTotals } from '../overview.js';
 import { mealLine } from '../reply-format.js';
 import { PARTY_LIMITS, partyStatus } from '../rsvp.js';
 import { applyBatchResult, prepareBatch } from './batch-parties.js';
 import { downloadCsv } from './download.js';
 import { answerList, answerTotals, mealTotals } from './reply-summary.js';
-import { partyHandle, tablePicker } from './seating.js';
 import { renderTotals } from './totals.js';
 
 let loadedParties = [];
@@ -323,7 +323,7 @@ function personalLinkControls(party, invite, words, linkControls) {
   return controls;
 }
 
-function renderParty(party, tables, page, invite, words) {
+function renderParty(party, page, invite, words) {
   const { client, cred, lang, formatTime, runAction } = page;
   const allLabels = subEventLabels(invite, lang);
   const labels = allLabels.filter(({ id }) => party.subEvents.includes(id));
@@ -332,7 +332,6 @@ function renderParty(party, tables, page, invite, words) {
   row.className = 'reply';
   const name = document.createElement('strong');
   name.textContent = party.name;
-  partyHandle(name, party);
   const language = document.createElement('span');
   language.textContent = words.language[party.lang];
   const seats = document.createElement('span');
@@ -384,9 +383,9 @@ function renderParty(party, tables, page, invite, words) {
         return result.ok ? { ...result, message: copy.invitedSaved } : result;
       },
     );
-    row.append(choice, hint, tablePicker(party, tables, page));
+    row.append(choice, hint);
   } else {
-    row.append(seatEditor(party, page, menu, words), tablePicker(party, tables, page));
+    row.append(seatEditor(party, page, menu, words));
   }
   const actions = document.createElement('div');
   row.append(actions);
@@ -492,21 +491,17 @@ function unattachedRow(reply, available, labels, menu, { client, cred, copy, lan
   return row;
 }
 
-function show({ parties, tables, invite, responses }, page) {
+function show(view, page) {
+  const { parties, invite, responses } = view;
   loadedParties = parties;
   const labels = subEventLabels(invite, page.lang);
   loadedLabels = labels;
   const menu = menuLabels(invite, page.lang);
   loadedMenu = menu;
   const words = UI[page.lang].guestList;
-  rows = parties.map((party) => renderParty(party, tables, page, invite, words));
+  rows = parties.map((party) => renderParty(party, page, invite, words));
   renderBulkChoice(labels, page);
-  const { accepted, declined, pending } = partyTotals(parties, responses);
-  renderTotals(document.getElementById('partyTotals'), [
-    [accepted, words.acceptedSeats(accepted)],
-    [declined, words.declinedParties(declined)],
-    [pending, words.pendingParties(pending)],
-  ]);
+  renderTotals(document.getElementById('partyTotals'), replyTotals(view, page.lang));
   const replies = [...parties.map((party) => party.reply).filter(Boolean), ...responses];
   const tallies = partySubEventTally(
     labels.map(({ id }) => id),
