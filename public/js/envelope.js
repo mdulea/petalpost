@@ -140,3 +140,44 @@ export function renderSeal(style, initial) {
 export function renderEnvelope(style, initial) {
   return `<div class="envelope">${renderEnvelopeArt(style)}<span class="envelope-seal">${renderSeal(style, initial)}</span></div>`;
 }
+
+// The sealed envelope that the guest page draws around the invitation card, in a 320 by 224 box: the back, its liner,
+// the front pocket, the closed flap with the liner on its inside, and the seal at the flap's tip in two halves. Each
+// layer is its own element, so css/styles.css stacks the card between the liner and the pocket. The open button
+// covers the card and holds its label, and the skip button sits below it. Every layer has the class opening-part.
+export function renderSealedEnvelope(style, initial, { open, skip }) {
+  const paper = PAPER[style.color];
+  const layer = (name, viewBox, body) =>
+    `<svg class="opening-part opening-${name}" viewBox="${viewBox}" aria-hidden="true">${body}</svg>`;
+  const half = `<span class="opening-seal-half">${renderSeal(style, initial)}</span>`;
+  return `${layer(
+    'back',
+    '0 0 320 224',
+    `<rect width="320" height="224" rx="6" fill="${paper}"/>
+      <rect width="320" height="224" rx="6" fill="#2B1D17" opacity=".1"/>`,
+  )}
+    ${layer(
+      'liner',
+      '0 0 320 224',
+      `<defs>${linerPattern(style.liner, 'opening-liner-back')}</defs>
+      <rect x="12" y="8" width="296" height="160" fill="${linerFill(style.liner, 'opening-liner-back')}"/>`,
+    )}
+    ${layer(
+      'pocket',
+      '0 0 320 224',
+      `<path d="M0 0l160 136L320 0v218a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6z" fill="${paper}"/>
+      <path d="M0 0l160 136L320 0" fill="none" stroke="#2B1D17" stroke-opacity=".12" stroke-width="1.5"/>
+      <path d="M4 220l124-100M316 220L192 120" fill="none" stroke="#2B1D17" stroke-opacity=".08" stroke-width="1.5"/>`,
+    )}
+    <div class="opening-part opening-flap" aria-hidden="true">
+      <svg class="opening-flap-out" viewBox="0 0 320 150"><path d="M0 0h320L172 144q-12 8-24 0z" fill="${paper}"/>
+        <path d="M0 0h320L172 144q-12 8-24 0z" fill="#2B1D17" opacity=".05"/>
+        <path d="M0 0l148 144q12 8 24 0L320 0" fill="none" stroke="#2B1D17" stroke-opacity=".14" stroke-width="1.5"/></svg>
+      <svg class="opening-flap-in" viewBox="0 0 320 150"><defs>${linerPattern(style.liner, 'opening-liner-flap')}</defs>
+        <path d="M0 150h320L172 6q-12-8-24 0z" fill="${paper}"/>
+        <path d="M16 150h288L166 18q-6-4-12 0z" fill="${linerFill(style.liner, 'opening-liner-flap')}"/></svg>
+    </div>
+    <div class="opening-part opening-seal" aria-hidden="true">${half}${half}</div>
+    <button class="opening-part opening-open" type="button"><span class="btn btn-primary">${escapeHtml(open)}</span></button>
+    <button class="opening-part opening-skip btn btn-ghost btn-small" type="button">${escapeHtml(skip)}</button>`;
+}

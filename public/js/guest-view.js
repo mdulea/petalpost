@@ -1,6 +1,7 @@
 // Guest view mode for editor.html and ro/editor.html (published invitation links, personal links, view links,
 // share links, and sample links). Runs without initializing the host editor or rendering the template gallery.
-// Any 410 answer means the invitation ended while the page was open, and opens the ended page in its place.
+// A published invitation's card opens from its envelope, in opening.js. Any 410 answer means the invitation ended
+// while the page was open, and opens the ended page in its place.
 import { createClient, createCounter } from './api-client.js';
 import { countdown, eventStart } from './countdown.js';
 import {
@@ -15,6 +16,7 @@ import {
   shareLinkNative,
   showOutcome,
 } from './editor-shared.js';
+import { envelopeStyle, sealInitial } from './envelope.js';
 import { classifyGuestLink, resolveGuestLoad, shouldReloadOnHashChange } from './guest-route.js';
 import { UI, pagePath } from './i18n.js';
 import {
@@ -32,6 +34,7 @@ import {
   subEventLabels,
 } from './invite.js';
 import { animate } from './motion.js';
+import { sealCard } from './opening.js';
 import { showPersonalSections } from './personal/sections.js';
 import { createReplyFields } from './reply-fields.js';
 import { REPLY_LIMITS, newId, newSecret, responseLink, viewLink, viewLinkSecret } from './rsvp.js';
@@ -303,7 +306,10 @@ export function initGuestView({ state, lang, locale }) {
     setHeading(state.d.title || guestCopy.defaultGuestHeading);
     document.body.classList.remove('invite-hidden');
     render();
-    revealInvite();
+    // Every link of a published invitation starts from its envelope.
+    if (!sealCard(previewCard, envelopeStyle(template, state.d), sealInitial(state.d.title), UI[lang].opening)) {
+      revealInvite();
+    }
     showCountdown();
     /** @type {HTMLAnchorElement} */ (document.getElementById('reportLink')).href = reportLink(
       eventLink(location.origin, state.event, lang),

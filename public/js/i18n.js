@@ -310,6 +310,8 @@ export const UI = {
       replyLinkUnavailable:
         'This link no longer works. Use the personal link the host sent you to view or change your reply.',
     },
+    // The labels of the sealed envelope on the guest page, in opening.js.
+    opening: { open: 'Open the invitation', skip: 'Skip the animation' },
     personal: {
       greeting: (name) => `Hello, ${name}!`,
       reminder: 'Please let us know if you can come.',
@@ -693,6 +695,8 @@ export const UI = {
       replyLinkUnavailable:
         'Acest link nu mai funcționează. Folosește linkul personal trimis de gazdă pentru a vedea sau modifica răspunsul.',
     },
+    // The labels of the sealed envelope on the guest page, in opening.js.
+    opening: { open: 'Deschide invitația', skip: 'Sari peste animație' },
     personal: {
       greeting: (name) => `Bună, ${name}!`,
       reminder: 'Te rugăm să ne spui dacă poți veni.',
