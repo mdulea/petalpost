@@ -1,16 +1,16 @@
-// Fails when share links, sample guest mode, invitation links and /e/<id> or /ro/e/<id> paths of published events,
-// link preview metadata, the WhatsApp message with its title, date and venue line and invitation link in English and
-// Romanian with empty lines left out, the personal link message with its greeting, invitation details and personal
-// link in English and Romanian, the reminder message with its greeting and personal link in English and Romanian,
-// the party update message with its greeting, update and personal link in English and Romanian, invite records and
-// their mode, published records with an optional mode, envelope styles with each template's default in both languages,
-// the characters left in a limited field, storage writes, guide wording copied into the stored draft or the editor
-// link, the stored published event identity, template switching, template ids, Romanian localization coverage, the same
-// UI string and API message keys in English and Romanian, the Romanian occasion order, Romanian-only occasions kept out
-// of the English catalog, 24-hour time formatting, the calendar file with its alarms, the directions link, the Google
-// Calendar and Outlook links with one for each dated sub-event, the report link, the choice of when the Romanian
-// language banner shows and where it links, or party update-notice validation and party sub-event subset
-// normalization break.
+// Fails when share links, sample guest mode, invitation links and /e/<id> or /ro/e/<id> paths of published events, link
+// preview metadata, the WhatsApp message with its title, date and venue line and invitation link in English and
+// Romanian with empty lines left out, the personal link message with its greeting, invitation details and personal link
+// in English and Romanian, the reminder message with its greeting and personal link in English and Romanian, the party
+// update message with its greeting, update and personal link in English and Romanian, invite records and their mode,
+// published records with an optional mode, envelope styles with each template's default in both languages, the sealed
+// envelope of the guest page, the characters left in a limited field, storage writes, guide wording copied into the
+// stored draft or the editor link, the stored published event identity, template switching, template ids, Romanian
+// localization coverage, the same UI string and API message keys in English and Romanian, the Romanian occasion order,
+// Romanian-only occasions kept out of the English catalog, 24-hour time formatting, the calendar file with its alarms,
+// the directions link, the Google Calendar and Outlook links with one for each dated sub-event, the report link, the
+// choice of when the Romanian language banner shows and where it links, or party update-notice validation and party
+// sub-event subset normalization break.
 // Run: pnpm exec node tests/check-invite.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -321,6 +321,24 @@ test('the envelope draws its paper, liner and seal, and the initial emblem shows
   assert.match(envelope.renderSeal(style, '<'), />&lt;<\/text>/);
   assert.doesNotMatch(envelope.renderSeal(style, envelope.sealInitial('')), /<text/);
   assert.doesNotMatch(envelope.renderEnvelopeArt({ ...style, liner: 'plain' }), /<pattern/);
+});
+
+test('the sealed envelope draws its paper, liner and seal in two halves, and escapes its labels', () => {
+  const style = { color: 'rose', liner: 'floral', seal: 'burgundy', emblem: 'initial' };
+  const html = envelope.renderSealedEnvelope(style, 'E', { open: 'Open <it>', skip: 'Skip' });
+  for (const part of ['back', 'liner', 'pocket', 'flap', 'seal', 'open', 'skip']) {
+    assert.match(html, new RegExp(`class="opening-part opening-${part}[ "]`), part);
+  }
+  assert.equal(html.split(`fill="${envelope.PAPER.rose}"`).length - 1, 4);
+  assert.match(html, /url\(#opening-liner-back\)/);
+  assert.match(html, /url\(#opening-liner-flap\)/);
+  assert.equal(html.split('class="opening-seal-half"').length - 1, 2);
+  assert.equal(html.split(`fill="${envelope.WAX.burgundy}"`).length - 1, 2);
+  assert.match(html, />Open &lt;it&gt;</);
+  assert.doesNotMatch(
+    envelope.renderSealedEnvelope({ ...style, liner: 'plain' }, 'E', { open: '', skip: '' }),
+    /<pattern/,
+  );
 });
 
 const long = 'x'.repeat(500);

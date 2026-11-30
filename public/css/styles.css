@@ -1623,7 +1623,10 @@ textarea.input {
   gap: 16px;
   justify-items: center;
 }
+/* The sticky column keeps the card, share buttons and status on screen: about 410px of the viewport height
+   goes to the stage padding, buttons, note, status and sticky offset, and the card is 5 by 7. */
 .preview-stage {
+  --card-width: min(100%, 440px, max(240px, (100dvh - 410px) * 5 / 7));
   width: 100%;
   display: grid;
   place-items: center;
@@ -1632,10 +1635,8 @@ textarea.input {
   border: 1.5px solid var(--line);
   background: linear-gradient(160deg, var(--sage-soft), var(--sand) 75%);
 }
-/* The sticky column keeps the card, share buttons and status on screen: about 410px of the viewport height
-   goes to the stage padding, buttons, note, status and sticky offset, and the card is 5 by 7. */
 .preview-card {
-  width: min(100%, 440px, max(240px, (100dvh - 410px) * 5 / 7));
+  width: var(--card-width);
   filter: drop-shadow(0 22px 30px rgba(92, 64, 44, 0.25));
 }
 
@@ -1817,8 +1818,8 @@ textarea.input {
 .envelope-seal-art text {
   font: 600 26px var(--font-display);
 }
-.editor[data-step='envelope'] .preview-card {
-  width: min(100%, 200px);
+.editor[data-step='envelope'] .preview-stage {
+  --card-width: min(100%, 200px);
 }
 .envelope-options {
   display: flex;
@@ -1862,8 +1863,8 @@ textarea.input {
   .preview-col {
     position: static;
   }
-  .preview-card {
-    width: min(100%, 440px);
+  .preview-stage {
+    --card-width: min(100%, 440px);
   }
 }
 .actions {
@@ -1911,8 +1912,8 @@ textarea.input {
   .step-nav .btn-primary {
     margin-left: 0;
   }
-  .preview-card {
-    width: min(100%, 360px);
+  .preview-stage {
+    --card-width: min(100%, 360px);
   }
   .jump-preview {
     display: inline-flex;
@@ -2794,6 +2795,108 @@ textarea.input {
     position: sticky;
     top: calc(var(--header-small) + 20px);
   }
+}
+
+/* The sealed envelope of the guest page, from the 4-guest layer sheet. Its parts share the card's grid cell, so the
+   envelope centers on the card: the card's width and 7/10 of it tall. From the back up the stack is the back, the
+   liner, the card, the pocket, the closed flap and the seal, then the open and skip buttons. opening.js scales the card
+   down inside. Once the flap is open it drops below the card, and once the card is out of the pocket it rises above
+   it. The flap is 150 of the envelope's 224 units deep, and the seal sits at its tip, 140 units down. */
+.is-sealed > .preview-card {
+  grid-area: 1 / 1;
+  z-index: 3;
+}
+.is-out > .preview-card {
+  z-index: 7;
+}
+.opening-part {
+  grid-area: 1 / 1;
+}
+.opening-back,
+.opening-liner,
+.opening-pocket,
+.opening-flap {
+  display: block;
+  width: var(--card-width);
+  height: auto;
+}
+.opening-back {
+  z-index: 1;
+  filter: drop-shadow(0 18px 24px rgba(92, 64, 44, 0.22));
+}
+.opening-liner {
+  z-index: 2;
+}
+.opening-pocket {
+  z-index: 4;
+}
+.opening-flap {
+  z-index: 5;
+  display: grid;
+  align-self: start;
+  margin-top: calc(var(--card-width) * 0.35);
+  transform-origin: 50% 0;
+  transform-style: preserve-3d;
+}
+.is-open > .opening-flap {
+  z-index: 0;
+}
+.opening-flap > svg {
+  grid-area: 1 / 1;
+  display: block;
+  width: 100%;
+  height: auto;
+  backface-visibility: hidden;
+}
+.opening-flap-in {
+  transform: rotateX(180deg);
+}
+.opening-seal {
+  z-index: 6;
+  display: grid;
+  width: calc(var(--card-width) * 0.22);
+  translate: 0 calc(var(--card-width) * 0.0875);
+  filter: drop-shadow(0 3px 3px rgba(43, 29, 23, 0.3));
+}
+.opening-seal-half {
+  grid-area: 1 / 1;
+  clip-path: polygon(0 0, 50% 0, 45% 28%, 54% 48%, 46% 70%, 52% 100%, 0 100%);
+}
+.opening-seal-half + .opening-seal-half {
+  clip-path: polygon(50% 0, 100% 0, 100% 100%, 52% 100%, 46% 70%, 54% 48%, 45% 28%);
+}
+.opening-seal svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.opening-open {
+  z-index: 8;
+  place-self: stretch;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  padding: 0 0 52px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.opening-open:focus-visible {
+  outline: none;
+}
+.opening-open:focus-visible > .btn {
+  outline: 3px solid var(--sage-deep);
+  outline-offset: 3px;
+}
+.is-opening > .opening-open {
+  cursor: default;
+}
+.is-opening > .opening-open > .btn {
+  visibility: hidden;
+}
+.opening-skip {
+  z-index: 9;
+  align-self: end;
 }
 
 /* When and where: the date and place, the calendar links and the directions button. */

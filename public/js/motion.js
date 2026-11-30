@@ -6,7 +6,7 @@
 // The spring of a count that rolls up to a new value, from the 3-host motion sheet. The mass is 1.
 export const COUNT_SPRING = { stiffness: 120, damping: 14 };
 
-const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Cancels the animations running on each element.
 export function stopMotion(elements) {

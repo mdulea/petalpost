@@ -16,23 +16,22 @@
 // withdrawal loads the latest answer; the Romanian withdrawal copy; a Moț invitation published in Romanian takes a
 // guest's reply; the confirmation panels of a sent, updated and withdrawn reply and of a first and a repeated publish,
 // with their headings in English and Romanian, the links they show, their 250ms fade-in with a 12px rise and the focus
-// move, and no panel after a failed send, withdrawal or publish; an invitation link reveals the invitation once over
-// 400ms with a 12px rise, and sending or changing a reply does not replay it; under reduced motion neither the
-// invitation nor a panel animates; publishing again updates the invitation, and a stale tab hears of the change; a tab
-// opened before the first publish publishes to the same invitation; deletion shows guests a missing message and lets
-// the host publish anew; a lost publish confirmation keeps the event identity; the link key and edit secrets appear
-// only in the Authorization header; analytics gets page addresses without the fragment; the WhatsApp link on the
-// published panel and the management page, in English and Romanian, opens wa.me in a new tab with no opener and
-// prefills the title, the date and venue line and the invitation link, never the management link, and the pages request
-// nothing from another origin; the report link of a published invitation names the invitation link and never a guest's
-// edit secret; native navigator.share for links and PNG files with clipboard fallback and AbortError handling; in
-// English and Romanian, a count to /api/stats with the page language after an invitation link copy, a share fallback
-// copy, an invitation link share, a PNG share, a PNG download and a calendar file, and none after a cancelled link or
-// PNG share or a copy of the reply edit link or the invitation link on the management page; each of those actions with
-// the same status and file when navigator.sendBeacon throws; the page language in publish and reply bodies in English
-// and Romanian; with storage blocked, the tracker loads and both home pages work; no page breaks the
-// Content-Security-Policy or throws.
-// Each test uses its own browser contexts for the host and every guest, so no test shares storage with another.
+// move, and no panel after a failed send, withdrawal or publish; once the envelope is skipped, sending or changing a
+// reply does not animate the invitation; under reduced motion neither the invitation nor a panel animates; publishing
+// again updates the invitation, and a stale tab hears of the change; a tab opened before the first publish publishes to
+// the same invitation; deletion shows guests a missing message and lets the host publish anew; a lost publish
+// confirmation keeps the event identity; the link key and edit secrets appear only in the Authorization header;
+// analytics gets page addresses without the fragment; the WhatsApp link on the published panel and the management page,
+// in English and Romanian, opens wa.me in a new tab with no opener and prefills the title, the date and venue line and
+// the invitation link, never the management link, and the pages request nothing from another origin; the report link of
+// a published invitation names the invitation link and never a guest's edit secret; native navigator.share for links
+// and PNG files with clipboard fallback and AbortError handling; in English and Romanian, a count to /api/stats with
+// the page language after an invitation link copy, a share fallback copy, an invitation link share, a PNG share, a PNG
+// download and a calendar file, and none after a cancelled link or PNG share or a copy of the reply edit link or the
+// invitation link on the management page; each of those actions with the same status and file when navigator.sendBeacon
+// throws; the page language in publish and reply bodies in English and Romanian; with storage blocked, the tracker
+// loads and both home pages work; no page breaks the Content-Security-Policy or throws. Each test uses its own browser
+// contexts for the host and every guest, so no test shares storage with another.
 // Run: pnpm test:browser
 import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
@@ -284,7 +283,7 @@ test('each confirmation panel fades in and rises with its heading and takes focu
   expect([...host.problems, ...sam.problems]).toEqual([]);
 });
 
-test('an invitation link reveals the invitation once, and sending or changing a reply does not replay it', async ({
+test('once the envelope is skipped, sending or changing a reply does not animate the invitation', async ({
   browser,
 }) => {
   const host = await newHost(browser);
@@ -292,12 +291,13 @@ test('an invitation link reveals the invitation once, and sending or changing a 
   const sam = await newBrowser(browser);
   await recordAnimations(sam.page, '#previewCard');
   await sam.page.goto(invitation);
+  await sam.page.click('.opening-skip');
   await reply(sam.page, { name: 'Sam' });
   await reply(sam.page, { name: 'Sam Lee', heading: 'Reply updated' });
   await expect
     .poll(() => sam.page.evaluate(() => document.getElementById('previewCard').getAnimations().length))
     .toBe(0);
-  expect(await recordedAnimations(sam.page)).toEqual([{ id: 'previewCard', keyframes: RISE, duration: 400 }]);
+  expect(await recordedAnimations(sam.page)).toEqual([]);
   expect(await sam.page.locator('#previewCard').evaluate((card) => getComputedStyle(card).opacity)).toBe('1');
   expect([...host.problems, ...sam.problems]).toEqual([]);
 });
