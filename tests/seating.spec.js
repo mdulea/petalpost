@@ -1,6 +1,7 @@
 // Checks on the tracker's Seating tab table creation, renaming, resizing, removal, over-capacity counts, assignment
-// from its party list by keyboard, touch or drag, the drop animation with and without reduced motion, the printed
-// seating plan, and that only a published plan shows a seated party its table on the personal link.
+// from its party list by keyboard, touch or drag, the count of parties without a table, the drop animation with and
+// without reduced motion, the printed seating plan, and that only a published plan shows a seated party its table on
+// the personal link.
 // Run: pnpm test:browser tests/seating.spec.js
 import { expect, test } from '@playwright/test';
 import { readCredential, viewLink, viewLinkSecret } from '../public/js/rsvp.js';
@@ -163,8 +164,10 @@ const DESKTOP = { viewport: { width: 1280, height: 1600 } };
 
 test('the host drags a party onto a table to seat it there', async ({ browser }) => {
   const { page, plan, problems } = await trackerWithTable(browser, DESKTOP);
+  await expect(page.locator('#seatingUnassigned')).toHaveText('1 party has no table yet.');
   await page.locator('#seatingParties').getByText('Familia Radu', { exact: true }).dragTo(tableRows(plan));
   await expect(tableRows(plan)).toContainText(COPY.en.seats);
+  await expect(page.locator('#seatingUnassigned')).toHaveText('Every party has a table.');
   await expect(page.getByRole('combobox', { name: /Move to table/ }).locator('option:checked')).toHaveText('7');
   expect(problems).toEqual([]);
 });

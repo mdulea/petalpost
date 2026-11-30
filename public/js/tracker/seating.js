@@ -193,6 +193,9 @@ function show({ d, tables, parties }, page) {
     return row;
   });
   document.getElementById('seatingTables').replaceChildren(...rows);
+  document.getElementById('seatingUnassigned').textContent = words.unassignedCount(
+    parties.filter((party) => !party.tableId).length,
+  );
   document.getElementById('seatingParties').replaceChildren(
     ...parties.map((party) => {
       const row = document.createElement('li');

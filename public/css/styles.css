@@ -2335,20 +2335,75 @@ textarea.input {
   flex-wrap: wrap;
   gap: 8px;
 }
-/* Desktop hosts drag a party by its name onto a table row. The row shows a border while a dragged party is over it. */
+/* The Seating tab shows each table as a card in a grid. Desktop hosts drag a party by its name onto a table card, and
+   the card shows a rose border while a dragged party is over it. */
 .drag-handle {
   cursor: grab;
 }
+#seatingTables {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+}
 #seatingTables > li {
-  border: 2px solid transparent;
-  border-bottom-color: var(--line);
+  padding: 14px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
 }
 #seatingTables > li.drop-target {
   border-color: var(--rose-deep);
 }
 #seatingTables h3 {
   margin: 0;
-  font-size: 16px;
+  font-family: var(--font-display);
+  font-size: 22px;
+}
+/* The audiences of the update are radio chips, and the picked chip is sage. */
+.audiences {
+  min-width: 0;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+.audiences legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 700;
+}
+.audience {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-weight: 700;
+  cursor: pointer;
+}
+.audience:has(input:checked) {
+  border-color: var(--sage-deep);
+  background: var(--sage-soft);
+}
+.audience:has(input:focus-visible) {
+  outline: 3px solid var(--sage-deep);
+  outline-offset: 2px;
+}
+.audience input {
+  margin: 0;
+  accent-color: var(--sage-deep);
+}
+.audience-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+#updateQueue .btn {
+  justify-self: start;
+}
+#h-seating-parties {
+  margin-top: 24px;
 }
 .seated-parties {
   margin: 0 0 4px;
@@ -2697,6 +2752,7 @@ textarea.input {
   body:has(#panel-seating:not([hidden])) .tracker-tabs,
   #seatingPlan form,
   #h-seating-parties,
+  #seatingUnassigned,
   #seatingParties,
   #seatingPlan .reply-actions,
   #seatingSummary,

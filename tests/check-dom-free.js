@@ -8,6 +8,7 @@ import { Linter } from 'eslint';
 
 const DOM_FREE = [
   'public/js/api-client.js',
+  'public/js/audiences.js',
   'public/js/carousel.js',
   'public/js/countdown.js',
   'public/js/csv.js',

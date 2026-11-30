@@ -262,6 +262,7 @@
             <ul class="reply-list" id="seatingTables"></ul>
             <div id="addTable"></div>
             <h3 id="h-seating-parties">Parties</h3>
+            <p class="hint" id="seatingUnassigned"></p>
             <ul class="reply-list" id="seatingParties" aria-labelledby="h-seating-parties"></ul>
             <p class="hint" id="seatingSummary">Guests do not see their table yet.</p>
             <p class="status" role="status" id="seatingStatus"></p>
@@ -289,7 +290,25 @@
               </div>
             </form>
             <p class="status" role="status" id="updateStatus"></p>
+            <fieldset class="audiences" id="audiences" hidden>
+              <legend>Send the update on WhatsApp to</legend>
+              <div class="chips">
+                <label class="audience"
+                  ><input type="radio" name="audience" value="everyone" checked />Everyone
+                  <span class="audience-count" data-audience-count="everyone"></span
+                ></label>
+                <label class="audience"
+                  ><input type="radio" name="audience" value="attending" />Attending
+                  <span class="audience-count" data-audience-count="attending"></span
+                ></label>
+                <label class="audience"
+                  ><input type="radio" name="audience" value="noReply" />No reply
+                  <span class="audience-count" data-audience-count="noReply"></span
+                ></label>
+              </div>
+            </fieldset>
             <ul class="reply-list" id="updateQueue"></ul>
+            <p class="hint" id="noAudienceParties" hidden>No parties in this group.</p>
           </section>
 
           <section class="panel" id="reminders" aria-labelledby="h-reminders" hidden>

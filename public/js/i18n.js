@@ -334,6 +334,8 @@ export const UI = {
       removeConfirm: 'Remove this table? Its parties will be unassigned.',
       picker: 'Move to table',
       unassigned: 'Unassigned',
+      unassignedCount: (n) =>
+        n === 0 ? 'Every party has a table.' : `${n} ${n === 1 ? 'party has' : 'parties have'} no table yet.`,
       move: 'Move party',
       seats: (filled, free) => `${filled} filled, ${free} free`,
       over: (seats) => `Over capacity by ${seats}`,
@@ -686,6 +688,12 @@ export const UI = {
       removeConfirm: 'Elimini masa? Grupurile de la această masă vor rămâne fără masă.',
       picker: 'Mută la masă',
       unassigned: 'Fără masă',
+      unassignedCount: (n) =>
+        n === 0
+          ? 'Fiecare grup are o masă.'
+          : n === 1
+            ? 'Un grup nu are încă masă.'
+            : `${roCount(n, ['grup', 'grupuri'])} nu au încă masă.`,
       move: 'Mută grupul',
       seats: (filled, free) => `${filled} locuri ocupate, ${free} libere`,
       over: (seats) => `Peste capacitate cu ${roCount(seats, ['1 loc', 'locuri'])}`,
