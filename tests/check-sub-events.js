@@ -1,13 +1,4 @@
-// Fails when sub-events break. Checks: sub-events in a record, their repair, their cap of MAX_SUB_EVENTS and the
-// record without sub-events, which keeps its earlier shape; the editor actions that add, change, reorder and remove
-// a sub-event, and refuse an index, a field or a move outside the list and an add past the cap; publishing and
-// opening an invitation with sub-events in English and Romanian; the refusal of a malformed sub-event list; an
-// invitation without sub-events and its replies, which behave as before, also after a republish with sub-events; the
-// retention job, which counts from the latest sub-event date, or from the invitation's date when no sub-event has
-// one; the calendar file with one entry for each sub-event with a date; the guest view's schedule in English and
-// Romanian, with its escaping.
-// Each API test uses fresh random ids and client IPs in the shared migrated in-memory PGlite database of
-// tests/api-setup.js, except the retention check, which runs in a database of its own.
+// Covers sub-event editing, validation, storage and rendering.
 // Run: pnpm exec node tests/check-sub-events.js
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';

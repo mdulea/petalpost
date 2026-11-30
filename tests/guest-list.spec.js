@@ -1,25 +1,9 @@
-// Fails when the invitation modes break in Chromium against the real API of scripts/server.js, in English and
-// Romanian. Checks: the open mode is the default choice; after the first publish the mode choice locks; the
-// invitation link of a guest-list invitation shows the invitation with a notice and no reply form, and its tracker
-// shows the invitation, an empty guest list and a note that the link takes no replies, with no replies section; the
-// invitation link of an open invitation keeps the reply form, and its tracker keeps the replies section without a
-// guest list; the editor refuses to publish a guest-list invitation without a date, and after retention deletes a
-// past guest-list invitation the tracker, personal link and public invitation link show "This invitation has ended"
-// without event details, including when the host submits a party from an already open tracker, and My invitations
-// on the home page shows it as ended; switching a published
-// open invitation to the guest-list mode keeps its link and earlier replies under "Replies without a personal link"
-// and in the totals, stops taking public replies, lets the host attach a reply to a party so its personal link shows
-// it, and makes the old reply edit link show the unavailable message; no page breaks the Content-Security-Policy or
-// throws.
-// The tracker also pastes, searches, filters, exports, renames and deletes parties in both languages.
-// A maximum-length paste fills the list, and the page refuses an extra party.
-// A retry after a lost batch response keeps the same names, seats and language and creates no duplicates.
-// Each test uses its own browser contexts for the host and every guest, so no test shares storage with another.
+// Covers invitation modes, guest-list management, switching modes and ended invitations in both languages.
 // Run: pnpm test:browser tests/guest-list.spec.js
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { UI } from '../public/js/i18n.js';
-import { newBrowser } from './browser-setup.js';
+import { newBrowser, openGuest, openTracker, publish, replyStatus } from './browser-setup.js';
 
 const COPY = {
   en: {
@@ -76,22 +60,17 @@ const COPY = {
   },
 };
 
-// Publishes the invitation in the mode from the editor in lang and returns the links the editor shows. The open
-// mode needs no click, because it is the default.
+// Publishes the invitation and verifies that the editor locks its mode.
 async function publishIn(page, lang, mode) {
   const copy = COPY[lang];
-  await page.goto(copy.editor);
-  await expect(page.locator('input[name="mode"]:checked')).toHaveValue('open');
-  if (mode === 'guestList') await page.check('input[name="mode"][value="guestList"]');
-  await page.fill('#title', copy.title);
-  await page.click('#publish');
-  await expect(page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
+  const links = await publish(page, copy.title, {
+    lang,
+    template: lang === 'ro' ? 'botez-porumbel' : 'birthday',
+    mode: mode === 'guestList' ? mode : undefined,
+  });
   await expect(page.locator('input[name="mode"]:checked')).toHaveValue(mode);
   for (const input of await page.locator('input[name="mode"]').all()) await expect(input).toBeDisabled();
-  return {
-    invitation: await page.locator('#eventLink').inputValue(),
-    manage: await page.locator('#manageLink').inputValue(),
-  };
+  return links;
 }
 
 for (const lang of ['en', 'ro']) {
@@ -104,12 +83,12 @@ for (const lang of ['en', 'ro']) {
     const { invitation, manage } = await publishIn(host.page, lang, 'guestList');
 
     const guest = await newBrowser(browser);
-    await guest.page.goto(invitation);
+    await openGuest(guest.page, invitation);
     await expect(guest.page.locator('#previewCard .invite-title')).toHaveText(copy.title);
     await expect(guest.page.locator('#guestListNotice')).toHaveText(copy.notice);
     await expect(guest.page.locator('#rsvpForm')).toBeHidden();
 
-    await host.page.goto(manage);
+    await openTracker(host.page, manage);
     await expect(host.page.locator('#managePreview .invite-title')).toHaveText(copy.title);
     await expect(host.page.locator('#guestList')).toContainText(copy.emptyGuestList);
     await expect(host.page.locator('#eventLinkNoReplies')).toHaveText(copy.noReplies);
@@ -124,11 +103,11 @@ for (const lang of ['en', 'ro']) {
     const { invitation, manage } = await publishIn(host.page, lang, 'open');
 
     const guest = await newBrowser(browser);
-    await guest.page.goto(invitation);
+    await openGuest(guest.page, invitation);
     await expect(guest.page.locator('#rsvpForm')).toBeVisible();
     await expect(guest.page.locator('#guestListNotice')).toBeHidden();
 
-    await host.page.goto(manage);
+    await openTracker(host.page, manage);
     await expect(host.page.locator('#replies')).toBeVisible();
     await expect(host.page.locator('#noReplies')).toBeVisible();
     await expect(host.page.locator('#guestList')).toBeHidden();
@@ -151,7 +130,7 @@ for (const lang of ['en', 'ro']) {
     for (const name of ['Ana', 'Daria']) {
       const row = rows.filter({ hasText: name });
       const guest = await newBrowser(browser);
-      await guest.page.goto(await row.locator('input[readonly]').inputValue());
+      await openGuest(guest.page, await row.locator('input[readonly]').inputValue(), 'personalReply');
       const form = guest.page.locator('#personalReply');
       if (name === 'Ana') {
         await form.locator('[name="partySize"]').fill('2');
@@ -160,7 +139,7 @@ for (const lang of ['en', 'ro']) {
         await form.getByRole('radio').last().check();
       }
       await form.locator('button[type="submit"]').click();
-      await expect(form.getByRole('status')).toHaveText(/Reply sent|Răspuns trimis/);
+      await expect(replyStatus(form)).toHaveText(/Reply sent|Răspuns trimis/);
     }
 
     await page.locator('#refreshParties').click();
@@ -211,7 +190,7 @@ for (const lang of ['en', 'ro']) {
     const invitation = await host.page.locator('#eventLink').inputValue();
     const manage = await host.page.locator('#manageLink').inputValue();
 
-    await host.page.goto(manage);
+    await openTracker(host.page, manage);
     await host.page.locator('#partyName').fill('Familia Radu');
     await host.page.locator('#defaultSeats').fill('2');
     await host.page.getByRole('button', { name: copy.add }).click();
@@ -259,7 +238,7 @@ for (const lang of ['en', 'ro']) {
     const { invitation, manage } = await publishIn(host.page, lang, 'open');
 
     const guest = await newBrowser(browser);
-    await guest.page.goto(invitation);
+    await openGuest(guest.page, invitation);
     await guest.page.fill('#guestName', 'Sam');
     await guest.page.check('input[name="attending"][value="yes"]');
     await guest.page.fill('#partySize', '2');
@@ -268,7 +247,7 @@ for (const lang of ['en', 'ro']) {
     await expect(guest.page.locator('#replyLink')).toHaveValue(/#r=[\w-]+\.[\w-]+$/);
     const editLink = await guest.page.locator('#replyLink').inputValue();
 
-    await host.page.goto(manage);
+    await openTracker(host.page, manage);
     await expect(host.page.locator('#responseList')).toContainText('Sam');
     host.page.once('dialog', (dialog) => dialog.accept());
     await host.page.getByRole('button', { name: copy.switchButton }).click();
@@ -283,7 +262,7 @@ for (const lang of ['en', 'ro']) {
     await expect(host.page.locator('#unattachedList')).toContainText('Fără nuci');
 
     const otherGuest = await newBrowser(browser);
-    await otherGuest.page.goto(invitation);
+    await openGuest(otherGuest.page, invitation);
     await expect(otherGuest.page.locator('#guestListNotice')).toHaveText(copy.notice);
     await expect(otherGuest.page.locator('#rsvpForm')).toBeHidden();
 

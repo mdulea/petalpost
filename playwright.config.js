@@ -27,8 +27,7 @@ export default defineConfig({
   // Linux WebKit resizes about ten times slower than Chromium, so a viewport sweep there exceeds the default
   // 30-second timeout. WebKit runs the layout suite and every test tagged @webkit; grep matches the file name and the
   // tags in each test's title path.
-  // WebKit spreads its tests over at most 4 workers, so three sweep sessions on one machine start at most 12 WebKit
-  // workers.
+  // WebKit spreads its tests over at most 4 workers.
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     {

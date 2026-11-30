@@ -164,18 +164,14 @@ A guest cannot see other guests' replies or the totals.
   - `pages.js` generates the HTML that search engines must read without running JavaScript: the English and Romanian occasion pages, the hreflang links, the JSON-LD structured data on the home, occasion and guide pages, the landing galleries and occasion links, every page footer and `sitemap.xml`. It fills the regions between `<!-- generated:NAME -->` markers. `lastmod.json` keeps each indexed page's sitemap date with a fingerprint of its content. `occasions.js` holds the English occasion copy, and `occasions-ro.js` holds the Romanian occasion copy.
   - `og-card.html` and `og-card.js` generate `og-image.png`.
   - `previews.js` writes the link preview image of each template through `preview-card.html` and `preview-card.js`.
-  - `worktree.js` adds and removes the worktrees that [Workflow](#workflow) describes.
-  - `shot.js` writes a PNG of a page or of one element on it.
-  - `command-guard.js` is the agent hook that rejects shell commands that call `node` or `npx` directly.
-  - `sweep-plan.js` prints the order in which `/sweep` implements the open issues, and the issues it leaves alone.
+  - `worktree.js` creates, lists and removes the worktrees that [Workflow](#workflow) describes.
+  - `shot.js` writes a PNG of a page, including a locally published sample.
 - `tests/` holds the checks that `pnpm check` runs:
-  - `check-*.js` are the Node checks that `pnpm test` runs. The header comment of `check-site.js` states what the file covers, and the header comment of each other file lists what it checks.
-  - `api-setup.js` starts the API against an in-memory PGlite database and publishes an invitation for the Node checks, `passkey-authenticator.js` is the software authenticator of the passkey checks, and `browser-setup.js` holds the page watcher, the separate browser and the publish step of the browser tests.
-  - `browser.spec.js`, `rsvp.spec.js`, `guest-list.spec.js`, `passkey.spec.js`, `sub-events.spec.js`, `sub-event-replies.spec.js`, `meal-choices.spec.js`, `party-sub-events.spec.js` and `layout.spec.js` hold the browser tests that `pnpm test:browser` runs. `rsvp.spec.js` publishes, replies and manages invitations through the real API, with a separate browser for the host and each guest. `layout.spec.js` checks alignment, target sizes and that the Preview button never covers the focused field. In Chromium it runs at both sides of every width breakpoint in `public/css/styles.css` and at common phone, tablet and desktop sizes up to 4K. In WebKit, which emulates an iPhone, it runs at iPhone and iPad sizes only.
+  - `check-*.js` are the Node checks. Their headers summarize coverage.
+  - `api-setup.js` starts the API with in-memory PGlite. `browser-setup.js` shares publish, reply and page readiness helpers.
+  - `*.spec.js` are the browser tests. `layout.spec.js` checks the viewport breakpoints in Chromium, and the iPhone and iPad sizes in WebKit.
   - Playwright writes its output to `node_modules/.cache/playwright/`. Every tool already ignores `node_modules/`.
 - `.github/workflows/checks.yml` runs the scripts of `pnpm check` on each pull request event and on each push to `main`, in parallel jobs. `tests/check-ci.js` fails when the workflow leaves a script out.
-- `.claude/settings.json` runs `scripts/command-guard.js` before each shell command that Claude Code runs.
-- `.claude/skills/sweep/` is the Claude Code skill behind `/sweep`. It writes each run's session results, retrospectives and report to `.sweep/`, which git ignores.
 - `docs/petalpost-flow.html` is a diagram of the site flow, and `docs/decisions/` holds the recorded decisions.
 - The root keeps the configs that ESLint, TypeScript, Playwright, pnpm and Vercel look for there, `package.json` with the Prettier settings, and `README.md`, `AGENTS.md` and `GLOSSARY.md`.
 
@@ -200,8 +196,7 @@ A guest cannot see other guests' replies or the totals.
 | Generate pages      | `pnpm pages`                                                       |
 | Link previews       | `pnpm previews`                                                    |
 | Screenshot          | `pnpm shot <path> [<selector>] <file>`                             |
-| Sweep plan          | `pnpm sweep-plan [<issue numbers>]`                                |
-| Migrations          | `pnpm migrate`                                                     |
+| Migration plan      | `pnpm migrate --plan`                                              |
 
 To run another check file, replace `check-invite.js` with any `tests/check-*.js` file.
 The check names command runs one check file and prints the name of each check, and the `check-site.js` header names only what the file covers.
@@ -222,11 +217,14 @@ To read them as one report, run `gh run download <run id> -p "blob-*" -D blob` a
 
 `shot` writes a PNG of a page, or of the first element that a CSS selector matches, such as `pnpm shot editor.html "#previewCard" card.png` for a template's artwork.
 Without a selector, it writes the full page.
+Run `pnpm shot --sample <invitation|confirmation|tracker> [<selector>] <file>` to publish a sample locally.
+The confirmation sample submits a guest reply before capture.
+For example, `pnpm shot --sample confirmation "#replySaved" confirmation.png` captures the reply confirmation.
 It starts `scripts/server.js` on a free port with an in-memory database, so it runs next to `pnpm dev` and the browser checks, and Chromium renders the page at 1280 by 720.
 When the selector matches nothing or the path answers with an error status, it writes no file and exits with status 1.
 Git Bash rewrites an argument that starts with `/` into a Windows path, so write the path without the leading `/`, such as `ro/` for the Romanian home page.
 
-`test` runs the Prettier format check, ESLint and `test:node`, which runs the browser port, CI workflow, command guard, contrast, countdown, DOM-free, filter, invite, paths, RSVP, screenshot, site and worktree checks in `tests/` with the Node.js test runner.
+`test` runs the Prettier format check, ESLint and `test:node`, which runs all `tests/check-*.js` files with the Node.js test runner.
 The RSVP and site checks run the API against an in-memory PGlite database.
 It does not run the type check or the browser tests.
 
@@ -295,11 +293,6 @@ A limit that an error message names also goes into `LIMITS` in `server/api.js`, 
 ### Tooling notes
 
 - `.gitattributes` forces LF line endings. A CRLF checkout makes `pnpm format:check` fail on every file and makes the vendored library hash check fail.
-- Claude Code rejects an agent shell command that starts with `node` or `npx`, or calls either after a command separator, and its message names `pnpm exec`. A global Node.js install on the PATH can run another version than the one `package.json` pins. `.claude/settings.json` runs the check, and `check-command-guard.js` tests it against allowed and rejected sample commands.
-- The same check rejects `pnpm check`, `pnpm check:fast` or `pnpm test:browser` piped into `tail`, `head` or `grep` without `set -o pipefail`, and such a command that ends in `; echo exit $?`. Both forms exit with the status of the last program, so a failed check looks like a passed one.
-- When `pnpm` cannot start the check, the hook exits with status 2 and blocks every shell command, with a message that names the `pnpm` command. Fix `pnpm` on the PATH, and the next command runs the check again.
-- `.claude/skills/` holds the only copy of the repository skills. `.agents/skills` is a relative symbolic link to it, and Codex and Google Antigravity both read skills from `.agents/skills`. Edit skills only in `.claude/skills/`. ESLint, Prettier and `.vercelignore` skip `.agents/`.
-- A clone needs symbolic links turned on. On Windows, turn on Developer Mode and run `git config core.symlinks true` before cloning or before checking the link out again. Otherwise Git writes the link as a plain text file, and `check-skill-links.js` fails with a message that names both settings.
 - pnpm refuses package releases younger than its minimum release age. When you upgrade a dependency, pick a release older than that age.
 
 ## Deployment
@@ -324,28 +317,21 @@ The build copies `public/`, and `server/event-page.js` reads the editor pages fr
 ### Database
 
 The API reads `DATABASE_URL`, the pooled connection string that the Vercel Neon integration sets.
-The Development, Preview and Production environments all connect to the same Neon resource, and nobody has verified that they use different branches.
-Until a separate Neon branch for development is verified, treat every Neon connection string as production data.
+Verify the Neon database for each Vercel environment before applying a migration. Treat a connection string with an unverified target as production data.
 Local development and every test use PGlite, so they never need a Neon connection string.
 
 Vercel Cron calls `/api/retention` daily at 03:17 UTC, as `vercel.json` schedules. That route deletes each guest-list invitation with its parties and replies after 23:59 Europe/Bucharest time on the day after the event, and deletes each open invitation and its replies 90 days after the later of the event date and the last change. A Vercel Hobby project allows one such run per day. Cron runs only on production deployments. The route needs no secret, because it deletes only what the next scheduled run deletes. `RETENTION_DAYS` in `server/routes/retention.js` sets the open-mode period, and `privacy.html` states both rules.
 
-Apply schema changes with `pnpm migrate`, which applies the unapplied files in `server/migrations/` in name order and needs the direct connection string in `DATABASE_URL_UNPOOLED`:
+Set `DATABASE_URL_UNPOOLED` to the direct connection string for the verified database, then run `pnpm migrate --plan`.
+The plan prints the endpoint, database name and pending filenames without writing to the database.
+Run `pnpm migrate --apply <target> <filename> ...` with that target and the full list in the order shown.
+The command checks the target and list under a database lock, then applies the batch in one transaction.
+If either changed, get a fresh plan and review it before retrying.
+Clear `DATABASE_URL_UNPOOLED` from the shell when you finish.
 
-```bash
-DATABASE_URL_UNPOOLED='<connection string>' pnpm migrate
-```
+For work on an integration branch, apply its migrations to the verified preview database before testing the branch there.
+Apply production migrations before merging the pull request that will deploy the schema-dependent code to production.
 
-In PowerShell, set the variable for the session, run the migration and clear the variable afterwards:
-
-```powershell
-$env:DATABASE_URL_UNPOOLED = '<connection string>'
-pnpm migrate
-Remove-Item Env:DATABASE_URL_UNPOOLED
-```
-
-No non-production Neon branch exists, so run it against production before you merge the pull request whose code needs the change.
-A `/sweep` run applies migrations itself, and no other agent session may run `pnpm migrate` against Neon.
 Production runs the previous code until the merge deploys, so a migration must keep that code working.
 For example, add a new column instead of renaming one that the deployed code reads.
 Never commit a connection string or an `.env` file.
@@ -425,15 +411,16 @@ The main checkout stays on `main` and changes only through `git pull --ff-only`.
 1. In the main checkout, with no uncommitted changes, run `pnpm worktree add <type> <task>`.
    The type is one of `feat`, `fix`, `docs`, `refactor`, `test` and `chore`.
    The task is lowercase words joined by hyphens, such as `setup-guide`.
-   The command fetches `origin`, creates branch `<type>/<task>` from `origin/main`, adds the worktree `.worktrees/<type>-<task>`, and installs the dependencies from the main checkout's `.pnpm-store/`.
+   The command fetches `origin`, creates the branch from `origin/main` and installs dependencies from the main checkout's `.pnpm-store/`.
+   Pass `--base <branch>` to start at a different branch on `origin`.
+   Run `pnpm worktree list` to see registered worktrees, local changes and unregistered folders.
 2. Commit in that worktree. Each behavior change adds or updates a check in `tests/`.
 3. Run `pnpm check`.
 4. Push with `git push -u origin HEAD` and open a pull request with `gh pr create`.
-   When the pull request adds a migration, its body says so.
-   Outside a `/sweep` run, you apply the migration to production as [Database](#database) describes before you merge.
+   Set the pull request base to the branch used for the worktree. If the change adds a migration, follow [Database](#database) and name the files in the pull request.
 5. Squash-merge the pull request after the `checks` job passes.
    The repository allows only squash merges, builds the commit message from the pull request title and body, and deletes the remote branch.
-6. In the main checkout, run `git pull --ff-only` and `pnpm worktree remove <type>-<task>`.
+6. If the pull request merged into `main`, update the main checkout with `git pull --ff-only`. Run `pnpm worktree remove <type>-<task>` from the main checkout.
    The command removes the worktree, and `.worktrees/` once it is empty.
    It force-deletes the local branch, because a squash merge leaves that branch unmerged.
    It prunes the remote-tracking branches whose remote branch GitHub deleted, and deletes the remote branch when it still exists.
@@ -442,6 +429,13 @@ The main checkout stays on `main` and changes only through `git pull --ff-only`.
 
 When a rebase or merge conflicts in `scripts/lastmod.json`, `sitemap.xml` or a generated region of a page, take either side and run `pnpm fix`, which writes them again.
 
+### Review
+
+Compare the committed diff with the worktree's starting commit. Review project standards and the requested behavior in separate passes.
+Give both passes the changed filenames. Split a diff that exceeds the reviewer's context into file groups within each pass, and include related caller and test changes with each group.
+Each report lists the file groups it read and any that remain unread. Review the unread groups before marking the diff reviewed.
+For authorization changes, the behavior review checks the exact outcome for each affected role and route, including the successful operation and the expected refusal.
+
 ### Commits and pull requests
 
 - A commit subject and a pull request title state the reason for the change in the imperative and in sentence case, with no type prefix, such as `Run the format check and lint in pnpm test`.
@@ -449,9 +443,3 @@ When a rebase or merge conflicts in `scripts/lastmod.json`, `sitemap.xml` or a g
 - When a formatting-only commit lands on `main`, add its hash to `.git-blame-ignore-revs`.
 
 Agents: [AGENTS.md](AGENTS.md).
-In Claude Code, `/sweep [--max <n>] [<issue numbers>]` works through the open issues in dependency order and stops after the 15th merged pull request, or after `n`.
-It runs one headless Claude Code session for each issue, and each session opens one pull request.
-To save usage quota, only one session runs at a time, and the next issue starts after the previous pull request merged or its issue was blocked.
-The coordinating session merges each pull request once its checks pass, closes the parent issues and reports the pull requests with the findings of every session's retrospective.
-Before it merges a pull request that adds a migration, it applies the migration to production with the connection string in the main checkout's `.env.local`.
-[.claude/skills/sweep/SKILL.md](.claude/skills/sweep/SKILL.md) lists the steps.

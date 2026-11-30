@@ -18,10 +18,11 @@ export async function newBrowser(browser, options = {}) {
   return { page, problems: watch(page) };
 }
 
-// Publishes a birthday invitation with the title and the other fields, keyed by input id, and returns the links the
-// editor shows.
-export async function publish(page, title, fields = {}) {
-  await page.goto('editor.html?t=birthday');
+// Publishes from the selected editor. Fields are keyed by input id. Returns the invitation and management links.
+export async function publish(page, title, { lang = 'en', template = 'birthday', mode = '', fields = {} } = {}) {
+  const prefix = lang === 'ro' ? 'ro/' : '';
+  await page.goto(`${prefix}editor.html?t=${encodeURIComponent(template)}`);
+  if (mode) await page.check(`input[name="mode"][value="${mode}"]`);
   await page.fill('#title', title);
   for (const [id, value] of Object.entries(fields)) await page.fill(`#${id}`, value);
   await page.click('#publish');
@@ -30,4 +31,35 @@ export async function publish(page, title, fields = {}) {
     invitation: await page.locator('#eventLink').inputValue(),
     manage: await page.locator('#manageLink').inputValue(),
   };
+}
+
+const guestContent = { invitation: '#reportRow', openReply: '#rsvpForm', personalReply: '#personalReply' };
+
+// Opens a published guest link and waits for the invitation or the selected reply form.
+export async function openGuest(page, link, content = 'invitation') {
+  await page.goto(link);
+  await expect(page.locator(guestContent[content])).toBeVisible();
+}
+
+// Opens a valid tracker link and waits for all its sections to finish loading.
+export async function openTracker(page, link) {
+  await page.goto(link);
+  await expect(page.locator('#manageContent')).toBeVisible();
+  await expect(page.locator('#manageStatus')).toBeEmpty();
+}
+
+// The status line that reports the result of submitting a guest reply.
+export const replyStatus = (form) => form.locator('#rsvpStatus, #personalReplyStatus');
+
+// Submits an open reply and waits for its confirmation.
+export async function reply(page, { name, attending = true, partySize = 1, note = '', heading = 'Reply sent' }) {
+  await expect(page.locator('#rsvpForm')).toBeVisible();
+  await page.fill('#guestName', name);
+  await page.check(`input[name="attending"][value="${attending ? 'yes' : 'no'}"]`);
+  if (attending) await page.fill('#partySize', String(partySize));
+  await page.fill('#guestNote', note);
+  await page.click('#sendReply');
+  const outcome = page.locator('#replyOutcome');
+  await expect(outcome).toBeVisible();
+  await expect(outcome).toHaveText(heading);
 }
