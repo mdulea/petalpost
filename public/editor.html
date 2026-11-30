@@ -288,6 +288,19 @@
               </p>
             </div>
           </section>
+          <section class="panel" id="registry-panel" aria-labelledby="h-registry-links">
+            <h2 id="h-registry-links">
+              <svg class="icon"><use href="#i-gift" /></svg>Gift registry
+            </h2>
+            <p class="hint">
+              Add up to 10 links to your gift registries or wish lists. Each link has a title, an address that starts
+              with https:// and an optional note of up to 140 characters. Guests see the links under the invitation.
+            </p>
+            <ol class="sub-events" id="registryLinks"></ol>
+            <button class="btn btn-ghost btn-small" type="button" id="addRegistryLink">
+              <svg class="icon"><use href="#i-plus" /></svg>Add a registry link
+            </button>
+          </section>
         </div>
 
         <div class="step-panel" data-step-panel="rsvp" tabindex="-1" aria-label="RSVP" hidden>
@@ -569,6 +582,12 @@
             <a class="btn btn-primary" id="openMap" target="_blank" rel="noopener"
               ><svg class="icon"><use href="#i-pin" /></svg>Get directions</a
             >
+          </section>
+          <section class="panel registry" id="registry" aria-labelledby="h-registry" hidden>
+            <h2 id="h-registry">
+              <svg class="icon"><use href="#i-gift" /></svg>Gift registry
+            </h2>
+            <ul class="registry-list" id="registryList"></ul>
           </section>
           <div class="reply-cta" id="replyCta" hidden>
             <p>

@@ -24,6 +24,7 @@ import {
   calendarEntries,
   eventLink,
   googleCalendarLink,
+  guestRegistry,
   makeInviteData,
   mapLink,
   menuLabels,
@@ -35,6 +36,7 @@ import {
 } from './invite.js';
 import { animate } from './motion.js';
 import { sealCard } from './opening.js';
+import { createPass } from './pass.js';
 import { showPersonalSections } from './personal/sections.js';
 import { createReplyFields } from './reply-fields.js';
 import { REPLY_LIMITS, newId, newSecret, responseLink, viewLink, viewLinkSecret } from './rsvp.js';
@@ -101,10 +103,42 @@ export function initGuestView({ state, lang, locale }) {
     document.getElementById('whenWhere').hidden = !entries.length && !mapUrl;
   }
 
+  // The registry panel: one card for each registry link with an https address, whose link opens the address in a new
+  // tab without access to this page and without sending this page's address. Hidden without such links.
+  function renderRegistry() {
+    const copy = UI[lang].registry;
+    const links = guestRegistry(state.d);
+    document.getElementById('registryList').replaceChildren(
+      ...links.map((link) => {
+        const item = document.createElement('li');
+        item.className = 'registry-card';
+        const title = document.createElement('h3');
+        title.textContent = link.title || new URL(link.url).hostname;
+        item.append(title);
+        if (link.note) {
+          const note = document.createElement('p');
+          note.textContent = link.note;
+          item.append(note);
+        }
+        const open = document.createElement('a');
+        open.className = 'btn btn-primary btn-small';
+        open.href = link.url;
+        open.target = '_blank';
+        open.rel = 'noopener noreferrer';
+        open.textContent = copy.open;
+        open.setAttribute('aria-label', copy.openLabel(title.textContent));
+        item.append(open);
+        return item;
+      }),
+    );
+    document.getElementById('registry').hidden = !links.length;
+  }
+
   function render() {
     // Fill the When and where panel before mountInvites forces layout so setting href does not trigger a button CSS
     // transition.
     renderWhenWhereAndDirections();
+    renderRegistry();
     renderInviteCard(previewCard, state, lang, locale);
   }
 
@@ -165,6 +199,8 @@ export function initGuestView({ state, lang, locale }) {
 
   function setupOpenReplyForm(initialCred) {
     const replyCred = { ...(initialCred ?? { id: newId(), secret: newSecret() }), version: null };
+    const pass = createPass(lang);
+    replySavedPanel.append(pass.element);
     openReplyFields = createReplyFields({
       lang,
       limit: REPLY_LIMITS.partySize,
@@ -208,6 +244,7 @@ export function initGuestView({ state, lang, locale }) {
       if (result.ok) {
         replyCred.version = result.data.version;
         showReplyLink();
+        pass.show(state.d, reply, reply.name);
         rsvpStatus.textContent = '';
         showOutcome(replySavedPanel, created ? guestCopy.replySent : guestCopy.replyUpdated);
         return;
@@ -232,6 +269,7 @@ export function initGuestView({ state, lang, locale }) {
         rsvpForm.reset();
         openReplyFields.fill(null, 1);
         replySavedPanel.hidden = true;
+        pass.hide();
         rsvpStatus.textContent = '';
         rsvpForm.hidden = true;
         openPanel(withdrawnPanel);
@@ -256,7 +294,7 @@ export function initGuestView({ state, lang, locale }) {
       }),
     );
 
-    return { replyCred, showReplyLink };
+    return { replyCred, showReplyLink, pass };
   }
 
   const headingFor = (kind) =>
@@ -271,7 +309,7 @@ export function initGuestView({ state, lang, locale }) {
       setHeading(heading);
       setStatus(message, { keep: true });
       document.body.classList.add('invite-hidden');
-      for (const id of ['personalSections', 'countdown', 'whenWhere', 'replyCta', 'reportRow']) {
+      for (const id of ['personalSections', 'countdown', 'whenWhere', 'registry', 'replyCta', 'reportRow']) {
         document.getElementById(id).hidden = true;
       }
       clearInterval(countdownTimer);
@@ -364,7 +402,7 @@ export function initGuestView({ state, lang, locale }) {
       return;
     }
 
-    const { replyCred, showReplyLink } = setupOpenReplyForm(resolved.loadReplyCredential);
+    const { replyCred, showReplyLink, pass } = setupOpenReplyForm(resolved.loadReplyCredential);
     rsvpForm.hidden = false;
     document.getElementById('guestListNotice').hidden = true;
     if (!resolved.loadReplyCredential) return;
@@ -380,6 +418,7 @@ export function initGuestView({ state, lang, locale }) {
     replyCred.version = saved.data.version;
     openReplyFields.fill(saved.data, 1);
     showReplyLink();
+    pass.show(state.d, saved.data, saved.data.name);
     rsvpStatus.textContent = guestCopy.savedReplyShown;
   }
 

@@ -52,7 +52,7 @@ Opening the HTML files directly does not work, because browsers refuse ES module
 With `pnpm dev` running:
 
 1. Open `http://localhost:3000/templates.html`, choose a template and click "Customize this template" on its preview page.
-2. In the editor's Design step, write the card text, pick the font, size and color of each text block and pick an accent color. Click "Continue" and add the date, the time, the venue and the address in the Details step. In the RSVP step, add sub-events, menu options and questions for the guests, and check the guest preview of the reply form.
+2. In the editor's Design step, write the card text, pick the font, size and color of each text block and pick an accent color. Click "Continue" and add the date, the time, the venue, the address and any registry links in the Details step. In the RSVP step, add sub-events, menu options and questions for the guests, and check the guest preview of the reply form.
 3. Click "Download PNG" to save the invitation as an image.
 4. Open the Review step and click "Publish", sign up or sign in when the editor asks, and confirm the email address through the link in the capture outbox. Back in the editor with the same draft, open the Review step and click "Publish" again to store the invitation and get an invitation link.
 5. Open the invitation link in another browser and send a reply.
@@ -88,6 +88,7 @@ A host can:
 - choose a template from its preview page, add names, a date, a time, a venue, an address and a note, pick one of six accent colors, and give each text block one of four fonts, one of five sizes and the template's ink or accent color;
 - pick the envelope color, the liner pattern, the seal color and the seal emblem in the Envelope step. Each template has its own default for each of them;
 - see the directions link that guests get for the address, and review the invitation in a desktop and a phone preview before publishing;
+- add up to 10 registry links in the Details step, each with a title, an https address and an optional note of up to 140 characters. Publishing stops at an address that does not start with https://. Guests see no amounts, progress bars or payments;
 - add up to 8 sub-events, such as the civil ceremony, the church and the party, each with a name, a date, a time and a venue, and change, reorder and remove them in the editor's RSVP step;
 - add up to 6 menu options, such as standard, vegetarian and child, each with a name of up to 40 characters, and rename and remove them in the RSVP step;
 - add up to 3 questions of their own, such as a song request, each of up to 100 characters, and change and remove them in the RSVP step. The RSVP step shows a guest preview of the reply form that follows each change. Petalpost offers no ready-made dietary question, as [decision 0005](docs/decisions/0005-custom-questions-and-no-dietary-question.md) records;
@@ -127,7 +128,9 @@ A guest can:
 
 - open the invitation link in any browser, see each sub-event's name, date, time and venue, add the event to Google Calendar or Outlook.com through a link for each sub-event, or to any calendar app through a calendar file with one entry for each sub-event and reminders one day and two hours before each entry, and open directions to the address in a map in a new tab, as no page embeds a map;
 - see the days left before the event, then the hours on its day;
+- see the host's registry links as cards and open each one in a new tab, which gets no access to the invitation page;
 - reply with a name of up to 80 characters, whether the party attends, a party size of up to 10 and an optional note of up to 300 characters for the host. With sub-events, the guest answers yes or no with a party size for each sub-event in place of the single answer, and the reply's party size is the largest of them. With menu options, a guest who attends gives the number of people for each menu option, and the numbers add up to the reply's party size. A guest who declines gives none. With the host's questions, the guest may answer each one with up to 100 characters, whether or not the party attends;
+- download a confirmation pass after replying through the invitation link or a personal link: a PNG image with the event, the guest's name, each sub-event's answer or else the attendance, the seats and the menu counts. The browser makes it, and it has no QR code;
 - view, change or withdraw an open-mode reply through its reply edit link;
 - open a personal link to see the party's greeting and reply on its behalf with up to 20 seats. The guest can view, change or withdraw the reply through the same link until the RSVP deadline passes, and sees the time left before it. After it passes, the personal link shows the reply read-only. While the host's seating plan is published, the personal link also shows the party's table. With sub-events, the personal link and the view link show only the sub-events the host invited the party to, and the guest answers only those;
 - share a view link from the personal link. The view link shows the party's greeting and invitation and keeps the reply private;
@@ -146,12 +149,13 @@ A guest cannot see other guests' replies or the totals.
   - `js/` holds the page scripts:
     - `templates.js` is the template catalog, the text blocks and style choices of the Design step, and the `renderInvite` renderer.
     - `envelope.js` holds the envelope style choices, each template's default envelope style and the envelope and seal SVG. It has no DOM access, so the Node checks import it.
-    - `invite.js` handles invite records with their text style and envelope style, share links, the storage policy, update and party sub-event validation, the calendar entries with their Google Calendar and Outlook links, and the calendar file. It has no DOM access, so the Node checks import it.
+    - `invite.js` handles invite records with their text style, envelope style and registry links, share links, the storage policy, update and party sub-event validation, the calendar entries with their Google Calendar and Outlook links, and the calendar file. It has no DOM access, so the Node checks import it.
     - `rsvp.js` validates replies, builds and reads private links, and provides base64url helpers. It has no DOM access, so the server and the Node checks import it.
     - `api-client.js` is the browser HTTP client and anonymous action counter, with a `410` ended-invitation hook. It has no DOM access, so the Node checks import it.
     - `csv.js` builds the replies CSV file of the management page. It has no DOM access, so the Node checks import it.
     - `guest-import.js` parses a guest-list CSV file, guesses its columns and checks each row for the import. It has no DOM access, so the Node checks import it.
-    - `reply-format.js` formats sub-event answer lines, meal lines and their tracker total lines. It has no DOM access, so the Node checks import it.
+    - `reply-format.js` formats sub-event answer lines, meal lines, their tracker total lines and the confirmation pass summary. It has no DOM access, so the Node checks import it.
+    - `pass.js` shows the confirmation pass under a saved reply and downloads it as a PNG through html-to-image. It runs only in the browser.
     - `reply-fields.js` builds the unified reply form fields shared by the open-mode, personal-link and tracker host reply forms, including sub-event answers, menu meal counts, custom question answers, validation, counters and tab sanitization. It runs only in the browser.
     - `publish-recovery.js` and `guest-route.js` hold the DOM-free host publish recovery and five-way guest-view route transitions.
     - `mount.js` puts rendered invites into the page and fits their text. It runs only in the browser.

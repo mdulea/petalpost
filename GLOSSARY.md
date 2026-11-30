@@ -44,6 +44,11 @@ _Avoid_ `occasion` for the design itself.
 The envelope color, liner pattern, seal color and seal emblem of an invitation. Each template has a default envelope style, and each property the host chooses in the editor's Envelope step replaces the template's. The invitation stores only the host's choices, so a template change keeps them and gives the other properties the new template's defaults.
 _Avoid_ `envelope design` and `envelope theme`.
 
+**Registry link**
+
+A link from the host to one of their gift registries or wish lists, with a title, an https address and an optional note of up to 140 characters. An invitation has at most 10. Guests see each one as a card under the invitation and open it in a new tab. Petalpost shows no amounts, progress or payments for it.
+_Avoid_ `gift link`, `fund` and `wishlist` for this concept, and `wish`, which names a guest's greeting.
+
 **Template feed**
 
 The page that lists every template of its language and filters them by occasion, style and color.
@@ -89,6 +94,11 @@ _Avoid_ `comment`, and `note` for the invitation's own short text, which the edi
 
 A question of up to 100 characters that the host writes for the guests of one invitation, such as a song request. An invitation has at most 3. A guest may answer each one in a reply with up to 100 characters, and a reply saved before the host added a question has no answer to it.
 _Avoid_ `survey`, `field` and `prompt`, and `answer` alone, which names a reply's yes or no to a sub-event.
+
+**Confirmation pass**
+
+An image of a saved reply that the guest downloads after replying, through the reply form of the invitation link or the personal link. It shows the event, the guest's name, the answer to each sub-event or else whether the party attends, the seats and the menu option counts. The guest's browser makes it, so Petalpost stores no copy, and it has no QR code.
+_Avoid_ `ticket` and `receipt`.
 
 **RSVP deadline**
 

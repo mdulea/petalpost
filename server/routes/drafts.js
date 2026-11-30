@@ -4,7 +4,8 @@
 // GET    /api/account/drafts               session; {drafts: [{id, t, d, eventId, updatedAt}]}, newest change first
 // GET    /api/drafts/{id}                  session; {t, d, eventId, eventVersion}; 404 unless the account owns it
 // PUT    /api/drafts/{id}                  session; {t, d, event?: {id, version} | null} creates or replaces the draft;
-//                                          200 {updatedAt}; 400 when {t, d} is not an invitation that publishing takes;
+//                                          200 {updatedAt}; 400 when {t, d} is not an invitation that publishing takes,
+//                                          apart from registry addresses, which a draft may hold unfinished;
 //                                          404 when another account owns the id; 409 over DRAFTS_LIMIT drafts
 // DELETE /api/drafts/{id}                  session; removes the draft; a draft that is already gone counts as removed;
 //                                          204
@@ -70,7 +71,7 @@ async function saveDraft(context) {
   const { db, request, ids, now } = context;
   const account = await accountOf(context);
   const body = await readBody(request);
-  const record = readPublished(body);
+  const record = readPublished(body, { draft: true });
   if (!record) throw new Refusal(400, 'invite');
   const event = eventOf(body);
   const updatedAt = now().toISOString();

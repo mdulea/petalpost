@@ -310,6 +310,31 @@ export const UI = {
       replyLinkUnavailable:
         'This link no longer works. Use the personal link the host sent you to view or change your reply.',
     },
+    // The confirmation pass that a guest downloads after replying, in pass.js.
+    pass: {
+      heading: 'Your confirmation pass',
+      hint: 'Keep a picture of your reply with your answers and seats.',
+      guest: 'Guest',
+      reply: 'Reply',
+      attending: 'Attending',
+      declined: 'Not attending',
+      seats: (n) => `Seats: ${n}`,
+      download: 'Download the pass',
+      preparing: 'Preparing the pass.',
+      downloaded: 'Pass downloaded.',
+      failed: 'The download failed. Try again, or take a screenshot of the pass.',
+    },
+    // The registry links in the editor's Details step and on the guest page.
+    registry: {
+      link: (n) => ({ name: `Registry link ${n}`, remove: 'Remove', removeLabel: `Remove registry link ${n}` }),
+      title: 'Title',
+      url: 'Address',
+      note: 'Note (optional)',
+      invalid: 'Give each registry link an address that starts with https://, or remove the link.',
+      heading: 'Gift registry',
+      open: 'Open the registry',
+      openLabel: (title) => `Open ${title} in a new tab`,
+    },
     // The labels of the sealed envelope on the guest page, in opening.js.
     opening: { open: 'Open the invitation', skip: 'Skip the animation' },
     personal: {
@@ -696,6 +721,29 @@ export const UI = {
         'Acest link nu mai funcționează. Folosește linkul personal trimis de gazdă pentru a vedea sau modifica răspunsul.',
     },
     // The labels of the sealed envelope on the guest page, in opening.js.
+    pass: {
+      heading: 'Confirmarea ta',
+      hint: 'Păstrează o imagine a răspunsului tău, cu răspunsurile și locurile.',
+      guest: 'Invitat',
+      reply: 'Răspuns',
+      attending: 'Particip',
+      declined: 'Nu particip',
+      seats: (n) => `Locuri: ${n}`,
+      download: 'Descarcă confirmarea',
+      preparing: 'Se pregătește confirmarea.',
+      downloaded: 'Confirmare descărcată.',
+      failed: 'Descărcarea a eșuat. Încearcă din nou sau fă o captură de ecran a confirmării.',
+    },
+    registry: {
+      link: (n) => ({ name: `Lista de cadouri ${n}`, remove: 'Șterge', removeLabel: `Șterge lista de cadouri ${n}` }),
+      title: 'Titlu',
+      url: 'Adresă',
+      note: 'Notă (opțional)',
+      invalid: 'Dă fiecărei liste de cadouri o adresă care începe cu https:// sau șterge lista.',
+      heading: 'Lista de cadouri',
+      open: 'Deschide lista',
+      openLabel: (title) => `Deschide ${title} într-o filă nouă`,
+    },
     opening: { open: 'Deschide invitația', skip: 'Sari peste animație' },
     personal: {
       greeting: (name) => `Bună, ${name}!`,
