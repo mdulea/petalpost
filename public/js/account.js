@@ -43,7 +43,9 @@ function remember(signedIn) {
 }
 
 // Runs submit with the form's values, the email address trimmed, while the form's button is disabled. Each form shows
-// its messages in the status element inside it, or else in the page's #accountStatus.
+// its messages in the status element inside it, or else in the page's #accountStatus. The button starts disabled in
+// the page and is enabled here, so a click before this module runs cannot submit the form as a GET with its values
+// in the address.
 function onSubmit(submit, form = /** @type {HTMLFormElement} */ (document.getElementById('accountForm'))) {
   const button = form.querySelector('button');
   const own = form.querySelector('.status') ?? status;
@@ -63,6 +65,7 @@ function onSubmit(submit, form = /** @type {HTMLFormElement} */ (document.getEle
       button.disabled = false;
     }
   });
+  button.disabled = false;
 }
 
 function signUpPage() {
