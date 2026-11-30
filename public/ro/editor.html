@@ -122,8 +122,13 @@
             </button>
           </li>
           <li>
+            <button class="editor-step" type="button" data-step="envelope">
+              <span class="step-number">3</span>Plic
+            </button>
+          </li>
+          <li>
             <button class="editor-step" type="button" data-step="review">
-              <span class="step-number">3</span>Verificare
+              <span class="step-number">4</span>Verificare
             </button>
           </li>
         </ol>
@@ -284,6 +289,40 @@
           </section>
         </div>
 
+        <div class="step-panel" data-step-panel="envelope" tabindex="-1" aria-label="Plic" hidden>
+          <section class="panel" id="envelope-panel" aria-labelledby="h-envelope">
+            <h2 id="h-envelope">
+              <svg class="icon"><use href="#i-mail" /></svg>Plic
+            </h2>
+            <p class="hint">
+              Alege hârtia, căptușeala și sigiliul de ceară. Până alegi, plicul folosește culorile modelului.
+            </p>
+            <div class="field" role="radiogroup" aria-labelledby="h-envelope-color">
+              <span class="field-label" id="h-envelope-color">Culoarea plicului</span>
+              <div class="swatches" data-envelope-choices="color"></div>
+            </div>
+            <div class="field" role="radiogroup" aria-labelledby="h-liner">
+              <span class="field-label" id="h-liner">Modelul căptușelii</span>
+              <div class="envelope-options" data-envelope-choices="liner"></div>
+            </div>
+          </section>
+
+          <section class="panel" id="seal-panel" aria-labelledby="h-seal">
+            <h2 id="h-seal">
+              <svg class="icon"><use href="#i-sparkles" /></svg>Sigiliu de ceară
+            </h2>
+            <div class="field" role="radiogroup" aria-labelledby="h-seal-color">
+              <span class="field-label" id="h-seal-color">Culoarea sigiliului</span>
+              <div class="swatches" data-envelope-choices="seal"></div>
+            </div>
+            <div class="field" role="radiogroup" aria-labelledby="h-emblem" aria-describedby="emblemHint">
+              <span class="field-label" id="h-emblem">Emblemă</span>
+              <div class="envelope-options" data-envelope-choices="emblem"></div>
+              <span class="hint" id="emblemHint">Inițiala este prima literă din numele evenimentului.</span>
+            </div>
+          </section>
+        </div>
+
         <div class="step-panel" data-step-panel="review" tabindex="-1" aria-label="Verificare" hidden>
           <section class="panel" id="summary-panel" aria-labelledby="h-summary">
             <h2 id="h-summary">
@@ -324,7 +363,7 @@
               <svg class="icon"><use href="#i-send" /></svg>Publică
             </button>
             <p class="hint share-note">
-              Publicarea salvează textul, modelul, culorile și stilul textului, iar invitații răspund din linkul
+              Publicarea salvează textul, modelul, culorile, stilul textului și plicul, iar invitații răspund din linkul
               invitației. După orice modificare, publică din nou pentru a actualiza.
             </p>
             <p class="status" id="publishStatus" role="status"></p>
@@ -362,6 +401,9 @@
 
       <div class="preview-col" id="preview">
         <p class="sample-notice" id="sampleNotice" hidden></p>
+        <figure class="envelope-stage" id="envelopeStage" hidden>
+          <div class="envelope-preview" id="envelopePreview" role="img"></div>
+        </figure>
         <div class="preview-pair">
           <figure class="preview-stage">
             <div class="preview-card" id="previewCard"></div>

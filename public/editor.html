@@ -122,8 +122,13 @@
             </button>
           </li>
           <li>
+            <button class="editor-step" type="button" data-step="envelope">
+              <span class="step-number">3</span>Envelope
+            </button>
+          </li>
+          <li>
             <button class="editor-step" type="button" data-step="review">
-              <span class="step-number">3</span>Review
+              <span class="step-number">4</span>Review
             </button>
           </li>
         </ol>
@@ -282,6 +287,40 @@
           </section>
         </div>
 
+        <div class="step-panel" data-step-panel="envelope" tabindex="-1" aria-label="Envelope" hidden>
+          <section class="panel" id="envelope-panel" aria-labelledby="h-envelope">
+            <h2 id="h-envelope">
+              <svg class="icon"><use href="#i-mail" /></svg>Envelope
+            </h2>
+            <p class="hint">
+              Choose the paper, the liner and the wax seal. Until you choose, the envelope uses the template colors.
+            </p>
+            <div class="field" role="radiogroup" aria-labelledby="h-envelope-color">
+              <span class="field-label" id="h-envelope-color">Envelope color</span>
+              <div class="swatches" data-envelope-choices="color"></div>
+            </div>
+            <div class="field" role="radiogroup" aria-labelledby="h-liner">
+              <span class="field-label" id="h-liner">Liner pattern</span>
+              <div class="envelope-options" data-envelope-choices="liner"></div>
+            </div>
+          </section>
+
+          <section class="panel" id="seal-panel" aria-labelledby="h-seal">
+            <h2 id="h-seal">
+              <svg class="icon"><use href="#i-sparkles" /></svg>Wax seal
+            </h2>
+            <div class="field" role="radiogroup" aria-labelledby="h-seal-color">
+              <span class="field-label" id="h-seal-color">Seal color</span>
+              <div class="swatches" data-envelope-choices="seal"></div>
+            </div>
+            <div class="field" role="radiogroup" aria-labelledby="h-emblem" aria-describedby="emblemHint">
+              <span class="field-label" id="h-emblem">Emblem</span>
+              <div class="envelope-options" data-envelope-choices="emblem"></div>
+              <span class="hint" id="emblemHint">The initial is the first letter of the event name.</span>
+            </div>
+          </section>
+        </div>
+
         <div class="step-panel" data-step-panel="review" tabindex="-1" aria-label="Review" hidden>
           <section class="panel" id="summary-panel" aria-labelledby="h-summary">
             <h2 id="h-summary">
@@ -321,8 +360,8 @@
               <svg class="icon"><use href="#i-send" /></svg>Publish
             </button>
             <p class="hint share-note">
-              Publish stores the text, the template, the colors and the text style, and guests reply from the invitation
-              link. After you change the invite, publish again to update it.
+              Publish stores the text, the template, the colors, the text style and the envelope, and guests reply from
+              the invitation link. After you change the invite, publish again to update it.
             </p>
             <p class="status" id="publishStatus" role="status"></p>
             <div class="published" id="published" tabindex="-1" hidden>
@@ -358,6 +397,9 @@
 
       <div class="preview-col" id="preview">
         <p class="sample-notice" id="sampleNotice" hidden></p>
+        <figure class="envelope-stage" id="envelopeStage" hidden>
+          <div class="envelope-preview" id="envelopePreview" role="img"></div>
+        </figure>
         <div class="preview-pair">
           <figure class="preview-stage">
             <div class="preview-card" id="previewCard"></div>

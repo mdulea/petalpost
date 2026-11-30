@@ -12,6 +12,7 @@ const DOM_FREE = [
   'public/js/countdown.js',
   'public/js/csv.js',
   'public/js/drafts.js',
+  'public/js/envelope.js',
   'public/js/guest-list.js',
   'public/js/guest-route.js',
   'public/js/i18n.js',

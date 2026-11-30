@@ -4,15 +4,14 @@
 // their descriptions and focus in English and Romanian, including the note error after its hint and a pasted tab that
 // becomes a space, the characters-left counters of the editor fields, the guest name and the guest note, which counts
 // code points and keeps text past its limit, with their descriptions and limit announcement in English and Romanian,
-// the calendar download with its alarms, the event countdown in English and Romanian, which counts days, then hours on
-// the last day, hides at the start and shows nothing without a date, the place of Download PNG and Publish, the PNG
-// download with a text style and without a photo or an account, the link preview generator or the Romanian language
-// banner breaks in Chromium, a test tagged @webkit also fails in WebKit, or a page, including a page with structured
-// data, breaks the Content-Security-Policy. The banner checks fail when it is missing for a Romanian browser on a
-// paired English page, its link misses the paired page, it shows for an English browser or on a page without a pair, a
-// close does not last across pages, a close with blocked storage breaks the page, or it writes a cookie, requests
-// another origin or changes the canonical and hreflang
-// links.
+// the Envelope step in the step walk, the calendar download with its alarms, the event countdown in English and
+// Romanian, which counts days, then hours on the last day, hides at the start and shows nothing without a date, the
+// place of Download PNG and Publish, the PNG download with a text style and without a photo or an account, the link
+// preview generator or the Romanian language banner breaks in Chromium, a test tagged @webkit also fails in WebKit, or
+// a page, including a page with structured data, breaks the Content-Security-Policy. The banner checks fail when it is
+// missing for a Romanian browser on a paired English page, its link misses the paired page, it shows for an English
+// browser or on a page without a pair, a close does not last across pages, a close with blocked storage breaks the
+// page, or it writes a cookie, requests another origin or changes the canonical and hreflang links.
 // The filter checks also fail when a category change misses its 150ms fade-out or its 200ms fade-in with an 8px rise,
 // rapid clicks end on another category or leave an animation running, or filtering animates under reduced motion.
 // The motion checks fail when a text style or accent change misses the preview's 180ms settle from opacity 0.6 or a
@@ -360,7 +359,9 @@ test('under reduced motion the countdown shows and changes without animation', a
 });
 
 // The steps show one at a time, Back and Continue walk them in order, and every control changes the preview at once.
-test('the editor walks through Design, Details and Review, and each control updates the preview', async ({ page }) => {
+test('the editor walks through Design, Details, Envelope and Review, and each control updates the preview', async ({
+  page,
+}) => {
   const problems = watch(page);
   await page.goto('editor.html?t=wedding');
   const step = () => page.locator('#steps [aria-current="step"]');
@@ -390,12 +391,17 @@ test('the editor walks through Design, Details and Review, and each control upda
   await page.fill('#address', '');
   await expect(page.locator('#directions')).toBeHidden();
   await page.click('#stepNext');
+  await expect(step()).toHaveAttribute('data-step', 'envelope');
+  await expect(page.locator('[data-step-panel="envelope"]')).toBeFocused();
+  await page.click('label:has(> input[data-envelope="liner"][value="stripes"])');
+  await expect(page.locator('#envelopePreview .envelope-art').last().locator('pattern')).toHaveId('env-liner-stripes');
+  await page.click('#stepNext');
   await expect(step()).toHaveAttribute('data-step', 'review');
   await expect(page.locator('#stepNext')).toBeHidden();
   await expect(page.locator('#summaryWhere')).toHaveText('The Glasshouse');
   await expect(page.locator('#phoneCard .invite-title')).toHaveAttribute('style', /color:var\(--i-accent\)/);
   await page.click('#stepBack');
-  await expect(step()).toHaveAttribute('data-step', 'details');
+  await expect(step()).toHaveAttribute('data-step', 'envelope');
   await page.reload();
   await expect(page.locator('#previewCard .invite-hosts')).toHaveCSS('font-family', /Nunito/);
   expect(problems).toEqual([]);
