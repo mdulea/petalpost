@@ -442,7 +442,8 @@ When a rebase or merge conflicts in `scripts/lastmod.json`, `sitemap.xml` or a g
 
 Agents: [AGENTS.md](AGENTS.md).
 In Claude Code, `/sweep [--max <n>] [<issue numbers>]` works through the open issues in dependency order and stops after the 15th merged pull request, or after `n`.
-It runs one headless Claude Code session for each issue, at most three at once, and each session opens one pull request.
+It runs one headless Claude Code session for each issue, and each session opens one pull request.
+To save usage quota, only one session runs at a time, and the next issue starts after the previous pull request merged or its issue was blocked.
 The coordinating session merges each pull request once its checks pass, closes the parent issues and reports the pull requests with the findings of every session's retrospective.
 Before it merges a pull request that adds a migration, it applies the migration to production with the connection string in the main checkout's `.env.local`.
 [.claude/skills/sweep/SKILL.md](.claude/skills/sweep/SKILL.md) lists the steps.
