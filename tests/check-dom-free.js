@@ -15,6 +15,7 @@ const DOM_FREE = [
   'public/js/envelope.js',
   'public/js/guest-list.js',
   'public/js/guest-route.js',
+  'public/js/help-search.js',
   'public/js/i18n.js',
   'public/js/invite.js',
   'public/js/motion.js',

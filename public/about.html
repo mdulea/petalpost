@@ -6,7 +6,7 @@
     <title>Petalpost | About</title>
     <meta
       name="description"
-      content="Why Petalpost exists, how it works and what it does with your data: hand-drawn invitations that need no account."
+      content="Why Petalpost exists, how it works and what it does with your data: hand-drawn invitations you design and download without an account."
     />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://www.petalpost.ro/about.html" />
@@ -21,7 +21,7 @@
     <meta property="og:title" content="Petalpost | About" />
     <meta
       property="og:description"
-      content="Why Petalpost exists, how it works and what it does with your data: hand-drawn invitations that need no account."
+      content="Why Petalpost exists, how it works and what it does with your data: hand-drawn invitations you design and download without an account."
     />
     <meta property="og:url" content="https://www.petalpost.ro/about.html" />
     <meta property="og:image" content="https://www.petalpost.ro/og-image.png" />
@@ -91,62 +91,184 @@
         </div>
       </div>
     </header>
+    <dialog class="lang-sheet" id="langSheet" aria-labelledby="langSheetTitle">
+      <form class="lang-sheet-form" method="dialog">
+        <span class="lang-sheet-handle" aria-hidden="true"></span>
+        <button class="lang-sheet-close" type="submit" value="cancel" aria-label="Close">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+        <h2 class="lang-sheet-title" id="langSheetTitle">Choose a language</h2>
+        <p class="lang-sheet-lead">Petalpost is in English and Romanian.</p>
+        <fieldset class="lang-options">
+          <legend class="visually-hidden">Choose a language</legend>
+
+          <label class="lang-option" lang="en">
+            <input type="radio" name="language" value="" checked />
+            <span class="lang-code" aria-hidden="true">EN</span>
+            <span class="lang-name">English</span>
+          </label>
+          <label class="lang-option" lang="ro">
+            <input type="radio" name="language" value="/ro/despre.html" />
+            <span class="lang-code" aria-hidden="true">RO</span>
+            <span class="lang-name">Română</span>
+          </label>
+        </fieldset>
+        <div class="lang-sheet-actions">
+          <button class="btn btn-ghost" type="submit" value="cancel">Cancel</button>
+          <button class="btn btn-primary" type="submit" value="apply">Apply</button>
+        </div>
+      </form>
+    </dialog>
     <script type="module" src="/js/site-header.js"></script>
     <!-- /generated:header -->
 
-    <main class="prose" id="main">
-      <h1>About Petalpost</h1>
-      <p class="lead">Petalpost makes it quick to send a good-looking invitation to the people you want around you.</p>
+    <main class="about" id="main">
+      <section class="about-hero">
+        <div class="about-intro">
+          <h1>About Petalpost</h1>
+          <p class="lead">
+            Petalpost makes it quick to send a good-looking invitation to the people you want around you.
+          </p>
+        </div>
+        <svg class="about-art" viewBox="0 0 420 300" aria-hidden="true">
+          <g fill="none" stroke="#7d9671" stroke-width="2" stroke-linecap="round">
+            <path d="M40 280C70 220 92 170 150 120" />
+            <path d="M372 30C350 90 330 130 290 170" />
+          </g>
+          <g fill="#a7b8a0">
+            <path d="M62 236c-18-4-26-18-24-30 16 2 26 14 24 30z" />
+            <path d="M80 204c-6-16 0-30 12-34 6 14 2 28-12 34z" />
+            <path d="M104 172c-18 0-28-12-28-24 16-2 28 8 28 24z" />
+            <path d="M124 148c-2-18 8-28 20-30 4 16-6 28-20 30z" />
+            <path d="M360 70c16-6 30 0 34 12-14 6-28 2-34-12z" />
+            <path d="M344 104c-16 4-28-4-30-16 14-4 28 2 30 16z" />
+            <path d="M326 134c16-2 28 8 28 20-16 2-28-6-28-20z" />
+          </g>
+          <g transform="rotate(-7 150 170)">
+            <rect x="70" y="110" width="170" height="120" rx="8" fill="#d8c2a3" stroke="#b89c80" stroke-width="2" />
+            <path d="M72 114l83 62 83-62" fill="none" stroke="#b89c80" stroke-width="2" stroke-linejoin="round" />
+          </g>
+          <g transform="rotate(5 255 140)">
+            <rect x="180" y="40" width="150" height="200" rx="6" fill="#fdf9f2" stroke="#e3d6c3" stroke-width="2" />
+            <rect x="192" y="52" width="126" height="176" rx="3" fill="none" stroke="#c4a35a" stroke-width="1.2" />
+            <path d="M255 80c-10 10-10 24 0 34 10-10 10-24 0-34z" fill="#a7b8a0" />
+            <path d="M255 114v14" stroke="#7d9671" stroke-width="1.6" stroke-linecap="round" />
+            <g stroke="#cbb9a2" stroke-width="3" stroke-linecap="round">
+              <path d="M222 148h66" />
+              <path d="M232 162h46" />
+              <path d="M214 186h82" />
+              <path d="M226 198h58" />
+            </g>
+          </g>
+          <g>
+            <circle cx="132" cy="214" r="26" fill="#c4a35a" />
+            <circle cx="132" cy="214" r="18" fill="none" stroke="#9c7f3c" stroke-width="2" />
+            <path
+              d="M132 224v-18m0 6c-5-2-8-5-8-10m8 5c5-2 8-5 8-10"
+              fill="none"
+              stroke="#fdf3d8"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+          </g>
+          <g transform="rotate(-4 340 210)">
+            <rect x="306" y="150" width="70" height="128" rx="12" fill="#2b1d17" />
+            <rect x="312" y="160" width="58" height="108" rx="6" fill="#fdf9f2" />
+            <path d="M341 182c-6 6-6 14 0 20 6-6 6-14 0-20z" fill="#a7b8a0" />
+            <g stroke="#cbb9a2" stroke-width="2.5" stroke-linecap="round">
+              <path d="M326 214h30" />
+              <path d="M330 224h22" />
+              <path d="M324 240h34" />
+            </g>
+            <rect x="322" y="250" width="38" height="10" rx="5" fill="#5b7a52" />
+          </g>
+        </svg>
+      </section>
+      <section class="about-values-section" aria-labelledby="about-values-title">
+        <h2 class="visually-hidden" id="about-values-title">What Petalpost stands for</h2>
+        <ul class="about-values" role="list">
+          <li class="about-value">
+            <svg class="about-icon" viewBox="0 0 48 48" aria-hidden="true">
+              <path d="M10 38 30 18l6 6-20 20H10z" />
+              <path d="M30 18l4-4 6 6-4 4" />
+              <path d="M10 38l6-6" />
+            </svg>
+            <h3>Hand-drawn designs</h3>
+            <p>Every template has its own illustration, drawn for one occasion.</p>
+          </li>
+          <li class="about-value">
+            <svg class="about-icon" viewBox="0 0 48 48" aria-hidden="true">
+              <circle cx="24" cy="24" r="16" />
+              <circle cx="24" cy="24" r="10" />
+              <path d="M19 24l4 4 7-8" />
+            </svg>
+            <h3>Free, without a watermark</h3>
+            <p>No paid plan, no paywall at export and no watermark on the PNG.</p>
+          </li>
+          <li class="about-value">
+            <svg class="about-icon" viewBox="0 0 48 48" aria-hidden="true">
+              <rect x="12" y="22" width="24" height="18" rx="3" />
+              <path d="M17 22v-5a7 7 0 0 1 14 0v5" />
+              <path d="M24 30v4" />
+            </svg>
+            <h3>Little data</h3>
+            <p>Guests reply without an account. A host who signs in gets one sign-in cookie and no other.</p>
+          </li>
+        </ul>
+      </section>
+      <div class="prose about-text">
+        <h2>Why it exists</h2>
+        <p>
+          Most invitation sites ask for an account before you can see your own card, then fill it with upsells. Printed
+          cards look lovely but take weeks. Petalpost sits in between: pick a hand-drawn design, type your details and
+          download the card in a minute. You need an account only to publish the invitation and collect replies.
+        </p>
 
-      <h2>Why it exists</h2>
-      <p>
-        Most invitation sites ask for an account before you can see your own card, then fill it with upsells. Printed
-        cards look lovely but take weeks. Petalpost sits in between: pick a hand-drawn design, type your details and
-        send a link in a minute, with nothing to sign up for.
-      </p>
+        <h2>How it works</h2>
+        <p>
+          There are hand-drawn templates for <a href="birthday-invitations.html">birthdays</a>,
+          <a href="wedding-invitations.html">weddings</a>, <a href="baby-shower-invitations.html">baby showers</a>,
+          <a href="brunch-invitations.html">brunches</a>, <a href="graduation-invitations.html">graduations</a> and
+          <a href="housewarming-invitations.html">housewarmings</a>. Every design has its own hand-drawn illustration.
+        </p>
+        <p>
+          In the <a href="editor.html">editor</a> you add names, a date, a time, a venue, an address and a short note,
+          choose one of six accent colors and pick the font, size and color of each line of text. The preview updates as
+          you type. When the card is ready you can download it as an image, or publish it to collect replies. Guests
+          open the invitation link on any phone, add the event to their calendar and find the address on a map. A host
+          who publishes gets a private page with every reply and the guest totals.
+        </p>
 
-      <h2>How it works</h2>
-      <p>
-        There are hand-drawn templates for <a href="birthday-invitations.html">birthdays</a>,
-        <a href="wedding-invitations.html">weddings</a>, <a href="baby-shower-invitations.html">baby showers</a>,
-        <a href="brunch-invitations.html">brunches</a>, <a href="graduation-invitations.html">graduations</a> and
-        <a href="housewarming-invitations.html">housewarmings</a>. Every design has its own hand-drawn illustration.
-      </p>
-      <p>
-        In the <a href="editor.html">editor</a> you add names, a date, a time, a venue, an address and a short note,
-        choose one of six accent colors and pick the font, size and color of each line of text. The preview updates as
-        you type. When the card is ready you can download it as an image, or publish it to collect replies. Guests open
-        the invitation link on any phone, add the event to their calendar and find the address on a map. A host who
-        publishes gets a private page with every reply and the guest totals.
-      </p>
+        <h2>What we do with your data</h2>
+        <p>
+          We collect as little as we can. You need no account to design or download an invitation, and guests never need
+          one. A host who creates an account gets one sign-in cookie, and the site sets no other cookie. Your draft
+          stays in your browser until you publish the invitation. Fonts and scripts are served from our own domain, so
+          no page loads anything from a third party. The
+          <a href="privacy.html">privacy page</a> lists every place your data goes.
+        </p>
 
-      <h2>What we do with your data</h2>
-      <p>
-        We collect as little as we can. You need no account. A host who creates one gets one sign-in cookie, and the
-        site sets no other cookie. Your draft stays in your browser until you publish the invitation. Fonts and scripts
-        are served from our own domain, so no page loads anything from a third party. The
-        <a href="privacy.html">privacy page</a> lists every place your data goes.
-      </p>
+        <h2>Help with your invitation</h2>
+        <p>
+          Not sure what to write? The <a href="invitation-wording.html">invitation wording guide</a> goes through every
+          line of the card, and <a href="when-to-send-invitations.html">when to send invitations</a> covers how much
+          notice to give and when to ask for replies. The <a href="help.html">Help page</a> answers the questions hosts
+          ask most.
+        </p>
 
-      <h2>Help with your invitation</h2>
-      <p>
-        Not sure what to write? The <a href="invitation-wording.html">invitation wording guide</a> goes through every
-        line of the card, and <a href="when-to-send-invitations.html">when to send invitations</a> covers how much
-        notice to give and when to ask for replies.
-      </p>
+        <h2>Operator</h2>
+        <p>
+          Marius Dulea runs Petalpost as a private person. Petalpost is free and earns no income. Write to
+          <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a>.
+        </p>
 
-      <h2>Operator</h2>
-      <p>
-        Marius Dulea runs Petalpost as a private person. Petalpost is free and earns no income. Write to
-        <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a>.
-      </p>
-
-      <h2>Contact</h2>
-      <p>
-        Questions, a bug, an idea for a new template, a report about content or a request from an authority all go to
-        one address: <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a>. It is the single point of contact
-        for users and for the authorities of the European Union and its member states. Write in English or Romanian.
-      </p>
+        <h2>Contact</h2>
+        <p>
+          Questions, a bug, an idea for a new template, a report about content or a request from an authority all go to
+          one address: <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a>. It is the single point of contact
+          for users and for the authorities of the European Union and its member states. Write in English or Romanian.
+        </p>
+      </div>
     </main>
 
     <!-- generated:footer -->
@@ -172,6 +294,7 @@
           <a href="/">Home</a>
           <a href="/editor.html">Make an invite</a>
           <a href="/about.html">About</a>
+          <a href="/help.html">Help</a>
           <a href="/privacy.html">Privacy</a>
           <a href="/terms.html">Terms</a>
           <a href="mailto:contact@petalpost.ro">Contact</a>

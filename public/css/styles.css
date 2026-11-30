@@ -2689,6 +2689,529 @@ textarea.input {
   padding-top: 0;
 }
 
+/* The language sheet that the header's language chip opens: a modal in the middle of the page, and a bottom sheet up
+   to 560px. js/site-header.js springs it open through js/motion.js. The dialog has no padding, so a click on the dialog
+   itself is a click on the backdrop. */
+.lang-sheet {
+  width: min(100% - 32px, 560px);
+  max-width: none;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lift);
+}
+.lang-sheet::backdrop {
+  background: rgba(43, 29, 23, 0.45);
+}
+.lang-sheet-form {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  padding: clamp(24px, 4vw, 40px);
+}
+.lang-sheet-handle {
+  display: none;
+}
+.lang-sheet-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.lang-sheet-close:hover {
+  background: var(--sand);
+}
+.lang-sheet-title {
+  font-size: clamp(28px, 4vw, 36px);
+  text-align: center;
+}
+.lang-sheet-lead {
+  margin: 0;
+  color: var(--muted);
+  text-align: center;
+}
+.lang-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+.lang-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 0 16px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+  font-size: 18px;
+  cursor: pointer;
+}
+.lang-option:has(input:checked) {
+  border-color: var(--sage);
+  background: var(--sage-soft);
+}
+.lang-option:has(input:focus-visible) {
+  outline: 3px solid var(--sage);
+  outline-offset: 2px;
+}
+.lang-option input {
+  order: 3;
+  width: 22px;
+  height: 22px;
+  margin: 0 0 0 auto;
+  accent-color: var(--sage);
+}
+.lang-code {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--sand);
+  font-size: 13px;
+  font-weight: 700;
+}
+.lang-sheet-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+}
+@media (max-width: 560px) {
+  .lang-sheet {
+    width: 100%;
+    margin: auto 0 0;
+    border-bottom: 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+  .lang-sheet-form {
+    padding: 12px 20px max(24px, env(safe-area-inset-bottom));
+  }
+  .lang-sheet-handle {
+    display: block;
+    justify-self: center;
+    width: 40px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line-strong);
+  }
+  .lang-sheet-title,
+  .lang-sheet-lead {
+    text-align: left;
+  }
+  .lang-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lang-sheet-actions .btn {
+    flex: 1;
+  }
+}
+
+/* Guides: a breadcrumb, the numbered outline, the guide text and the card that copies the sample wording to the
+   editor. Up to 900px the outline and the card stack around the text. */
+.guide {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 68ch) 300px;
+  grid-template-areas:
+    'crumbs crumbs crumbs'
+    'outline body copy';
+  justify-content: center;
+  gap: 16px clamp(24px, 3vw, 48px);
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 16px var(--gutter) 64px;
+}
+.guide-crumbs {
+  grid-area: crumbs;
+}
+.guide-outline {
+  grid-area: outline;
+  align-self: start;
+  position: sticky;
+  top: calc(var(--header-small) + 24px);
+  padding-top: 24px;
+}
+.guide-outline-title {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.guide-outline ol {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.guide-outline a {
+  display: flex;
+  gap: 12px;
+  min-height: 32px;
+  padding: 4px 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+.guide-outline a:hover {
+  color: var(--sage-deep);
+}
+.guide-step {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.guide-body {
+  grid-area: body;
+  max-width: none;
+  margin: 0;
+  padding: 24px 0 0;
+}
+.guide-body h2 {
+  scroll-margin-top: calc(var(--header-small) + 16px);
+}
+.guide-copy {
+  grid-area: copy;
+  align-self: start;
+  position: sticky;
+  top: calc(var(--header-small) + 24px);
+  display: grid;
+  gap: 14px;
+  margin-top: 24px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.guide-copy-title {
+  font-size: 26px;
+}
+.guide-copy p {
+  margin: 0;
+  color: var(--muted);
+}
+.guide-sample {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  text-align: center;
+}
+.guide-sample dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.guide-sample dd {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 17px;
+}
+.guide-sample dd[data-field='title'] {
+  font-size: 24px;
+}
+.guide-copy .btn-small {
+  justify-self: center;
+}
+@media (max-width: 900px) {
+  .guide {
+    grid-template-columns: minmax(0, 68ch);
+    grid-template-areas: 'crumbs' 'outline' 'body' 'copy';
+  }
+  .guide-outline,
+  .guide-copy {
+    position: static;
+  }
+  .guide-outline {
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+}
+
+/* Help: a centered heading and search, the question groups beside the contact card, and accordions whose answers
+   animate grid-template-rows from 0fr to 1fr over 300ms. A closed answer is hidden from the keyboard and screen
+   readers once its row has collapsed. */
+.help {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: clamp(24px, 5vw, 56px) var(--gutter) 64px;
+}
+.help-head {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.help-head h1 {
+  font-size: clamp(36px, 5vw, 56px);
+}
+.help-head .lead {
+  max-width: 46ch;
+  margin: 0;
+}
+.help-search {
+  position: relative;
+  width: min(100%, 640px);
+  margin-top: 12px;
+}
+.help-search .icon {
+  position: absolute;
+  top: 50%;
+  left: 20px;
+  translate: 0 -50%;
+  color: var(--muted);
+  pointer-events: none;
+}
+.help-search .input {
+  height: 56px;
+  padding-left: 52px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.help-count {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--muted);
+}
+.help-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: clamp(24px, 4vw, 56px);
+  align-items: start;
+  margin-top: 24px;
+}
+.help-faq {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px clamp(24px, 3vw, 40px);
+  align-items: start;
+}
+.faq-group h2 {
+  padding-bottom: 12px;
+  border-bottom: 1.5px solid var(--line-strong);
+  font-size: clamp(26px, 3vw, 32px);
+}
+.faq-item {
+  border-bottom: 1px solid var(--line);
+}
+.faq-question {
+  font-family: var(--font-body);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.faq-question button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.faq-question button:hover {
+  color: var(--sage-deep);
+}
+.faq-chevron {
+  flex: none;
+  transition: rotate 300ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+.faq-item[data-open] .faq-chevron {
+  rotate: 180deg;
+}
+.faq-answer {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 300ms cubic-bezier(0.25, 1, 0.5, 1),
+    visibility 300ms;
+}
+.faq-item[data-open] .faq-answer {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+.faq-answer-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+.faq-answer p {
+  margin: 0;
+  padding: 0 0 16px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.help-contact {
+  display: grid;
+  gap: 14px;
+  padding: 28px;
+  border: 6px solid var(--sand);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.help-contact h2 {
+  font-size: 28px;
+}
+.help-contact p {
+  margin: 0;
+  color: var(--muted);
+}
+.help-contact .btn {
+  padding: 0 20px;
+}
+@media (max-width: 900px) {
+  .help-layout,
+  .help-faq {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* About: the heading beside a stationery illustration, three values and the text. */
+.about {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: clamp(24px, 5vw, 56px) var(--gutter) 64px;
+}
+.about-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: center;
+}
+.about-intro h1 {
+  font-size: clamp(40px, 5.6vw, 64px);
+  margin-bottom: 16px;
+}
+.about-art {
+  width: 100%;
+  height: auto;
+}
+.about-values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin: clamp(32px, 5vw, 56px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.about-value {
+  display: grid;
+  gap: 8px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.about-value h3 {
+  font-size: 24px;
+}
+.about-value p {
+  margin: 0;
+  color: var(--muted);
+}
+.about-icon {
+  width: 48px;
+  height: 48px;
+  fill: none;
+  stroke: var(--sage);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.about-text {
+  padding-top: 16px;
+}
+@media (max-width: 720px) {
+  .about-hero,
+  .about-values {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The ended page for every link of an ended invitation: an envelope whose flap lifts a little once, the message and
+   Make your own. */
+.ended {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: clamp(32px, 7vw, 80px) var(--gutter) 72px;
+  text-align: center;
+}
+.ended-envelope {
+  width: min(240px, 60vw);
+  height: auto;
+}
+.ended-flap {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  transform: scaleY(0.72);
+  animation: ended-flap-lift 900ms var(--ease-out-expo) 300ms backwards;
+}
+@keyframes ended-flap-lift {
+  from {
+    transform: none;
+  }
+}
+.ended h1 {
+  font-size: clamp(34px, 5vw, 52px);
+  margin-top: 12px;
+}
+.ended .lead {
+  max-width: 40ch;
+  margin: 0;
+}
+.ended p {
+  margin: 0;
+  max-width: 52ch;
+}
+.ended-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faq-answer,
+  .faq-chevron {
+    transition: none;
+  }
+  .ended-flap {
+    animation: none;
+  }
+}
+
 /* With the Seating tab open, printing shows only the event heading and each table with its parties and seats. */
 @media print {
   body:has(#panel-seating:not([hidden])) .site-header,

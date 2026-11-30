@@ -110,99 +110,177 @@
         </div>
       </div>
     </header>
+    <dialog class="lang-sheet" id="langSheet" aria-labelledby="langSheetTitle">
+      <form class="lang-sheet-form" method="dialog">
+        <span class="lang-sheet-handle" aria-hidden="true"></span>
+        <button class="lang-sheet-close" type="submit" value="cancel" aria-label="Închide">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+        <h2 class="lang-sheet-title" id="langSheetTitle">Alege limba</h2>
+        <p class="lang-sheet-lead">Petalpost este în engleză și română.</p>
+        <fieldset class="lang-options">
+          <legend class="visually-hidden">Alege limba</legend>
+
+          <label class="lang-option" lang="en">
+            <input type="radio" name="language" value="/when-to-send-invitations.html" />
+            <span class="lang-code" aria-hidden="true">EN</span>
+            <span class="lang-name">English</span>
+          </label>
+          <label class="lang-option" lang="ro">
+            <input type="radio" name="language" value="" checked />
+            <span class="lang-code" aria-hidden="true">RO</span>
+            <span class="lang-name">Română</span>
+          </label>
+        </fieldset>
+        <div class="lang-sheet-actions">
+          <button class="btn btn-ghost" type="submit" value="cancel">Renunță</button>
+          <button class="btn btn-primary" type="submit" value="apply">Aplică</button>
+        </div>
+      </form>
+    </dialog>
     <script type="module" src="/js/site-header.js"></script>
     <!-- /generated:header -->
 
-    <main class="prose" id="main">
-      <h1>Când să trimiți invitațiile</h1>
-      <p class="lead">Cu cât timp înainte să anunți fiecare tip de eveniment și ce termen de confirmare să pui.</p>
-      <p>
-        Dacă trimiți prea devreme, invitații uită; dacă trimiți prea târziu, au deja alte planuri. Mai jos ai
-        intervalele care funcționează cel mai bine. Oferă mai mult timp în sezonul concediilor, de sărbători sau când
-        invitații vin din alt oraș.
-      </p>
+    <main class="guide" id="main">
+      <nav class="crumbs guide-crumbs" aria-label="Navigare">
+        <ol>
+          <li><a href="/ro/">Acasă</a></li>
+          <li aria-current="page">Când să trimiți invitațiile</li>
+        </ol>
+      </nav>
+      <nav class="guide-outline" aria-labelledby="guide-outline-title">
+        <!-- generated:outline -->
+        <p class="guide-outline-title" id="guide-outline-title">Cuprinsul ghidului</p>
+        <ol>
+          <li>
+            <a href="#calendar-pe-ocazii"><span class="guide-step">01</span>Calendar pe ocazii</a>
+          </li>
+          <li>
+            <a href="#cum-alegi-data-de-confirmare"><span class="guide-step">02</span>Cum alegi data de confirmare</a>
+          </li>
+          <li>
+            <a href="#mesaje-de-reamintire"><span class="guide-step">03</span>Mesaje de reamintire</a>
+          </li>
+          <li>
+            <a href="#invitatii-digitale-pe-whatsapp"
+              ><span class="guide-step">04</span>Invitații digitale pe WhatsApp</a
+            >
+          </li>
+          <li>
+            <a href="#pasul-urmator"><span class="guide-step">05</span>Pasul următor</a>
+          </li>
+        </ol>
+        <!-- /generated:outline -->
+      </nav>
+      <article class="prose guide-body">
+        <h1>Când să trimiți invitațiile</h1>
+        <p class="lead">Cu cât timp înainte să anunți fiecare tip de eveniment și ce termen de confirmare să pui.</p>
+        <p>
+          Dacă trimiți prea devreme, invitații uită; dacă trimiți prea târziu, au deja alte planuri. Mai jos ai
+          intervalele care funcționează cel mai bine. Oferă mai mult timp în sezonul concediilor, de sărbători sau când
+          invitații vin din alt oraș.
+        </p>
 
-      <h2>Calendar pe ocazii</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Ocazie</th>
-              <th scope="col">Trimite invitația</th>
-              <th scope="col">Termen de confirmare</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row"><a href="/ro/invitatii-nunta.html">Nuntă</a></th>
-              <td>Cu 6–8 săptămâni înainte, după un anunț preliminar cu 6–8 luni înainte</td>
-              <td>Cu 3–4 săptămâni înainte</td>
-            </tr>
-            <tr>
-              <th scope="row"><a href="/ro/invitatii-cununie.html">Cununie civilă</a></th>
-              <td>Cu 3–4 săptămâni înainte; 6 săptămâni dacă vin invitați din alt oraș</td>
-              <td>Cu 10–14 zile înainte</td>
-            </tr>
-            <tr>
-              <th scope="row"><a href="/ro/invitatii-botez.html">Botez</a></th>
-              <td>Cu 4–6 săptămâni înainte</td>
-              <td>Cu 2 săptămâni înainte</td>
-            </tr>
-            <tr>
-              <th scope="row"><a href="/ro/invitatii-zi-de-nastere.html">Zi de naștere</a></th>
-              <td>Cu 2–3 săptămâni înainte; 6 săptămâni pentru aniversări rotunde</td>
-              <td>Cu 1 săptămână înainte</td>
-            </tr>
-            <tr>
-              <th scope="row"><a href="/ro/invitatii-casa-noua.html">Casă nouă</a></th>
-              <td>Cu 2–3 săptămâni înainte</td>
-              <td>Opțional pentru vizite libere; cu 1 săptămână înainte pentru cină</td>
-            </tr>
-            <tr>
-              <th scope="row"><a href="/ro/invitatii-absolvire.html">Absolvire</a></th>
-              <td>Cu 3–4 săptămâni înainte</td>
-              <td>Cu 1 săptămână înainte</td>
-            </tr>
-            <tr>
-              <th scope="row"><a href="/ro/invitatii-baby-shower.html">Baby shower</a></th>
-              <td>Cu 4–6 săptămâni înainte</td>
-              <td>Cu 1–2 săptămâni înainte</td>
-            </tr>
-            <tr>
-              <th scope="row"><a href="/ro/invitatii-brunch.html">Brunch</a></th>
-              <td>Cu 2 săptămâni înainte; 3–4 săptămâni pentru restaurant</td>
-              <td>Cu câteva zile înainte de rezervarea finală</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+        <h2 id="calendar-pe-ocazii">Calendar pe ocazii</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Ocazie</th>
+                <th scope="col">Trimite invitația</th>
+                <th scope="col">Termen de confirmare</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row"><a href="/ro/invitatii-nunta.html">Nuntă</a></th>
+                <td>Cu 6–8 săptămâni înainte, după un anunț preliminar cu 6–8 luni înainte</td>
+                <td>Cu 3–4 săptămâni înainte</td>
+              </tr>
+              <tr>
+                <th scope="row"><a href="/ro/invitatii-cununie.html">Cununie civilă</a></th>
+                <td>Cu 3–4 săptămâni înainte; 6 săptămâni dacă vin invitați din alt oraș</td>
+                <td>Cu 10–14 zile înainte</td>
+              </tr>
+              <tr>
+                <th scope="row"><a href="/ro/invitatii-botez.html">Botez</a></th>
+                <td>Cu 4–6 săptămâni înainte</td>
+                <td>Cu 2 săptămâni înainte</td>
+              </tr>
+              <tr>
+                <th scope="row"><a href="/ro/invitatii-zi-de-nastere.html">Zi de naștere</a></th>
+                <td>Cu 2–3 săptămâni înainte; 6 săptămâni pentru aniversări rotunde</td>
+                <td>Cu 1 săptămână înainte</td>
+              </tr>
+              <tr>
+                <th scope="row"><a href="/ro/invitatii-casa-noua.html">Casă nouă</a></th>
+                <td>Cu 2–3 săptămâni înainte</td>
+                <td>Opțional pentru vizite libere; cu 1 săptămână înainte pentru cină</td>
+              </tr>
+              <tr>
+                <th scope="row"><a href="/ro/invitatii-absolvire.html">Absolvire</a></th>
+                <td>Cu 3–4 săptămâni înainte</td>
+                <td>Cu 1 săptămână înainte</td>
+              </tr>
+              <tr>
+                <th scope="row"><a href="/ro/invitatii-baby-shower.html">Baby shower</a></th>
+                <td>Cu 4–6 săptămâni înainte</td>
+                <td>Cu 1–2 săptămâni înainte</td>
+              </tr>
+              <tr>
+                <th scope="row"><a href="/ro/invitatii-brunch.html">Brunch</a></th>
+                <td>Cu 2 săptămâni înainte; 3–4 săptămâni pentru restaurant</td>
+                <td>Cu câteva zile înainte de rezervarea finală</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
-      <h2>Cum alegi data de confirmare</h2>
-      <p>
-        Calculează invers de la ultima decizie pe care o ai de luat. Dacă restaurantul cere numărul final de meniuri cu
-        zece zile înainte, pune confirmarea cu două săptămâni înainte. Scrie mereu o dată clară, precum „Confirmări până
-        pe 5 mai”, nu „cât mai curând”.
-      </p>
+        <h2 id="cum-alegi-data-de-confirmare">Cum alegi data de confirmare</h2>
+        <p>
+          Calculează invers de la ultima decizie pe care o ai de luat. Dacă restaurantul cere numărul final de meniuri
+          cu zece zile înainte, pune confirmarea cu două săptămâni înainte. Scrie mereu o dată clară, precum „Confirmări
+          până pe 5 mai”, nu „cât mai curând”.
+        </p>
 
-      <h2>Mesaje de reamintire</h2>
-      <p>
-        Un mesaj scurt la o zi sau două după termenul de confirmare îi ajută pe cei care au vrut să răspundă și au
-        uitat. Cu două zile înainte de eveniment, poți retrimite linkul invitației pentru ca toată lumea să aibă ora și
-        harta la îndemână.
-      </p>
+        <h2 id="mesaje-de-reamintire">Mesaje de reamintire</h2>
+        <p>
+          Un mesaj scurt la o zi sau două după termenul de confirmare îi ajută pe cei care au vrut să răspundă și au
+          uitat. Cu două zile înainte de eveniment, poți retrimite linkul invitației pentru ca toată lumea să aibă ora
+          și harta la îndemână.
+        </p>
 
-      <h2>Invitații digitale pe WhatsApp</h2>
-      <p>
-        Un link ajunge instant, așa că nu depinzi de tipografie sau livrare. Invitații adaugă evenimentul în calendar și
-        deschid adresa pe Google Maps printr-un singur tap. Trimite linkul prin mesaj personal, nu pe un grup mare, când
-        nu sunt invitați toți membrii grupului.
-      </p>
+        <h2 id="invitatii-digitale-pe-whatsapp">Invitații digitale pe WhatsApp</h2>
+        <p>
+          Un link ajunge instant, așa că nu depinzi de tipografie sau livrare. Invitații adaugă evenimentul în calendar
+          și deschid adresa pe Google Maps printr-un singur tap. Trimite linkul prin mesaj personal, nu pe un grup mare,
+          când nu sunt invitați toți membrii grupului.
+        </p>
 
-      <h2>Pasul următor</h2>
-      <p>
-        Citește <a href="/ro/text-invitatii.html">ghidul de texte pentru invitații</a> pentru formulări pe fiecare rând,
-        apoi <a href="/ro/editor.html">creează invitația ta</a>.
-      </p>
+        <h2 id="pasul-urmator">Pasul următor</h2>
+        <p>
+          Citește <a href="/ro/text-invitatii.html">ghidul de texte pentru invitații</a> pentru formulări pe fiecare
+          rând, apoi <a href="/ro/editor.html">creează invitația ta</a>.
+        </p>
+      </article>
+      <aside class="guide-copy" aria-labelledby="guide-copy-title">
+        <h2 class="guide-copy-title" id="guide-copy-title">Copiază textul în editor</h2>
+        <p>
+          Copiază aceste rânduri în editor. Ele înlocuiesc textul ciornei tale și păstrează modelul, data și adresa.
+        </p>
+        <dl class="guide-sample" id="guideSample" data-template="botez-porumbel">
+          <dt>Rând de introducere</dt>
+          <dd data-field="eyebrow">Cu bucurie vă invităm la</dd>
+          <dt>Titlul evenimentului sau numele</dt>
+          <dd data-field="title">Botezul lui Matei</dd>
+          <dt>Mesaj scurt</dt>
+          <dd data-field="message">După slujbă vă așteptăm la masa festivă la Salonul Dorobanți, de la ora 13:30.</dd>
+          <dt>Cum confirmă invitații</dt>
+          <dd data-field="rsvp">Confirmări până pe 5 mai</dd>
+        </dl>
+        <button class="btn btn-primary" type="button" id="copyWording">Copiază textul în editor</button>
+        <a class="btn btn-ghost btn-small" href="/ro/modele.html">Vezi modelele</a>
+      </aside>
     </main>
 
     <!-- generated:footer -->
@@ -231,6 +309,7 @@
           <a href="/ro/">Acasă</a>
           <a href="/ro/editor.html">Creează invitație</a>
           <a href="/ro/despre.html">Despre</a>
+          <a href="/ro/ajutor.html">Ajutor</a>
           <a href="/ro/confidentialitate.html">Confidențialitate</a>
           <a href="/ro/termeni.html">Termeni</a>
           <a href="mailto:contact@petalpost.ro">Contact</a>
@@ -240,7 +319,7 @@
     </footer>
     <!-- /generated:footer -->
 
-    <script type="module" src="/js/page.js"></script>
+    <script type="module" src="/js/guide.js"></script>
     <script src="/js/analytics.js"></script>
     <script defer src="/_vercel/insights/script.js"></script>
   </body>

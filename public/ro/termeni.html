@@ -85,6 +85,34 @@
         </div>
       </div>
     </header>
+    <dialog class="lang-sheet" id="langSheet" aria-labelledby="langSheetTitle">
+      <form class="lang-sheet-form" method="dialog">
+        <span class="lang-sheet-handle" aria-hidden="true"></span>
+        <button class="lang-sheet-close" type="submit" value="cancel" aria-label="Închide">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+        <h2 class="lang-sheet-title" id="langSheetTitle">Alege limba</h2>
+        <p class="lang-sheet-lead">Petalpost este în engleză și română.</p>
+        <fieldset class="lang-options">
+          <legend class="visually-hidden">Alege limba</legend>
+
+          <label class="lang-option" lang="en">
+            <input type="radio" name="language" value="/terms.html" />
+            <span class="lang-code" aria-hidden="true">EN</span>
+            <span class="lang-name">English</span>
+          </label>
+          <label class="lang-option" lang="ro">
+            <input type="radio" name="language" value="" checked />
+            <span class="lang-code" aria-hidden="true">RO</span>
+            <span class="lang-name">Română</span>
+          </label>
+        </fieldset>
+        <div class="lang-sheet-actions">
+          <button class="btn btn-ghost" type="submit" value="cancel">Renunță</button>
+          <button class="btn btn-primary" type="submit" value="apply">Aplică</button>
+        </div>
+      </form>
+    </dialog>
     <script type="module" src="/js/site-header.js"></script>
     <!-- /generated:header -->
 
@@ -184,6 +212,7 @@
           <a href="/ro/">Acasă</a>
           <a href="/ro/editor.html">Creează invitație</a>
           <a href="/ro/despre.html">Despre</a>
+          <a href="/ro/ajutor.html">Ajutor</a>
           <a href="/ro/confidentialitate.html">Confidențialitate</a>
           <a href="/ro/termeni.html">Termeni</a>
           <a href="mailto:contact@petalpost.ro">Contact</a>

@@ -247,17 +247,12 @@ for (const lang of ['en', 'ro']) {
 
     const guest = await newBrowser(browser);
     await guest.page.goto(invitation);
-    await expect(guest.page.locator('.editor-head h1')).toHaveText(copy.endedHeading);
-    await expect(guest.page.locator('#status')).toHaveText(copy.endedMessage);
-    await expect(guest.page.locator('#previewCard')).toBeHidden();
+    await expect(guest.page.locator('main h1')).toHaveText(copy.endedHeading);
     await expect(guest.page.getByText(copy.title)).toBeHidden();
 
     const invited = await newBrowser(browser);
     await invited.page.goto(personal);
-    await expect(invited.page.locator('.editor-head h1')).toHaveText(copy.endedHeading);
-    await expect(invited.page.locator('#status')).toHaveText(copy.endedMessage);
-    await expect(invited.page.locator('#previewCard')).toBeHidden();
-    await expect(invited.page.locator('#personalSections')).toBeHidden();
+    await expect(invited.page.locator('main h1')).toHaveText(copy.endedHeading);
     await expect(invited.page.getByText('Familia Radu')).toBeHidden();
     expect([...host.problems, ...guest.problems, ...invited.problems]).toEqual([]);
   });

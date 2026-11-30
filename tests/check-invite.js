@@ -4,11 +4,12 @@
 // link in English and Romanian, the reminder message with its greeting and personal link in English and Romanian,
 // the party update message with its greeting, update and personal link in English and Romanian, invite records and
 // their mode, published records with an optional mode, envelope styles with each template's default in both languages,
-// the characters left in a limited field, storage writes, the stored published event identity, template switching,
-// template ids, Romanian localization coverage, the same UI string and API message keys in English and Romanian, the
-// Romanian occasion order, Romanian-only occasions kept out of the English catalog, 24-hour time formatting, the
-// calendar file with its alarms, the report link, the choice of when the Romanian language banner shows and where it
-// links, or party update-notice validation and party sub-event subset normalization break.
+// the characters left in a limited field, storage writes, guide wording copied into the stored draft or the editor
+// link, the stored published event identity, template switching, template ids, Romanian localization coverage, the same
+// UI string and API message keys in English and Romanian, the Romanian occasion order, Romanian-only occasions kept out
+// of the English catalog, 24-hour time formatting, the calendar file with its alarms, the report link, the choice of
+// when the Romanian language banner shows and where it links, or party update-notice validation and party sub-event
+// subset normalization break.
 // Run: pnpm exec node tests/check-invite.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -507,6 +508,50 @@ check('the guest view writes nothing', guestStore.items.size, 0);
 const ownerStore = memory();
 ctx.saveDraft(owner, ownerStore);
 check('the owner draft survives a reload', ctx.openInvite(ctx.storedInvite(ownerStore)), owner);
+
+// Copy wording to editor: a guide's wording replaces the draft's text and keeps everything else.
+const WORDING = {
+  eyebrow: 'Please join us for',
+  title: 'Lena and Omar',
+  hosts: 'With love',
+  message: 'Hi',
+  rsvp: 'Reply',
+};
+const DRAFT_ID = 'BBBBBBBBBBBBBBBBBBBBBB';
+// The editor address opens the copied draft by its id, so a signed-in editor, which moves the browser's draft to the
+// account under that id, opens it too.
+test("copied wording replaces the stored draft's text and keeps its id, template, details and colors", () => {
+  const store = memory();
+  const draft = { ...ctx.openInvite({ search: '?t=wedding' }), draftId: DRAFT_ID };
+  ctx.updateInvite(draft, 'venue', 'The Old Mill');
+  ctx.updateInvite(draft, 'accent', ctx.ACCENTS[1].hex);
+  ctx.saveDraft(draft, store);
+  assert.equal(ctx.copyWording(store, { ...WORDING, venue: 'Ignored' }, 'birthday'), `/editor.html?draft=${DRAFT_ID}`);
+  const opened = ctx.openInvite(ctx.storedInvite(store));
+  assert.equal(opened.t, 'wedding');
+  assert.equal(opened.draftId, DRAFT_ID);
+  assert.deepEqual(opened.d, { ...draft.d, ...WORDING });
+});
+
+test('copied wording without a draft starts the given template, in the page language', () => {
+  const store = memory();
+  const path = ctx.copyWording(store, { title: 'Nunta Elenei' }, 'cununie-verighete', 'ro');
+  const opened = ctx.openInvite({ ...ctx.storedInvite(store, 'ro'), lang: 'ro' });
+  assert.equal(path, `/ro/editor.html?draft=${opened.draftId}`);
+  assert.match(opened.draftId, /^[A-Za-z0-9_-]{22}$/);
+  assert.equal(opened.t, 'cununie-verighete');
+  assert.equal(opened.d.title, 'Nunta Elenei');
+  assert.equal(store.items.has('petalpost:draft'), false);
+});
+
+test('copied wording that storage refuses opens the editor with the draft after #d=', () => {
+  const path = ctx.copyWording(memory(0), WORDING, 'wedding');
+  assert.match(path, /^\/editor\.html#d=/);
+  const opened = ctx.openInvite({ hash: path.slice(path.indexOf('#')) });
+  assert.equal(opened.guest, false);
+  assert.equal(opened.t, 'wedding');
+  assert.equal(opened.d.title, WORDING.title);
+});
 
 // Published events: an invitation link opens the event as a guest; the owner's browser keeps the event identity
 // {id, secret, version} under its own key, and the guest view never reads or writes it.

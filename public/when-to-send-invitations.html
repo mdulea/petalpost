@@ -115,96 +115,175 @@
         </div>
       </div>
     </header>
+    <dialog class="lang-sheet" id="langSheet" aria-labelledby="langSheetTitle">
+      <form class="lang-sheet-form" method="dialog">
+        <span class="lang-sheet-handle" aria-hidden="true"></span>
+        <button class="lang-sheet-close" type="submit" value="cancel" aria-label="Close">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+        <h2 class="lang-sheet-title" id="langSheetTitle">Choose a language</h2>
+        <p class="lang-sheet-lead">Petalpost is in English and Romanian.</p>
+        <fieldset class="lang-options">
+          <legend class="visually-hidden">Choose a language</legend>
+
+          <label class="lang-option" lang="en">
+            <input type="radio" name="language" value="" checked />
+            <span class="lang-code" aria-hidden="true">EN</span>
+            <span class="lang-name">English</span>
+          </label>
+          <label class="lang-option" lang="ro">
+            <input type="radio" name="language" value="/ro/cand-sa-trimiti-invitatiile.html" />
+            <span class="lang-code" aria-hidden="true">RO</span>
+            <span class="lang-name">Română</span>
+          </label>
+        </fieldset>
+        <div class="lang-sheet-actions">
+          <button class="btn btn-ghost" type="submit" value="cancel">Cancel</button>
+          <button class="btn btn-primary" type="submit" value="apply">Apply</button>
+        </div>
+      </form>
+    </dialog>
     <script type="module" src="/js/site-header.js"></script>
     <!-- /generated:header -->
 
-    <main class="prose" id="main">
-      <h1>When to send invitations</h1>
-      <p class="lead">How much notice to give for each kind of event, and when to ask guests to reply.</p>
-      <p>
-        Send too early and guests forget; too late and they already have plans. These are the usual windows. Give more
-        notice when guests travel, during holidays, or in a busy season such as graduations and summer weddings.
-      </p>
+    <main class="guide" id="main">
+      <nav class="crumbs guide-crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="/">Home</a></li>
+          <li aria-current="page">When to send invitations</li>
+        </ol>
+      </nav>
+      <nav class="guide-outline" aria-labelledby="guide-outline-title">
+        <!-- generated:outline -->
+        <p class="guide-outline-title" id="guide-outline-title">Guide outline</p>
+        <ol>
+          <li>
+            <a href="#timing-by-occasion"><span class="guide-step">01</span>Timing by occasion</a>
+          </li>
+          <li>
+            <a href="#choosing-a-reply-date"><span class="guide-step">02</span>Choosing a reply date</a>
+          </li>
+          <li>
+            <a href="#reminders"><span class="guide-step">03</span>Reminders</a>
+          </li>
+          <li>
+            <a href="#save-the-dates"><span class="guide-step">04</span>Save-the-dates</a>
+          </li>
+          <li>
+            <a href="#digital-invitations"><span class="guide-step">05</span>Digital invitations</a>
+          </li>
+          <li>
+            <a href="#next-steps"><span class="guide-step">06</span>Next steps</a>
+          </li>
+        </ol>
+        <!-- /generated:outline -->
+      </nav>
+      <article class="prose guide-body">
+        <h1>When to send invitations</h1>
+        <p class="lead">How much notice to give for each kind of event, and when to ask guests to reply.</p>
+        <p>
+          Send too early and guests forget; too late and they already have plans. These are the usual windows. Give more
+          notice when guests travel, during holidays, or in a busy season such as graduations and summer weddings.
+        </p>
 
-      <h2>Timing by occasion</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Occasion</th>
-              <th scope="col">Send the invitation</th>
-              <th scope="col">Ask for replies by</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row"><a href="birthday-invitations.html">Birthday</a></th>
-              <td>2 to 3 weeks before; 6 weeks for a milestone with travel</td>
-              <td>1 week before</td>
-            </tr>
-            <tr>
-              <th scope="row"><a href="wedding-invitations.html">Wedding</a></th>
-              <td>6 to 8 weeks before, after a save-the-date 6 to 8 months out</td>
-              <td>3 to 4 weeks before</td>
-            </tr>
-            <tr>
-              <th scope="row"><a href="baby-shower-invitations.html">Baby shower</a></th>
-              <td>4 to 6 weeks before</td>
-              <td>1 to 2 weeks before</td>
-            </tr>
-            <tr>
-              <th scope="row"><a href="brunch-invitations.html">Brunch</a></th>
-              <td>2 weeks before; 3 to 4 weeks for a restaurant or holiday</td>
-              <td>A few days before the booking deadline</td>
-            </tr>
-            <tr>
-              <th scope="row"><a href="graduation-invitations.html">Graduation</a></th>
-              <td>3 to 4 weeks before</td>
-              <td>1 week before</td>
-            </tr>
-            <tr>
-              <th scope="row"><a href="housewarming-invitations.html">Housewarming</a></th>
-              <td>2 to 3 weeks before</td>
-              <td>Optional for an open house; 1 week before for a dinner</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+        <h2 id="timing-by-occasion">Timing by occasion</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Occasion</th>
+                <th scope="col">Send the invitation</th>
+                <th scope="col">Ask for replies by</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row"><a href="birthday-invitations.html">Birthday</a></th>
+                <td>2 to 3 weeks before; 6 weeks for a milestone with travel</td>
+                <td>1 week before</td>
+              </tr>
+              <tr>
+                <th scope="row"><a href="wedding-invitations.html">Wedding</a></th>
+                <td>6 to 8 weeks before, after a save-the-date 6 to 8 months out</td>
+                <td>3 to 4 weeks before</td>
+              </tr>
+              <tr>
+                <th scope="row"><a href="baby-shower-invitations.html">Baby shower</a></th>
+                <td>4 to 6 weeks before</td>
+                <td>1 to 2 weeks before</td>
+              </tr>
+              <tr>
+                <th scope="row"><a href="brunch-invitations.html">Brunch</a></th>
+                <td>2 weeks before; 3 to 4 weeks for a restaurant or holiday</td>
+                <td>A few days before the booking deadline</td>
+              </tr>
+              <tr>
+                <th scope="row"><a href="graduation-invitations.html">Graduation</a></th>
+                <td>3 to 4 weeks before</td>
+                <td>1 week before</td>
+              </tr>
+              <tr>
+                <th scope="row"><a href="housewarming-invitations.html">Housewarming</a></th>
+                <td>2 to 3 weeks before</td>
+                <td>Optional for an open house; 1 week before for a dinner</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
-      <h2>Choosing a reply date</h2>
-      <p>
-        Work backwards from your last decision. If the caterer needs numbers ten days ahead, ask for replies two weeks
-        ahead. If you are baking the cake yourself, a few days is enough. Always write an actual date, such as "RSVP by
-        December 5", rather than "soon".
-      </p>
+        <h2 id="choosing-a-reply-date">Choosing a reply date</h2>
+        <p>
+          Work backwards from your last decision. If the caterer needs numbers ten days ahead, ask for replies two weeks
+          ahead. If you are baking the cake yourself, a few days is enough. Always write an actual date, such as "RSVP
+          by December 5", rather than "soon".
+        </p>
 
-      <h2>Reminders</h2>
-      <p>
-        A short reminder a day or two after the reply date catches the people who meant to answer. A second one, two or
-        three days before the event, with the time and address, helps everyone who said yes. A digital invite makes this
-        easy: send the same link again with a one-line message.
-      </p>
+        <h2 id="reminders">Reminders</h2>
+        <p>
+          A short reminder a day or two after the reply date catches the people who meant to answer. A second one, two
+          or three days before the event, with the time and address, helps everyone who said yes. A digital invite makes
+          this easy: send the same link again with a one-line message.
+        </p>
 
-      <h2>Save-the-dates</h2>
-      <p>
-        A save-the-date only asks guests to keep the day free. Send one when guests need to book travel or time off:
-        weddings, destination birthdays and big reunions. Six to eight months is usual, and up to a year for a
-        destination wedding. Everyday parties do not need one.
-      </p>
+        <h2 id="save-the-dates">Save-the-dates</h2>
+        <p>
+          A save-the-date only asks guests to keep the day free. Send one when guests need to book travel or time off:
+          weddings, destination birthdays and big reunions. Six to eight months is usual, and up to a year for a
+          destination wedding. Everyday parties do not need one.
+        </p>
 
-      <h2>Digital invitations</h2>
-      <p>
-        A link arrives instantly, so you can send it closer to the date than a printed card. It also lets guests add the
-        event to their calendar and open the address on a map in one tap, which cuts down on "what time was it again?"
-        messages. Send it in a personal message rather than a group chat when the guest list is not everyone in the
-        group.
-      </p>
+        <h2 id="digital-invitations">Digital invitations</h2>
+        <p>
+          A link arrives instantly, so you can send it closer to the date than a printed card. It also lets guests add
+          the event to their calendar and open the address on a map in one tap, which cuts down on "what time was it
+          again?" messages. Send it in a personal message rather than a group chat when the guest list is not everyone
+          in the group.
+        </p>
 
-      <h2>Next steps</h2>
-      <p>
-        Read the <a href="invitation-wording.html">invitation wording guide</a> for what to write on each line, then
-        <a href="editor.html">make your invite</a>.
-      </p>
+        <h2 id="next-steps">Next steps</h2>
+        <p>
+          Read the <a href="invitation-wording.html">invitation wording guide</a> for what to write on each line, then
+          <a href="editor.html">make your invite</a>.
+        </p>
+      </article>
+      <aside class="guide-copy" aria-labelledby="guide-copy-title">
+        <h2 class="guide-copy-title" id="guide-copy-title">Copy wording to editor</h2>
+        <p>
+          Copy these lines into the editor. They replace the text of your draft and keep its design, date and address.
+        </p>
+        <dl class="guide-sample" id="guideSample" data-template="wedding">
+          <dt>Opening line</dt>
+          <dd data-field="eyebrow">Together with their families</dd>
+          <dt>Event name or names</dt>
+          <dd data-field="title">Lena and Omar</dd>
+          <dt>Short note</dt>
+          <dd data-field="message">Dinner and dancing to follow. Cocktail attire.</dd>
+          <dt>How to reply</dt>
+          <dd data-field="rsvp">RSVP by December 5</dd>
+        </dl>
+        <button class="btn btn-primary" type="button" id="copyWording">Copy wording to editor</button>
+        <a class="btn btn-ghost btn-small" href="/templates.html">Browse templates</a>
+      </aside>
     </main>
 
     <!-- generated:footer -->
@@ -230,6 +309,7 @@
           <a href="/">Home</a>
           <a href="/editor.html">Make an invite</a>
           <a href="/about.html">About</a>
+          <a href="/help.html">Help</a>
           <a href="/privacy.html">Privacy</a>
           <a href="/terms.html">Terms</a>
           <a href="mailto:contact@petalpost.ro">Contact</a>
@@ -239,7 +319,7 @@
     </footer>
     <!-- /generated:footer -->
 
-    <script type="module" src="js/page.js"></script>
+    <script type="module" src="/js/guide.js"></script>
     <script src="js/analytics.js"></script>
     <script defer src="/_vercel/insights/script.js"></script>
   </body>

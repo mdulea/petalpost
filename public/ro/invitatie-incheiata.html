@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Această invitație s-a încheiat | Petalpost</title>
+    <meta name="description" content="Această invitație s-a încheiat." />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- The server sends this page with status 410 for every link of an ended invitation, at /e/{id} and /ro/e/{id},
+         so every URL here starts at the site root. -->
+    <link rel="stylesheet" href="/css/fonts.css" />
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Sari la conținut</a>
+    <!-- generated:header -->
+    <header class="site-header">
+      <div class="header-bar">
+        <a class="brand" href="/ro/" aria-label="Petalpost acasă"
+          ><svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+            <rect x="3.5" y="9" width="33" height="23" rx="4" fill="#FBEFE7" stroke="#A9524C" stroke-width="2" />
+            <path
+              d="M5 11.5l15 10.5 15-10.5"
+              fill="none"
+              stroke="#A9524C"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <path d="M20 17.2c3.6 1.6 4.6 5.6 0 9.6-4.6-4-3.6-8 0-9.6z" fill="#5B7A52" />
+            <path d="M20 19.4v6" stroke="#FBEFE7" stroke-width="1.1" stroke-linecap="round" /></svg
+          ><span class="brand-name">Petalpost</span></a
+        >
+        <nav class="nav" aria-label="Navigare principală">
+          <a class="nav-link" href="/ro/#occasions">Ocazii</a><a class="nav-link" href="/ro/modele.html">Modele</a
+          ><a class="nav-link" href="/ro/text-invitatii.html">Ghiduri</a>
+        </nav>
+        <div class="header-actions">
+          <a class="pill pill-lang" href="/invitation-ended.html" hreflang="en" lang="en" aria-label="English">EN</a>
+          <a class="pill pill-account" href="/ro/autentificare.html" data-account-sign-in
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21a8 8 0 0 1 16 0" /></svg
+            ><span class="account-label">Conectare</span></a
+          >
+          <details class="account-menu" data-account-menu hidden>
+            <summary class="pill pill-account">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21a8 8 0 0 1 16 0" /></svg
+              ><span class="account-label">Cont</span>
+            </summary>
+            <div class="account-panel">
+              <p class="account-email" data-account-email></p>
+              <a class="account-link" href="/ro/invitatiile-mele.html">Invitațiile mele</a>
+              <a class="account-link" href="/ro/setari-cont.html">Setările contului</a>
+              <button class="btn btn-small btn-ghost" type="button" data-account-sign-out>Deconectare</button>
+            </div>
+          </details>
+          <a class="pill pill-cta" href="/ro/editor.html"
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg
+            ><span class="cta-label">Creează invitația</span></a
+          >
+        </div>
+      </div>
+    </header>
+    <dialog class="lang-sheet" id="langSheet" aria-labelledby="langSheetTitle">
+      <form class="lang-sheet-form" method="dialog">
+        <span class="lang-sheet-handle" aria-hidden="true"></span>
+        <button class="lang-sheet-close" type="submit" value="cancel" aria-label="Închide">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+        <h2 class="lang-sheet-title" id="langSheetTitle">Alege limba</h2>
+        <p class="lang-sheet-lead">Petalpost este în engleză și română.</p>
+        <fieldset class="lang-options">
+          <legend class="visually-hidden">Alege limba</legend>
+
+          <label class="lang-option" lang="en">
+            <input type="radio" name="language" value="/invitation-ended.html" />
+            <span class="lang-code" aria-hidden="true">EN</span>
+            <span class="lang-name">English</span>
+          </label>
+          <label class="lang-option" lang="ro">
+            <input type="radio" name="language" value="" checked />
+            <span class="lang-code" aria-hidden="true">RO</span>
+            <span class="lang-name">Română</span>
+          </label>
+        </fieldset>
+        <div class="lang-sheet-actions">
+          <button class="btn btn-ghost" type="submit" value="cancel">Renunță</button>
+          <button class="btn btn-primary" type="submit" value="apply">Aplică</button>
+        </div>
+      </form>
+    </dialog>
+    <script type="module" src="/js/site-header.js"></script>
+    <!-- /generated:header -->
+
+    <main class="ended" id="main">
+      <div class="ended-art">
+        <svg class="ended-envelope" viewBox="0 0 240 180" aria-hidden="true">
+          <rect x="20" y="52" width="200" height="118" rx="8" fill="#efe3d0" stroke="#b89c80" stroke-width="2" />
+          <path d="M22 60 120 126 22 166Z" fill="#e8c3b8" />
+          <path d="M218 60 120 126 218 166Z" fill="#b9c9ae" />
+          <path
+            d="M24 168 120 110 216 168Z"
+            fill="#f4e9da"
+            stroke="#b89c80"
+            stroke-width="1.5"
+            stroke-linejoin="round"
+          />
+          <path
+            class="ended-flap"
+            d="M21 53 120 122 219 53Z"
+            fill="#f7eee2"
+            stroke="#b89c80"
+            stroke-width="2"
+            stroke-linejoin="round"
+          />
+          <g class="ended-seal">
+            <circle cx="120" cy="118" r="15" fill="#6b3f35" />
+            <circle cx="120" cy="118" r="10.5" fill="none" stroke="#8f5a4c" stroke-width="1.5" />
+            <path
+              d="M120 126v-12m0 4c-3-1-5-3-5-6m5 3c3-1 5-3 5-6"
+              fill="none"
+              stroke="#e2c9a8"
+              stroke-width="1.4"
+              stroke-linecap="round"
+            />
+          </g>
+        </svg>
+      </div>
+      <h1>Această invitație s-a încheiat</h1>
+      <p class="lead">Linkul ei nu mai deschide invitația și nu mai primește răspunsuri.</p>
+      <p>
+        Dacă mai ai nevoie de detalii, întreabă persoana care ți-a trimis linkul. Sau creează-ți gratuit propria
+        invitație.
+      </p>
+      <div class="ended-actions">
+        <a class="btn btn-ghost" href="/ro/modele.html">Vezi modelele</a>
+        <a class="btn btn-primary" href="/ro/editor.html"
+          ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg
+          >Creează invitația</a
+        >
+      </div>
+    </main>
+
+    <!-- generated:footer -->
+    <footer class="site-footer">
+      <p class="footer-tagline">Petalpost. Făcut pentru oamenii pe care îi aduni cu drag.</p>
+      <nav class="footer-nav" aria-label="Subsol">
+        <div class="footer-group">
+          <p class="footer-title">Ocazii</p>
+          <a href="/ro/invitatii-nunta.html">Invitații de nuntă</a
+          ><a href="/ro/invitatii-cununie.html">Invitații de cununie civilă</a
+          ><a href="/ro/invitatii-botez.html">Invitații de botez</a><a href="/ro/invitatii-mot.html">Invitații de moț</a
+          ><a href="/ro/invitatii-zi-de-nastere.html">Invitații de zi de naștere</a
+          ><a href="/ro/invitatii-casa-noua.html">Invitații de casă nouă</a
+          ><a href="/ro/invitatii-absolvire.html">Invitații de absolvire</a
+          ><a href="/ro/invitatii-baby-shower.html">Invitații de baby shower</a
+          ><a href="/ro/invitatii-brunch.html">Invitații de brunch</a>
+        </div>
+        <div class="footer-group">
+          <p class="footer-title">Ghiduri</p>
+          <a href="/ro/text-invitatii.html">Texte pentru invitații</a>
+          <a href="/ro/cand-sa-trimiti-invitatiile.html">Când să trimiți invitațiile</a>
+          <a href="/ro/invitatii-digitale-sau-tiparite.html">Invitații digitale sau tipărite</a>
+        </div>
+        <div class="footer-group">
+          <p class="footer-title">Petalpost</p>
+          <a href="/ro/">Acasă</a>
+          <a href="/ro/editor.html">Creează invitație</a>
+          <a href="/ro/despre.html">Despre</a>
+          <a href="/ro/ajutor.html">Ajutor</a>
+          <a href="/ro/confidentialitate.html">Confidențialitate</a>
+          <a href="/ro/termeni.html">Termeni</a>
+          <a href="mailto:contact@petalpost.ro">Contact</a>
+          <a href="/" hreflang="en" lang="en">English</a>
+        </div>
+      </nav>
+    </footer>
+    <!-- /generated:footer -->
+
+    <script src="/js/analytics.js"></script>
+    <script defer src="/_vercel/insights/script.js"></script>
+  </body>
+</html>
