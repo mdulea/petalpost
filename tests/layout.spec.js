@@ -31,7 +31,8 @@ const LANDSCAPES = [
   { width: 1133, height: 744 },
 ];
 const VIEWPORTS = [...WIDTHS.map((width) => ({ width, height: 900 })), ...LANDSCAPES];
-const onDevice = (viewport) => PHONES_AND_TABLETS.includes(viewport.width) || LANDSCAPES.includes(viewport);
+const onDevice = ({ width, height }) =>
+  PHONES_AND_TABLETS.includes(width) || LANDSCAPES.some((l) => l.width === width && l.height === height);
 // The viewports of a project: every one in Chromium, and the device ones where Playwright emulates a phone.
 const viewportsFor = (isMobile) => (isMobile ? VIEWPORTS.filter(onDevice) : VIEWPORTS);
 const NOT_A_DEVICE = 'no iPhone or iPad has this viewport';
@@ -145,6 +146,7 @@ test('the editor keeps its grid at every viewport', async ({ page, isMobile }) =
 // viewport, so the viewports spread across workers and CI shards.
 for (const viewport of VIEWPORTS.filter(({ width }) => width <= 960)) {
   const at = `${viewport.width}x${viewport.height}`;
+  // A group of one test, so the skip below applies to that test only.
   test.describe(() => {
     test.skip(({ isMobile }) => isMobile && !onDevice(viewport), NOT_A_DEVICE);
 
@@ -187,10 +189,11 @@ const STICKY_PAGES = [
   { path: '/', href: 'editor.html', label: 'Create invite' },
   { path: '/ro/', href: '/ro/editor.html', label: 'Creează invitație' },
 ];
-// The narrow viewports of the project, and 640px, where the bar stops showing.
+// The narrow viewports of the project, and the first wide one: 640px, where the bar stops showing, or in WebKit the
+// iPad mini at 744px, the narrowest device of 640px or more.
 const stickyWidths = (isMobile) => [
   ...viewportsFor(isMobile).filter(({ width }) => width < 640),
-  { width: 640, height: 900 },
+  { width: isMobile ? 744 : 640, height: 900 },
 ];
 
 // Scrolls the landing page to the place, waits for the Create invite bar to finish sliding, and returns whether it
@@ -297,6 +300,7 @@ test('the Create invite bar slides in, and appears without motion under reduced 
 for (const { path } of STICKY_PAGES) {
   for (const viewport of [320, 390, 639].map((width) => ({ width, height: 900 }))) {
     const at = `${path} ${viewport.width}x${viewport.height}`;
+    // A group of one test, so the skip below applies to that test only.
     test.describe(() => {
       test.skip(({ isMobile }) => isMobile && !onDevice(viewport), NOT_A_DEVICE);
 
