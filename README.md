@@ -171,9 +171,9 @@ A guest cannot see other guests' replies or the totals.
 - `tests/` holds the checks that `pnpm check` runs:
   - `check-*.js` are the Node checks that `pnpm test` runs. The header comment of `check-site.js` states what the file covers, and the header comment of each other file lists what it checks.
   - `api-setup.js` starts the API against an in-memory PGlite database and publishes an invitation for the Node checks, `passkey-authenticator.js` is the software authenticator of the passkey checks, and `browser-setup.js` holds the page watcher, the separate browser and the publish step of the browser tests.
-  - `browser.spec.js`, `rsvp.spec.js`, `guest-list.spec.js`, `passkey.spec.js`, `sub-events.spec.js`, `sub-event-replies.spec.js`, `meal-choices.spec.js`, `party-sub-events.spec.js` and `layout.spec.js` hold the browser tests that `pnpm test:browser` runs. `rsvp.spec.js` publishes, replies and manages invitations through the real API, with a separate browser for the host and each guest. `layout.spec.js` checks alignment, target sizes and that the Preview button never covers the focused field. It runs at both sides of every width breakpoint in `public/css/styles.css` and at common phone, tablet and desktop sizes up to 4K.
+  - `browser.spec.js`, `rsvp.spec.js`, `guest-list.spec.js`, `passkey.spec.js`, `sub-events.spec.js`, `sub-event-replies.spec.js`, `meal-choices.spec.js`, `party-sub-events.spec.js` and `layout.spec.js` hold the browser tests that `pnpm test:browser` runs. `rsvp.spec.js` publishes, replies and manages invitations through the real API, with a separate browser for the host and each guest. `layout.spec.js` checks alignment, target sizes and that the Preview button never covers the focused field. In Chromium it runs at both sides of every width breakpoint in `public/css/styles.css` and at common phone, tablet and desktop sizes up to 4K. In WebKit, which emulates an iPhone, it runs at iPhone and iPad sizes only.
   - Playwright writes its output to `node_modules/.cache/playwright/`. Every tool already ignores `node_modules/`.
-- `.github/workflows/checks.yml` runs `pnpm check` on each pull request event and on each push to `main`.
+- `.github/workflows/checks.yml` runs the scripts of `pnpm check` on each pull request event and on each push to `main`, in parallel jobs. `tests/check-ci.js` fails when the workflow leaves a script out.
 - `.claude/settings.json` runs `scripts/command-guard.js` before each shell command that Claude Code runs.
 - `.claude/skills/sweep/` is the Claude Code skill behind `/sweep`. It writes each run's session results, retrospectives and report to `.sweep/`, which git ignores.
 - `docs/petalpost-flow.html` is a diagram of the site flow, and `docs/decisions/` holds the recorded decisions.
@@ -186,6 +186,7 @@ A guest cannot see other guests' replies or the totals.
 | All checks          | `pnpm check`                                                       |
 | Fast checks         | `pnpm check:fast`                                                  |
 | Test suite          | `pnpm test`                                                        |
+| Node checks         | `pnpm test:node`                                                   |
 | One check file      | `pnpm exec node tests/check-invite.js`                             |
 | Filtered check file | `pnpm exec node --test-name-pattern="sitemap" tests/check-site.js` |
 | Check names         | `pnpm exec node --test --test-reporter=spec tests/check-site.js`   |
@@ -213,7 +214,11 @@ It then runs `pnpm pages`, so the page dates in `scripts/lastmod.json` come from
 Prettier wraps code at 120 columns and leaves comments alone, so ESLint rejects a comment line longer than 120 columns, and you rewrap it by hand.
 Run it before `check`. `check` reports formatting and lint errors and never rewrites a file.
 
-`check` runs `test`, `typecheck` and `test:browser` in that order, and CI runs the same command.
+`check` runs `test`, `typecheck` and `test:browser` in that order.
+CI runs the same scripts in parallel jobs, splits the browser tests of each browser into shards, and fails its `checks` job when any of them fails.
+In CI, a failed browser test runs once more, and a test that passes only on that retry still fails the run as flaky.
+Each browser shard uploads a blob report with every test's duration.
+To read them as one report, run `gh run download <run id> -p "blob-*" -D blob` and then `pnpm exec playwright merge-reports --reporter html blob/*`.
 
 `shot` writes a PNG of a page, or of the first element that a CSS selector matches, such as `pnpm shot editor.html "#previewCard" card.png` for a template's artwork.
 Without a selector, it writes the full page.
@@ -221,12 +226,13 @@ It starts `scripts/server.js` on a free port with an in-memory database, so it r
 When the selector matches nothing or the path answers with an error status, it writes no file and exits with status 1.
 Git Bash rewrites an argument that starts with `/` into a Windows path, so write the path without the leading `/`, such as `ro/` for the Romanian home page.
 
-`test` runs the Prettier format check, ESLint and the browser port, command guard, contrast, countdown, DOM-free, filter, invite, paths, RSVP, screenshot, site and worktree checks in `tests/` with the Node.js test runner.
+`test` runs the Prettier format check, ESLint and `test:node`, which runs the browser port, CI workflow, command guard, contrast, countdown, DOM-free, filter, invite, paths, RSVP, screenshot, site and worktree checks in `tests/` with the Node.js test runner.
 The RSVP and site checks run the API against an in-memory PGlite database.
 It does not run the type check or the browser tests.
 
 `test:browser` starts `scripts/server.js` with an in-memory database and runs the Playwright tests in Chromium. It runs the layout tests and the tests tagged `@webkit` in WebKit too, because Safari sizes date and time inputs differently. The tagged tests check the focus and error descriptions of the reply form in Safari.
-WebKit spreads its tests over at most 4 workers, so the layout tests finish in about 2 minutes. CI keeps them on one worker, because its 4 cores slow two WebKit workers past the test timeouts.
+Tests of one file run in parallel, and WebKit spreads its tests over at most 4 workers. On a 12-core developer machine, the whole browser suite takes about 2.5 minutes.
+The layout tests that walk the focus through a page run once for each viewport. In WebKit, a viewport that no iPhone or iPad has is skipped.
 Before the first run, install the browsers with `pnpm exec playwright install chromium webkit`.
 The main checkout and CI run the server on port 4321.
 Each worktree runs it on a port between 4400 and 4999 that is derived from the worktree's path, so worktrees can run their browser checks at the same time, and a worktree gets the same port on every run.
