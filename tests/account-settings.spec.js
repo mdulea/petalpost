@@ -25,6 +25,9 @@ test('a host who forgot the password sets a new one through the emailed link', a
   await page.goto('sign-in.html');
   await page.getByRole('link', { name: 'Forgot your password?' }).click();
   await expect(page).toHaveURL(/\/reset-password\.html$/);
+  // The URL changes before account.js attaches the submit handler, and a submit without it reloads the page. The load
+  // event comes after the page's module scripts run.
+  await page.waitForLoadState('load');
   await page.fill('#accountEmail', email);
   await page.getByRole('button', { name: 'Send a reset link' }).click();
   await expect(page.locator('#accountStatus')).toHaveText(
