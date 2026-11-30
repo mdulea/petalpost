@@ -2,7 +2,7 @@
 // scripts/occasions.js and scripts/occasions-ro.js: one page per occasion in English and Romanian, and the
 // regions between <!-- generated:NAME --> and <!-- /generated:NAME --> markers in public/ and public/ro/ pages, which
 // are the hreflang links, JSON-LD structured data, landing galleries, landing template counts, the template feed
-// filters and cards, occasion links and every page header and footer.
+// filters and cards, occasion links, guide outlines and every page header and footer.
 // It also writes sitemap.xml with every indexed page and its lastmod date. scripts/lastmod.json keeps each indexed
 // page's date with a fingerprint of its content: the page text outside its generated regions, or the occasion copy of
 // an occasion page. A page whose fingerprint changed gets today's UTC date, so a change inside a generated region, such
@@ -86,6 +86,7 @@ const PAGE_COPY = {
     footerHome: { href: '/', label: 'Home' },
     footerEditor: { href: '/editor.html', label: 'Make an invite' },
     footerAbout: { href: '/about.html', label: 'About' },
+    footerHelp: { href: '/help.html', label: 'Help' },
     footerPrivacy: { href: '/privacy.html', label: 'Privacy' },
     footerTerms: { href: '/terms.html', label: 'Terms' },
     footerContact: 'Contact',
@@ -93,6 +94,14 @@ const PAGE_COPY = {
     switchShort: 'RO',
     switchLabel: 'Română',
     switchLang: 'ro',
+    langSheet: {
+      title: 'Choose a language',
+      lead: 'Petalpost is in English and Romanian.',
+      close: 'Close',
+      cancel: 'Cancel',
+      apply: 'Apply',
+    },
+    outline: 'Guide outline',
     currency: 'USD',
     ogLocale: 'en_US',
     ogImage: `${ORIGIN}/og-image.png`,
@@ -131,6 +140,7 @@ const PAGE_COPY = {
     footerHome: { href: '/ro/', label: 'Acasă' },
     footerEditor: { href: '/ro/editor.html', label: 'Creează invitație' },
     footerAbout: { href: '/ro/despre.html', label: 'Despre' },
+    footerHelp: { href: '/ro/ajutor.html', label: 'Ajutor' },
     footerPrivacy: { href: '/ro/confidentialitate.html', label: 'Confidențialitate' },
     footerTerms: { href: '/ro/termeni.html', label: 'Termeni' },
     footerContact: 'Contact',
@@ -138,6 +148,14 @@ const PAGE_COPY = {
     switchShort: 'EN',
     switchLabel: 'English',
     switchLang: 'en',
+    langSheet: {
+      title: 'Alege limba',
+      lead: 'Petalpost este în engleză și română.',
+      close: 'Închide',
+      cancel: 'Renunță',
+      apply: 'Aplică',
+    },
+    outline: 'Cuprinsul ghidului',
     currency: 'RON',
     ogLocale: 'ro_RO',
     ogImage: `${ORIGIN}/ro/og-image.png`,
@@ -296,6 +314,7 @@ const footer = (lang) => {
         <a href="${copy.footerHome.href}">${copy.footerHome.label}</a>
         <a href="${copy.footerEditor.href}">${copy.footerEditor.label}</a>
         <a href="${copy.footerAbout.href}">${copy.footerAbout.label}</a>
+        <a href="${copy.footerHelp.href}">${copy.footerHelp.label}</a>
         <a href="${copy.footerPrivacy.href}">${copy.footerPrivacy.label}</a>
         <a href="${copy.footerTerms.href}">${copy.footerTerms.label}</a>
         <a href="mailto:${CONTACT}">${copy.footerContact}</a>
@@ -316,10 +335,44 @@ const LOGO = `<svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
 // The person icon of the account entry, inline for the same reason as the pen icon.
 const PERSON = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>`;
 
+// The names of the site's languages, each written in its own language.
+const LANGUAGE_NAMES = { en: 'English', ro: 'Română' };
+
+// The language sheet that the language chip opens: one option for each language, the page's own checked. The other
+// option's value is the page in that language, which Apply opens; the page's own option has an empty value.
+const languageSheet = (file) => {
+  const lang = fileLang(file);
+  const copy = PAGE_COPY[lang].langSheet;
+  const option = (code) => `
+    <label class="lang-option" lang="${code}">
+      <input type="radio" name="language" value="${code === lang ? '' : languageSwitchHref(file)}"${code === lang ? ' checked' : ''} />
+      <span class="lang-code" aria-hidden="true">${code.toUpperCase()}</span>
+      <span class="lang-name">${LANGUAGE_NAMES[code]}</span>
+    </label>`;
+  return `
+  <dialog class="lang-sheet" id="langSheet" aria-labelledby="langSheetTitle">
+    <form class="lang-sheet-form" method="dialog">
+      <span class="lang-sheet-handle" aria-hidden="true"></span>
+      <button class="lang-sheet-close" type="submit" value="cancel" aria-label="${copy.close}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+      <h2 class="lang-sheet-title" id="langSheetTitle">${copy.title}</h2>
+      <p class="lang-sheet-lead">${copy.lead}</p>
+      <fieldset class="lang-options">
+        <legend class="visually-hidden">${copy.title}</legend>
+        ${['en', 'ro'].map(option).join('')}
+      </fieldset>
+      <div class="lang-sheet-actions">
+        <button class="btn btn-ghost" type="submit" value="cancel">${copy.cancel}</button>
+        <button class="btn btn-primary" type="submit" value="apply">${copy.apply}</button>
+      </div>
+    </form>
+  </dialog>`;
+};
+
 // Every page has this site header with the logo, the main links, the language chip, the account entry and Make your
 // own. Its icons are inline, because pages without icons.js show the header too. The account entry is the Sign in
 // link, or the account menu that site-header.js shows in its place to a signed-in host. site-header.js also shrinks
-// the header on scroll.
+// the header on scroll, and opens the language sheet from the language chip, which without scripts links to the page
+// in the other language.
 const header = (file) => {
   const lang = fileLang(file);
   const copy = PAGE_COPY[lang];
@@ -345,8 +398,16 @@ const header = (file) => {
         <a class="pill pill-cta" href="${copy.editorHref}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg><span class="cta-label">${copy.makeYourOwn}</span></a>
       </div>
     </div>
-  </header>
+  </header>${languageSheet(file)}
   <script type="module" src="/js/site-header.js"></script>`;
+};
+
+// The outline of a guide: a numbered link to each <h2 id> of the committed page, in page order.
+const guideOutline = (file, html) => {
+  const sections = [...html.matchAll(/<h2 id="([^"]+)">([\s\S]*?)<\/h2>/g)];
+  return `
+  <p class="guide-outline-title" id="guide-outline-title">${PAGE_COPY[fileLang(file)].outline}</p>
+  <ol>${sections.map(([, id, heading], i) => `<li><a href="#${id}"><span class="guide-step">${String(i + 1).padStart(2, '0')}</span>${heading.replace(/\s+/g, ' ').trim()}</a></li>`).join('')}</ol>`;
 };
 
 const REGIONS = {
@@ -365,6 +426,7 @@ const REGIONS = {
     return occasionLinks(categoriesFor(lang), lang);
   },
   footer: (file) => footer(fileLang(file)),
+  outline: guideOutline,
 };
 
 const guideSection = ({ heading, intro = [], paragraphs = [], list, quotes }) => `

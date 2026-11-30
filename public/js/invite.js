@@ -680,6 +680,30 @@ export function savePublishedEvent(state, storage, lang = 'en') {
   return writeStorage(storage, storageKey('event', lang), state.publishedEvent && JSON.stringify(state.publishedEvent));
 }
 
+// The text fields that "Copy wording to editor" on a guide fills.
+export const WORDING_FIELDS = ['eyebrow', 'title', 'hosts', 'message', 'rsvp'];
+
+// Puts wording, an object of WORDING_FIELDS texts, over the text of the stored draft of lang, or of a new invite of
+// template id when the browser has no draft. The draft keeps its template, date, venue, address, colors and styles.
+// Returns the editor path that opens the result: the bare editor path when storage takes the draft, and else the
+// editor path with the draft after #d=, which the editor opens as the host's invite.
+export function copyWording(storage, wording, id, lang = 'en') {
+  const code = normalizeLang(lang);
+  let saved;
+  try {
+    saved = JSON.parse(readStorage(storage, storageKey('draft', code)));
+  } catch {
+    saved = null;
+  }
+  const record = restoreInvite(saved, code) || restoreInvite({ t: id }, code);
+  const text = Object.fromEntries(
+    WORDING_FIELDS.filter((f) => typeof wording[f] === 'string').map((f) => [f, wording[f]]),
+  );
+  record.d = makeInviteData(getTemplate(record.t, code), { ...record.d, ...text }, code);
+  const page = code === 'ro' ? '/ro/editor.html' : '/editor.html';
+  return writeStorage(storage, storageKey('draft', code), draftOf(record)) ? page : `${page}#d=${encodeState(record)}`;
+}
+
 // Share links store {t, d} as URL-safe base64 JSON in the hash.
 const encodeState = (value) => toBase64url(new TextEncoder().encode(JSON.stringify(value)));
 

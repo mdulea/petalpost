@@ -45,6 +45,8 @@ export const ROUTE_PAIRS = [
   },
   { key: 'digital-or-printed', en: null, ro: 'ro/invitatii-digitale-sau-tiparite.html', indexed: true, guide: true },
   { key: 'about', en: 'about.html', ro: 'ro/despre.html', indexed: true },
+  { key: 'help', en: 'help.html', ro: 'ro/ajutor.html', indexed: true },
+  { key: 'ended', en: 'invitation-ended.html', ro: 'ro/invitatie-incheiata.html', indexed: false },
   { key: 'privacy', en: 'privacy.html', ro: 'ro/confidentialitate.html', indexed: true },
   { key: 'terms', en: 'terms.html', ro: 'ro/termeni.html', indexed: true },
   { key: 'sign-in', en: 'sign-in.html', ro: 'ro/autentificare.html', indexed: false },
@@ -247,6 +249,10 @@ export const UI = {
       count: (n) => `Showing ${n} template${n === 1 ? '' : 's'}`,
       none: 'No template matches these filters.',
       clear: 'Show all templates',
+    },
+    help: {
+      count: (n) => `${n} answer${n === 1 ? '' : 's'}`,
+      none: 'No answer matches your search. Write to us and we will help.',
     },
     editor: {
       envelopePreview: ({ color, liner, seal, emblem }) =>
@@ -598,6 +604,10 @@ export const UI = {
       count: (n) => `Se afișează ${roCount(n, ['un model', 'modele'])}`,
       none: 'Niciun model nu se potrivește acestor filtre.',
       clear: 'Arată toate modelele',
+    },
+    help: {
+      count: (n) => roCount(n, ['un răspuns', 'răspunsuri']),
+      none: 'Niciun răspuns nu se potrivește căutării. Scrie-ne și te ajutăm.',
     },
     editor: {
       envelopePreview: ({ color, liner, seal, emblem }) =>

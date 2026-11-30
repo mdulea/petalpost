@@ -1,5 +1,6 @@
 // Guest view mode for editor.html and ro/editor.html (published invitation links, personal links, view links,
 // share links, and sample links). Runs without initializing the host editor or rendering the template gallery.
+// Any 410 answer means the invitation ended while the page was open, and opens the ended page in its place.
 import { createClient, createCounter } from './api-client.js';
 import { countdown, eventStart } from './countdown.js';
 import {
@@ -15,7 +16,7 @@ import {
   showOutcome,
 } from './editor-shared.js';
 import { classifyGuestLink, resolveGuestLoad, shouldReloadOnHashChange } from './guest-route.js';
-import { UI } from './i18n.js';
+import { UI, pagePath } from './i18n.js';
 import {
   buildIcs,
   eventLink,
@@ -39,7 +40,7 @@ export function initGuestView({ state, lang, locale }) {
 
   const previewCard = document.getElementById('previewCard');
   const setStatus = createStatus(document.getElementById('status'));
-  const client = createClient(fetch, { lang });
+  const client = createClient(fetch, { lang, onEnded: () => location.replace(pagePath('ended', lang)) });
   const countAction = createCounter((url, data) => navigator.sendBeacon(url, data), lang);
 
   document.body.classList.add('view-mode');

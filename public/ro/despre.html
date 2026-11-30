@@ -6,7 +6,7 @@
     <title>Petalpost | Despre</title>
     <meta
       name="description"
-      content="De ce există Petalpost, cum funcționează și ce face cu datele tale: invitații ilustrate gratuite, fără cont obligatoriu."
+      content="De ce există Petalpost, cum funcționează și ce face cu datele tale: invitații ilustrate gratuite, pe care le creezi și le descarci fără cont."
     />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://www.petalpost.ro/ro/despre.html" />
@@ -21,7 +21,7 @@
     <meta property="og:title" content="Petalpost | Despre" />
     <meta
       property="og:description"
-      content="De ce există Petalpost, cum funcționează și ce face cu datele tale: invitații ilustrate gratuite, fără cont obligatoriu."
+      content="De ce există Petalpost, cum funcționează și ce face cu datele tale: invitații ilustrate gratuite, pe care le creezi și le descarci fără cont."
     />
     <meta property="og:url" content="https://www.petalpost.ro/ro/despre.html" />
     <meta property="og:image" content="https://www.petalpost.ro/ro/og-image.png" />
@@ -91,67 +91,191 @@
         </div>
       </div>
     </header>
+    <dialog class="lang-sheet" id="langSheet" aria-labelledby="langSheetTitle">
+      <form class="lang-sheet-form" method="dialog">
+        <span class="lang-sheet-handle" aria-hidden="true"></span>
+        <button class="lang-sheet-close" type="submit" value="cancel" aria-label="Închide">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+        <h2 class="lang-sheet-title" id="langSheetTitle">Alege limba</h2>
+        <p class="lang-sheet-lead">Petalpost este în engleză și română.</p>
+        <fieldset class="lang-options">
+          <legend class="visually-hidden">Alege limba</legend>
+
+          <label class="lang-option" lang="en">
+            <input type="radio" name="language" value="/about.html" />
+            <span class="lang-code" aria-hidden="true">EN</span>
+            <span class="lang-name">English</span>
+          </label>
+          <label class="lang-option" lang="ro">
+            <input type="radio" name="language" value="" checked />
+            <span class="lang-code" aria-hidden="true">RO</span>
+            <span class="lang-name">Română</span>
+          </label>
+        </fieldset>
+        <div class="lang-sheet-actions">
+          <button class="btn btn-ghost" type="submit" value="cancel">Renunță</button>
+          <button class="btn btn-primary" type="submit" value="apply">Aplică</button>
+        </div>
+      </form>
+    </dialog>
     <script type="module" src="/js/site-header.js"></script>
     <!-- /generated:header -->
 
-    <main class="prose" id="main">
-      <h1>Despre Petalpost</h1>
-      <p class="lead">
-        Petalpost te ajută să trimiți rapid o invitație frumoasă oamenilor pe care vrei să îi ai alături.
-      </p>
+    <main class="about" id="main">
+      <section class="about-hero">
+        <div class="about-intro">
+          <h1>Despre Petalpost</h1>
+          <p class="lead">
+            Petalpost te ajută să trimiți rapid o invitație frumoasă oamenilor pe care vrei să îi ai alături.
+          </p>
+        </div>
+        <svg class="about-art" viewBox="0 0 420 300" aria-hidden="true">
+          <g fill="none" stroke="#7d9671" stroke-width="2" stroke-linecap="round">
+            <path d="M40 280C70 220 92 170 150 120" />
+            <path d="M372 30C350 90 330 130 290 170" />
+          </g>
+          <g fill="#a7b8a0">
+            <path d="M62 236c-18-4-26-18-24-30 16 2 26 14 24 30z" />
+            <path d="M80 204c-6-16 0-30 12-34 6 14 2 28-12 34z" />
+            <path d="M104 172c-18 0-28-12-28-24 16-2 28 8 28 24z" />
+            <path d="M124 148c-2-18 8-28 20-30 4 16-6 28-20 30z" />
+            <path d="M360 70c16-6 30 0 34 12-14 6-28 2-34-12z" />
+            <path d="M344 104c-16 4-28-4-30-16 14-4 28 2 30 16z" />
+            <path d="M326 134c16-2 28 8 28 20-16 2-28-6-28-20z" />
+          </g>
+          <g transform="rotate(-7 150 170)">
+            <rect x="70" y="110" width="170" height="120" rx="8" fill="#d8c2a3" stroke="#b89c80" stroke-width="2" />
+            <path d="M72 114l83 62 83-62" fill="none" stroke="#b89c80" stroke-width="2" stroke-linejoin="round" />
+          </g>
+          <g transform="rotate(5 255 140)">
+            <rect x="180" y="40" width="150" height="200" rx="6" fill="#fdf9f2" stroke="#e3d6c3" stroke-width="2" />
+            <rect x="192" y="52" width="126" height="176" rx="3" fill="none" stroke="#c4a35a" stroke-width="1.2" />
+            <path d="M255 80c-10 10-10 24 0 34 10-10 10-24 0-34z" fill="#a7b8a0" />
+            <path d="M255 114v14" stroke="#7d9671" stroke-width="1.6" stroke-linecap="round" />
+            <g stroke="#cbb9a2" stroke-width="3" stroke-linecap="round">
+              <path d="M222 148h66" />
+              <path d="M232 162h46" />
+              <path d="M214 186h82" />
+              <path d="M226 198h58" />
+            </g>
+          </g>
+          <g>
+            <circle cx="132" cy="214" r="26" fill="#c4a35a" />
+            <circle cx="132" cy="214" r="18" fill="none" stroke="#9c7f3c" stroke-width="2" />
+            <path
+              d="M132 224v-18m0 6c-5-2-8-5-8-10m8 5c5-2 8-5 8-10"
+              fill="none"
+              stroke="#fdf3d8"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+          </g>
+          <g transform="rotate(-4 340 210)">
+            <rect x="306" y="150" width="70" height="128" rx="12" fill="#2b1d17" />
+            <rect x="312" y="160" width="58" height="108" rx="6" fill="#fdf9f2" />
+            <path d="M341 182c-6 6-6 14 0 20 6-6 6-14 0-20z" fill="#a7b8a0" />
+            <g stroke="#cbb9a2" stroke-width="2.5" stroke-linecap="round">
+              <path d="M326 214h30" />
+              <path d="M330 224h22" />
+              <path d="M324 240h34" />
+            </g>
+            <rect x="322" y="250" width="38" height="10" rx="5" fill="#5b7a52" />
+          </g>
+        </svg>
+      </section>
+      <section class="about-values-section" aria-labelledby="about-values-title">
+        <h2 class="visually-hidden" id="about-values-title">Ce înseamnă Petalpost</h2>
+        <ul class="about-values" role="list">
+          <li class="about-value">
+            <svg class="about-icon" viewBox="0 0 48 48" aria-hidden="true">
+              <path d="M10 38 30 18l6 6-20 20H10z" />
+              <path d="M30 18l4-4 6 6-4 4" />
+              <path d="M10 38l6-6" />
+            </svg>
+            <h3>Modele desenate de mână</h3>
+            <p>Fiecare model are propria ilustrație, desenată pentru o ocazie.</p>
+          </li>
+          <li class="about-value">
+            <svg class="about-icon" viewBox="0 0 48 48" aria-hidden="true">
+              <circle cx="24" cy="24" r="16" />
+              <circle cx="24" cy="24" r="10" />
+              <path d="M19 24l4 4 7-8" />
+            </svg>
+            <h3>Gratuit, fără filigran</h3>
+            <p>Fără plan plătit, fără plată la descărcare și fără filigran pe PNG.</p>
+          </li>
+          <li class="about-value">
+            <svg class="about-icon" viewBox="0 0 48 48" aria-hidden="true">
+              <rect x="12" y="22" width="24" height="18" rx="3" />
+              <path d="M17 22v-5a7 7 0 0 1 14 0v5" />
+              <path d="M24 30v4" />
+            </svg>
+            <h3>Puține date</h3>
+            <p>
+              Invitații răspund fără cont. O gazdă conectată primește un singur cookie de conectare și niciunul altul.
+            </p>
+          </li>
+        </ul>
+      </section>
+      <div class="prose about-text">
+        <h2>De ce există</h2>
+        <p>
+          Cele mai multe site-uri de invitații îți cer cont înainte să îți vezi propriul card și blochează descărcarea
+          la final. Invitațiile tipărite arată bine, dar durează săptămâni. Petalpost este la mijloc: alegi un model
+          ilustrat, scrii detaliile și descarci invitația într-un minut. Ai nevoie de cont doar ca să publici invitația
+          și să strângi confirmări.
+        </p>
 
-      <h2>De ce există</h2>
-      <p>
-        Cele mai multe site-uri de invitații îți cer cont înainte să îți vezi propriul card și blochează descărcarea la
-        final. Invitațiile tipărite arată bine, dar durează săptămâni. Petalpost este la mijloc: alegi un model
-        ilustrat, scrii detaliile și trimiți un link într-un minut, fără cont.
-      </p>
+        <h2>Cum funcționează</h2>
+        <p>
+          Găsești modele ilustrate pentru <a href="/ro/invitatii-nunta.html">nunți</a>,
+          <a href="/ro/invitatii-cununie.html">cununii civile</a>, <a href="/ro/invitatii-botez.html">botezuri</a>,
+          <a href="/ro/invitatii-zi-de-nastere.html">zile de naștere</a>,
+          <a href="/ro/invitatii-casa-noua.html">casă nouă</a>, <a href="/ro/invitatii-absolvire.html">absolviri</a>,
+          <a href="/ro/invitatii-baby-shower.html">baby shower</a> și <a href="/ro/invitatii-brunch.html">brunch</a>.
+          Fiecare model are propria ilustrație desenată de mână.
+        </p>
+        <p>
+          În <a href="/ro/editor.html">editor</a> adaugi numele, data, ora, locația, adresa și o notă scurtă, alegi una
+          dintre cele șase culori de accent și fontul, mărimea și culoarea fiecărui rând de text. Previzualizarea se
+          actualizează pe măsură ce scrii. Când invitația e gata, o poți descărca ca imagine PNG sau o poți publica
+          pentru a strânge confirmări. Invitații deschid linkul invitației pe orice telefon, o adaugă în calendar și
+          găsesc adresa pe hartă. Gazda care publică primește o pagină privată cu toate răspunsurile și totalul de
+          persoane.
+        </p>
 
-      <h2>Cum funcționează</h2>
-      <p>
-        Găsești modele ilustrate pentru <a href="/ro/invitatii-nunta.html">nunți</a>,
-        <a href="/ro/invitatii-cununie.html">cununii civile</a>, <a href="/ro/invitatii-botez.html">botezuri</a>,
-        <a href="/ro/invitatii-zi-de-nastere.html">zile de naștere</a>,
-        <a href="/ro/invitatii-casa-noua.html">casă nouă</a>, <a href="/ro/invitatii-absolvire.html">absolviri</a>,
-        <a href="/ro/invitatii-baby-shower.html">baby shower</a> și <a href="/ro/invitatii-brunch.html">brunch</a>.
-        Fiecare model are propria ilustrație desenată de mână.
-      </p>
-      <p>
-        În <a href="/ro/editor.html">editor</a> adaugi numele, data, ora, locația, adresa și o notă scurtă alegi una
-        dintre cele șase culori de accent și fontul, mărimea și culoarea fiecărui rând de text. Previzualizarea se
-        actualizează pe măsură ce scrii. Când invitația e gata, o poți descărca ca imagine PNG sau o poți publica pentru
-        a strânge confirmări. Invitații deschid linkul invitației pe orice telefon, o adaugă în calendar și găsesc
-        adresa pe hartă. Gazda care publică primește o pagină privată cu toate răspunsurile și totalul de persoane.
-      </p>
+        <h2>Ce facem cu datele tale</h2>
+        <p>
+          Colectăm cât mai puțin posibil. Nu ai nevoie de cont ca să creezi sau să descarci o invitație, iar invitații
+          nu au nevoie niciodată de cont. O gazdă care își creează unul primește un singur cookie de conectare, iar
+          site-ul nu setează alt cookie. Ciorna rămâne în browserul tău până când publici invitația. Fonturile și
+          scripturile sunt găzduite pe propriul nostru domeniu. Pagina de
+          <a href="/ro/confidentialitate.html">confidențialitate</a> explică exact unde ajunge fiecare informație.
+        </p>
 
-      <h2>Ce facem cu datele tale</h2>
-      <p>
-        Colectăm cât mai puțin posibil. Nu ai nevoie de cont. O gazdă care își creează unul primește un singur cookie de
-        conectare, iar site-ul nu setează alt cookie. Ciorna rămâne în browserul tău până când publici invitația.
-        Fonturile și scripturile sunt găzduite pe propriul nostru domeniu. Pagina de
-        <a href="/ro/confidentialitate.html">confidențialitate</a> explică exact unde ajunge fiecare informație.
-      </p>
+        <h2>Ajutor pentru invitația ta</h2>
+        <p>
+          Nu știi ce să scrii? <a href="/ro/text-invitatii.html">Ghidul de texte pentru invitații</a> trece prin fiecare
+          rând al cardului, iar <a href="/ro/cand-sa-trimiti-invitatiile.html">când să trimiți invitațiile</a> arată cu
+          cât timp înainte să le trimiți și când să ceri confirmarea. Pagina de
+          <a href="/ro/ajutor.html">ajutor</a> răspunde la întrebările puse cel mai des de gazde.
+        </p>
 
-      <h2>Ajutor pentru invitația ta</h2>
-      <p>
-        Nu știi ce să scrii? <a href="/ro/text-invitatii.html">Ghidul de texte pentru invitații</a> trece prin fiecare
-        rând al cardului, iar <a href="/ro/cand-sa-trimiti-invitatiile.html">când să trimiți invitațiile</a> arată cu
-        cât timp înainte să le trimiți și când să ceri confirmarea.
-      </p>
+        <h2>Operator</h2>
+        <p>
+          Marius Dulea administrează Petalpost ca persoană fizică. Petalpost este gratuit și nu generează venituri.
+          Scrie la <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a>.
+        </p>
 
-      <h2>Operator</h2>
-      <p>
-        Marius Dulea administrează Petalpost ca persoană fizică. Petalpost este gratuit și nu generează venituri. Scrie
-        la <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a>.
-      </p>
-
-      <h2>Contact</h2>
-      <p>
-        Întrebările, erorile, ideile de modele noi, raportările de conținut sau solicitările autorităților merg toate la
-        aceeași adresă: <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a>. Aceasta este punctul unic de
-        contact pentru utilizatori și pentru autoritățile Uniunii Europene și ale statelor membre. Poți scrie în română
-        sau engleză.
-      </p>
+        <h2>Contact</h2>
+        <p>
+          Întrebările, erorile, ideile de modele noi, raportările de conținut sau solicitările autorităților merg toate
+          la aceeași adresă: <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a>. Aceasta este punctul unic
+          de contact pentru utilizatori și pentru autoritățile Uniunii Europene și ale statelor membre. Poți scrie în
+          română sau engleză.
+        </p>
+      </div>
     </main>
 
     <!-- generated:footer -->
@@ -180,6 +304,7 @@
           <a href="/ro/">Acasă</a>
           <a href="/ro/editor.html">Creează invitație</a>
           <a href="/ro/despre.html">Despre</a>
+          <a href="/ro/ajutor.html">Ajutor</a>
           <a href="/ro/confidentialitate.html">Confidențialitate</a>
           <a href="/ro/termeni.html">Termeni</a>
           <a href="mailto:contact@petalpost.ro">Contact</a>

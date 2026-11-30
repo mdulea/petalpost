@@ -108,105 +108,202 @@
         </div>
       </div>
     </header>
+    <dialog class="lang-sheet" id="langSheet" aria-labelledby="langSheetTitle">
+      <form class="lang-sheet-form" method="dialog">
+        <span class="lang-sheet-handle" aria-hidden="true"></span>
+        <button class="lang-sheet-close" type="submit" value="cancel" aria-label="Închide">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+        <h2 class="lang-sheet-title" id="langSheetTitle">Alege limba</h2>
+        <p class="lang-sheet-lead">Petalpost este în engleză și română.</p>
+        <fieldset class="lang-options">
+          <legend class="visually-hidden">Alege limba</legend>
+
+          <label class="lang-option" lang="en">
+            <input type="radio" name="language" value="/invitation-wording.html" />
+            <span class="lang-code" aria-hidden="true">EN</span>
+            <span class="lang-name">English</span>
+          </label>
+          <label class="lang-option" lang="ro">
+            <input type="radio" name="language" value="" checked />
+            <span class="lang-code" aria-hidden="true">RO</span>
+            <span class="lang-name">Română</span>
+          </label>
+        </fieldset>
+        <div class="lang-sheet-actions">
+          <button class="btn btn-ghost" type="submit" value="cancel">Renunță</button>
+          <button class="btn btn-primary" type="submit" value="apply">Aplică</button>
+        </div>
+      </form>
+    </dialog>
     <script type="module" src="/js/site-header.js"></script>
     <!-- /generated:header -->
 
-    <main class="prose" id="main">
-      <h1>Ghid de texte pentru invitații</h1>
-      <p class="lead">Ce să scrii pe fiecare rând al invitației, de la prima formulă până la data de confirmare.</p>
-      <p>
-        O invitație bună răspunde din prima privire la cine, ce, când și unde. Fiecare model Petalpost are aceleași
-        rânduri în aceeași ordine, așa că ghidul de mai jos le ia pe rând.
-      </p>
+    <main class="guide" id="main">
+      <nav class="crumbs guide-crumbs" aria-label="Navigare">
+        <ol>
+          <li><a href="/ro/">Acasă</a></li>
+          <li aria-current="page">Texte pentru invitații</li>
+        </ol>
+      </nav>
+      <nav class="guide-outline" aria-labelledby="guide-outline-title">
+        <!-- generated:outline -->
+        <p class="guide-outline-title" id="guide-outline-title">Cuprinsul ghidului</p>
+        <ol>
+          <li>
+            <a href="#randul-de-introducere"><span class="guide-step">01</span>Rândul de introducere</a>
+          </li>
+          <li>
+            <a href="#titlul"><span class="guide-step">02</span>Titlul</a>
+          </li>
+          <li>
+            <a href="#gazdele"><span class="guide-step">03</span>Gazdele</a>
+          </li>
+          <li>
+            <a href="#data-si-ora"><span class="guide-step">04</span>Data și ora</a>
+          </li>
+          <li>
+            <a href="#locatia-si-adresa"><span class="guide-step">05</span>Locația și adresa</a>
+          </li>
+          <li>
+            <a href="#mesajul-scurt"><span class="guide-step">06</span>Mesajul scurt</a>
+          </li>
+          <li>
+            <a href="#randul-de-confirmare"><span class="guide-step">07</span>Rândul de confirmare</a>
+          </li>
+          <li>
+            <a href="#formal-sau-relaxat"><span class="guide-step">08</span>Formal sau relaxat?</a>
+          </li>
+          <li>
+            <a href="#greseli-pe-care-invitatii-le-observa-imediat"
+              ><span class="guide-step">09</span>Greșeli pe care invitații le observă imediat</a
+            >
+          </li>
+          <li>
+            <a href="#gata-sa-o-scrii-pe-a-ta"><span class="guide-step">10</span>Gata să o scrii pe a ta?</a>
+          </li>
+        </ol>
+        <!-- /generated:outline -->
+      </nav>
+      <article class="prose guide-body">
+        <h1>Ghid de texte pentru invitații</h1>
+        <p class="lead">Ce să scrii pe fiecare rând al invitației, de la prima formulă până la data de confirmare.</p>
+        <p>
+          O invitație bună răspunde din prima privire la cine, ce, când și unde. Fiecare model Petalpost are aceleași
+          rânduri în aceeași ordine, așa că ghidul de mai jos le ia pe rând.
+        </p>
 
-      <h2>Rândul de introducere</h2>
-      <p>
-        Rândul mic de deasupra titlului dă tonul invitației. „Ești invitat la” se potrivește oricărei petreceri. „Cu
-        bucurie vă invităm la” este cald pentru un botez, iar „Împreună cu familiile noastre” deschide natural o
-        invitație de nuntă sau cununie. Îl poți lăsa gol dacă titlul spune deja totul.
-      </p>
+        <h2 id="randul-de-introducere">Rândul de introducere</h2>
+        <p>
+          Rândul mic de deasupra titlului dă tonul invitației. „Ești invitat la” se potrivește oricărei petreceri. „Cu
+          bucurie vă invităm la” este cald pentru un botez, iar „Împreună cu familiile noastre” deschide natural o
+          invitație de nuntă sau cununie. Îl poți lăsa gol dacă titlul spune deja totul.
+        </p>
 
-      <h2>Titlul</h2>
-      <p>
-        Titlul este prima linie pe care o rețin invitații, așa că pune evenimentul sau numele, nu denumirea modelului.
-        „Maria împlinește 7 ani” este mai clar decât „Petrecere”. Pentru o nuntă sau cununie, „Elena &amp; Toma” ajunge.
-        La un botez sau o petrecere de casă nouă, numește sărbătoritul: „Botezul lui Matei”, „Casă nouă la Alex”.
-      </p>
+        <h2 id="titlul">Titlul</h2>
+        <p>
+          Titlul este prima linie pe care o rețin invitații, așa că pune evenimentul sau numele, nu denumirea modelului.
+          „Maria împlinește 7 ani” este mai clar decât „Petrecere”. Pentru o nuntă sau cununie, „Elena &amp; Toma”
+          ajunge. La un botez sau o petrecere de casă nouă, numește sărbătoritul: „Botezul lui Matei”, „Casă nouă la
+          Alex”.
+        </p>
 
-      <h2>Gazdele</h2>
-      <p>
-        Spune cine invită. La nuntă și botez, în România se trec adesea părinții și nașii: „părinții Andreea &amp; Vlad,
-        nașii Ioana &amp; Radu”. La petrecerile de copii sau surprize, gazda este persoana către care vin confirmările.
-      </p>
+        <h2 id="gazdele">Gazdele</h2>
+        <p>
+          Spune cine invită. La nuntă și botez, în România se trec adesea părinții și nașii: „părinții Andreea &amp;
+          Vlad, nașii Ioana &amp; Radu”. La petrecerile de copii sau surprize, gazda este persoana către care vin
+          confirmările.
+        </p>
 
-      <h2>Data și ora</h2>
-      <p>
-        Trece ziua săptămânii împreună cu data și folosește formatul de 24 de ore, ca să nu existe confuzii între
-        dimineață și seară. Petalpost scrie data complet în română, afișează ora în format 24h și adaugă un buton de
-        calendar pe pagina invitației.
-      </p>
-      <ul>
-        <li>Nuntă sau botez: „sâmbătă, 19 iunie 2027, ora 16:30”.</li>
-        <li>Petrecere de copii: „sâmbătă, 12 decembrie 2026, ora 14:00”, iar în notă ora de final.</li>
-        <li>Casă nouă: „Ușa e deschisă între 17:00 și 21:00”.</li>
-      </ul>
+        <h2 id="data-si-ora">Data și ora</h2>
+        <p>
+          Trece ziua săptămânii împreună cu data și folosește formatul de 24 de ore, ca să nu existe confuzii între
+          dimineață și seară. Petalpost scrie data complet în română, afișează ora în format 24h și adaugă un buton de
+          calendar pe pagina invitației.
+        </p>
+        <ul>
+          <li>Nuntă sau botez: „sâmbătă, 19 iunie 2027, ora 16:30”.</li>
+          <li>Petrecere de copii: „sâmbătă, 12 decembrie 2026, ora 14:00”, iar în notă ora de final.</li>
+          <li>Casă nouă: „Ușa e deschisă între 17:00 și 21:00”.</li>
+        </ul>
 
-      <h2>Locația și adresa</h2>
-      <p>
-        Pune numele locației și adresa completă pe rânduri separate. Invitații caută numele bisericii sau al
-        restaurantului și navighează după adresă. Adaugă orice detaliu practic: bloc, scară, apartament, interfon sau
-        unde se parchează.
-      </p>
+        <h2 id="locatia-si-adresa">Locația și adresa</h2>
+        <p>
+          Pune numele locației și adresa completă pe rânduri separate. Invitații caută numele bisericii sau al
+          restaurantului și navighează după adresă. Adaugă orice detaliu practic: bloc, scară, apartament, interfon sau
+          unde se parchează.
+        </p>
 
-      <h2>Mesajul scurt</h2>
-      <p>
-        Una sau două propoziții despre ce urmează: restaurantul de după biserică sau primărie, meniul, tematica sau
-        codul vestimentar. Păstrează-l scurt; pe card încap bine două rânduri, nu un paragraf lung.
-      </p>
-      <blockquote><p>După slujbă vă așteptăm la masa festivă la Salonul Dorobanți, de la ora 13:30.</p></blockquote>
-      <blockquote><p>După cununia civilă toastăm împreună la Terasa Kiseleff, de la ora 15:00.</p></blockquote>
-      <blockquote><p>Tort, jocuri și o piñata. Adu cel mai vesel coif de petrecere.</p></blockquote>
-      <blockquote><p>Fără cadouri, doar prezența voastră. Cei mici sunt bineveniți.</p></blockquote>
+        <h2 id="mesajul-scurt">Mesajul scurt</h2>
+        <p>
+          Una sau două propoziții despre ce urmează: restaurantul de după biserică sau primărie, meniul, tematica sau
+          codul vestimentar. Păstrează-l scurt; pe card încap bine două rânduri, nu un paragraf lung.
+        </p>
+        <blockquote><p>După slujbă vă așteptăm la masa festivă la Salonul Dorobanți, de la ora 13:30.</p></blockquote>
+        <blockquote><p>După cununia civilă toastăm împreună la Terasa Kiseleff, de la ora 15:00.</p></blockquote>
+        <blockquote><p>Tort, jocuri și o piñata. Adu cel mai vesel coif de petrecere.</p></blockquote>
+        <blockquote><p>Fără cadouri, doar prezența voastră. Cei mici sunt bineveniți.</p></blockquote>
 
-      <h2>Rândul de confirmare</h2>
-      <p>
-        Cere confirmarea până la o dată concretă, nu „cât mai curând”. „Confirmări până pe 1 mai” este limpede. Dacă
-        publici invitația pe Petalpost, invitații pot confirma direct din link, iar tu vezi numărul total de persoane
-        într-un singur loc.
-      </p>
+        <h2 id="randul-de-confirmare">Rândul de confirmare</h2>
+        <p>
+          Cere confirmarea până la o dată concretă, nu „cât mai curând”. „Confirmări până pe 1 mai” este limpede. Dacă
+          publici invitația pe Petalpost, invitații pot confirma direct din link, iar tu vezi numărul total de persoane
+          într-un singur loc.
+        </p>
 
-      <h2>Formal sau relaxat?</h2>
-      <p>Potrivește tonul cu evenimentul și păstrează-l consecvent de la primul rând până la ultimul:</p>
-      <ul>
-        <li>
-          <strong>Formal</strong>: formule cu „vă invităm”, menționarea părinților și a nașilor, fără semne de
-          exclamare. Potrivit pentru nunți și botezuri clasice.
-        </li>
-        <li>
-          <strong>Relaxat</strong>: prenume, ton prietenos și o notă veselă. Potrivit pentru cununii restrânse, zile de
-          naștere, brunch și casă nouă.
-        </li>
-      </ul>
+        <h2 id="formal-sau-relaxat">Formal sau relaxat?</h2>
+        <p>Potrivește tonul cu evenimentul și păstrează-l consecvent de la primul rând până la ultimul:</p>
+        <ul>
+          <li>
+            <strong>Formal</strong>: formule cu „vă invităm”, menționarea părinților și a nașilor, fără semne de
+            exclamare. Potrivit pentru nunți și botezuri clasice.
+          </li>
+          <li>
+            <strong>Relaxat</strong>: prenume, ton prietenos și o notă veselă. Potrivit pentru cununii restrânse, zile
+            de naștere, brunch și casă nouă.
+          </li>
+        </ul>
 
-      <h2>Greșeli pe care invitații le observă imediat</h2>
-      <ul>
-        <li>O zi a săptămânii care nu se potrivește cu data din calendar.</li>
-        <li>Lipsa termenului de confirmare, astfel că jumătate dintre răspunsuri vin cu o zi înainte.</li>
-        <li>O adresă fără oraș, sector sau număr de apartament.</li>
-        <li>Lipsa orei pentru a doua locație, când slujba și restaurantul sunt în locuri diferite.</li>
-        <li>Un mesaj atât de lung încât detaliile esențiale se pierd.</li>
-      </ul>
+        <h2 id="greseli-pe-care-invitatii-le-observa-imediat">Greșeli pe care invitații le observă imediat</h2>
+        <ul>
+          <li>O zi a săptămânii care nu se potrivește cu data din calendar.</li>
+          <li>Lipsa termenului de confirmare, astfel că jumătate dintre răspunsuri vin cu o zi înainte.</li>
+          <li>O adresă fără oraș, sector sau număr de apartament.</li>
+          <li>Lipsa orei pentru a doua locație, când slujba și restaurantul sunt în locuri diferite.</li>
+          <li>Un mesaj atât de lung încât detaliile esențiale se pierd.</li>
+        </ul>
 
-      <h2>Gata să o scrii pe a ta?</h2>
-      <p>
-        Alege un model pentru <a href="/ro/invitatii-nunta.html">nuntă</a>,
-        <a href="/ro/invitatii-cununie.html">cununie civilă</a>, <a href="/ro/invitatii-botez.html">botez</a>,
-        <a href="/ro/invitatii-zi-de-nastere.html">zi de naștere</a>,
-        <a href="/ro/invitatii-casa-noua.html">casă nouă</a>, <a href="/ro/invitatii-absolvire.html">absolvire</a>,
-        <a href="/ro/invitatii-baby-shower.html">baby shower</a> sau <a href="/ro/invitatii-brunch.html">brunch</a>, sau
-        <a href="/ro/editor.html">deschide editorul</a> direct. Apoi citește
-        <a href="/ro/cand-sa-trimiti-invitatiile.html">când să trimiți invitațiile</a>.
-      </p>
+        <h2 id="gata-sa-o-scrii-pe-a-ta">Gata să o scrii pe a ta?</h2>
+        <p>
+          Alege un model pentru <a href="/ro/invitatii-nunta.html">nuntă</a>,
+          <a href="/ro/invitatii-cununie.html">cununie civilă</a>, <a href="/ro/invitatii-botez.html">botez</a>,
+          <a href="/ro/invitatii-zi-de-nastere.html">zi de naștere</a>,
+          <a href="/ro/invitatii-casa-noua.html">casă nouă</a>, <a href="/ro/invitatii-absolvire.html">absolvire</a>,
+          <a href="/ro/invitatii-baby-shower.html">baby shower</a> sau <a href="/ro/invitatii-brunch.html">brunch</a>,
+          sau <a href="/ro/editor.html">deschide editorul</a> direct. Apoi citește
+          <a href="/ro/cand-sa-trimiti-invitatiile.html">când să trimiți invitațiile</a>.
+        </p>
+      </article>
+      <aside class="guide-copy" aria-labelledby="guide-copy-title">
+        <h2 class="guide-copy-title" id="guide-copy-title">Copiază textul în editor</h2>
+        <p>
+          Copiază aceste rânduri în editor. Ele înlocuiesc textul ciornei tale și păstrează modelul, data și adresa.
+        </p>
+        <dl class="guide-sample" id="guideSample" data-template="wedding">
+          <dt>Rând de introducere</dt>
+          <dd data-field="eyebrow">Împreună cu familiile noastre</dd>
+          <dt>Titlul evenimentului sau numele</dt>
+          <dd data-field="title">Elena &amp; Toma</dd>
+          <dt>Gazde / din partea cui</dt>
+          <dd data-field="hosts">părinții Andreea &amp; Vlad, nașii Ioana &amp; Radu</dd>
+          <dt>Mesaj scurt</dt>
+          <dd data-field="message">După cununia civilă toastăm împreună la Terasa Kiseleff, de la ora 15:00.</dd>
+          <dt>Cum confirmă invitații</dt>
+          <dd data-field="rsvp">Confirmări până pe 1 mai</dd>
+        </dl>
+        <button class="btn btn-primary" type="button" id="copyWording">Copiază textul în editor</button>
+        <a class="btn btn-ghost btn-small" href="/ro/modele.html">Vezi modelele</a>
+      </aside>
     </main>
 
     <!-- generated:footer -->
@@ -235,6 +332,7 @@
           <a href="/ro/">Acasă</a>
           <a href="/ro/editor.html">Creează invitație</a>
           <a href="/ro/despre.html">Despre</a>
+          <a href="/ro/ajutor.html">Ajutor</a>
           <a href="/ro/confidentialitate.html">Confidențialitate</a>
           <a href="/ro/termeni.html">Termeni</a>
           <a href="mailto:contact@petalpost.ro">Contact</a>
@@ -244,7 +342,7 @@
     </footer>
     <!-- /generated:footer -->
 
-    <script type="module" src="/js/page.js"></script>
+    <script type="module" src="/js/guide.js"></script>
     <script src="/js/analytics.js"></script>
     <script defer src="/_vercel/insights/script.js"></script>
   </body>

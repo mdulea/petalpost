@@ -1,13 +1,13 @@
 // Fails when, at any tested viewport in Chromium or WebKit, the landing, template feed, template preview, editor on
-// each of its steps, guest, sample guest, invitation, management, privacy, terms, About, guide, occasion, account,
-// account settings or My invitations page, or an English page showing the Romanian language banner, scrolls sideways,
-// a form control leaves its panel, single-line inputs differ in height, fields sharing a row differ in top, height or
-// overlap horizontally, the spacing between stacked fields is uneven, the floating Preview button leaves the panels'
-// right edge, a control is smaller than its target size, or the Preview button covers a control that has keyboard
-// focus. Target sizes: 44px where the primary pointer is touch, which is iOS's minimum, and 24px elsewhere, which is
-// WCAG 2.2 Target Size (Minimum). Links inside a sentence are exempt, as WCAG allows. A stretched link is measured by
-// the card it covers. The widths are both sides of every width breakpoint in css/styles.css plus common phone, tablet
-// and desktop widths, so a new breakpoint is tested without editing this file.
+// each of its steps, guest, sample guest, invitation, management, privacy, terms, About, Help, ended, guide, occasion,
+// account, account settings or My invitations page, or an English page showing the Romanian language banner, scrolls
+// sideways, a form control leaves its panel, single-line inputs differ in height, fields sharing a row differ in top,
+// height or overlap horizontally, the spacing between stacked fields is uneven, the floating Preview button leaves the
+// panels' right edge, a control is smaller than its target size, or the Preview button covers a control that has
+// keyboard focus. Target sizes: 44px where the primary pointer is touch, which is iOS's minimum, and 24px elsewhere,
+// which is WCAG 2.2 Target Size (Minimum). Links inside a sentence are exempt, as WCAG allows. A stretched link is
+// measured by the card it covers. The widths are both sides of every width breakpoint in css/styles.css plus common
+// phone, tablet and desktop widths, so a new breakpoint is tested without editing this file.
 // Run: pnpm test:browser
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
@@ -204,9 +204,12 @@ test('the English and Romanian template feeds and template previews fit every vi
 });
 
 // One occasion page stands for all six, which scripts/pages.js builds from the same markup.
-test('the About page, both guides and an occasion page fit every viewport', async ({ page }) => {
+test('the About, Help and ended pages, both guides and an occasion page fit every viewport', async ({ page }) => {
   for (const path of [
     'about.html',
+    'help.html',
+    'ro/ajutor.html',
+    'invitation-ended.html',
     'invitation-wording.html',
     'when-to-send-invitations.html',
     'wedding-invitations.html',

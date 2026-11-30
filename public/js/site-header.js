@@ -7,9 +7,18 @@
 // A page that needs the account, such as the editor when a signed-out host publishes, calls leaveFor with the sign-in
 // or the email confirmation page; account.js goes back to the stored page after the host signs in, or confirms the
 // email address while signed in.
+// A plain click on the language chip opens the language sheet in place of following the chip's link: a modal on wider
+// screens and a bottom sheet up to 560px, which springs open. Apply with the other language checked opens the page in
+// that language; Cancel, the close button, Escape and a click outside the sheet close it.
+import { springEasing } from './carousel.js';
+import { animate } from './motion.js';
+
 export const SIGNED_IN_KEY = 'petalpost.signedIn';
 const RETURN_KEY = 'petalpost.returnTo';
 const SHRINK_AFTER = 60;
+// The sheet's spring: stiff and slightly underdamped, so the sheet overshoots a little and settles in about 0.4s.
+const SHEET_SPRING = springEasing({ mass: 1, stiffness: 300, damping: 24 });
+const BOTTOM_SHEET = '(max-width: 560px)';
 
 const header = document.querySelector('.site-header');
 let queued = false;
@@ -56,6 +65,28 @@ export function takeReturn() {
   store?.removeItem(RETURN_KEY);
   return path && /^\/(?![/\\])/.test(path) ? path : null;
 }
+
+const sheet = /** @type {HTMLDialogElement} */ (document.getElementById('langSheet'));
+
+function openLanguageSheet() {
+  /** @type {HTMLInputElement} */ (sheet.querySelector('input[value=""]')).checked = true;
+  sheet.showModal();
+  const from = matchMedia(BOTTOM_SHEET).matches ? 'translateY(100%)' : 'translateY(32px) scale(0.94)';
+  animate([sheet], [{ transform: from }, { transform: 'none' }], SHEET_SPRING);
+}
+
+/** @type {HTMLAnchorElement} */ (header.querySelector('.pill-lang')).addEventListener('click', (event) => {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  openLanguageSheet();
+});
+sheet.addEventListener('click', (event) => {
+  if (event.target === sheet) sheet.close('cancel');
+});
+sheet.addEventListener('close', () => {
+  const target = /** @type {HTMLInputElement} */ (sheet.querySelector('input:checked')).value;
+  if (sheet.returnValue === 'apply' && target) location.assign(target);
+});
 
 async function showAccount() {
   const store = storage();
