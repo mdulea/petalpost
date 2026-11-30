@@ -22,6 +22,7 @@ const LIMITS = {
   replyNameLimit: REPLY_LIMITS.name,
   partySizeLimit: REPLY_LIMITS.partySize,
   replyNoteLimit: REPLY_LIMITS.note,
+  replyAnswerLimit: REPLY_LIMITS.questionAnswer,
   dailyEvents: DAILY_EVENTS,
   eventResponses: EVENT_RESPONSES,
   partyNameLimit: PARTY_LIMITS.name,

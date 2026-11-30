@@ -4,10 +4,10 @@
 import { guestListCsv, guestListCsvName } from '../csv.js';
 import { normalizePartySearch, partyMatches, partySubEventTally, validPartyName } from '../guest-list.js';
 import { UI } from '../i18n.js';
-import { menuLabels, personalMessage, subEventLabels, whatsappUrl } from '../invite.js';
+import { menuLabels, personalMessage, questionLabels, subEventLabels, whatsappUrl } from '../invite.js';
 import { createMealFields, createReplyFields } from '../reply-fields.js';
 import { replyTotals } from '../overview.js';
-import { mealLine } from '../reply-format.js';
+import { mealLine, questionLines } from '../reply-format.js';
 import { PARTY_LIMITS, partyStatus } from '../rsvp.js';
 import { applyBatchResult, prepareBatch } from './batch-parties.js';
 import { downloadCsv } from './download.js';
@@ -17,7 +17,15 @@ import { renderTotals } from './totals.js';
 let loadedParties = [];
 let loadedLabels = [];
 let loadedMenu = [];
+let loadedQuestions = [];
 let rows = [];
+
+// A span of untrusted text, such as a guest's answer.
+function textSpan(text) {
+  const span = document.createElement('span');
+  span.textContent = text;
+  return span;
+}
 
 const setStatus = (message) => {
   document.getElementById('partyStatus').textContent = message;
@@ -43,7 +51,10 @@ function init(page) {
   document.getElementById('partySearch').addEventListener('input', filterRows);
   document.getElementById('partyFilter').addEventListener('change', filterRows);
   document.getElementById('downloadGuestList').addEventListener('click', () => {
-    downloadCsv(guestListCsv(loadedParties, lang, loadedLabels, loadedMenu), guestListCsvName(lang, new Date()));
+    downloadCsv(
+      guestListCsv(loadedParties, lang, loadedLabels, loadedMenu, loadedQuestions),
+      guestListCsvName(lang, new Date()),
+    );
   });
 
   const words = UI[lang].guestList;
@@ -196,7 +207,7 @@ function seatEditor(party, { client, cred, lang, runAction }, menu, words) {
   return form;
 }
 
-function buildHostReplyForm(party, { client, cred, lang, runAction }, labels, menu, words) {
+function buildHostReplyForm(party, { client, cred, lang, runAction }, labels, menu, questions, words) {
   const form = document.createElement('form');
   form.hidden = true;
   form.autocomplete = 'off';
@@ -206,6 +217,7 @@ function buildHostReplyForm(party, { client, cred, lang, runAction }, labels, me
     limit: PARTY_LIMITS.seats,
     subEvents: labels,
     menu,
+    questions,
     prefix: `host-${party.id}`,
     answerPrefix: `hostAnswer-${party.id}`,
     mealPrefix: `hostMeals-${party.id}`,
@@ -328,6 +340,7 @@ function renderParty(party, page, invite, words) {
   const allLabels = subEventLabels(invite, lang);
   const labels = allLabels.filter(({ id }) => party.subEvents.includes(id));
   const menu = menuLabels(invite, lang);
+  const questions = questionLabels(invite, lang);
   const row = document.createElement('li');
   row.className = 'reply';
   const name = document.createElement('strong');
@@ -354,6 +367,7 @@ function renderParty(party, page, invite, words) {
     line.textContent = meals;
     row.append(line);
   }
+  row.append(...questionLines(questions, party.reply).map(textSpan));
   if (party.firstOpenedAt) {
     const opened = document.createElement('span');
     opened.textContent = `${words.firstOpened(formatTime(party.firstOpenedAt))} · ${words.lastOpened(formatTime(party.lastOpenedAt))}`;
@@ -411,7 +425,7 @@ function renderParty(party, page, invite, words) {
     linkAction('revoke', { label: words.revoke, confirm: words.revokeConfirm, done: words.revoked });
   }
   linkAction('regenerate', { label: words.regenerate, confirm: words.regenerateConfirm, done: words.regenerated });
-  const editForm = buildHostReplyForm(party, page, labels, menu, words);
+  const editForm = buildHostReplyForm(party, page, labels, menu, questions, words);
   actions.append(
     button(words.editReply, () => {
       editForm.hidden = !editForm.hidden;
@@ -438,7 +452,7 @@ function renderParty(party, page, invite, words) {
 }
 
 // An earlier open-mode reply without a party, with a picker of parties without a reply to attach it to.
-function unattachedRow(reply, available, labels, menu, { client, cred, copy, lang, runAction }, words) {
+function unattachedRow(reply, available, labels, menu, questions, { client, cred, copy, lang, runAction }, words) {
   const row = document.createElement('li');
   row.className = 'reply';
   const name = document.createElement('strong');
@@ -453,6 +467,7 @@ function unattachedRow(reply, available, labels, menu, { client, cred, copy, lan
     line.textContent = meals;
     row.append(line);
   }
+  row.append(...questionLines(questions, reply).map(textSpan));
   if (reply.note) {
     const note = document.createElement('p');
     note.textContent = reply.note;
@@ -498,6 +513,8 @@ function show(view, page) {
   loadedLabels = labels;
   const menu = menuLabels(invite, page.lang);
   loadedMenu = menu;
+  const questions = questionLabels(invite, page.lang);
+  loadedQuestions = questions;
   const words = UI[page.lang].guestList;
   rows = parties.map((party) => renderParty(party, page, invite, words));
   renderBulkChoice(labels, page);
@@ -515,7 +532,9 @@ function show(view, page) {
   document.getElementById('unattachedReplies').hidden = responses.length === 0;
   document
     .getElementById('unattachedList')
-    .replaceChildren(...responses.map((reply) => unattachedRow(reply, available, labels, menu, page, words)));
+    .replaceChildren(
+      ...responses.map((reply) => unattachedRow(reply, available, labels, menu, questions, page, words)),
+    );
   document.getElementById('partyList').replaceChildren(...rows.map(({ row }) => row));
   filterRows();
 }

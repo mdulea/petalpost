@@ -3,7 +3,8 @@
 // whose new password signs in; a signed-out visitor of the settings page goes to the sign-in page; on the settings page
 // a host sees the address, asks for a new address and confirms it through the emailed link, changes the password,
 // downloads the data as petalpost-account.json and signs out everywhere; deleting the account asks for the password
-// and a confirmation and goes home; the Romanian page shows Romanian messages.
+// and a confirmation and goes home; the Romanian page shows Romanian messages; the button of an account form stays
+// disabled until the page script runs, so the form never submits its email address in the address bar.
 // The local server records each email in its capture outbox, which the tests read through /api/outbox.
 // Run: pnpm test:browser tests/account-settings.spec.js
 import { readFile } from 'node:fs/promises';
@@ -18,6 +19,15 @@ async function signInStatus(request, email, password) {
   const { origin } = new URL(test.info().project.use.baseURL);
   return (await request.post('/api/account/sign-in', { data: { email, password }, headers: { origin } })).status();
 }
+
+test('an account form stays disabled until its script runs', async ({ page }) => {
+  await page.route('**/js/account.js', (route) => route.abort());
+  await page.goto('reset-password.html');
+  await expect(page.getByRole('button', { name: 'Send a reset link' })).toBeDisabled();
+  await page.unroute('**/js/account.js');
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Send a reset link' })).toBeEnabled();
+});
 
 test('a host who forgot the password sets a new one through the emailed link', async ({ page, request }) => {
   const problems = watch(page);

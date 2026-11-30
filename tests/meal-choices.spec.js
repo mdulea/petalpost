@@ -17,7 +17,7 @@ const LANGS = [
 // Adds a menu option for each name in the editor.
 async function addMenu(page, names) {
   for (const name of names) {
-    await editorStep(page, 'details');
+    await editorStep(page, 'rsvp');
     await page.click('#addMenuOption');
     await page.locator('#menuOptions input').last().fill(name);
   }
@@ -149,8 +149,8 @@ test('the editor stops at 6 menu options, and an invitation without them shows n
   await host.page.goto('editor.html?t=wedding');
   await addMenu(host.page, ['A', 'B', 'C', 'D', 'E', 'F']);
   await expect(host.page.locator('#addMenuOption')).toBeDisabled();
-  await editorStep(host.page, 'details');
-  await editorStep(host.page, 'details');
+  await editorStep(host.page, 'rsvp');
+  await editorStep(host.page, 'rsvp');
   for (let i = 0; i < 6; i++) await host.page.locator('#menuOptions button').first().click();
   await expect(host.page.locator('#menuOptions li')).toHaveCount(0);
   await expect(host.page.locator('#addMenuOption')).toBeFocused();

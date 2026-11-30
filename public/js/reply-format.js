@@ -1,4 +1,5 @@
-// Pure DOM-free formatters for sub-event answers, menu-option meal counts, and their tracker total lines.
+// Pure DOM-free formatters for sub-event answers, menu-option meal counts, custom question answers, and their tracker
+// total lines.
 // Listed in tests/check-dom-free.js so Node checks import it directly.
 import { UI, normalizeLang } from './i18n.js';
 import { answerTo, mealTally } from './rsvp.js';
@@ -41,4 +42,14 @@ export function mealTotalLines(labels, replies, lang) {
   const lines = options.map(({ count }, i) => copy.totals({ name: labels[i].name, count }));
   if (missing) lines.push(copy.missing(missing));
   return lines;
+}
+
+// The answer lines of reply to the custom questions of labels, from questionLabels in invite.js, in order. A question
+// without an answer, such as one the host added after the reply was saved, has no line.
+// A question that ends in punctuation, such as "Which song gets you dancing?", is followed by the answer, and any other
+// takes a colon first.
+export function questionLines(labels, reply) {
+  return labels
+    .filter(({ id }) => reply?.questionAnswers?.[id])
+    .map(({ id, name }) => `${/[?!:.]$/.test(name) ? name : `${name}:`} ${reply.questionAnswers[id]}`);
 }

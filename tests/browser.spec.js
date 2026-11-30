@@ -359,7 +359,7 @@ test('under reduced motion the countdown shows and changes without animation', a
 });
 
 // The steps show one at a time, Back and Continue walk them in order, and every control changes the preview at once.
-test('the editor walks through Design, Details, Envelope and Review, and each control updates the preview', async ({
+test('the editor walks through Design, Details, RSVP, Envelope and Review, and each control updates the preview', async ({
   page,
 }) => {
   const problems = watch(page);
@@ -391,12 +391,17 @@ test('the editor walks through Design, Details, Envelope and Review, and each co
   await page.fill('#address', '');
   await expect(page.locator('#directions')).toBeHidden();
   await page.click('#stepNext');
+  await expect(step()).toHaveAttribute('data-step', 'rsvp');
+  await expect(page.locator('#venue')).toBeHidden();
+  await expect(page.locator('#rsvpPreview')).toBeVisible();
+  await page.click('#stepNext');
   await expect(step()).toHaveAttribute('data-step', 'envelope');
   await expect(page.locator('[data-step-panel="envelope"]')).toBeFocused();
   await page.click('label:has(> input[data-envelope="liner"][value="stripes"])');
   await expect(page.locator('#envelopePreview .envelope-art').last().locator('pattern')).toHaveId('env-liner-stripes');
   await page.click('#stepNext');
   await expect(step()).toHaveAttribute('data-step', 'review');
+  await expect(page.locator('#rsvpPreview')).toBeHidden();
   await expect(page.locator('#stepNext')).toBeHidden();
   await expect(page.locator('#summaryWhere')).toHaveText('The Glasshouse');
   await expect(page.locator('#phoneCard .invite-title')).toHaveAttribute('style', /color:var\(--i-accent\)/);

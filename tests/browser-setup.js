@@ -69,7 +69,7 @@ export async function newHost(browser, options = {}) {
   return { ...host, email: await signIn(host.page) };
 }
 
-// Shows the editor step, as a host does with the step bar: design, details or review.
+// Shows the editor step, as a host does with the step bar: design, details, rsvp or review.
 export async function editorStep(page, step) {
   await page.click(`#steps [data-step="${step}"]`);
 }

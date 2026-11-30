@@ -133,8 +133,11 @@ test('the editor keeps its grid at every viewport on every step', async ({ page 
   await editorStep(page, 'details');
   await page.fill('#date', '2026-12-12');
   await page.fill('#time', '14:00');
+  await checkAllViewports(page);
+  await editorStep(page, 'rsvp');
   await page.click('#addSubEvent');
   await page.click('#addMenuOption');
+  await page.click('#addQuestion');
   await checkAllViewports(page);
   await editorStep(page, 'review');
   await checkAllViewports(page);

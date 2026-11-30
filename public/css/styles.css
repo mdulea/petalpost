@@ -1747,8 +1747,21 @@ textarea.input {
   font-weight: 700;
   color: var(--muted);
 }
-.editor[data-step='review'] .preview-label {
+.editor[data-step='review'] .preview-label,
+.editor[data-step='rsvp'] .preview-label {
   display: block;
+}
+/* The RSVP step shows under the card the reply form a guest gets, with every control disabled. */
+.rsvp-preview {
+  width: 100%;
+  max-width: 520px;
+  margin: 0;
+}
+#rsvpPreviewForm > fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 .phone-preview {
   flex: none;
@@ -1976,6 +1989,11 @@ textarea.input {
 .sub-event-replies {
   margin: 0;
   padding-left: 18px;
+}
+/* The answers of a reply to the host's custom questions: a text input for each question. */
+.question-answers {
+  display: grid;
+  gap: 12px;
 }
 /* The meal counts of a reply: a number input for each menu option, after the option's name. */
 .meal-count {

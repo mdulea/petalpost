@@ -1,8 +1,10 @@
 // Host editor mode for editor.html and ro/editor.html. Initialized only when the page is opened by a host, so guest
 // visits skip editor form setup. The editor runs in the steps of STEPS: Design for the card text, its text style and
-// the accent, Details for the date, the place, the sub-events and the menu, Envelope for the envelope style, and Review
-// for the previews, the mode and publishing. The live preview follows every control in every step. drafts is a draft
-// store of drafts.js, which keeps every change in this browser or in the signed-in host's account.
+// the accent, Details for the date and the place, RSVP for the sub-events, the menu and the custom questions,
+// Envelope for the envelope style, and Review for the previews, the mode and publishing. The live preview follows every
+// control in every step, and on the RSVP step a guest preview of the reply form follows the sub-events, the menu and
+// the questions. drafts is a draft store of drafts.js, which keeps every change in this browser or in the signed-in
+// host's account.
 import { createClient, createCounter } from './api-client.js';
 import {
   RISE,
@@ -32,16 +34,22 @@ import {
   FIELDS,
   FIELD_LIMITS,
   MAX_MENU_OPTIONS,
+  MAX_QUESTIONS,
   MAX_SUB_EVENTS,
   MENU_OPTION_LIMIT,
+  QUESTION_LIMIT,
   SUB_EVENT_LIMITS,
   addMenuOption,
+  addQuestion,
   addSubEvent,
   eventLink,
   eventPreviewMeta,
   mapLink,
+  menuLabels,
   moveSubEvent,
+  questionLabels,
   removeMenuOption,
+  removeQuestion,
   removeSubEvent,
   renameMenuOption,
   resetInvite,
@@ -49,15 +57,17 @@ import {
   setTextStyle,
   shareLink,
   slug,
+  subEventLabels,
   updateInvite,
+  updateQuestion,
   updateSubEvent,
   whatsappLink,
 } from './invite.js';
 import { animate } from './motion.js';
 import { mountInvites } from './mount.js';
 import { resolvePublishResult } from './publish-recovery.js';
-import { attachCounter } from './reply-fields.js';
-import { editorPage, newId, newSecret } from './rsvp.js';
+import { attachCounter, createReplyFields } from './reply-fields.js';
+import { REPLY_LIMITS, editorPage, newId, newSecret } from './rsvp.js';
 import { leaveFor } from './site-header.js';
 import { ACCENTS, TEXT_BLOCKS, formatWhen, getTemplate, renderInvite } from './templates.js';
 
@@ -80,7 +90,7 @@ function downloadDataUrl(dataUrl, filename) {
 }
 
 // The editor steps in order. Each names the data-step-panel that holds its controls.
-const STEPS = ['design', 'details', 'envelope', 'review'];
+const STEPS = ['design', 'details', 'rsvp', 'envelope', 'review'];
 
 // A new envelope layer fades in over 200ms above the old one. A new seal drops from above, presses into the wax past
 // its size and settles over 450ms.
@@ -117,6 +127,40 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
   const directions = document.getElementById('directions');
   const directionsLink = /** @type {HTMLAnchorElement} */ (document.getElementById('directionsLink'));
   const summary = document.getElementById('summary');
+  const rsvpPreview = document.getElementById('rsvpPreview');
+
+  // The guest preview of the reply form, which a guest of the open mode answers without the name field. It is rebuilt
+  // from the draft with every control disabled.
+  function renderReplyPreview() {
+    const copy = UI[lang].personal;
+    const fields = createReplyFields({
+      lang,
+      limit: REPLY_LIMITS.partySize,
+      subEvents: subEventLabels(state.d, lang),
+      menu: menuLabels(state.d, lang),
+      questions: questionLabels(state.d, lang),
+      prefix: 'preview',
+      copy: {
+        attending: copy.attending,
+        yes: copy.yes,
+        no: copy.no,
+        seats: copy.seats,
+        note: copy.note,
+        noteHint: copy.noteHint,
+      },
+    });
+    const heading = document.createElement('h2');
+    heading.textContent = copy.heading;
+    const fieldset = document.createElement('fieldset');
+    fieldset.disabled = true;
+    const send = document.createElement('button');
+    send.className = 'btn btn-primary';
+    send.type = 'button';
+    send.textContent = copy.send;
+    fieldset.append(fields.fragment, send);
+    document.getElementById('rsvpPreviewForm').replaceChildren(heading, fieldset);
+    fields.fill(null, 1);
+  }
 
   // Envelope style choices: one radio group for each property of ENVELOPE_STYLE. The colors are swatches, and the
   // liners and emblems show a sample beside their label.
@@ -179,6 +223,7 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
     if (!phonePreview.hidden) {
       mountInvites(document.getElementById('phoneCard'), renderInvite(getTemplate(state.t, lang), state.d, { locale }));
     }
+    if (!rsvpPreview.hidden) renderReplyPreview();
     /** @type {HTMLAnchorElement} */ (document.getElementById('previewGuest')).href = shareUrl();
     document.getElementById('templateName').textContent = getTemplate(state.t, lang).name;
     const directionsUrl = mapLink(state.d);
@@ -317,6 +362,51 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
     /** @type {HTMLElement} */ (next?.querySelector('input') ?? addMenuOptionButton).focus();
   });
 
+  // Custom question list controls.
+  const questionList = document.getElementById('questions');
+  const addQuestionButton = /** @type {HTMLButtonElement} */ (document.getElementById('addQuestion'));
+
+  function fillQuestions() {
+    const list = state.d.questions ?? [];
+    questionList.innerHTML = list
+      .map((_, i) => {
+        const text = UI[lang].questions.question(i + 1);
+        return `<li class="field">
+          <label for="question${i}">${text.name}</label>
+          <div class="copy-row">
+            <input class="input" id="question${i}" data-question-index="${i}" maxlength="${QUESTION_LIMIT}" />
+            <button class="btn btn-ghost btn-small" type="button" data-question-index="${i}"
+              aria-label="${text.removeLabel}">${text.remove}</button>
+          </div>
+        </li>`;
+      })
+      .join('');
+    questionList.querySelectorAll('input').forEach((/** @type {HTMLInputElement} */ el) => {
+      el.value = list[Number(el.dataset.questionIndex)].text;
+    });
+    addQuestionButton.disabled = list.length >= MAX_QUESTIONS;
+  }
+
+  addQuestionButton.addEventListener('click', () => {
+    if (!addQuestion(state, lang)) return;
+    fillQuestions();
+    commit();
+    /** @type {HTMLElement} */ (questionList.querySelector('li:last-child input')).focus();
+  });
+
+  questionList.addEventListener('click', (e) => {
+    const button = /** @type {HTMLButtonElement} */ (
+      /** @type {Element} */ (e.target).closest('button[data-question-index]')
+    );
+    if (!button) return;
+    const index = Number(button.dataset.questionIndex);
+    if (!removeQuestion(state, index, lang)) return;
+    fillQuestions();
+    commit();
+    const next = questionList.children[index] ?? questionList.children[index - 1];
+    /** @type {HTMLElement} */ (next?.querySelector('input') ?? addQuestionButton).focus();
+  });
+
   // Text style controls: the block select and the font, size and color selects of the chosen block.
   const styleBlock = /** @type {HTMLSelectElement} */ (document.getElementById('styleBlock'));
   const styleSelects = /** @type {HTMLSelectElement[]} */ ([...form.querySelectorAll('select[data-style]')]);
@@ -347,6 +437,7 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
     });
     fillSubEvents();
     fillMenu();
+    fillQuestions();
     fillStyle();
     fillEnvelope();
     showCounts();
@@ -371,6 +462,10 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
     }
     if (dataset.menuIndex) {
       if (renameMenuOption(state, Number(dataset.menuIndex), value, lang)) commit();
+      return;
+    }
+    if (dataset.questionIndex) {
+      if (updateQuestion(state, Number(dataset.questionIndex), value, lang)) commit();
       return;
     }
     if (e.target === styleBlock) {
@@ -410,6 +505,7 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
     stepNext.hidden = index === STEPS.length - 1;
     phonePreview.hidden = step !== 'review';
     envelopeStage.hidden = step !== 'envelope';
+    rsvpPreview.hidden = step !== 'rsvp';
     render();
     if (!focus) return;
     const panel = stepPanels.find((p) => p.dataset.stepPanel === step);
