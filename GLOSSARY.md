@@ -97,7 +97,7 @@ _Avoid_ `survey`, `field` and `prompt`, and `answer` alone, which names a reply'
 
 **Confirmation pass**
 
-An image of a saved reply that the guest downloads after replying, through the reply form of the invitation link or the personal link. It shows the event, the guest's name, the answer to each sub-event or else whether the party attends, the seats and the menu option counts. The guest's browser makes it, so Petalpost stores no copy, and it has no QR code.
+An image of a saved reply that the guest downloads after replying, through the reply form of the invitation link or the personal link. It shows the event, the guest's name, the answer to each sub-event or else whether the party attends, and for an attending reply the seats and the menu option counts. The guest's browser makes it, so Petalpost stores no copy, and it has no QR code.
 _Avoid_ `ticket` and `receipt`.
 
 **RSVP deadline**
