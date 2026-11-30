@@ -3,7 +3,8 @@
 // nothing; an unconfirmed account gets 403 with verify, and publishes once it confirms; the owner's session, in a
 // browser without the management secret, lists the invitation under My invitations, opens its tracker with each party's
 // personal secret, which still opens the party's personal link, and passes the access check of every tracker and
-// management route; a stranger account gets 403 on every one of those routes, a request without a session gets 401 on
+// management route; an accepted co-host passes every route except deletion and co-host management; a stranger
+// account gets 403 on every route, and a request without a session gets 401 on
 // each, also with the management secret, and another account's My invitations leaves the invitation out; on an
 // invitation from before accounts, a stranger account with the management secret gets 403 on every route; a confirmed
 // account claims that invitation once with its management secret, which lists it under My invitations and opens its
@@ -84,8 +85,16 @@ const ROUTES = {
   removeTable: (c, cred, { tableId }) => c.removeTable(cred, tableId, 1),
   removeParty: (c, cred, { partyId }) => c.deleteParty(cred, partyId),
   eventDraft: (c, cred) => c.loadEventDraft(cred.id),
+  saveEventDraft: (c, cred, { invite }) => c.saveDraft(newId(), invite, { id: cred.id, version: 1 }),
+  listCoHosts: (c, cred) => c.listCoHosts(cred),
+  createCoHostInvite: (c, cred) => c.createCoHostInvite(cred),
+  revokeCoHostInvite: (c, cred, { inviteId }) => c.revokeCoHostInvite(cred, inviteId),
+  removeCoHost: (c, cred, { accountId }) => c.removeCoHost(cred, accountId),
+  end: (c, cred) => c.endEvent(cred),
   delete: (c, cred) => c.deleteEvent(cred),
 };
+
+const OWNER_ONLY = new Set(['listCoHosts', 'createCoHostInvite', 'revokeCoHostInvite', 'removeCoHost', 'delete']);
 
 // A client whose requests carry the Authorization header of secret, and the cookie header of cookie when given.
 const withSecret = (raw, secret, cookie = undefined) =>
@@ -101,9 +110,22 @@ const withoutOwner = (db, id) => db.query('update events set owner_id = null, li
 
 test('a stranger account is refused on every tracker and management route, and the owner passes each one', async () => {
   const event = await guestListEvent({ parties: ['Familia Radu'] });
-  const context = { invite: event.invite, partyId: event.parties[0].id, tableId: newId() };
+  const owner = event.client();
+  const api = await setup();
+  const { browser: coHost } = await signedIn(api);
+  const added = await owner.createCoHostInvite(event.cred);
+  assert.equal((await coHost.acceptCoHostInvite(event.cred.id, added.data.token)).status, 204);
+  const pending = await owner.createCoHostInvite(event.cred);
+  const coHosts = await owner.listCoHosts(event.cred);
+  const context = {
+    invite: event.invite,
+    partyId: event.parties[0].id,
+    tableId: newId(),
+    inviteId: pending.data.id,
+    accountId: coHosts.data.members[0].id,
+  };
   const session = { id: event.cred.id, secret: null };
-  const stranger = (await signedIn(await setup())).browser;
+  const stranger = (await signedIn(api)).browser;
   const nobody = event.client(newId());
   const secretOnly = withSecret(event.raw, event.cred.secret);
   const statuses = { stranger: {}, nobody: {}, secretOnly: {}, owner: {} };
@@ -118,14 +140,44 @@ test('a stranger account is refused on every tracker and management route, and t
   }
   const all = (value) => Object.fromEntries(Object.keys(ROUTES).map((name) => [name, value]));
   assert.deepEqual(statuses, { stranger: all(403), nobody: all(401), secretOnly: all(401), owner: all('passed') });
-  assert.equal((await nobody.loadEvent(event.cred.id)).status, 404);
+  assert.equal((await nobody.loadEvent(event.cred.id)).status, 410);
   assert.equal((await stranger.loadInvitations()).data.invitations.length, 0);
+});
+
+test('a co-host passes every tracker and management route except owner-only actions', async () => {
+  const event = await guestListEvent({ parties: ['Familia Radu'] });
+  const owner = event.client();
+  const { browser: coHost } = await signedIn(await setup());
+  const invited = await owner.createCoHostInvite(event.cred);
+  assert.equal((await coHost.acceptCoHostInvite(event.cred.id, invited.data.token)).status, 204);
+  const pending = await owner.createCoHostInvite(event.cred);
+  const { data } = await owner.listCoHosts(event.cred);
+  const context = {
+    invite: event.invite,
+    partyId: event.parties[0].id,
+    tableId: newId(),
+    inviteId: pending.data.id,
+    accountId: data.members[0].id,
+  };
+  const session = { id: event.cred.id, secret: null };
+  for (const [name, call] of Object.entries(ROUTES)) {
+    const { status, message } = await call(coHost, session, context);
+    if (OWNER_ONLY.has(name)) assert.equal(status, 403, name);
+    else assert.ok(![401, 403].includes(status), name + ': ' + (message ?? ''));
+  }
+  assert.equal((await owner.loadResponses(session)).status, 200);
 });
 
 test('a stranger account with the management secret of an invitation without an owner is refused on every route', async () => {
   const event = await guestListEvent({ parties: ['Familia Radu'] });
   await withoutOwner(event.db, event.cred.id);
-  const context = { invite: event.invite, partyId: event.parties[0].id, tableId: newId() };
+  const context = {
+    invite: event.invite,
+    partyId: event.parties[0].id,
+    tableId: newId(),
+    inviteId: newId(),
+    accountId: newId(),
+  };
   const stranger = await signedIn(await setup());
   const cookie = [...stranger.browser.jar].map(([name, value]) => `${name}=${value}`).join('; ');
   const holder = withSecret(event.raw, event.cred.secret, cookie);

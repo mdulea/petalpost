@@ -1,10 +1,6 @@
-// Entry module of manage.html and ro/manage.html, the tracker of one published event. My invitations opens
-// manage.html#<id>, and the session of the owning account is the only credential. The management link
-// manage.html#<id>.<secret> of an invitation from before accounts claims it for the signed-in account once, and then
-// the page continues at manage.html#<id>. A signed-out host goes to the sign-in page, and an unconfirmed one to the
-// confirmation page, and both return here. The coordinator gates section initialization behind a loaded invitation,
-// owns one serialized action runner, builds each party's links from the personal secret that the API returns, and
-// stops all tracker work on any 410 ended response.
+// Tracker for manage.html and ro/manage.html. The owner and co-hosts open #<id> with their account session.
+// A co-host invite lets a confirmed account accept access. A legacy management link lets the signed-in account
+// claim an invitation once. The tracker serializes mutations and stops after the API reports a 410.
 import './icons.js';
 import { createClient } from './api-client.js';
 import { UI, localeOf, normalizeLang, pagePath } from './i18n.js';
@@ -13,6 +9,7 @@ import { mountInvites } from './mount.js';
 import { ID_PATTERN, readCredential } from './rsvp.js';
 import { leaveFor } from './site-header.js';
 import { getTemplate, renderInvite } from './templates.js';
+import { CO_HOST_LINK_PREFIX } from './tracker/co-hosts.js';
 import { createTrackerCoordinator } from './tracker/coordinator.js';
 import { SECTIONS } from './tracker/sections.js';
 import { initTabs, showTabs } from './tracker/tabs.js';
@@ -22,7 +19,9 @@ const locale = lang === 'ro' ? localeOf('ro') : undefined;
 const copy = UI[lang].manage;
 
 const claim = readCredential(location.hash, '');
-const cred = claim ? { id: claim.id } : ID_PATTERN.test(location.hash.slice(1)) ? { id: location.hash.slice(1) } : null;
+const coHostInvite = readCredential(location.hash, CO_HOST_LINK_PREFIX);
+const id = coHostInvite?.id ?? claim?.id ?? location.hash.slice(1);
+const cred = ID_PATTERN.test(id) ? { id } : null;
 const content = document.getElementById('manageContent');
 const statusEl = document.getElementById('manageStatus');
 let latestLoad = 0;
@@ -91,7 +90,7 @@ async function showEvent(data, request) {
   await Promise.all(
     SECTIONS.map((section) => {
       const el = document.getElementById(section.id);
-      el.hidden = !section.modes.includes(view.mode);
+      el.hidden = !section.modes.includes(view.mode) || (section.ownerOnly && !view.isOwner);
       if (!el.hidden) return section.show?.(view, page);
     }),
   );
@@ -135,13 +134,47 @@ async function claimInvitation() {
   return false;
 }
 
+// Shows the signed-in account before it consumes a co-host invite.
+async function showCoHostInvite() {
+  const words = UI[lang].coHosts;
+  showOnly(words.acceptHeading, copy.loading);
+  const account = await client.loadAccount();
+  if (account.status === 401) return leaveFor(pagePath('sign-in', lang));
+  if (!account.ok) return setStatus(account.message);
+  if (!account.data.verified) return leaveFor(pagePath('verify-email', lang));
+  const actions = document.getElementById('coHostAcceptance');
+  const button = /** @type {HTMLButtonElement} */ (document.getElementById('acceptCoHostInvite'));
+  setStatus(words.acceptAs(account.data.email));
+  actions.hidden = false;
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    const result = await client.acceptCoHostInvite(coHostInvite.id, coHostInvite.secret);
+    if (result.status === 401) return leaveFor(pagePath('sign-in', lang));
+    if (result.data?.verify) return leaveFor(pagePath('verify-email', lang));
+    if (!result.ok) {
+      setStatus(result.message);
+      button.disabled = result.status === 404 || result.status === 409;
+      return;
+    }
+    history.replaceState(null, '', '#' + coHostInvite.id);
+    actions.hidden = true;
+    startTracker();
+  });
+}
+
+function startTracker() {
+  initTabs();
+  SECTIONS.forEach((section) => section.init?.(page));
+  return load();
+}
+
 // Pasting another link after signing in can change only the fragment of this page.
 window.addEventListener('hashchange', () => location.reload());
 
 if (!cred) {
   showOnly(copy.incompleteHeading, copy.incompleteMessage);
+} else if (coHostInvite) {
+  await showCoHostInvite();
 } else if (!claim || (await claimInvitation())) {
-  initTabs();
-  SECTIONS.forEach((section) => section.init?.(page));
-  load();
+  await startTracker();
 }

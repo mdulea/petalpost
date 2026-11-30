@@ -11,7 +11,7 @@
 // POST /api/account/sign-out               public; {} ends the request's session and removes its cookie; 204
 // GET  /api/account                        session; {email, verified}
 // GET  /api/account/invitations            session; {invitations: [{id, t, d}]}, the published invitations the
-//                                          account owns, newest first
+//                                          account owns or co-hosts, newest first
 //
 // Sign-up and sign-in hash a password whether or not the address has an account, so both answer the same and take
 // similar time either way. A verification link is ${origin}/verify-email.html#token=<token>, or the Romanian page
@@ -38,7 +38,7 @@ import {
   signedInAccount,
   startSession,
 } from '../accounts.js';
-import { projectInvitation } from '../invitations.js';
+import { listAccountInvitations, projectInvitation } from '../invitations.js';
 import { accountExistsMail, deliver, verificationMail } from '../mail.js';
 import { hashPassword, passwordProblem, verifyPassword } from '../passwords.js';
 import { hash, json, readBody, Refusal } from './shared.js';
@@ -250,8 +250,6 @@ async function readAccount({ db, request, now }) {
 async function listInvitations({ db, request, now }) {
   const account = await signedInAccount(db, request, now());
   if (!account) throw new Refusal(401, 'signedOut');
-  const { rows } = await db.query('select id, t, d from events where owner_id = $1 order by created_at desc, id', [
-    account.id,
-  ]);
+  const rows = await listAccountInvitations(db, account.id);
   return json(200, { invitations: rows.map((row) => ({ id: row.id, ...projectInvitation(row) })) });
 }

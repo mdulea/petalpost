@@ -14,7 +14,7 @@ import { addCount, bearer, hash, matches, Refusal } from './routes/shared.js';
 
 export const DAILY_EVENTS = 20;
 
-// True when the retention job deleted this guest-list invitation after its event.
+// True when a host ended the invitation or retention deleted it after the event.
 export async function isEnded(db, id) {
   return (await db.query('select 1 from ended_events where id = $1', [id])).rows.length > 0;
 }
@@ -27,8 +27,8 @@ async function absent(db, id) {
 
 // Resolves a published invitation for HTML/public rendering without throwing: status is 200, 410 (ended) or 404.
 export async function findInvitation(db, id) {
-  const event = (await db.query('select t, d, version from events where id = $1', [id])).rows[0] ?? null;
-  if (event) return { status: 200, event };
+  const event = (await db.query('select t, d, version, ended_at from events where id = $1', [id])).rows[0];
+  if (event) return event.ended_at ? { status: 410, event: null } : { status: 200, event };
   return { status: (await isEnded(db, id)) ? 410 : 404, event: null };
 }
 
@@ -40,10 +40,12 @@ export async function findInvitation(db, id) {
  */
 export async function readInvitation(db, id, options = {}) {
   const { lock = false } = options;
-  const event = (await db.query(`select t, d, version from events where id = $1${lock ? ` for ${lock}` : ''}`, [id]))
-    .rows[0];
-  if (event) return event;
-  throw await absent(db, id);
+  const event = (
+    await db.query(`select t, d, version, ended_at from events where id = $1${lock ? ` for ${lock}` : ''}`, [id])
+  ).rows[0];
+  if (!event) throw await absent(db, id);
+  if (event.ended_at) throw new Refusal(410, 'eventEnded');
+  return event;
 }
 
 // The signed-in account of the request, or a 401 Refusal without a session.
@@ -59,24 +61,41 @@ export async function hostOf(db, request, now) {
   return account;
 }
 
-// The one host access check: allows only the session of the owning account. Returns the invitation with linkKey, the
-// key its party links derive from. It never exposes the stored secret hash.
+// Checks the owner or a co-host. Owner-only actions use the same check with ownerOnly set. The invitation row
+// locks before the membership lookup so a write waiting behind removal sees the updated membership.
 /**
  * @param {any} tx
  * @param {string} id
  * @param {{ id: string }} host
- * @param {{ lock?: 'update' | 'key share' | false }} [options]
+ * @param {{ lock?: 'update' | 'key share' | false, ownerOnly?: boolean }} [options]
  */
 export async function verifyHost(tx, id, host, options = {}) {
-  const { lock = 'update' } = options;
+  const { lock = 'update', ownerOnly = false } = options;
   const row = (
-    await tx.query(`select owner_id, link_key, version, t, d from events where id = $1${lock ? ` for ${lock}` : ''}`, [
-      id,
-    ])
+    await tx.query(
+      `select owner_id, link_key, version, t, d, ended_at from events where id = $1${lock ? ` for ${lock}` : ''}`,
+      [id],
+    )
   ).rows[0];
   if (!row) throw await absent(tx, id);
-  if (host.id !== row.owner_id) throw new Refusal(403, 'eventForbidden');
-  return { id, version: row.version, t: row.t, d: row.d, linkKey: row.link_key };
+  const isOwner = host.id === row.owner_id;
+  if (!isOwner) {
+    if (ownerOnly) throw new Refusal(403, 'eventForbidden');
+    const member = await tx.query('select 1 from co_hosts where event_id = $1 and account_id = $2', [id, host.id]);
+    if (!member.rows.length) throw new Refusal(403, 'eventForbidden');
+  }
+  return { id, version: row.version, t: row.t, d: row.d, linkKey: row.link_key, isOwner, ended: Boolean(row.ended_at) };
+}
+
+// Lists published invitations the account owns or co-hosts, newest first.
+export async function listAccountInvitations(db, id) {
+  const { rows } = await db.query(
+    `select e.id, e.t, e.d, e.owner_id = $1 as is_owner from events e
+     where e.owner_id = $1 or e.id in (select event_id from co_hosts where account_id = $1)
+     order by e.created_at desc, e.id`,
+    [id],
+  );
+  return rows;
 }
 
 // Gives an invitation from before accounts, which has no owner, to the confirmed account host when the request's
@@ -213,10 +232,20 @@ export function putInvitation(db, { id, host, linkKey, record, version, draft, d
   });
 }
 
-// Deletes an invitation and all cascading rows after verifying the host.
+// Closes guest access and preserves the ended page even after the host or retention deletes the invitation.
+export function endInvitation(db, id, host, now) {
+  return db.transaction(async (tx) => {
+    const event = await verifyHost(tx, id, host);
+    if (event.ended) return;
+    await tx.query('update events set ended_at = $2 where id = $1', [id, now.toISOString()]);
+    await tx.query('insert into ended_events (id) values ($1) on conflict do nothing', [id]);
+  });
+}
+
+// Deletes an invitation and its cascading rows after verifying the owner.
 export function deleteInvitation(db, id, host) {
   return db.transaction(async (tx) => {
-    await verifyHost(tx, id, host);
+    await verifyHost(tx, id, host, { ownerOnly: true });
     await tx.query('delete from events where id = $1', [id]);
   });
 }

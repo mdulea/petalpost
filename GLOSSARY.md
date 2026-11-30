@@ -67,7 +67,7 @@ _Avoid_ `user`, `profile` and `login` for this concept.
 
 **Co-host**
 
-A second host who helps the host with one invitation. Until co-hosts get access of their own, only the owning account opens the tracker.
+A host who accepts an invite to manage someone else's invitation from their own account. The owner controls co-host access and can delete the invitation.
 
 **Guest**
 

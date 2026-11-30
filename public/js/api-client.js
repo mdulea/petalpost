@@ -78,9 +78,18 @@ export function createClient(fetchFn = fetch, { lang = 'en', onEnded = undefined
     // Gives the invitation without an owner, whose management secret cred.secret is, to the signed-in account; data is
     // null. A 401 means signed out, and a 403 with data.verify means the email address is unconfirmed.
     claimInvitation: (cred) => call('POST', `${eventPath(cred.id)}/claim`, cred.secret, {}),
+    // Co-host management is owner-only. Invite acceptance uses the token and the signed-in account.
+    listCoHosts: (cred) => call('GET', `${eventPath(cred.id)}/co-hosts`),
+    createCoHostInvite: (cred) => call('POST', `${eventPath(cred.id)}/co-host-invites`),
+    revokeCoHostInvite: (cred, id) => call('DELETE', `${eventPath(cred.id)}/co-host-invites/${encodeURIComponent(id)}`),
+    removeCoHost: (cred, id) => call('DELETE', `${eventPath(cred.id)}/co-hosts/${encodeURIComponent(id)}`),
+    acceptCoHostInvite: (id, token) => call('POST', `${eventPath(id)}/co-host-invites/accept`, token),
+
     // Public presentation fields {t, d} of an event.
     loadEvent: (id) => call('GET', eventPath(id)),
     saveUpdate: (cred, updateNotice) => call('PATCH', eventPath(cred.id), null, { updateNotice }),
+    // Closes guest access while preserving the tracker; data is null.
+    endEvent: (cred) => call('POST', `${eventPath(cred.id)}/end`),
     // Removes the event and every reply to it; data is null.
     deleteEvent: (cred) => call('DELETE', eventPath(cred.id), null),
     // Switches the invitation between open and guestList modes; data is {mode, version}.
@@ -156,7 +165,7 @@ export function createClient(fetchFn = fetch, { lang = 'en', onEnded = undefined
     signOut: () => call('POST', '/api/account/sign-out', null, {}),
     // data is {email, verified} for a signed-in host; a signed-out one gets status 401.
     loadAccount: () => call('GET', '/api/account'),
-    // data is {invitations: [{id, t, d}]}, the published invitations the account owns, newest first.
+    // data is {invitations: [{id, t, d}]}, the invitations the account owns or co-hosts, newest first.
     loadInvitations: () => call('GET', '/api/account/invitations'),
     // Emails a reset link in the page language when the address has an account; data is {} either way.
     requestReset: (email) => call('POST', '/api/account/reset-request', null, { email, lang: code }),
@@ -169,7 +178,7 @@ export function createClient(fetchFn = fetch, { lang = 'en', onEnded = undefined
     // Emails a confirmation link to the new address in the page language after checking the password; the address
     // changes once the host opens the link. data is {}.
     changeEmail: (email, password) => call('POST', '/api/account/email', null, { email, password, lang: code }),
-    // data is the account export: {exportedAt, account, invitations, drafts}.
+    // data is the account export: {exportedAt, account, invitations, coHostedInvitations, drafts}.
     exportAccount: () => call('GET', '/api/account/export'),
     // Deletes the account with its sessions, invitations and their replies after checking the password; data is null.
     deleteAccount: (password) => call('POST', '/api/account/delete', null, { password }),

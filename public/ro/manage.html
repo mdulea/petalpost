@@ -102,6 +102,9 @@
         <p class="status" id="manageStatus" role="status"></p>
       </div>
 
+      <div id="coHostAcceptance" hidden>
+        <button class="btn btn-primary" type="button" id="acceptCoHostInvite">Acceptă invitația de coorganizare</button>
+      </div>
       <div id="manageContent" hidden>
         <div class="tracker-tabs" id="trackerTabs" role="tablist" aria-label="Secțiunile invitației">
           <button
@@ -232,7 +235,7 @@
           <section class="panel guests" id="guestList" aria-labelledby="h-guest-list" hidden>
             <div class="guests-head">
               <h2 id="h-guest-list">
-                <svg class="icon"><use href="#i-heart" /></svg>Lista de invitați
+                <svg class="icon"><use href="#i-heart" /></svg>Mod de răspuns
               </h2>
               <ul class="totals" id="partyTotals"></ul>
             </div>
@@ -483,12 +486,12 @@
             <h2 id="h-switch-mode">
               <svg class="icon"><use href="#i-heart" /></svg>Lista de invitați
             </h2>
-            <p class="hint">
-              Treci la modul listă de invitați ca să oferi fiecărui grup un link personal. Linkul invitației și
-              răspunsurile anterioare rămân, iar linkul public nu mai primește răspunsuri noi.
-            </p>
+            <p class="hint" id="modeSummary"></p>
             <button class="btn btn-ghost btn-small" type="button" id="switchToGuestList">
               Treci la modul listă de invitați
+            </button>
+            <button class="btn btn-ghost btn-small" type="button" id="switchToOpen" hidden>
+              Treci la modul deschis
             </button>
             <p class="status" role="status" id="switchModeStatus"></p>
           </section>
@@ -512,7 +515,35 @@
             <p class="status" role="status" id="deadlineStatus"></p>
           </section>
 
-          <section class="panel" id="deleteInvitation" aria-labelledby="h-delete">
+          <section class="panel" id="coHosts" aria-labelledby="h-co-hosts" hidden>
+            <h2 id="h-co-hosts">Coorganizatori</h2>
+            <p class="hint">Coorganizatorii pot edita invitația, gestiona răspunsurile și trimite actualizări.</p>
+            <ul class="co-host-list" id="coHostMembers" hidden></ul>
+            <button class="btn btn-primary btn-small" type="button" id="createCoHostInvite">
+              Creează un link de coorganizare
+            </button>
+            <p class="hint">Fiecare link poate fi folosit o singură dată și expiră după 7 zile.</p>
+            <div class="field" id="coHostShare" hidden>
+              <label for="coHostLink">Link de coorganizare</label>
+              <div class="reply-actions">
+                <input class="input" type="text" id="coHostLink" readonly />
+                <button class="btn btn-ghost btn-small" type="button" id="copyCoHostLink">Copiază linkul</button>
+              </div>
+            </div>
+            <ul class="co-host-list" id="coHostInvites" hidden></ul>
+            <p class="status" role="status" id="coHostStatus"></p>
+          </section>
+
+          <section class="panel" id="endInvitation" aria-labelledby="h-end-invitation" hidden>
+            <h2 id="h-end-invitation">Încheie invitația</h2>
+            <p class="hint" id="endInvitationHint">
+              Invitații pierd accesul la invitație. Poți vedea în continuare răspunsurile în pagina de organizare.
+            </p>
+            <button class="btn btn-rose btn-small" type="button" id="endEvent">Încheie invitația</button>
+            <p class="status" role="status" id="endInvitationStatus"></p>
+          </section>
+
+          <section class="panel" id="deleteInvitation" aria-labelledby="h-delete" hidden>
             <h2 id="h-delete">
               <svg class="icon"><use href="#i-trash" /></svg>Ștergere
             </h2>
