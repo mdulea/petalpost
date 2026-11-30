@@ -1,6 +1,6 @@
 ---
 name: sweep
-description: Work through open petalpost issues in dependency order, one headless session at a time and one pull request per issue, merging up to 15 pull requests.
+description: Work through open petalpost issues in dependency order, one headless session at a time and one pull request per issue, merging up to 15 pull requests. Needs Claude Code, because it starts each session with claude -p.
 disable-model-invocation: true
 ---
 
