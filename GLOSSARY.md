@@ -135,6 +135,11 @@ _Avoid_ `dashboard`, `admin page` and `management page`.
 The latest message the host writes in the tracker of a guest-list invitation for every party, such as "The party starts at 19:00". Every personal link and view link shows it at the top. An invitation has at most one update. The code calls it `updateNotice`.
 _Avoid_ `note`, which is a guest's reply text, and `announcement`.
 
+**Audience**
+
+The group of guest-list parties that the host sends the update to on WhatsApp from the tracker: every party, the parties whose reply accepts, or the parties without a reply. Each message carries the party's personal link, so a party whose personal link is revoked is in no audience. Choosing an audience changes who gets a WhatsApp message, not which links show the update.
+_Avoid_ `recipients` and `segment`.
+
 **Personal link**
 
 The private link of one party in the guest-list mode. It greets the party by name and is the only link through which the party views, changes or withdraws its reply. After an RSVP deadline passes, the personal link shows the reply read-only. While the seating plan is published, the personal link shows the party's table. When the host revokes or regenerates it, the old personal link and the old view link stop working, and the reply stays with the party.

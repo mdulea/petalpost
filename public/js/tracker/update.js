@@ -1,12 +1,18 @@
 // The tracker section of a guest-list invitation's latest update. Uses validateUpdateNotice from invite.js, runs writes
-// through page.runAction, and renders the WhatsApp queue synchronously from party.links.
+// through page.runAction, and renders the WhatsApp queue synchronously from party.links for the audience the host
+// picks.
+import { AUDIENCES, audienceParties } from '../audiences.js';
 import { UI } from '../i18n.js';
 import { UPDATE_NOTICE_LIMIT, updateMessage, validateUpdateNotice, whatsappUrl } from '../invite.js';
 
 // The update of the last load. A reload keeps text the host has typed since then.
 let saved = '';
+// The parties, update and language of the last load, so that picking an audience re-renders the queue without a load.
+let lastLoad = null;
 
 const text = () => /** @type {HTMLTextAreaElement} */ (document.getElementById('updateText'));
+const pickedAudience = () =>
+  /** @type {HTMLInputElement} */ (document.querySelector('#audiences input[name="audience"]:checked')).value;
 const setStatus = (message) => {
   document.getElementById('updateStatus').textContent = message;
 };
@@ -34,6 +40,9 @@ function init({ client, cred, lang, runAction }) {
   document.getElementById('removeUpdate').addEventListener('click', () => {
     if (window.confirm(words.removeConfirm)) return save(null, words.removed);
   });
+  document.getElementById('audiences').addEventListener('change', () => {
+    if (lastLoad) renderQueue();
+  });
 }
 
 function queueItem(party, updateNotice, words) {
@@ -54,20 +63,28 @@ function queueItem(party, updateNotice, words) {
   return row;
 }
 
+// Lists the parties of the picked audience with a WhatsApp link each, or nothing without a saved update.
+function renderQueue() {
+  const { parties, updateNotice, lang } = lastLoad;
+  const words = UI[lang].guestList;
+  const items = updateNotice
+    ? audienceParties(parties, pickedAudience()).map((party) => queueItem(party, updateNotice, words))
+    : [];
+  document.getElementById('updateQueue').replaceChildren(...items);
+  document.getElementById('noAudienceParties').hidden = !updateNotice || items.length > 0;
+}
+
 function show({ parties, updateNotice = '' }, { lang }) {
   if (text().value === saved) text().value = updateNotice;
   saved = updateNotice;
+  lastLoad = { parties, updateNotice, lang };
   document.getElementById('removeUpdate').hidden = !updateNotice;
-  const queue = document.getElementById('updateQueue');
-  if (!updateNotice) {
-    queue.replaceChildren();
-    return;
+  document.getElementById('audiences').hidden = !updateNotice;
+  for (const audience of AUDIENCES) {
+    document.querySelector(`[data-audience-count="${audience}"]`).textContent =
+      `(${audienceParties(parties, audience).length})`;
   }
-  const words = UI[lang].guestList;
-  const items = parties
-    .filter((party) => !party.revoked && party.links)
-    .map((party) => queueItem(party, updateNotice, words));
-  queue.replaceChildren(...items);
+  renderQueue();
 }
 
 export const section = { id: 'partyUpdate', modes: ['guestList'], init, show };

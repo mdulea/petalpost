@@ -1,6 +1,8 @@
 // Checks that a host saves, changes and removes the update for every party in both languages, that the WhatsApp
 // queue has one message per party in the party's language with its personal link and leaves out a revoked link, and
-// that personal links and view links show the latest update.
+// that personal links and view links show the latest update; that the audiences everyone, attending and no reply
+// count their parties and narrow the queue to them, each with its personal link; and that the Messages tab has no
+// email, SMS or rich text controls.
 // Run: pnpm test:browser tests/party-update.spec.js
 import { expect, test } from '@playwright/test';
 import { editorStep, newBrowser, newHost } from './browser-setup.js';
@@ -139,3 +141,68 @@ for (const lang of ['en', 'ro']) {
     expect([...host.problems, ...guest.problems, ...friend.problems]).toEqual([]);
   });
 }
+
+test('the host sends the update to everyone, the attending parties or the parties without a reply', async ({
+  browser,
+}) => {
+  const host = await newHost(browser);
+  const { page } = host;
+  await page.goto('/editor.html?t=birthday');
+  await editorStep(page, 'review');
+  await page.check('input[name="mode"][value="guestList"]');
+  await editorStep(page, 'review');
+  await page.click('#publish');
+  const manage = page.locator('#trackerLink');
+  await expect(manage).toHaveAttribute('href', /manage\.html#/);
+  await page.goto(await manage.getAttribute('href'));
+  await page.click('#tab-guests');
+  await page.locator('#partyName').fill('Familia Radu\nAnna & Tom\nSam');
+  await page.getByRole('button', { name: COPY.en.add }).click();
+  await expect(page.locator('#partyList li')).toHaveCount(3);
+  const links = {};
+  for (const name of ['Familia Radu', 'Anna & Tom', 'Sam']) {
+    links[name] = await page.locator('#partyList li').filter({ hasText: name }).locator('input[readonly]').inputValue();
+  }
+  const guests = [];
+  for (const [name, attending] of [
+    ['Familia Radu', 'yes'],
+    ['Anna & Tom', 'no'],
+  ]) {
+    const guest = await newBrowser(browser);
+    guests.push(guest);
+    await guest.page.goto(links[name]);
+    const reply = guest.page.locator('#personalReply');
+    await reply.locator(`input[name="attending"][value="${attending}"]`).check();
+    await reply.locator('button[type="submit"]').click();
+    await expect(reply.getByRole('status')).toHaveText('Reply sent');
+  }
+
+  await page.reload();
+  await page.click('#tab-messages');
+  const audiences = page.getByRole('group', { name: 'Send the update on WhatsApp to' });
+  await expect(audiences).toBeHidden();
+  await page.locator('#updateText').fill('Doors open at 19:00.');
+  await page.locator('#partyUpdate').getByRole('button', { name: COPY.en.save }).click();
+  await expect(page.locator('#updateStatus')).toHaveText(COPY.en.saved);
+  await expect(audiences.getByRole('radio', { name: 'Everyone (3)' })).toBeChecked();
+  await expect(audiences.getByRole('radio', { name: 'Attending (1)' })).toBeVisible();
+  await expect(audiences.getByRole('radio', { name: 'No reply (1)' })).toBeVisible();
+  const queued = page.locator('#updateQueue strong');
+  await expect(queued).toHaveCount(3);
+  expect((await queued.allTextContents()).sort()).toEqual(['Anna & Tom', 'Familia Radu', 'Sam']);
+
+  for (const [audience, name] of [
+    ['Attending (1)', 'Familia Radu'],
+    ['No reply (1)', 'Sam'],
+  ]) {
+    await audiences.getByRole('radio', { name: audience }).check();
+    await expect(queued).toHaveText([name]);
+    const href = await page.getByRole('link', { name: `${COPY.en.whatsapp} · ${name}` }).getAttribute('href');
+    expect(new URL(href).searchParams.get('text').split('\n').at(-1)).toBe(links[name]);
+  }
+
+  const panel = page.locator('#panel-messages');
+  await expect(panel.locator('input[type="email"], input[type="tel"], [contenteditable]')).toHaveCount(0);
+  await expect(panel.getByText(/email|SMS/i)).toHaveCount(0);
+  expect([...host.problems, ...guests.flatMap((guest) => guest.problems)]).toEqual([]);
+});
