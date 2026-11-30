@@ -1,8 +1,8 @@
 // Host editor mode for editor.html and ro/editor.html. Initialized only when the page is opened by a host, so guest
 // visits skip editor form setup. The editor runs in the steps of STEPS: Design for the card text, its text style and
-// the accent, Details for the date, the place, the sub-events and the menu, and Review for the previews, the mode and
-// publishing. The live preview follows every control in every step. drafts is a draft store of drafts.js, which keeps
-// every change in this browser or in the signed-in host's account.
+// the accent, Details for the date, the place, the sub-events and the menu, Envelope for the envelope style, and Review
+// for the previews, the mode and publishing. The live preview follows every control in every step. drafts is a draft
+// store of drafts.js, which keeps every change in this browser or in the signed-in host's account.
 import { createClient, createCounter } from './api-client.js';
 import {
   RISE,
@@ -15,7 +15,18 @@ import {
   shareLinkNative,
   showOutcome,
 } from './editor-shared.js';
-import { UI, accentLabel, localeOf, pagePath } from './i18n.js';
+import {
+  ENVELOPE_STYLE,
+  PAPER,
+  WAX,
+  envelopeStyle,
+  renderEnvelope,
+  renderEnvelopeArt,
+  renderLinerSwatch,
+  renderSeal,
+  sealInitial,
+} from './envelope.js';
+import { ENVELOPE_LABELS, UI, accentLabel, localeOf, pagePath } from './i18n.js';
 import {
   EDITABLE,
   FIELDS,
@@ -34,6 +45,7 @@ import {
   removeSubEvent,
   renameMenuOption,
   resetInvite,
+  setEnvelope,
   setTextStyle,
   shareLink,
   slug,
@@ -68,7 +80,20 @@ function downloadDataUrl(dataUrl, filename) {
 }
 
 // The editor steps in order. Each names the data-step-panel that holds its controls.
-const STEPS = ['design', 'details', 'review'];
+const STEPS = ['design', 'details', 'envelope', 'review'];
+
+// A new envelope layer fades in over 200ms above the old one. A new seal drops from above, presses into the wax past
+// its size and settles over 450ms.
+const ENVELOPE_FADE = [{ opacity: 0 }, { opacity: 1 }];
+const SEAL_PRESS = [
+  { opacity: 0, transform: 'translateY(-30%) scale(1.3)' },
+  { opacity: 1, transform: 'scale(0.9)', offset: 0.55 },
+  { opacity: 1, transform: 'none' },
+];
+
+// The color swatches of the envelope and the seal, and the emblem choices, which show the emblem on a gold seal.
+const SWATCH_COLORS = { color: PAPER, seal: WAX };
+const emblemArt = (emblem, title) => renderSeal({ seal: 'gold', emblem }, sealInitial(title));
 
 export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
   const editorCopy = UI[lang].editor;
@@ -93,8 +118,63 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
   const directionsLink = /** @type {HTMLAnchorElement} */ (document.getElementById('directionsLink'));
   const summary = document.getElementById('summary');
 
+  // Envelope style choices: one radio group for each property of ENVELOPE_STYLE. The colors are swatches, and the
+  // liners and emblems show a sample beside their label.
+  for (const group of /** @type {NodeListOf<HTMLElement>} */ (form.querySelectorAll('[data-envelope-choices]'))) {
+    const property = group.dataset.envelopeChoices;
+    group.innerHTML = ENVELOPE_STYLE[property]
+      .map((value) => {
+        const label = ENVELOPE_LABELS[lang][property][value];
+        const input = `<input type="radio" name="envelope-${property}" value="${value}" data-envelope="${property}"`;
+        if (SWATCH_COLORS[property]) {
+          return `<label class="swatch" style="background:${SWATCH_COLORS[property][value]}" title="${label}">
+            ${input} aria-label="${label}"></label>`;
+        }
+        const art = property === 'liner' ? renderLinerSwatch(value) : emblemArt(value, state.d.title);
+        return `<label class="envelope-option">${input}><span class="envelope-option-art"
+          data-envelope-art="${value}">${art}</span>${label}</label>`;
+      })
+      .join('');
+  }
+
+  // The envelope preview. A new envelope color or liner cross-fades the envelope, and a new seal color or emblem
+  // presses the seal. drawn holds the envelope style and the initial on screen.
+  const envelopePreview = document.getElementById('envelopePreview');
+  const envelopeStage = document.getElementById('envelopeStage');
+  const initialChoice = form.querySelector('[data-envelope-art="initial"]');
+  let drawn = null;
+
+  function drawEnvelope() {
+    const style = envelopeStyle(getTemplate(state.t, lang), state.d);
+    const initial = sealInitial(state.d.title);
+    const labels = ENVELOPE_LABELS[lang];
+    envelopePreview.setAttribute(
+      'aria-label',
+      editorCopy.envelopePreview(Object.fromEntries(Object.keys(ENVELOPE_STYLE).map((p) => [p, labels[p][style[p]]]))),
+    );
+    if (!drawn) {
+      envelopePreview.innerHTML = renderEnvelope(style, initial);
+      drawn = { style, initial };
+      return;
+    }
+    const seal = envelopePreview.querySelector('.envelope-seal');
+    if (style.color !== drawn.style.color || style.liner !== drawn.style.liner) {
+      seal.insertAdjacentHTML('beforebegin', renderEnvelopeArt(style));
+      const layer = seal.previousElementSibling;
+      animate([layer], ENVELOPE_FADE, { duration: 200, easing: 'ease-out' }).then(() => {
+        while (layer.previousElementSibling) layer.previousElementSibling.remove();
+      });
+    }
+    const sealChanged = style.seal !== drawn.style.seal || style.emblem !== drawn.style.emblem;
+    if (sealChanged || initial !== drawn.initial) seal.innerHTML = renderSeal(style, initial);
+    if (initial !== drawn.initial) initialChoice.innerHTML = emblemArt('initial', state.d.title);
+    if (sealChanged) animate([seal], SEAL_PRESS, { duration: 450, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+    drawn = { style, initial };
+  }
+
   function render() {
     renderInviteCard(previewCard, state, lang, locale);
+    drawEnvelope();
     // The phone preview is drawn only on the Review step, where it shows, so its text fits its own size.
     if (!phonePreview.hidden) {
       mountInvites(document.getElementById('phoneCard'), renderInvite(getTemplate(state.t, lang), state.d, { locale }));
@@ -254,6 +334,13 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
     fillStyle();
   });
 
+  function fillEnvelope() {
+    const style = envelopeStyle(getTemplate(state.t, lang), state.d);
+    form.querySelectorAll('input[data-envelope]').forEach((/** @type {HTMLInputElement} */ input) => {
+      input.checked = style[input.dataset.envelope] === input.value;
+    });
+  }
+
   function fillForm() {
     EDITABLE.forEach((f) => {
       form.elements[f].value = state.d[f] ?? '';
@@ -261,6 +348,7 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
     fillSubEvents();
     fillMenu();
     fillStyle();
+    fillEnvelope();
     showCounts();
   }
 
@@ -287,6 +375,10 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
     }
     if (e.target === styleBlock) {
       fillStyle();
+      return;
+    }
+    if (dataset.envelope) {
+      if (setEnvelope(state, dataset.envelope, value, lang)) commit();
       return;
     }
     if (dataset.style) {
@@ -317,6 +409,7 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
     stepBack.hidden = index === 0;
     stepNext.hidden = index === STEPS.length - 1;
     phonePreview.hidden = step !== 'review';
+    envelopeStage.hidden = step !== 'envelope';
     render();
     if (!focus) return;
     const panel = stepPanels.find((p) => p.dataset.stepPanel === step);

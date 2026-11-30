@@ -198,6 +198,38 @@ export const ACCENT_LABELS = {
  */
 export const accentLabel = (hex, lang = 'en') => ACCENT_LABELS[normalizeLang(lang)][hex] ?? hex;
 
+// Labels of the envelope style choices in envelope.js, by property.
+export const ENVELOPE_LABELS = {
+  en: {
+    color: {
+      cream: 'Cream',
+      ochre: 'Ochre',
+      sage: 'Sage',
+      rose: 'Rose',
+      blue: 'Blue',
+      lilac: 'Lilac',
+      forest: 'Forest green',
+    },
+    liner: { botanical: 'Leaves', floral: 'Flowers', dots: 'Dots', stripes: 'Stripes', plain: 'Plain' },
+    seal: { gold: 'Gold', sage: 'Sage', burgundy: 'Burgundy', bronze: 'Bronze', rose: 'Rose' },
+    emblem: { leaf: 'Leaf', flower: 'Flower', heart: 'Heart', initial: 'Initial' },
+  },
+  ro: {
+    color: {
+      cream: 'Crem',
+      ochre: 'Ocru',
+      sage: 'Salvie',
+      rose: 'Roz',
+      blue: 'Albastru',
+      lilac: 'Lila',
+      forest: 'Verde brad',
+    },
+    liner: { botanical: 'Frunze', floral: 'Flori', dots: 'Buline', stripes: 'Dungi', plain: 'Simplu' },
+    seal: { gold: 'Auriu', sage: 'Salvie', burgundy: 'Vișiniu', bronze: 'Bronz', rose: 'Roz' },
+    emblem: { leaf: 'Frunză', flower: 'Floare', heart: 'Inimă', initial: 'Inițiala' },
+  },
+};
+
 // Strings that scripts write into pages, one group per feature in each language. Both languages have the same keys.
 export const UI = {
   en: {
@@ -217,6 +249,8 @@ export const UI = {
       clear: 'Show all templates',
     },
     editor: {
+      envelopePreview: ({ color, liner, seal, emblem }) =>
+        `Envelope: ${color}. Liner: ${liner}. Seal: ${seal}, ${emblem}.`,
       defaultSwatch: 'Template default',
       charsLeft: (n) => `${n} left`,
       resetConfirm: 'Replace all your text with the template sample?',
@@ -566,6 +600,8 @@ export const UI = {
       clear: 'Arată toate modelele',
     },
     editor: {
+      envelopePreview: ({ color, liner, seal, emblem }) =>
+        `Plic: ${color}. Căptușeală: ${liner}. Sigiliu: ${seal}, ${emblem}.`,
       defaultSwatch: 'Culoarea modelului',
       charsLeft: (n) => (n === 1 ? 'Mai rămâne 1' : `Mai rămân ${n}`),
       resetConfirm: 'Înlocuiești tot textul cu exemplul modelului?',

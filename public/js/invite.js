@@ -1,6 +1,7 @@
 // Invite records, share links and the calendar file. No DOM access, so tests/check-invite.js runs it in Node.
 
 import { eventFields, isValidDate } from './countdown.js';
+import { ENVELOPE_STYLE } from './envelope.js';
 import { UI, localeOf, normalizeLang } from './i18n.js';
 import {
   fromBase64url,
@@ -137,6 +138,17 @@ function makeBlockStyle(source) {
   return Object.keys(style).length ? style : null;
 }
 
+// The valid properties of an untrusted envelope style, or null when none is valid.
+function makeEnvelope(source) {
+  if (!source || typeof source !== 'object') return null;
+  const envelope = Object.fromEntries(
+    Object.keys(ENVELOPE_STYLE)
+      .filter((p) => ENVELOPE_STYLE[p].includes(source[p]))
+      .map((p) => [p, source[p]]),
+  );
+  return Object.keys(envelope).length ? envelope : null;
+}
+
 // Untrusted source at index becomes a sub-event: a valid id kept or else its position, each valid field cut to its
 // limit, and an empty string for any other field.
 function makeSubEvent(source, index) {
@@ -188,6 +200,9 @@ export function makeInviteData(template, source, lang = 'en') {
     if (style) styles[block] = style;
   }
   if (Object.keys(styles).length) d.styles = styles;
+  // Likewise a record that keeps the template's envelope style has no envelope key.
+  const envelope = makeEnvelope(s.envelope);
+  if (envelope) d.envelope = envelope;
   return d;
 }
 
@@ -206,6 +221,18 @@ export function setTextStyle(state, block, property, value, lang = 'en') {
   state.d = makeInviteData(
     getTemplate(state.t, lang),
     { ...state.d, styles: { ...state.d.styles, [block]: style } },
+    lang,
+  );
+  return true;
+}
+
+// Editor input for one envelope style property, through the same rules as makeInviteData. An empty value gives the
+// property back to the template. Returns false for an unknown property.
+export function setEnvelope(state, property, value, lang = 'en') {
+  if (!Object.hasOwn(ENVELOPE_STYLE, property)) return false;
+  state.d = makeInviteData(
+    getTemplate(state.t, lang),
+    { ...state.d, envelope: { ...state.d.envelope, [property]: value } },
     lang,
   );
   return true;
@@ -284,7 +311,8 @@ export function removeMenuOption(state, index, lang = 'en') {
   return true;
 }
 
-// Text goes back to the template sample, the accent and the text style to the template's; the mode stays.
+// Text goes back to the template sample, the accent, the text style and the envelope style to the template's; the mode
+// stays.
 // Sub-events and menu options are text, so a reset removes them.
 export function resetInvite(state, lang = 'en') {
   state.d = makeInviteData(getTemplate(state.t, lang), { mode: state.d.mode }, lang);
@@ -320,7 +348,9 @@ function restoreInvite(value, lang = 'en') {
 // other option has, and a name of at most MENU_OPTION_LIMIT characters. An empty menu leaves the key out of the
 // result, and a page loaded before menus existed sends none. d may also hold styles: an object keyed by blocks of
 // TEXT_BLOCKS, each a non-empty object of TEXT_STYLE properties with values from their lists. Empty styles leave the
-// key out of the result, and a page loaded before styles existed sends none.
+// key out of the result, and a page loaded before styles existed sends none. d may also hold envelope: a non-empty
+// object of ENVELOPE_STYLE properties with values from their lists, and a page loaded before envelopes existed sends
+// none.
 export function readPublished(value) {
   if (!value || typeof value !== 'object' || !TEMPLATES.some((t) => t.id === value.t)) return null;
   const s = value.d;
@@ -332,7 +362,8 @@ export function readPublished(value) {
     (hasMode ? 1 : 0) +
     (Object.hasOwn(s, 'subEvents') ? 1 : 0) +
     (Object.hasOwn(s, 'menu') ? 1 : 0) +
-    (Object.hasOwn(s, 'styles') ? 1 : 0);
+    (Object.hasOwn(s, 'styles') ? 1 : 0) +
+    (Object.hasOwn(s, 'envelope') ? 1 : 0);
   if (Object.keys(s).length !== keys || (hasMode && !MODES.includes(s.mode))) return null;
   const valid = FIELDS.every((f) => fits(s[f], FIELD_LIMITS[f], FIELD_FORMATS[f]));
   if (!valid || !(s.accent === null || ACCENTS.some((a) => a.hex === s.accent))) return null;
@@ -368,6 +399,12 @@ export function readPublished(value) {
     !Array.isArray(styles) &&
     Object.entries(styles).every(([block, style]) => TEXT_BLOCKS.includes(block) && validStyle(style));
   if (!validStyles) return null;
+  const hasEnvelope = Object.hasOwn(s, 'envelope');
+  // makeEnvelope keeps only valid properties, so an envelope is valid when it keeps every one of them.
+  const envelope = makeEnvelope(s.envelope);
+  const validEnvelope =
+    envelope && !Array.isArray(s.envelope) && Object.keys(envelope).length === Object.keys(s.envelope).length;
+  if (hasEnvelope && !validEnvelope) return null;
   const d = {};
   [...FIELDS, 'accent'].forEach((f) => {
     d[f] = s[f];
@@ -383,6 +420,7 @@ export function readPublished(value) {
   if (Object.keys(styles).length) {
     d.styles = Object.fromEntries(Object.entries(styles).map(([block, style]) => [block, { ...style }]));
   }
+  if (hasEnvelope) d.envelope = { ...envelope };
   return { t: value.t, d };
 }
 

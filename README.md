@@ -58,7 +58,7 @@ With `pnpm dev` running:
 5. Open the invitation link in another browser and send a reply.
 6. Click "Open the tracker", or open the invitation from "My invitations" in the account menu, to see the replies and totals, or to delete the invitation.
 
-Publishing stores the text, the template, the accent color and the text style on the server.
+Publishing stores the text, the template, the accent color, the text style and the envelope style on the server.
 "Guest view" opens a share link that carries the same fields after the `#`. Share links sent before the editor dropped "Copy share link" still open.
 A signed-out host's editor keeps the draft and the published invitation's id and link key in the browser's local storage, so a reload restores them.
 The link key is the secret that the party links derive from. It opens nothing.
@@ -86,6 +86,7 @@ A host can:
 - reset a forgotten password through an emailed link that works once for 1 hour, and that signs the account out on every device;
 - on the account settings page: change the email address, which takes effect once the host opens the link sent to the new address, change the password after entering the current one, which signs out every other device, sign out on every device, download the account, its invitations, their parties and their replies, and its drafts as one JSON file, and delete the account with its invitations and replies after entering the password;
 - choose a template from its preview page, add names, a date, a time, a venue, an address and a note, pick one of six accent colors, and give each text block one of four fonts, one of five sizes and the template's ink or accent color;
+- pick the envelope color, the liner pattern, the seal color and the seal emblem in the Envelope step. Each template has its own default for each of them;
 - see the directions link that guests get for the address, and review the invitation in a desktop and a phone preview before publishing;
 - add up to 8 sub-events, such as the civil ceremony, the church and the party, each with a name, a date, a time and a venue, and change, reorder and remove them;
 - add up to 6 menu options, such as standard, vegetarian and child, each with a name of up to 40 characters, and rename and remove them;
@@ -142,7 +143,8 @@ A guest cannot see other guests' replies or the totals.
   - `ro/` holds the Romanian site: `ro/index.html`, `ro/editor.html`, `ro/manage.html`, the template feed `ro/modele.html`, the template preview `ro/model.html`, the Romanian occasion pages, the hand-written guides `ro/text-invitatii.html`, `ro/cand-sa-trimiti-invitatiile.html` and `ro/invitatii-digitale-sau-tiparite.html`, which is the only guide without an English pair, the account pages `ro/creare-cont.html`, `ro/autentificare.html`, `ro/confirmare-email.html`, `ro/resetare-parola.html` and `ro/setari-cont.html`, `ro/invitatiile-mele.html`, and `ro/despre.html`, `ro/confidentialitate.html` and `ro/termeni.html`.
   - `js/` holds the page scripts:
     - `templates.js` is the template catalog, the text blocks and style choices of the Design step, and the `renderInvite` renderer.
-    - `invite.js` handles invite records with their text style, share links, the storage policy, update and party sub-event validation, and the calendar file. It has no DOM access, so the Node checks import it.
+    - `envelope.js` holds the envelope style choices, each template's default envelope style and the envelope and seal SVG. It has no DOM access, so the Node checks import it.
+    - `invite.js` handles invite records with their text style and envelope style, share links, the storage policy, update and party sub-event validation, and the calendar file. It has no DOM access, so the Node checks import it.
     - `rsvp.js` validates replies, builds and reads private links, and provides base64url helpers. It has no DOM access, so the server and the Node checks import it.
     - `api-client.js` is the browser HTTP client and anonymous action counter, with a `410` ended-invitation hook. It has no DOM access, so the Node checks import it.
     - `csv.js` builds the replies CSV file of the management page. It has no DOM access, so the Node checks import it.
@@ -151,7 +153,7 @@ A guest cannot see other guests' replies or the totals.
     - `publish-recovery.js` and `guest-route.js` hold the DOM-free host publish recovery and five-way guest-view route transitions.
     - `mount.js` puts rendered invites into the page and fits their text. It runs only in the browser.
     - `motion.js` holds the motion rules: Web Animations API only, a new animation cancels the running one, and nothing animates under reduced motion. It runs only in the browser.
-    - `editor.js` dispatches `editor.html` and `ro/editor.html` to `host-editor.js` or `guest-view.js` so guest visits skip host setup. `host-editor.js` runs the editor in the steps Design, Details and Review, and the live preview follows every control; `manage.js` and `landing.js` are the entry modules of the tracker and the landing page, `feed.js` is the entry module of the template feed, and `template-preview.js` of the template preview. `carousel.js` holds the DOM-free spring and slot rules of the landing page card carousel, and `site-header.js`, which every page loads from its generated header, shrinks the sticky header on scroll.
+    - `editor.js` dispatches `editor.html` and `ro/editor.html` to `host-editor.js` or `guest-view.js` so guest visits skip host setup. `host-editor.js` runs the editor in the steps Design, Details, Envelope and Review, and the live preview follows every control; `manage.js` and `landing.js` are the entry modules of the tracker and the landing page, `feed.js` is the entry module of the template feed, and `template-preview.js` of the template preview. `carousel.js` holds the DOM-free spring and slot rules of the landing page card carousel, and `site-header.js`, which every page loads from its generated header, shrinks the sticky header on scroll.
     - `tracker/` holds the DOM-free `coordinator.js` and `batch-parties.js` modules alongside one module for each section of the tracker. `public/js/tracker/sections.js` lists them with the modes that show each one. A new section adds its module, one entry in that list and its `<section>` element in `manage.html` and `ro/manage.html`, and `check-site.js` fails when the list and the pages disagree. `page.js` is the entry module of the occasion pages, the guides and the About page.
     - `drafts.js` keeps the editor's draft in the browser's local storage for a signed-out host and in the account for a signed-in one, and moves the browser's drafts to the account at sign-in. It has no DOM access, so the Node checks import it.
     - `account.js` is the entry module of the account pages, and `my-invitations.js` of My invitations. `site-header.js` shows the account menu in place of the Sign in link to a signed-in host, and stores the page that sign-in and email confirmation return to.

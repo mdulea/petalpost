@@ -3,18 +3,19 @@
 // Romanian with empty lines left out, the personal link message with its greeting, invitation details and personal
 // link in English and Romanian, the reminder message with its greeting and personal link in English and Romanian,
 // the party update message with its greeting, update and personal link in English and Romanian, invite records and
-// their mode, published records with an optional mode, the characters left in a limited field, storage writes, the
-// stored published event identity, template switching, template ids, Romanian localization
-// coverage, the same UI string and API message keys in English and Romanian, the Romanian occasion order, Romanian-only
-// occasions kept out of the English catalog, 24-hour time formatting, the calendar file with its alarms, the report
-// link, the choice of when the Romanian language banner shows and where it links, or party update-notice validation
-// and party sub-event subset normalization break.
+// their mode, published records with an optional mode, envelope styles with each template's default in both languages,
+// the characters left in a limited field, storage writes, the stored published event identity, template switching,
+// template ids, Romanian localization coverage, the same UI string and API message keys in English and Romanian, the
+// Romanian occasion order, Romanian-only occasions kept out of the English catalog, 24-hour time formatting, the
+// calendar file with its alarms, the report link, the choice of when the Romanian language banner shows and where it
+// links, or party update-notice validation and party sub-event subset normalization break.
 // Run: pnpm exec node tests/check-invite.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as templates from '../public/js/templates.js';
 import * as invite from '../public/js/invite.js';
-import { UI, apiMessages, romanianBannerHref } from '../public/js/i18n.js';
+import * as envelope from '../public/js/envelope.js';
+import { ENVELOPE_LABELS, UI, apiMessages, romanianBannerHref } from '../public/js/i18n.js';
 
 const ctx = { ...templates, ...invite };
 
@@ -82,6 +83,15 @@ const styled = {
 check('a share link keeps the text style', ctx.openInvite({ hash: hashOf(ctx.shareLink(BASE, styled)) }).d.styles, {
   title: { font: 'script', size: 2, color: 'accent' },
 });
+const enveloped = {
+  t: 'birthday',
+  d: ctx.makeInviteData(ctx.getTemplate('birthday'), { envelope: { color: 'sage', emblem: 'initial' } }),
+};
+check(
+  'a share link keeps the envelope style',
+  ctx.openInvite({ hash: hashOf(ctx.shareLink(BASE, enveloped)) }).d.envelope,
+  { color: 'sage', emblem: 'initial' },
+);
 check(
   'a link made before this change still opens',
   ctx.openInvite({
@@ -191,6 +201,23 @@ check(
   [false, false, false],
 );
 check(
+  'a record keeps the known envelope style properties and has no envelope key without one',
+  [
+    { envelope: { color: 'forest', liner: 'plain', seal: 'bronze', emblem: 'heart', extra: 'x' } },
+    { envelope: { color: 'black', seal: 'rose' } },
+    { envelope: { color: 'black' } },
+    { envelope: 'cream' },
+    { envelope: null },
+  ].map((source) => ctx.makeInviteData(birthday, source).envelope),
+  [
+    { color: 'forest', liner: 'plain', seal: 'bronze', emblem: 'heart' },
+    { seal: 'rose' },
+    undefined,
+    undefined,
+    undefined,
+  ],
+);
+check(
   'a record keeps the guest-list mode and gives an unknown or missing mode the open mode',
   [{ mode: 'guestList' }, { mode: 'private' }, {}, undefined].map((s) => ctx.makeInviteData(birthday, s).mode),
   ['guestList', 'open', 'open', 'open'],
@@ -242,6 +269,57 @@ check(
   ],
   [{ title: { font: 'script', size: -2, color: 'ink' }, details: { size: 1 } }, undefined, ...Array(9).fill(null)],
 );
+const publishedEnvelope = (value) =>
+  ctx.readPublished({ t: 'birthday', d: { ...publishedFields, envelope: value } })?.d.envelope ?? null;
+check(
+  'a published record keeps a valid envelope style and refuses an empty or malformed one',
+  [
+    publishedEnvelope({ color: 'cream', liner: 'floral', seal: 'gold', emblem: 'leaf' }),
+    publishedEnvelope({ seal: 'burgundy' }),
+    ctx.readPublished({ t: 'birthday', d: publishedFields }).d.envelope,
+    ...[{}, { color: 'black' }, { seal: 'gold', size: 2 }, [], 'cream', null].map(publishedEnvelope),
+  ],
+  [
+    { color: 'cream', liner: 'floral', seal: 'gold', emblem: 'leaf' },
+    { seal: 'burgundy' },
+    undefined,
+    ...Array(6).fill(null),
+  ],
+);
+
+test('every template has a valid default envelope style in both languages', () => {
+  for (const lang of ['en', 'ro']) {
+    const list = ctx.templatesFor(lang);
+    assert.ok(list.length > 0);
+    for (const template of list) {
+      const style = envelope.templateEnvelope(template);
+      assert.deepEqual(Object.keys(style).sort(), Object.keys(envelope.ENVELOPE_STYLE).sort(), template.id);
+      for (const [property, value] of Object.entries(style)) {
+        assert.ok(envelope.ENVELOPE_STYLE[property].includes(value), `${template.id} ${property} ${value}`);
+      }
+    }
+  }
+  assert.equal(new Set([...ctx.templatesFor('en'), ...ctx.templatesFor('ro')].map((t) => t.id)).size, 45);
+});
+
+test('the envelope style puts each chosen property in place of the template default', () => {
+  const wedding = ctx.getTemplate('wedding');
+  const d = ctx.makeInviteData(wedding, { envelope: { liner: 'dots' } });
+  assert.deepEqual(envelope.envelopeStyle(wedding, d), { ...envelope.templateEnvelope(wedding), liner: 'dots' });
+  assert.deepEqual(envelope.envelopeStyle(wedding, ctx.makeInviteData(wedding)), envelope.templateEnvelope(wedding));
+});
+
+test('the envelope draws its paper, liner and seal, and the initial emblem shows the escaped first letter', () => {
+  const style = { color: 'sage', liner: 'botanical', seal: 'burgundy', emblem: 'initial' };
+  const html = envelope.renderEnvelope(style, envelope.sealInitial('  élena & Toma'));
+  assert.match(html, new RegExp(envelope.PAPER.sage));
+  assert.match(html, /url\(#env-liner-botanical\)/);
+  assert.match(html, new RegExp(envelope.WAX.burgundy));
+  assert.match(html, />É<\/text>/);
+  assert.match(envelope.renderSeal(style, '<'), />&lt;<\/text>/);
+  assert.doesNotMatch(envelope.renderSeal(style, envelope.sealInitial('')), /<text/);
+  assert.doesNotMatch(envelope.renderEnvelopeArt({ ...style, liner: 'plain' }), /<pattern/);
+});
 
 const long = 'x'.repeat(500);
 check(
@@ -357,6 +435,19 @@ check(
   [true, false],
 );
 check(
+  'an envelope choice sets one property, an empty value gives it back to the template, and an unknown one is refused',
+  [
+    ctx.setEnvelope(typed, 'seal', 'rose'),
+    ctx.setEnvelope(typed, 'liner', 'stripes'),
+    ctx.setEnvelope(typed, 'seal', ''),
+    ctx.setEnvelope(typed, 'ribbon', 'red'),
+    typed.d.envelope,
+    ctx.setEnvelope(typed, 'liner', ''),
+    Object.hasOwn(typed.d, 'envelope'),
+  ],
+  [true, true, true, false, { liner: 'stripes' }, true, false],
+);
+check(
   'a known accent is kept and the default accent is null',
   [ctx.updateInvite(typed, 'accent', '#52704C'), typed.d.accent, ctx.updateInvite(typed, 'accent', ''), typed.d.accent],
   [true, '#52704C', true, null],
@@ -379,13 +470,18 @@ const edited = {
     accent: '#52704C',
     mode: 'guestList',
     styles: { title: { font: 'script' } },
+    envelope: { color: 'forest' },
   }),
 };
 ctx.resetInvite(edited);
-check('reset restores the sample text, keeps the mode, and clears the accent and the text style', edited, {
-  t: 'birthday',
-  d: { ...ctx.makeInviteData(birthday), mode: 'guestList' },
-});
+check(
+  'reset restores the sample text, keeps the mode, and clears the accent, the text style and the envelope',
+  edited,
+  {
+    t: 'birthday',
+    d: { ...ctx.makeInviteData(birthday), mode: 'guestList' },
+  },
+);
 
 // Storage: the owner's draft survives a reload; the guest view never writes.
 // memory() has the localStorage shape and refuses values longer than limit, as a full localStorage does.
@@ -929,6 +1025,13 @@ const parityGaps = (groups) => {
   ];
 };
 check('every UI string group has the same keys in English and Romanian', parityGaps(UI), []);
+test('every envelope style choice has a label in English and Romanian', () => {
+  for (const lang of ['en', 'ro']) {
+    for (const [property, values] of Object.entries(envelope.ENVELOPE_STYLE)) {
+      assert.deepEqual(Object.keys(ENVELOPE_LABELS[lang][property]), values, `${lang} ${property}`);
+    }
+  }
+});
 check(
   'the API error messages have the same keys in English and Romanian',
   parityGaps({ en: apiMessages('en', apiLimits), ro: apiMessages('ro', apiLimits) }),

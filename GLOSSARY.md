@@ -39,6 +39,11 @@ _Avoid_ `private mode` and `invite-only mode`.
 A reusable invitation design with starting wording.
 _Avoid_ `occasion` for the design itself.
 
+**Envelope style**
+
+The envelope color, liner pattern, seal color and seal emblem of an invitation. Each template has a default envelope style, and each property the host chooses in the editor's Envelope step replaces the template's. The invitation stores only the host's choices, so a template change keeps them and gives the other properties the new template's defaults.
+_Avoid_ `envelope design` and `envelope theme`.
+
 **Template feed**
 
 The page that lists every template of its language and filters them by occasion, style and color.
