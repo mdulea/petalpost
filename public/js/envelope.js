@@ -122,7 +122,7 @@ const EMBLEMS = {
 
 // The wax seal stamped with its emblem, drawn twice: a dark copy below and a light copy on top, so it shows on light
 // and dark wax. The initial emblem shows initial, which the caller takes from sealInitial.
-export function renderSeal(style, initial = '') {
+export function renderSeal(style, initial) {
   const emblem =
     style.emblem === 'initial'
       ? initial && `<text x="30" y="38.5" text-anchor="middle" stroke="none">${escapeHtml(initial)}</text>`
@@ -137,6 +137,6 @@ export function renderSeal(style, initial = '') {
 }
 
 // The envelope of an envelope style with its seal on top. css/styles.css stacks the art layers and places the seal.
-export function renderEnvelope(style, initial = '') {
+export function renderEnvelope(style, initial) {
   return `<div class="envelope">${renderEnvelopeArt(style)}<span class="envelope-seal">${renderSeal(style, initial)}</span></div>`;
 }

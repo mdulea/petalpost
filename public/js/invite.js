@@ -400,13 +400,10 @@ export function readPublished(value) {
     Object.entries(styles).every(([block, style]) => TEXT_BLOCKS.includes(block) && validStyle(style));
   if (!validStyles) return null;
   const hasEnvelope = Object.hasOwn(s, 'envelope');
-  const envelope = s.envelope;
+  // makeEnvelope keeps only valid properties, so an envelope is valid when it keeps every one of them.
+  const envelope = makeEnvelope(s.envelope);
   const validEnvelope =
-    envelope &&
-    typeof envelope === 'object' &&
-    !Array.isArray(envelope) &&
-    Object.keys(envelope).length > 0 &&
-    Object.entries(envelope).every(([k, v]) => Object.hasOwn(ENVELOPE_STYLE, k) && ENVELOPE_STYLE[k].includes(v));
+    envelope && !Array.isArray(s.envelope) && Object.keys(envelope).length === Object.keys(s.envelope).length;
   if (hasEnvelope && !validEnvelope) return null;
   const d = {};
   [...FIELDS, 'accent'].forEach((f) => {

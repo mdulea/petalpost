@@ -150,7 +150,7 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
     const labels = ENVELOPE_LABELS[lang];
     envelopePreview.setAttribute(
       'aria-label',
-      editorCopy.envelopePreview(...Object.keys(ENVELOPE_STYLE).map((p) => labels[p][style[p]])),
+      editorCopy.envelopePreview(Object.fromEntries(Object.keys(ENVELOPE_STYLE).map((p) => [p, labels[p][style[p]]]))),
     );
     if (!drawn) {
       envelopePreview.innerHTML = renderEnvelope(style, initial);
@@ -165,10 +165,10 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
         while (layer.previousElementSibling) layer.previousElementSibling.remove();
       });
     }
-    const pressed = style.seal !== drawn.style.seal || style.emblem !== drawn.style.emblem;
-    if (pressed || initial !== drawn.initial) seal.innerHTML = renderSeal(style, initial);
+    const sealChanged = style.seal !== drawn.style.seal || style.emblem !== drawn.style.emblem;
+    if (sealChanged || initial !== drawn.initial) seal.innerHTML = renderSeal(style, initial);
     if (initial !== drawn.initial) initialChoice.innerHTML = emblemArt('initial', state.d.title);
-    if (pressed) animate([seal], SEAL_PRESS, { duration: 450, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+    if (sealChanged) animate([seal], SEAL_PRESS, { duration: 450, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
     drawn = { style, initial };
   }
 

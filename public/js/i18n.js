@@ -249,7 +249,8 @@ export const UI = {
       clear: 'Show all templates',
     },
     editor: {
-      envelopePreview: (color, liner, seal, emblem) => `Envelope: ${color}. Liner: ${liner}. Seal: ${seal}, ${emblem}.`,
+      envelopePreview: ({ color, liner, seal, emblem }) =>
+        `Envelope: ${color}. Liner: ${liner}. Seal: ${seal}, ${emblem}.`,
       defaultSwatch: 'Template default',
       charsLeft: (n) => `${n} left`,
       resetConfirm: 'Replace all your text with the template sample?',
@@ -599,7 +600,7 @@ export const UI = {
       clear: 'Arată toate modelele',
     },
     editor: {
-      envelopePreview: (color, liner, seal, emblem) =>
+      envelopePreview: ({ color, liner, seal, emblem }) =>
         `Plic: ${color}. Căptușeală: ${liner}. Sigiliu: ${seal}, ${emblem}.`,
       defaultSwatch: 'Culoarea modelului',
       charsLeft: (n) => (n === 1 ? 'Mai rămâne 1' : `Mai rămân ${n}`),
