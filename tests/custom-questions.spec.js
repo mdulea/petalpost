@@ -57,6 +57,8 @@ test('the RSVP step holds the sub-events, the menu and the questions, and its gu
 
   await page.click('#stepNext');
   await expect(preview).toBeHidden();
+  // The editor saves the draft 250ms after the last change, so the reload waits for the save.
+  await expect.poll(() => page.evaluate(() => JSON.stringify(localStorage))).toContain('Which song gets you dancing?');
   await page.reload();
   await editorStep(page, 'rsvp');
   await expect(page.locator('#question0')).toHaveValue('Which song gets you dancing?');
