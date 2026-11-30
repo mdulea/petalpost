@@ -318,7 +318,16 @@ test('under reduced motion the invitation and the confirmation panels open witho
   await sam.page.click('#withdrawReply');
   await expect(sam.page.locator('#replyWithdrawn')).toBeFocused();
   expect(await recordedAnimations(sam.page)).toEqual([]);
-  expect(await sam.page.evaluate(() => document.getAnimations().length)).toBe(0);
+  // Reduced motion keeps color fades, such as a button's hover background under the cursor; nothing else may run.
+  const moving = await sam.page.evaluate(
+    (fades) =>
+      document
+        .getAnimations()
+        .filter((animation) => !(animation instanceof CSSTransition && fades.includes(animation.transitionProperty)))
+        .length,
+    ['background-color', 'border-color', 'color', 'box-shadow'],
+  );
+  expect(moving).toBe(0);
   expect([...host.problems, ...sam.problems]).toEqual([]);
 });
 

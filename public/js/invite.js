@@ -788,9 +788,9 @@ function decodeState(text) {
   }
 }
 
-// Guest view: the address as a Google Maps search, or null without an address.
+// Guest view: Google Maps directions to the address, or null without an address.
 export const mapLink = (data) =>
-  data.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(data.address)}` : null;
+  data.address ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(data.address)}` : null;
 
 export const slug = (text) =>
   (text || 'invite')
@@ -827,54 +827,92 @@ function foldIcs(line) {
 // A calendar app shows an alarm one day and two hours before each entry.
 const ALARMS = ['-P1D', '-PT2H'];
 
-// data: a record from makeInviteData. The file has one entry for each sub-event with a date, or one entry for the
+// data: a record from makeInviteData. The calendar entries are one for each sub-event with a date, or one for the
 // invitation when no sub-event has a date. A sub-event entry joins the invitation title and the sub-event name, and
-// takes the invitation's venue and address when it has no venue. Entries last three hours in floating local time and
-// carry ALARMS. now sets DTSTAMP. Returns null when no entry has a date.
-export function buildIcs(data, now) {
+// takes the invitation's venue and address when it has no venue. Each entry lasts three hours in floating local time:
+// start and end are UTC dates whose clock holds the local time, so no time zone shifts it. Empty without a date.
+export function calendarEntries(data) {
   const place = [data.venue, data.address].filter(Boolean).join(', ');
   // A sub-event entry's UID ends in its place in the list, so two sub-events on one day get different UIDs.
   const subEvents = (data.subEvents ?? []).map((s, i) => ({
+    name: s.name,
     date: s.date,
     time: s.time,
     summary: [data.title, s.name].filter(Boolean).join(': '),
     location: s.venue || place,
     uidEnd: `-${i + 1}`,
   }));
-  const invitation = { date: data.date, time: data.time, summary: data.title, location: place, uidEnd: '' };
+  const invitation = { name: '', date: data.date, time: data.time, summary: data.title, location: place, uidEnd: '' };
   const dated = subEvents.filter((e) => e.date);
-  const entries = (dated.length ? dated : [invitation]).filter((e) => e.date);
-  if (!entries.length) return null;
-  const local = (date) =>
-    date
-      .toISOString()
-      .replace(/[-:]/g, '')
-      .replace(/\.\d+Z$/, '');
-  const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-  const description = icsEscape([data.hosts, data.message, data.rsvp].filter(Boolean).join('\n'));
-  const events = entries.flatMap((e) => {
-    // The UTC clock holds the floating local time, so no time zone shifts it.
-    const start = new Date(Date.UTC(...eventFields(e)));
-    const end = new Date(start.getTime() + 3 * 60 * 60 * 1000);
-    return [
-      'BEGIN:VEVENT',
-      `UID:${e.date.replace(/-/g, '')}-${slug(data.title)}${e.uidEnd}@petalpost`,
-      `DTSTAMP:${stamp}`,
-      `DTSTART:${local(start)}`,
-      `DTEND:${local(end)}`,
-      `SUMMARY:${icsEscape(e.summary)}`,
-      `LOCATION:${icsEscape(e.location)}`,
-      `DESCRIPTION:${description}`,
-      ...ALARMS.flatMap((trigger) => [
-        'BEGIN:VALARM',
-        'ACTION:DISPLAY',
-        `TRIGGER:${trigger}`,
-        `DESCRIPTION:${icsEscape(e.summary)}`,
-        'END:VALARM',
-      ]),
-      'END:VEVENT',
-    ];
+  return (dated.length ? dated : [invitation])
+    .filter((e) => e.date)
+    .map((e) => {
+      const start = new Date(Date.UTC(...eventFields(e)));
+      return { ...e, start, end: new Date(start.getTime() + 3 * 60 * 60 * 1000) };
+    });
+}
+
+// The calendar description: the hosts, the message and the reply line, one per line.
+const calendarDetails = (data) => [data.hosts, data.message, data.rsvp].filter(Boolean).join('\n');
+
+// A floating date as 20261212T140000.
+const compactTime = (date) =>
+  date
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d+Z$/, '');
+
+// A Google Calendar link that opens a new event filled with one entry of calendarEntries(data).
+export function googleCalendarLink(data, entry) {
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: entry.summary,
+    dates: `${compactTime(entry.start)}/${compactTime(entry.end)}`,
+    details: calendarDetails(data),
+    location: entry.location,
   });
+  return `https://calendar.google.com/calendar/render?${params}`;
+}
+
+// An Outlook.com link that opens a new event filled with one entry of calendarEntries(data).
+export function outlookCalendarLink(data, entry) {
+  const params = new URLSearchParams({
+    path: '/calendar/action/compose',
+    rru: 'addevent',
+    subject: entry.summary,
+    startdt: entry.start.toISOString().slice(0, 19),
+    enddt: entry.end.toISOString().slice(0, 19),
+    body: calendarDetails(data),
+    location: entry.location,
+  });
+  return `https://outlook.live.com/calendar/0/action/compose?${params}`;
+}
+
+// data: a record from makeInviteData. The file has the entries of calendarEntries(data), each with ALARMS.
+// now sets DTSTAMP. Returns null when no entry has a date.
+export function buildIcs(data, now) {
+  const entries = calendarEntries(data);
+  if (!entries.length) return null;
+  const stamp = `${compactTime(now)}Z`;
+  const description = icsEscape(calendarDetails(data));
+  const events = entries.flatMap((e) => [
+    'BEGIN:VEVENT',
+    `UID:${e.date.replace(/-/g, '')}-${slug(data.title)}${e.uidEnd}@petalpost`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART:${compactTime(e.start)}`,
+    `DTEND:${compactTime(e.end)}`,
+    `SUMMARY:${icsEscape(e.summary)}`,
+    `LOCATION:${icsEscape(e.location)}`,
+    `DESCRIPTION:${description}`,
+    ...ALARMS.flatMap((trigger) => [
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      `TRIGGER:${trigger}`,
+      `DESCRIPTION:${icsEscape(e.summary)}`,
+      'END:VALARM',
+    ]),
+    'END:VEVENT',
+  ]);
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Petalpost//Invite//EN', ...events, 'END:VCALENDAR']
     .map(foldIcs)
     .join('\r\n');

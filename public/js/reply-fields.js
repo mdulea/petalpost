@@ -144,7 +144,7 @@ function createSubEventFields(labels, { prefix, limit, lang }) {
     legend.className = 'field-label';
     legend.textContent = name;
     const choices = document.createElement('div');
-    choices.className = 'choices';
+    choices.className = 'choices segmented';
     const choice = (value, text) => {
       const label = document.createElement('label');
       label.className = 'choice';
@@ -245,7 +245,7 @@ function buildGeneratedControls({
     label.id = attendingId;
     label.textContent = copy.attending;
     const choices = document.createElement('div');
-    choices.className = 'choices';
+    choices.className = 'choices segmented';
     const makeChoice = (value, text, id, checked) => {
       const choiceLabel = document.createElement('label');
       choiceLabel.className = 'choice';

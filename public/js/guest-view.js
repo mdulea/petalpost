@@ -19,10 +19,13 @@ import { classifyGuestLink, resolveGuestLoad, shouldReloadOnHashChange } from '.
 import { UI, pagePath } from './i18n.js';
 import {
   buildIcs,
+  calendarEntries,
   eventLink,
+  googleCalendarLink,
   makeInviteData,
   mapLink,
   menuLabels,
+  outlookCalendarLink,
   questionLabels,
   reportLink,
   slug,
@@ -32,7 +35,7 @@ import { animate } from './motion.js';
 import { showPersonalSections } from './personal/sections.js';
 import { createReplyFields } from './reply-fields.js';
 import { REPLY_LIMITS, newId, newSecret, responseLink, viewLink, viewLinkSecret } from './rsvp.js';
-import { getTemplate } from './templates.js';
+import { formatWhen, getTemplate } from './templates.js';
 
 export function initGuestView({ state, lang, locale }) {
   const editorCopy = UI[lang].editor;
@@ -47,12 +50,58 @@ export function initGuestView({ state, lang, locale }) {
   document.body.classList.add('view-mode');
   document.body.classList.toggle('invite-hidden', state.broken || Boolean(state.event));
 
-  function render() {
-    // Update #openMap before mountInvites forces layout so setting href does not trigger a button CSS transition.
+  // One calendar entry's list item: its name when the invitation has several entries, then its Google Calendar and
+  // Outlook links, which open in a new tab.
+  function calendarItem(entry, named) {
+    const item = document.createElement('li');
+    if (named) {
+      const name = document.createElement('span');
+      name.className = 'calendar-name';
+      name.textContent = entry.name;
+      item.append(name);
+    }
+    for (const [service, href] of [
+      ['Google Calendar', googleCalendarLink(state.d, entry)],
+      ['Outlook', outlookCalendarLink(state.d, entry)],
+    ]) {
+      const link = document.createElement('a');
+      link.className = 'btn btn-ghost btn-small';
+      link.href = href;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.textContent = service;
+      if (named) link.setAttribute('aria-label', `${service}, ${entry.name}`);
+      item.append(link);
+    }
+    return item;
+  }
+
+  // The When and where panel: the date, the place, the calendar links and file, and the directions link, which opens
+  // in a new tab. Hidden when the invitation has neither a date nor an address.
+  function renderWhenWhereAndDirections() {
+    const d = state.d;
+    const entries = calendarEntries(d);
+    const mapUrl = mapLink(d);
     const map = /** @type {HTMLAnchorElement} */ (document.getElementById('openMap'));
-    const mapUrl = mapLink(state.d);
     map.hidden = !mapUrl;
     if (mapUrl) map.href = mapUrl;
+    const when = document.getElementById('whereWhen');
+    when.textContent = formatWhen(d.date, d.time, locale);
+    when.hidden = !when.textContent;
+    const place = document.getElementById('wherePlace');
+    place.textContent = [d.venue, d.address].filter(Boolean).join(', ');
+    place.hidden = !place.textContent;
+    document.getElementById('calendarLinks').hidden = !entries.length;
+    document
+      .getElementById('calendarList')
+      .replaceChildren(...entries.map((entry) => calendarItem(entry, entries.length > 1)));
+    document.getElementById('whenWhere').hidden = !entries.length && !mapUrl;
+  }
+
+  function render() {
+    // Fill the When and where panel before mountInvites forces layout so setting href does not trigger a button CSS
+    // transition.
+    renderWhenWhereAndDirections();
     renderInviteCard(previewCard, state, lang, locale);
   }
 
@@ -81,13 +130,9 @@ export function initGuestView({ state, lang, locale }) {
     if (!countdownEl.hidden) countdownTimer = setInterval(refresh, 60 * 1000);
   }
 
-  // Calendar file built from the invite fields.
+  // Calendar file built from the invite fields. The panel shows the button only when the invitation has a date.
   document.getElementById('addCalendar').addEventListener('click', () => {
     const ics = buildIcs(state.d, new Date());
-    if (!ics) {
-      setStatus(editorCopy.noDate);
-      return;
-    }
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
     link.download = `${slug(state.d.title)}.ics`;
@@ -223,7 +268,7 @@ export function initGuestView({ state, lang, locale }) {
       setHeading(heading);
       setStatus(message, { keep: true });
       document.body.classList.add('invite-hidden');
-      for (const id of ['personalSections', 'countdown', 'replyCta', 'reportRow']) {
+      for (const id of ['personalSections', 'countdown', 'whenWhere', 'replyCta', 'reportRow']) {
         document.getElementById(id).hidden = true;
       }
       clearInterval(countdownTimer);

@@ -7,9 +7,10 @@
 // the characters left in a limited field, storage writes, guide wording copied into the stored draft or the editor
 // link, the stored published event identity, template switching, template ids, Romanian localization coverage, the same
 // UI string and API message keys in English and Romanian, the Romanian occasion order, Romanian-only occasions kept out
-// of the English catalog, 24-hour time formatting, the calendar file with its alarms, the report link, the choice of
-// when the Romanian language banner shows and where it links, or party update-notice validation and party sub-event
-// subset normalization break.
+// of the English catalog, 24-hour time formatting, the calendar file with its alarms, the directions link, the Google
+// Calendar and Outlook links with one for each dated sub-event, the report link, the choice of when the Romanian
+// language banner shows and where it links, or party update-notice validation and party sub-event subset
+// normalization break.
 // Run: pnpm exec node tests/check-invite.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -835,11 +836,11 @@ const guestEventStore = memory();
 ctx.savePublishedEvent({ ...publisher, guest: true }, guestEventStore);
 check('the guest view never writes an event identity', guestEventStore.items.size, 0);
 
-// Guest map link: the address as a Google Maps search, or null without an address.
+// Guest directions link: Google Maps directions to the address, or null without an address.
 check(
-  'an address becomes an encoded map search',
+  'an address becomes encoded map directions',
   ctx.mapLink({ address: '1 Main St, Café & Co' }),
-  'https://www.google.com/maps/search/?api=1&query=1%20Main%20St%2C%20Caf%C3%A9%20%26%20Co',
+  'https://www.google.com/maps/dir/?api=1&destination=1%20Main%20St%2C%20Caf%C3%A9%20%26%20Co',
 );
 check('an empty address has no map link', [ctx.mapLink({ address: '' }), ctx.mapLink({})], [null, null]);
 
@@ -1004,6 +1005,73 @@ check(
     .split('\r\n')
     .find((l) => l.startsWith('LOCATION')),
   `LOCATION:Willow Park Pavilion\\, ${'🎂'.repeat(45)}`,
+);
+
+// Calendar links: Google Calendar and Outlook.com open a new event with the same entry as the calendar file.
+const tea = {
+  title: 'Tea & cake',
+  hosts: 'Ana',
+  message: 'Bring a hat',
+  rsvp: '',
+  venue: 'Hall',
+  address: '1 Main St',
+  date: '2026-12-31',
+  time: '23:30',
+};
+const [teaEntry] = ctx.calendarEntries(tea);
+const query = (link) => Object.fromEntries(new URL(link).searchParams);
+check(
+  'the Google Calendar link fills the title, the three-hour floating times, the details and the place',
+  [new URL(ctx.googleCalendarLink(tea, teaEntry)).origin, query(ctx.googleCalendarLink(tea, teaEntry))],
+  [
+    'https://calendar.google.com',
+    {
+      action: 'TEMPLATE',
+      text: 'Tea & cake',
+      dates: '20261231T233000/20270101T023000',
+      details: 'Ana\nBring a hat',
+      location: 'Hall, 1 Main St',
+    },
+  ],
+);
+check(
+  'the Outlook link fills the title, the three-hour floating times, the details and the place',
+  [new URL(ctx.outlookCalendarLink(tea, teaEntry)).origin, query(ctx.outlookCalendarLink(tea, teaEntry))],
+  [
+    'https://outlook.live.com',
+    {
+      path: '/calendar/action/compose',
+      rru: 'addevent',
+      subject: 'Tea & cake',
+      startdt: '2026-12-31T23:30:00',
+      enddt: '2027-01-01T02:30:00',
+      body: 'Ana\nBring a hat',
+      location: 'Hall, 1 Main St',
+    },
+  ],
+);
+check(
+  'each sub-event with a date has its own calendar entry and the invitation without a date has none',
+  [
+    ctx
+      .calendarEntries({
+        ...tea,
+        subEvents: [
+          { name: 'Church', date: '2026-12-30', time: '12:00', venue: 'Chapel' },
+          { name: 'Later', date: '', time: '', venue: '' },
+          { name: 'Party', date: '2026-12-31', time: '', venue: '' },
+        ],
+      })
+      .map((e) => [e.name, e.summary, e.location, query(ctx.googleCalendarLink(tea, e)).dates]),
+    ctx.calendarEntries({ title: 'Tea' }),
+  ],
+  [
+    [
+      ['Church', 'Tea & cake: Church', 'Chapel', '20261230T120000/20261230T150000'],
+      ['Party', 'Tea & cake: Party', 'Hall, 1 Main St', '20261231T120000/20261231T150000'],
+    ],
+    [],
+  ],
 );
 
 test('the report link mails the contact address with the invitation link and the elements of a DSA notice', () => {
