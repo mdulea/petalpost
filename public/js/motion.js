@@ -70,7 +70,7 @@ export function countUp(element, from, to) {
 
 // The delay between the starts of rows that move into place, and the offset a newly shown row rises from, from the
 // 3-host motion sheet.
-export const ROW_STAGGER = 30;
+const ROW_STAGGER = 30;
 const ROW_RISE = 12;
 
 // Slides each element that moved into its place: from its earlier top in tops, a Map of each element shown before to

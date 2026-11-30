@@ -6,6 +6,7 @@ import { guestListCsv, guestListCsvName } from '../csv.js';
 import {
   normalizePartySearch,
   PARTY_FILTERS,
+  partyReplyKind,
   partyMatches,
   partySubEventTally,
   validPartyName,
@@ -371,8 +372,7 @@ function renderParty(party, page, invite, words) {
   const seats = document.createElement('span');
   seats.textContent = words.defaultSeats(party.defaultSeats);
   const reply = document.createElement('span');
-  const kind = party.reply ? (party.reply.attending ? 'attending' : 'declined') : 'pending';
-  reply.className = `status-pill is-${kind}`;
+  reply.className = `status-pill is-${partyReplyKind(party)}`;
   reply.textContent = party.reply
     ? words.answer(party.reply.attending, party.reply.partySize)
     : words[partyStatus(party)];

@@ -49,17 +49,20 @@ export const normalizePartySearch = (text) => text.trim().toLocaleLowerCase().no
 // The status filters of the Guests tab, in the order its chips show them.
 export const PARTY_FILTERS = ['all', 'attending', 'declined', 'pending', 'notOpened', 'opened'];
 
-// Whether a party's reply state is filter, one of PARTY_FILTERS: 'attending' or 'declined' by its reply, 'pending'
-// for any party without a reply, and 'notOpened' or 'opened' by its personal link loads before a reply.
-function partyIs(party, filter) {
+// A party's reply kind: 'attending' or 'declined' by its reply, or 'pending' without one.
+export const partyReplyKind = (party) => (party.reply ? (party.reply.attending ? 'attending' : 'declined') : 'pending');
+
+// Whether a party matches the status filter, one of PARTY_FILTERS: 'attending', 'declined' and 'pending' by its reply
+// kind, and 'notOpened' or 'opened' by its personal link loads before a reply.
+function matchesStatusFilter(party, filter) {
   if (filter === 'all') return true;
-  if (party.reply) return filter === (party.reply.attending ? 'attending' : 'declined');
-  return filter === 'pending' || filter === partyStatus(party);
+  const kind = partyReplyKind(party);
+  return filter === kind || (kind === 'pending' && filter === partyStatus(party));
 }
 
 // Matches a normalized name query, a status filter from PARTY_FILTERS and a sub-event id the party is invited to, or
 // 'all' for any sub-event.
 export const partyMatches = (party, query, filter, subEvent = 'all') =>
   party.name.toLocaleLowerCase().normalize().includes(query) &&
-  partyIs(party, filter) &&
+  matchesStatusFilter(party, filter) &&
   (subEvent === 'all' || party.subEvents.includes(subEvent));
