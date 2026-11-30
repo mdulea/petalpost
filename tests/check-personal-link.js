@@ -1,17 +1,4 @@
-// Checks party creation with default and explicit languages, personal access, opened times, view link read-only access,
-// one versioned reply, and withdrawal through the API in both languages.
-// The management tracker can preview an older party before it opens a personal link.
-// Also checks replies above default seats, host seat edits and whole-list seat totals.
-// Checks that revoking or regenerating a link blocks old guest access and keeps replies and tracker totals.
-// A passkey session can read the guest list. Adding parties and changing links need the management secret.
-// A host can rename a party and delete it with its reply. The guest credential cannot manage the party.
-// Only a host credential can set a bounded update, and only on a guest-list invitation. The update reaches the tracker,
-// personal link and view link reads but not the public read, survives a concurrent publish, and the host removes it.
-// Saving an update keeps the invitation version and moves the last change time.
-// Missing-party host actions (link change, host reply edit, table assignment) return 404 partyMissing rather than the
-// guest personal-link error, open-mode invitations refuse host party mutations with 403, editor republish preserves all
-// tracker settings (mode, deadline, updateNotice, seatingPublished), and tracker snapshot reads tolerate concurrent
-// party edits while backfilling older view hashes.
+// Covers personal links, party replies, view restrictions and link revocation.
 // Run: pnpm exec node --test tests/check-personal-link.js
 import assert from 'node:assert/strict';
 import { createHash, createHmac } from 'node:crypto';

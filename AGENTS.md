@@ -14,7 +14,8 @@ README.md sections, by need:
 - page language pairs, hreflang alternate links -> Page languages
 - UI string groups in `public/js/i18n.js`, new feature strings -> UI strings
 - new occasion -> Add an occasion; new template -> Add a template; new API route -> Add an API route
-- worktrees, branches, checks, pull requests, merges, commit + pull request messages -> Workflow
+- worktrees, branches, checks, pull requests, merges, commit + pull request messages -> README Workflow
+- reviewer coverage and authorization checks -> README Review
 - env vars `DATABASE_URL`, `DATABASE_URL_UNPOOLED`; database, migrations -> Deployment, Database
 - line endings, dependency upgrades, install errors -> Tooling notes
 - deployment, Vercel CLI, `.vercelignore`, security headers, contact address, production-origin changes -> Deployment
@@ -30,7 +31,8 @@ README.md sections, by need:
 
 ## Testing
 
-- behavior change -> add/update `node:test` checks in `tests/`; test added to a `tests/` file whose header lists its checks -> update that list; `tests/check-site.js` header states coverage only
+- behavior change -> add/update `node:test` checks in `tests/`; test headers state coverage briefly
+
 - new or edited browser test -> run it alone first, `pnpm test:browser <spec> -g "<name>"`; then full `pnpm check`
 - before finishing: `pnpm fix`, then `pnpm check` passes
 
@@ -48,9 +50,8 @@ README Workflow == procedure; agent limits:
 
 - work + commit only in own worktree; main checkout + other agents' worktrees forbidden, except post-merge cleanup
 - push + open pull request only when user says branch ready
-- T3 `pull_request_*` tools read main checkout branch -> from `.worktrees/` push + open via `gh pr create`
 - merge -> only on request
-- after own pull request merges -> in main checkout `git pull --ff-only`, then `pnpm worktree remove <type>-<task>`; unasked
-- `pnpm migrate` against Neon: only the `/sweep` coordinator, per its skill; every other agent session forbidden
+- after own pull request merges -> follow README Workflow cleanup; unasked
+- apply a Neon migration only with explicit authorization for the verified target and pending files
 - migration keeps deployed code working; production runs previous code until merge deploys; failure example: renaming a column the deployed code reads
 - output: changes, reasons, tests

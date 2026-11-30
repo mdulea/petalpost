@@ -1,7 +1,7 @@
 // Checks sharing, clipboard fallback, and the invitation shown by view links in both languages.
 // Run: pnpm test:browser tests/view-link.spec.js
 import { expect, test } from '@playwright/test';
-import { newBrowser } from './browser-setup.js';
+import { newBrowser, replyStatus } from './browser-setup.js';
 
 const COPY = {
   en: {
@@ -68,7 +68,7 @@ for (const lang of ['en', 'ro']) {
     expect(await guest.page.evaluate(() => /** @type {any} */ (window).signCalls)).toBe(0);
     await form.locator('[name="note"]').fill('Fără nuci');
     await form.locator('button[type="submit"]').click();
-    await expect(form.getByRole('status')).toHaveText(copy.sent);
+    await expect(replyStatus(form)).toHaveText(copy.sent);
 
     await guest.page.getByRole('button', { name: copy.showFriend }).click();
     await expect(guest.page.getByText(lang === 'en' ? copy.viewShared : copy.viewCopied)).toBeVisible();

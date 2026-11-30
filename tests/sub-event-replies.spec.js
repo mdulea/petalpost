@@ -1,14 +1,8 @@
-// Fails when the answers of a reply to each sub-event break in the browser, in English and Romanian. Checks: an
-// open-mode guest answers each sub-event in place of the single answer, and the reply edit link shows the answers
-// again; the management page lists each reply's answers and the totals of each sub-event, and its CSV has a column
-// pair for each sub-event; a guest-list party answers each sub-event through its personal link, and the tracker shows
-// the answers and totals, edits them through the reply form and replaces the seat editor with a hint; a reply saved
-// before the host added sub-events shows no answer to them in the tracker and no checked choice on its edit link; no
-// page breaks the Content-Security-Policy or throws.
+// Covers sub-event answers in open, personal and host replies in both languages.
 // Run: pnpm test:browser tests/sub-event-replies.spec.js
 import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
-import { newBrowser } from './browser-setup.js';
+import { newBrowser, replyStatus } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding' },
@@ -116,7 +110,7 @@ for (const { lang, editor } of LANGS) {
     await answer(form, 'Civil', 3, copy);
     await answer(form, 'Church', 0, copy);
     await form.locator('button[type="submit"]').click();
-    await expect(form.getByRole('status')).toHaveText(UI[lang].guest.replySent);
+    await expect(replyStatus(form)).toHaveText(UI[lang].guest.replySent);
 
     await host.page.locator('#refreshParties').click();
     await expect(row.locator('.sub-event-replies li')).toHaveText([

@@ -51,6 +51,7 @@ export function renderReply(
   fields.append(replyFields.fragment, actions);
 
   const status = document.createElement('p');
+  status.id = 'personalReplyStatus';
   status.className = 'status';
   status.setAttribute('role', 'status');
   form.append(heading, fields, status);

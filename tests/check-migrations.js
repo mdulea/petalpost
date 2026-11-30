@@ -1,10 +1,4 @@
-// Fails when the schema migrations break a database. Checks: all migrations apply to an empty database, and a second
-// run applies nothing; the guest-list migration applies to a database that holds the earlier schema with an
-// invitation and a reply, which keep their data, and the management and reply edit link reads after it show them;
-// deleting an invitation through the API deletes its parties, their replies, its open replies, its tables, its
-// passkeys, its passkey challenges and its access tokens, and leaves another invitation's rows; deleting a table
-// unassigns its parties; an open reply allows up to 10 people and a party reply up to 20; a reply has an edit secret
-// hash exactly when it has no party.
+// Covers migration planning and approval, schema upgrades, and guest-list data constraints.
 // Each test runs in its own in-memory PGlite database.
 // Run: pnpm exec node tests/check-migrations.js
 import assert from 'node:assert/strict';
@@ -19,11 +13,46 @@ import { getTemplate } from '../public/js/templates.js';
 import { makeInviteData } from '../public/js/invite.js';
 import { newId, newSecret } from '../public/js/rsvp.js';
 import { createApi } from '../server/api.js';
-import { migrate } from '../server/migrate.js';
+import { migrate, migrationPlan } from '../server/migrate.js';
 import { hash } from '../server/routes/shared.js';
 
 const MIGRATIONS = new URL('../server/migrations/', import.meta.url);
 const GUEST_LISTS = '005_guest_lists.sql';
+
+test('a read-only migration plan requires the same target and pending filenames when applied', async (t) => {
+  const db = new PGlite();
+  t.after(() => db.close());
+  const dir = await mkdtemp(join(tmpdir(), 'petalpost-migrations-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const files = pathToFileURL(`${dir}/`);
+  const name = '001_example.sql';
+  await copyFile(new URL('001_rsvp.sql', MIGRATIONS), new URL(name, files));
+  const endpoint = 'preview.example.test:5432';
+  const plan = await migrationPlan(db, endpoint, files);
+  assert.deepEqual(plan, { target: 'preview.example.test:5432/postgres', pending: [name] });
+  assert.equal((await db.query("select to_regclass('schema_migrations') as ledger")).rows[0].ledger, null);
+  await assert.rejects(
+    migrate(db, files, { endpoint, plan: { ...plan, target: 'production.example.test' } }),
+    /target/,
+  );
+  await assert.rejects(migrate(db, files, { endpoint, plan: { ...plan, pending: [] } }), /pending/);
+  assert.deepEqual(await migrationPlan(db, endpoint, files), plan);
+  assert.deepEqual(await migrate(db, files, { endpoint, plan }), [name]);
+  await assert.rejects(migrate(db, files, { endpoint, plan }), /pending/);
+});
+
+test('duplicate migration numbers fail before a migration can write', async (t) => {
+  const db = new PGlite();
+  t.after(() => db.close());
+  const dir = await mkdtemp(join(tmpdir(), 'petalpost-migrations-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const files = pathToFileURL(`${dir}/`);
+  const source = new URL('001_rsvp.sql', MIGRATIONS);
+  await copyFile(source, new URL('001_first.sql', files));
+  await copyFile(source, new URL('001_second.sql', files));
+  await assert.rejects(migrate(db, files), /Duplicate migration number 001/);
+  assert.equal((await db.query("select to_regclass('schema_migrations') as ledger")).rows[0].ledger, null);
+});
 
 // A database with the migrations before the guest-list one applied, as production holds before this change.
 async function earlierSchema(t) {

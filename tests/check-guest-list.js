@@ -1,19 +1,4 @@
-// Fails when the invitation modes break in the RSVP API, in English and Romanian. Checks: a guest-list invitation
-// opens from another browser with its mode, and an open one with the open mode; the invitation link of a
-// guest-list invitation refuses a new reply and a reply update with the message of the request language and stores
-// nothing, while an open invitation takes the reply; a guest-list invitation refuses a publish or update without an
-// event date while an open invitation allows none; a publish without a mode, as from a page loaded before
-// invitations had modes, makes an open invitation that takes replies; an update keeps the stored mode whatever mode
-// it sends or when it sends none; a publish with an unknown mode is refused; the management read of a guest-list
-// invitation gives its mode and no replies; 300 maximum-length names fit across requests and the API refuses more;
-// switching a published open invitation to the guest-list mode keeps its link and earlier replies, stops taking
-// new replies and makes old reply edit links unavailable; switching an open invitation without a date is refused;
-// switching back to the open mode works without parties and is refused once a party exists; attaching an earlier
-// reply to a party without a reply moves it to that party, keeps the guest-list totals across unattached and party
-// replies, shows it on the party's personal link, lets the guest update it, and refuses attaching to a party with a
-// reply or attaching an attached reply to another party.
-// Each test uses fresh random ids and client IPs in the shared migrated in-memory PGlite database of
-// tests/api-setup.js.
+// Covers invitation modes, guest lists, party management and switching modes through the API.
 // Run: pnpm exec node tests/check-guest-list.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

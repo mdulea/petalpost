@@ -3,7 +3,7 @@
 // the deadline, and clearing the deadline reopens guest replies, in English and Romanian.
 // Run: pnpm test:browser tests/rsvp-deadline.spec.js
 import { expect, test } from '@playwright/test';
-import { newBrowser } from './browser-setup.js';
+import { newBrowser, replyStatus } from './browser-setup.js';
 
 const COPY = {
   en: {
@@ -68,7 +68,7 @@ for (const lang of ['en', 'ro']) {
     await form.locator('[name="partySize"]').fill('5');
     await form.locator('[name="note"]').fill('Fără nuci');
     await form.locator('button[type="submit"]').click();
-    await expect(form.getByRole('status')).toHaveText(copy.sent);
+    await expect(replyStatus(form)).toHaveText(copy.sent);
 
     // Change the deadline to a past date: personal link shows the reply read-only with a closed message.
     await host.page.locator('#deadlineDate').fill('2020-01-01');
@@ -109,7 +109,7 @@ for (const lang of ['en', 'ro']) {
     await expect(form.locator('[name="partySize"]')).toBeEnabled();
     await form.locator('[name="partySize"]').fill('3');
     await form.locator('button[type="submit"]').click();
-    await expect(form.getByRole('status')).toHaveText(copy.updated);
+    await expect(replyStatus(form)).toHaveText(copy.updated);
 
     expect([...host.problems, ...guest.problems]).toEqual([]);
   });

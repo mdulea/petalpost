@@ -1,9 +1,4 @@
-// Fails when the replies CSV breaks. Checks: the UTF-8 byte order mark; the English comma and the Romanian semicolon;
-// the column order and the localized answers; an empty "Changed" cell for a reply that never changed; times in the
-// runtime's time zone as year-month-day hours:minutes; the localized file name with the download date; the leading
-// apostrophe on cells that start with =, +, -, @, a tab or a carriage return; RFC 4180 quoting with doubled inner
-// quotes; no totals row. The guest-list export shares those rules and includes parties with or without replies.
-// The checks run in the Europe/Bucharest time zone, so a time near midnight UTC shows the next day.
+// Covers reply CSV formatting, localization and escaping.
 // Run: pnpm exec node tests/check-csv.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
