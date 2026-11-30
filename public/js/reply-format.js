@@ -1,8 +1,10 @@
-// Pure DOM-free formatters for sub-event answers, menu-option meal counts, custom question answers, and their tracker
-// total lines.
+// Pure DOM-free formatters for sub-event answers, menu-option meal counts, custom question answers, their tracker
+// total lines, and the confirmation pass.
 // Listed in tests/check-dom-free.js so Node checks import it directly.
-import { UI, normalizeLang } from './i18n.js';
+import { UI, localeOf, normalizeLang } from './i18n.js';
+import { menuLabels, subEventLabels } from './invite.js';
 import { answerTo, mealTally } from './rsvp.js';
+import { formatWhen } from './templates.js';
 
 // The line of one answer, from answerTo in rsvp.js, to the sub-event called name.
 export function answerLine(name, answer, lang) {
@@ -52,4 +54,27 @@ export function questionLines(labels, reply) {
   return labels
     .filter(({ id }) => reply?.questionAnswers?.[id])
     .map(({ id, name }) => `${/[?!:.]$/.test(name) ? name : `${name}:`} ${reply.questionAnswers[id]}`);
+}
+
+// The confirmation pass of reply, a saved reply to d, a record from makeInviteData, for the guest called name. It holds
+// the invitation's eyebrow, title, date and time, and venue, which are empty when d has none, the guest's name, and the
+// reply lines: the answer to each sub-event, or else whether the party attends, then the seats and the meal line of an
+// attending reply.
+export function passSummary(d, reply, name, lang) {
+  const copy = UI[normalizeLang(lang)].pass;
+  const subEvents = subEventLabels(d, lang);
+  const lines = subEvents.length
+    ? answerLines(subEvents, reply, lang)
+    : [reply.attending ? copy.attending : copy.declined];
+  if (reply.attending) lines.push(copy.seats(reply.partySize));
+  const meals = mealLine(menuLabels(d, lang), reply, lang);
+  if (meals) lines.push(meals);
+  return {
+    eyebrow: d.eyebrow,
+    title: d.title,
+    when: formatWhen(d.date, d.time, localeOf(lang)),
+    where: d.venue,
+    name,
+    lines,
+  };
 }

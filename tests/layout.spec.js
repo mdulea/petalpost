@@ -1,13 +1,14 @@
 // Fails when, at any tested viewport in Chromium or WebKit, the landing, template feed, template preview, editor on
-// each of its steps, guest, sample guest, invitation, management, privacy, terms, About, Help, ended, guide, occasion,
-// account, account settings or My invitations page, or an English page showing the Romanian language banner, scrolls
-// sideways, a form control leaves its panel, single-line inputs differ in height, fields sharing a row differ in top,
-// height or overlap horizontally, the spacing between stacked fields is uneven, the floating Preview button leaves the
-// panels' right edge, a control is smaller than its target size, or the Preview button covers a control that has
-// keyboard focus. Target sizes: 44px where the primary pointer is touch, which is iOS's minimum, and 24px elsewhere,
-// which is WCAG 2.2 Target Size (Minimum). Links inside a sentence are exempt, as WCAG allows. A stretched link is
-// measured by the card it covers. The widths are both sides of every width breakpoint in css/styles.css plus common
-// phone, tablet and desktop widths, so a new breakpoint is tested without editing this file.
+// each of its steps, guest, sample guest, invitation with registry links and a confirmation pass, management, privacy,
+// terms, About, Help, ended, guide, occasion, account, account settings or My invitations page, or an English page
+// showing the Romanian language banner, scrolls sideways, a form control leaves its panel, single-line inputs differ
+// in height, fields sharing a row differ in top, height or overlap horizontally, the spacing between stacked fields is
+// uneven, the floating Preview button leaves the panels' right edge, a control is smaller than its target size, or the
+// Preview button covers a control that has keyboard focus. Target sizes: 44px where the primary pointer is touch,
+// which is iOS's minimum, and 24px elsewhere, which is WCAG 2.2 Target Size (Minimum). Links inside a sentence are
+// exempt, as WCAG allows. A stretched link is measured by the card it covers. The widths are both sides of every width
+// breakpoint in css/styles.css plus common phone, tablet and desktop widths, so a new breakpoint is tested without
+// editing this file.
 // Run: pnpm test:browser
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
@@ -133,6 +134,7 @@ test('the editor keeps its grid at every viewport on every step', async ({ page 
   await editorStep(page, 'details');
   await page.fill('#date', '2026-12-12');
   await page.fill('#time', '14:00');
+  await page.click('#addRegistryLink');
   await checkAllViewports(page);
   await editorStep(page, 'rsvp');
   await page.click('#addSubEvent');
@@ -277,6 +279,10 @@ test('the editor after publishing, the invitation with a saved reply and the man
 }) => {
   await signIn(page);
   await page.goto('editor.html?t=birthday');
+  await editorStep(page, 'details');
+  await page.click('#addRegistryLink');
+  await page.fill('#registry0-title', 'A registry title long enough to wrap on a phone screen');
+  await page.fill('#registry0-url', 'https://shop.example/list');
   await editorStep(page, 'review');
   await page.click('#publish');
   await expect(page.locator('#published')).toBeVisible();
@@ -287,6 +293,7 @@ test('the editor after publishing, the invitation with a saved reply and the man
   await guest.fill('#guestName', 'Sam');
   await guest.click('#sendReply');
   await expect(guest.locator('#replySaved')).toBeVisible();
+  await expect(guest.locator('#registry')).toBeVisible();
   await checkAllViewports(guest);
   await page.goto(manage);
   await expect(page.locator('#responseList li')).toHaveCount(1);

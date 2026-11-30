@@ -292,6 +292,20 @@
               </p>
             </div>
           </section>
+          <section class="panel" id="registry-panel" aria-labelledby="h-registry-links">
+            <h2 id="h-registry-links">
+              <svg class="icon"><use href="#i-gift" /></svg>Lista de cadouri
+            </h2>
+            <p class="hint">
+              Adaugă până la 10 linkuri către listele tale de cadouri sau de dorințe. Fiecare link are un titlu, o
+              adresă care începe cu https:// și o notă opțională de cel mult 140 de caractere. Invitații văd linkurile
+              sub invitație.
+            </p>
+            <ol class="sub-events" id="registryLinks"></ol>
+            <button class="btn btn-ghost btn-small" type="button" id="addRegistryLink">
+              <svg class="icon"><use href="#i-plus" /></svg>Adaugă o listă de cadouri
+            </button>
+          </section>
         </div>
 
         <div class="step-panel" data-step-panel="rsvp" tabindex="-1" aria-label="Confirmări" hidden>
@@ -573,6 +587,12 @@
             <a class="btn btn-primary" id="openMap" target="_blank" rel="noopener"
               ><svg class="icon"><use href="#i-pin" /></svg>Vezi traseul</a
             >
+          </section>
+          <section class="panel registry" id="registry" aria-labelledby="h-registry" hidden>
+            <h2 id="h-registry">
+              <svg class="icon"><use href="#i-gift" /></svg>Lista de cadouri
+            </h2>
+            <ul class="registry-list" id="registryList"></ul>
           </section>
           <div class="reply-cta" id="replyCta" hidden>
             <p>

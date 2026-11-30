@@ -35,21 +35,27 @@ import {
   FIELD_LIMITS,
   MAX_MENU_OPTIONS,
   MAX_QUESTIONS,
+  MAX_REGISTRY_LINKS,
   MAX_SUB_EVENTS,
   MENU_OPTION_LIMIT,
   QUESTION_LIMIT,
+  REGISTRY_FIELDS,
+  REGISTRY_LIMITS,
   SUB_EVENT_LIMITS,
   addMenuOption,
   addQuestion,
+  addRegistryLink,
   addSubEvent,
   eventLink,
   eventPreviewMeta,
+  invalidRegistryLink,
   mapLink,
   menuLabels,
   moveSubEvent,
   questionLabels,
   removeMenuOption,
   removeQuestion,
+  removeRegistryLink,
   removeSubEvent,
   renameMenuOption,
   resetInvite,
@@ -60,6 +66,7 @@ import {
   subEventLabels,
   updateInvite,
   updateQuestion,
+  updateRegistryLink,
   updateSubEvent,
   whatsappLink,
 } from './invite.js';
@@ -72,6 +79,7 @@ import { leaveFor } from './site-header.js';
 import { ACCENTS, TEXT_BLOCKS, formatWhen, getTemplate, renderInvite } from './templates.js';
 
 const SUB_EVENT_INPUTS = { name: 'text', date: 'date', time: 'time', venue: 'text' };
+const REGISTRY_INPUTS = { title: 'text', url: 'url', note: 'text' };
 
 // Decodes a data URL in memory so building a PNG File never triggers fetch against the connect-src CSP.
 function dataUrlToFile(dataUrl, filename) {
@@ -407,6 +415,59 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
     /** @type {HTMLElement} */ (next?.querySelector('input') ?? addQuestionButton).focus();
   });
 
+  // Registry link controls: the title, address and note of each link, in the Details step.
+  const registryList = document.getElementById('registryLinks');
+  const addRegistryLinkButton = /** @type {HTMLButtonElement} */ (document.getElementById('addRegistryLink'));
+
+  function fillRegistry() {
+    const copy = UI[lang].registry;
+    const list = state.d.registry ?? [];
+    registryList.innerHTML = list
+      .map((_, i) => {
+        const text = copy.link(i + 1);
+        const fields = REGISTRY_FIELDS.map(
+          (f) => `<div class="field">
+            <label for="registry${i}-${f}">${copy[f]}</label>
+            <input class="input" type="${REGISTRY_INPUTS[f]}" id="registry${i}-${f}" data-registry-index="${i}"
+              data-registry-field="${f}" maxlength="${REGISTRY_LIMITS[f]}"${f === 'url' ? ' placeholder="https://"' : ''} />
+          </div>`,
+        ).join('');
+        return `<li class="sub-event">
+          <fieldset>
+            <legend>${text.name}</legend>
+            ${fields}
+            <button class="btn btn-ghost btn-small" type="button" data-registry-index="${i}"
+              aria-label="${text.removeLabel}">${text.remove}</button>
+          </fieldset>
+        </li>`;
+      })
+      .join('');
+    registryList.querySelectorAll('input').forEach((/** @type {HTMLInputElement} */ el) => {
+      el.value = list[Number(el.dataset.registryIndex)][el.dataset.registryField];
+    });
+    addRegistryLinkButton.disabled = list.length >= MAX_REGISTRY_LINKS;
+  }
+
+  addRegistryLinkButton.addEventListener('click', () => {
+    if (!addRegistryLink(state, lang)) return;
+    fillRegistry();
+    commit();
+    /** @type {HTMLElement} */ (registryList.querySelector('li:last-child input')).focus();
+  });
+
+  registryList.addEventListener('click', (e) => {
+    const button = /** @type {HTMLButtonElement} */ (
+      /** @type {Element} */ (e.target).closest('button[data-registry-index]')
+    );
+    if (!button) return;
+    const index = Number(button.dataset.registryIndex);
+    if (!removeRegistryLink(state, index, lang)) return;
+    fillRegistry();
+    commit();
+    const next = registryList.children[index] ?? registryList.children[index - 1];
+    /** @type {HTMLElement} */ (next?.querySelector('input') ?? addRegistryLinkButton).focus();
+  });
+
   // Text style controls: the block select and the font, size and color selects of the chosen block.
   const styleBlock = /** @type {HTMLSelectElement} */ (document.getElementById('styleBlock'));
   const styleSelects = /** @type {HTMLSelectElement[]} */ ([...form.querySelectorAll('select[data-style]')]);
@@ -438,6 +499,7 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
     fillSubEvents();
     fillMenu();
     fillQuestions();
+    fillRegistry();
     fillStyle();
     fillEnvelope();
     showCounts();
@@ -466,6 +528,10 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
     }
     if (dataset.questionIndex) {
       if (updateQuestion(state, Number(dataset.questionIndex), value, lang)) commit();
+      return;
+    }
+    if (dataset.registryField) {
+      if (updateRegistryLink(state, Number(dataset.registryIndex), dataset.registryField, value, lang)) commit();
       return;
     }
     if (e.target === styleBlock) {
@@ -647,6 +713,14 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
       setStatus(editorCopy.guestListDate, { keep: true });
       showStep('details', { focus: false });
       document.getElementById('date').focus();
+      return;
+    }
+    const invalidLink = invalidRegistryLink(state.d);
+    if (invalidLink !== -1) {
+      publishStatus.textContent = UI[lang].registry.invalid;
+      setStatus(UI[lang].registry.invalid, { keep: true });
+      showStep('details', { focus: false });
+      document.getElementById(`registry${invalidLink}-url`).focus();
       return;
     }
     state.publishedEvent ??= drafts.storedEvent();

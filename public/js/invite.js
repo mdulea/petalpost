@@ -141,6 +141,26 @@ export const questionLabels = (d, lang = 'en') =>
     name: question.text || UI[normalizeLang(lang)].questions.untitled(i + 1),
   }));
 
+// A registry link points guests to one of the host's gift registries or wish lists. It has a title, an address and an
+// optional note, each cut to its limit, and the order is the host's. An invitation draft keeps any address text, so the
+// host can type it, and a published invitation holds only https addresses. A record without registry links has no
+// registry key, so it keeps the shape of a record from before registry links.
+export const REGISTRY_LIMITS = { title: 60, url: 500, note: 140 };
+export const REGISTRY_FIELDS = Object.keys(REGISTRY_LIMITS);
+export const MAX_REGISTRY_LINKS = 10;
+// Whether url is an absolute https address with a host and without spaces.
+export const isHttpsUrl = (url) =>
+  typeof url === 'string' && /^https:\/\/[^\s/?#]+\S*$/i.test(url) && URL.canParse(url);
+// The registry links of d that guests see: those with an https address, in order. A share link from before
+// publishing goes through makeInviteData only, so this check also keeps another scheme off the guest page.
+export const guestRegistry = (d) => (d?.registry ?? []).filter((link) => isHttpsUrl(link.url));
+
+// Untrusted source becomes a registry link: each field a string cut to its limit, or empty.
+const makeRegistryLink = (source) =>
+  Object.fromEntries(
+    REGISTRY_FIELDS.map((f) => [f, typeof source?.[f] === 'string' ? source[f].slice(0, REGISTRY_LIMITS[f]) : '']),
+  );
+
 // Untrusted source becomes a list of at most max {id, [key]} items. An item keeps a valid id that no earlier item has,
 // and else gets a new one. The text of key is cut to limit. Menu options and custom questions use it.
 function makeIdList(source, max, key, limit) {
@@ -233,6 +253,8 @@ export function makeInviteData(template, source, lang = 'en') {
   if (menu.length) d.menu = menu;
   const questions = makeIdList(s.questions, MAX_QUESTIONS, 'text', QUESTION_LIMIT);
   if (questions.length) d.questions = questions;
+  const registry = Array.isArray(s.registry) ? s.registry.slice(0, MAX_REGISTRY_LINKS).map(makeRegistryLink) : [];
+  if (registry.length) d.registry = registry;
   // A record whose blocks all keep the template's look has no styles key, so it keeps the shape of a record from
   // before styles existed.
   const styles = {};
@@ -384,9 +406,44 @@ export function removeQuestion(state, index, lang = 'en') {
   return true;
 }
 
+// The editor actions on the registry links, each through makeInviteData. index counts from 0. Each returns false and
+// changes nothing for an index or field outside the list or an add at MAX_REGISTRY_LINKS.
+const registryOf = (state) => state.d.registry ?? [];
+function setRegistry(state, registry, lang) {
+  state.d = makeInviteData(getTemplate(state.t, lang), { ...state.d, registry }, lang);
+}
+
+export function addRegistryLink(state, lang = 'en') {
+  const list = registryOf(state);
+  if (list.length >= MAX_REGISTRY_LINKS) return false;
+  setRegistry(state, [...list, {}], lang);
+  return true;
+}
+
+export function updateRegistryLink(state, index, field, value, lang = 'en') {
+  const list = registryOf(state);
+  if (!list[index] || !REGISTRY_FIELDS.includes(field)) return false;
+  setRegistry(state, list.with(index, { ...list[index], [field]: value }), lang);
+  return true;
+}
+
+export function removeRegistryLink(state, index, lang = 'en') {
+  const list = registryOf(state);
+  if (!list[index]) return false;
+  setRegistry(
+    state,
+    list.filter((_, i) => i !== index),
+    lang,
+  );
+  return true;
+}
+
+// The index of the first registry link of d without an https address, which publishing refuses, or -1.
+export const invalidRegistryLink = (d) => (d.registry ?? []).findIndex((link) => !isHttpsUrl(link.url));
+
 // Text goes back to the template sample, the accent, the text style and the envelope style to the template's; the mode
 // stays.
-// Sub-events, menu options and custom questions are text, so a reset removes them.
+// Sub-events, menu options, custom questions and registry links are text, so a reset removes them.
 export function resetInvite(state, lang = 'en') {
   state.d = makeInviteData(getTemplate(state.t, lang), { mode: state.d.mode }, lang);
 }
@@ -421,12 +478,14 @@ function restoreInvite(value, lang = 'en') {
 // other option has, and a name of at most MENU_OPTION_LIMIT characters. An empty menu leaves the key out of the
 // result, and a page loaded before menus existed sends none. d may also hold questions: up to MAX_QUESTIONS objects of
 // exactly a SUB_EVENT_ID id, which no other question has, and a text of at most QUESTION_LIMIT characters, with the
-// same rule for an empty list. d may also hold styles: an object keyed by blocks of
+// same rule for an empty list. d may also hold registry: up to MAX_REGISTRY_LINKS objects of exactly the registry
+// fields, each a string within its limit, with the same rule for an empty list. Each address is an https address, and
+// with draft, which the server's draft store passes, any text. d may also hold styles: an object keyed by blocks of
 // TEXT_BLOCKS, each a non-empty object of TEXT_STYLE properties with values from their lists. Empty styles leave the
 // key out of the result, and a page loaded before styles existed sends none. d may also hold envelope: a non-empty
 // object of ENVELOPE_STYLE properties with values from their lists, and a page loaded before envelopes existed sends
 // none.
-export function readPublished(value) {
+export function readPublished(value, { draft = false } = {}) {
   if (!value || typeof value !== 'object' || !TEMPLATES.some((t) => t.id === value.t)) return null;
   const s = value.d;
   if (!s || typeof s !== 'object') return null;
@@ -438,6 +497,7 @@ export function readPublished(value) {
     (Object.hasOwn(s, 'subEvents') ? 1 : 0) +
     (Object.hasOwn(s, 'menu') ? 1 : 0) +
     (Object.hasOwn(s, 'questions') ? 1 : 0) +
+    (Object.hasOwn(s, 'registry') ? 1 : 0) +
     (Object.hasOwn(s, 'styles') ? 1 : 0) +
     (Object.hasOwn(s, 'envelope') ? 1 : 0);
   if (Object.keys(s).length !== keys || (hasMode && !MODES.includes(s.mode))) return null;
@@ -455,6 +515,14 @@ export function readPublished(value) {
   if (new Set(ids).size !== ids.length) return null;
   if (!validIdList(s.menu, MAX_MENU_OPTIONS, 'name', MENU_OPTION_LIMIT)) return null;
   if (!validIdList(s.questions, MAX_QUESTIONS, 'text', QUESTION_LIMIT)) return null;
+  const registry = s.registry ?? [];
+  const validLink = (link) =>
+    link &&
+    typeof link === 'object' &&
+    Object.keys(link).length === REGISTRY_FIELDS.length &&
+    REGISTRY_FIELDS.every((f) => fits(link[f], REGISTRY_LIMITS[f])) &&
+    (draft || isHttpsUrl(link.url));
+  if (!Array.isArray(registry) || registry.length > MAX_REGISTRY_LINKS || !registry.every(validLink)) return null;
   const styles = s.styles ?? {};
   const validStyle = (style) =>
     style &&
@@ -486,6 +554,7 @@ export function readPublished(value) {
   }
   if (s.menu?.length) d.menu = s.menu.map(({ id, name }) => ({ id, name }));
   if (s.questions?.length) d.questions = s.questions.map(({ id, text }) => ({ id, text }));
+  if (registry.length) d.registry = registry.map(({ title, url, note }) => ({ title, url, note }));
   if (Object.keys(styles).length) {
     d.styles = Object.fromEntries(Object.entries(styles).map(([block, style]) => [block, { ...style }]));
   }

@@ -1,6 +1,8 @@
 // A personal-link reply stays on the same page for save, edit and withdrawal. Uses the unified reply-fields module
 // and locks on mid-session deadline closing through the explicit page.onDeadlineClosed / page.closeDeadline seam.
+// renderReply returns the reply form followed by the confirmation pass panel of the saved reply.
 import { menuLabels, questionLabels, subEventLabels } from '../invite.js';
+import { createPass } from '../pass.js';
 import { createReplyFields } from '../reply-fields.js';
 import { PARTY_LIMITS } from '../rsvp.js';
 
@@ -55,6 +57,9 @@ export function renderReply(
   status.className = 'status';
   status.setAttribute('role', 'status');
   form.append(heading, fields, status);
+  // The pass sits after the form, so a guest downloads it after the deadline locks the form.
+  const pass = createPass(lang);
+  pass.element.classList.add('panel');
   replyFields.bind(form);
 
   const cred = { ...credential, version: undefined };
@@ -68,10 +73,17 @@ export function renderReply(
     if (message) status.textContent = message;
   }
 
+  // The pass shows the saved reply, so it follows each save, load and withdrawal.
+  function showPass(reply) {
+    if (reply) pass.show(party.d, reply, party.name);
+    else pass.hide();
+  }
+
   function fill(reply) {
     cred.version = reply?.version;
     replyFields.fill(reply, party.defaultSeats);
     withdraw.hidden = closed || !reply;
+    showPass(reply);
   }
 
   function finish(result, success) {
@@ -104,6 +116,7 @@ export function renderReply(
     if (result.ok) {
       cred.version = result.data.version;
       withdraw.hidden = false;
+      showPass(reply);
     }
     finish(result, first ? guestCopy.replySent : guestCopy.replyUpdated);
   });
@@ -120,5 +133,7 @@ export function renderReply(
   fill(party.reply);
   onDeadlineClosed(lockClosed);
   if (!party.reply) status.textContent = copy.noReply;
-  return form;
+  const page = document.createDocumentFragment();
+  page.append(form, pass.element);
+  return page;
 }
