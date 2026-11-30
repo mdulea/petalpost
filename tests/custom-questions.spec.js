@@ -96,6 +96,7 @@ for (const { lang, editor } of LANGS) {
     await expect(form.getByLabel('Arrival time')).toHaveValue('');
 
     await host.page.goto(manage);
+    await host.page.click('#tab-guests');
     await expect(host.page.locator('#responseList > li')).toContainText(`${question} Dancing Queen`);
     await expect(host.page.locator('#responseList > li')).not.toContainText('Arrival time');
     const [header, row] = (await csvText(host.page, '#downloadCsv')).split('\r\n');
