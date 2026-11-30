@@ -93,21 +93,17 @@ export async function publish(page, title, fields = {}) {
   };
 }
 
-// Records each Web Animations API call on an element that matches selector as {id, keyframes, duration, delay} in
-// window.animations.
+// Records each Web Animations API call on an element that matches selector as {id, keyframes, duration} in
+// window.animations, with delay added for an animation that starts after a delay.
 export const recordAnimations = (page, selector) =>
   page.addInitScript((selector) => {
     const record = /** @type {any} */ (window);
     const animate = Element.prototype.animate;
     record.animations = [];
     Element.prototype.animate = function (keyframes, options) {
+      const { duration, delay } = /** @type {KeyframeAnimationOptions} */ (options);
       if (this.matches(selector))
-        record.animations.push({
-          id: this.id,
-          keyframes,
-          duration: /** @type {KeyframeAnimationOptions} */ (options).duration,
-          delay: /** @type {KeyframeAnimationOptions} */ (options).delay ?? 0,
-        });
+        record.animations.push({ id: this.id, keyframes, duration, ...(delay ? { delay } : {}) });
       return animate.call(this, keyframes, options);
     };
   }, selector);

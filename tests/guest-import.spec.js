@@ -105,7 +105,7 @@ test('in ro, a dropped file imports, and the import keeps the 300-party limit', 
 // Each row that a filter change shows again rises into place, ROW_STAGGER ms after the one before.
 const RISE = [0, 30, 60, 90].map((delay) => ({ delay, from: { transform: 'translateY(12px)', opacity: 0 } }));
 const rises = async (page) =>
-  (await recordedAnimations(page)).map(({ delay, keyframes }) => ({ delay, from: keyframes[0] }));
+  (await recordedAnimations(page)).map(({ delay, keyframes }) => ({ delay: delay ?? 0, from: keyframes[0] }));
 
 for (const reducedMotion of /** @type {const} */ (['no-preference', 'reduce'])) {
   const still = reducedMotion === 'reduce';
