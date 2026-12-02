@@ -15,6 +15,7 @@ import { section as replies } from './replies.js';
 import { section as seating } from './seating.js';
 import { section as switchMode } from './switch-mode.js';
 import { section as partyUpdate } from './update.js';
+import { section as wishes } from './wishes.js';
 
 /**
  * @type {{id: string, modes: string[], ownerOnly?: boolean, init?: (page: any) => void,
@@ -29,6 +30,7 @@ export const SECTIONS = [
   partyUpdate,
   reminders,
   invitationLink,
+  wishes,
   switchMode,
   rsvpDeadline,
   coHosts,

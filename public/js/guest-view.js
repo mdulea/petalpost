@@ -18,6 +18,7 @@ import {
 } from './editor-shared.js';
 import { envelopeStyle, sealInitial } from './envelope.js';
 import { classifyGuestLink, resolveGuestLoad, shouldReloadOnHashChange } from './guest-route.js';
+import { showGuestWishes } from './guest-wishes.js';
 import { UI, pagePath } from './i18n.js';
 import {
   buildIcs,
@@ -309,7 +310,15 @@ export function initGuestView({ state, lang, locale }) {
       setHeading(heading);
       setStatus(message, { keep: true });
       document.body.classList.add('invite-hidden');
-      for (const id of ['personalSections', 'countdown', 'whenWhere', 'registry', 'replyCta', 'reportRow']) {
+      for (const id of [
+        'personalSections',
+        'countdown',
+        'whenWhere',
+        'registry',
+        'guestWishes',
+        'replyCta',
+        'reportRow',
+      ]) {
         document.getElementById(id).hidden = true;
       }
       clearInterval(countdownTimer);
@@ -344,6 +353,7 @@ export function initGuestView({ state, lang, locale }) {
     setHeading(state.d.title || guestCopy.defaultGuestHeading);
     document.body.classList.remove('invite-hidden');
     render();
+    showGuestWishes({ client, eventId: state.event, lang, locale });
     // Every link of a published invitation starts from its envelope.
     if (!sealCard(previewCard, envelopeStyle(template, state.d), sealInitial(state.d.title), UI[lang].opening)) {
       revealInvite();

@@ -324,6 +324,18 @@ export const UI = {
       downloaded: 'Pass downloaded.',
       failed: 'The download failed. Try again, or take a screenshot of the pass.',
     },
+    // The wishes form and the tracker's visibility and moderation controls.
+    wishes: {
+      sent: 'Your wish was sent.',
+      empty: 'No wishes yet.',
+      hide: 'Hide wish',
+      show: 'Show wish',
+      hideFrom: (name) => `Hide wish from ${name}`,
+      showFrom: (name) => `Show wish from ${name}`,
+      shared: 'The tree is visible to guests.',
+      private: 'The tree is visible only to hosts.',
+      storage: 'Allow site storage in your browser to send a wish.',
+    },
     // The registry links in the editor's Details step and on the guest page.
     registry: {
       link: (n) => ({ name: `Registry link ${n}`, remove: 'Remove', removeLabel: `Remove registry link ${n}` }),
@@ -752,6 +764,17 @@ export const UI = {
       downloaded: 'Confirmare descărcată.',
       failed: 'Descărcarea a eșuat. Încearcă din nou sau fă o captură de ecran a confirmării.',
     },
+    wishes: {
+      sent: 'Urarea ta a fost trimisă.',
+      empty: 'Încă nu sunt urări.',
+      hide: 'Ascunde urarea',
+      show: 'Arată urarea',
+      hideFrom: (name) => `Ascunde urarea de la ${name}`,
+      showFrom: (name) => `Arată urarea de la ${name}`,
+      shared: 'Invitații pot vedea copacul.',
+      private: 'Doar gazdele pot vedea copacul.',
+      storage: 'Permite stocarea locală în browser pentru a trimite o urare.',
+    },
     registry: {
       link: (n) => ({ name: `Lista de cadouri ${n}`, remove: 'Șterge', removeLabel: `Șterge lista de cadouri ${n}` }),
       title: 'Titlu',
@@ -1107,7 +1130,8 @@ export const UI = {
  *   dailyEvents: number,
  *   eventResponses: number, partyNameLimit: number, partySeatsLimit: number,
  *   eventParties: number, updateNoticeLimit: number, passwordMin: number, passwordMax: number,
- *   signUpsPerDay: number, draftsLimit: number
+ *   signUpsPerDay: number, draftsLimit: number,
+ *   wishes: {name: number, text: number, perBrowser: number}
  * }} limits
  */
 export function apiMessages(
@@ -1127,6 +1151,7 @@ export function apiMessages(
     passwordMax,
     signUpsPerDay,
     draftsLimit,
+    wishes,
   },
 ) {
   if (normalizeLang(lang) === 'ro') {
@@ -1145,6 +1170,11 @@ export function apiMessages(
       eventMissing: 'Această invitație nu există. Este posibil să fi fost ștearsă.',
       eventEnded: 'Această invitație s-a încheiat.',
       replyMissing: 'Acest răspuns nu există. Este posibil să fi fost retras sau șters împreună cu invitația.',
+      wishMissing: 'Această urare nu mai este disponibilă.',
+      wishInvalid: `Introdu un nume de cel mult ${wishes.name} de caractere și o urare de cel mult ${wishes.text} de caractere.`,
+      wishBrowserLimit: `Ai trimis deja ${wishes.perBrowser} urări din acest browser pentru invitație.`,
+      wishIpLimit: 'Această conexiune a trimis prea multe urări astăzi. Încearcă din nou mâine.',
+      wishChanged: 'Această urare a fost deja trimisă. Încearcă din nou pentru a trimite alta.',
       verifyCoHost: 'Confirmă adresa de e-mail ca să accepți invitația de coorganizare.',
       coHostInviteMissing: 'Linkul de coorganizare a expirat, a fost folosit sau a fost retras.',
       coHostAlreadyOwner: 'Această invitație îți aparține deja.',
@@ -1220,6 +1250,11 @@ export function apiMessages(
     eventMissing: 'This invitation does not exist. It may have been deleted.',
     eventEnded: 'This invitation has ended.',
     replyMissing: 'This reply does not exist. It may have been withdrawn or deleted with the invitation.',
+    wishMissing: 'This wish is no longer available.',
+    wishInvalid: `Enter a name of up to ${wishes.name} characters and a wish of up to ${wishes.text} characters.`,
+    wishBrowserLimit: `You have already sent ${wishes.perBrowser} wishes from this browser for this invitation.`,
+    wishIpLimit: 'This connection has sent too many wishes today. Try again tomorrow.',
+    wishChanged: 'This wish was already sent. Try again to send a new one.',
     verifyCoHost: 'Verify your email address to accept the co-host invite.',
     coHostInviteMissing: 'This co-host invite link has expired, has been used or has been revoked.',
     coHostAlreadyOwner: 'You already own this invitation.',

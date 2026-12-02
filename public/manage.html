@@ -159,6 +159,18 @@
             class="tracker-tab"
             type="button"
             role="tab"
+            id="tab-wishes"
+            data-tab="wishes"
+            aria-controls="panel-wishes"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            Wishes
+          </button>
+          <button
+            class="tracker-tab"
+            type="button"
+            role="tab"
             id="tab-settings"
             data-tab="settings"
             aria-controls="panel-settings"
@@ -476,6 +488,22 @@
             <p class="hint" id="eventLinkNoReplies" hidden>
               This link shows the invitation without a reply form. Guests reply only through their personal links.
             </p>
+          </section>
+        </div>
+
+        <div class="tab-panel" id="panel-wishes" role="tabpanel" aria-labelledby="tab-wishes" hidden>
+          <section class="panel wishes" id="trackerWishes" aria-labelledby="h-tracker-wishes">
+            <h2 id="h-tracker-wishes">Wishes tree</h2>
+            <label class="wish-visibility" for="wishVisibility">
+              <input type="checkbox" id="wishVisibility" disabled />
+              Show the tree to guests
+            </label>
+            <p class="status" id="hostWishStatus" role="status"></p>
+            <div class="wish-display" hidden>
+              <div class="wish-tree"></div>
+              <p class="wish-empty hint"></p>
+              <ul class="wish-list"></ul>
+            </div>
           </section>
         </div>
 

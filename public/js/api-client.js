@@ -66,6 +66,7 @@ export function createClient(fetchFn = fetch, { lang = 'en', onEnded = undefined
   const eventPath = (id) => `/api/events/${encodeURIComponent(id)}`;
   const replyPath = (eventId, id) => `${eventPath(eventId)}/responses/${encodeURIComponent(id)}`;
   const partyPath = (eventId, id) => `${eventPath(eventId)}/parties/${encodeURIComponent(id)}`;
+  const wishesPath = (id) => `${eventPath(id)}/wishes`;
   const managePartyPath = (eventId, id) => `${partyPath(eventId, id)}/manage`;
   const tablePath = (eventId, id) => `${eventPath(eventId)}/tables/${encodeURIComponent(id)}`;
 
@@ -87,6 +88,13 @@ export function createClient(fetchFn = fetch, { lang = 'en', onEnded = undefined
 
     // Public presentation fields {t, d} of an event.
     loadEvent: (id) => call('GET', eventPath(id)),
+    // Guest reads show only shared, unhidden wishes. Tracker reads include all wishes.
+    loadWishes: (id) => call('GET', wishesPath(id)),
+    leaveWish: (eventId, id, wish) => call('PUT', `${wishesPath(eventId)}/${encodeURIComponent(id)}`, null, wish),
+    loadHostWishes: (cred) => call('GET', `${wishesPath(cred.id)}/manage`),
+    setWishesVisible: (cred, visible) => call('PATCH', `${wishesPath(cred.id)}/manage`, null, { visible }),
+    setWishHidden: (cred, id, hidden) =>
+      call('PATCH', `${wishesPath(cred.id)}/${encodeURIComponent(id)}`, null, { hidden }),
     saveUpdate: (cred, updateNotice) => call('PATCH', eventPath(cred.id), null, { updateNotice }),
     // Closes guest access while preserving the tracker; data is null.
     endEvent: (cred) => call('POST', `${eventPath(cred.id)}/end`),

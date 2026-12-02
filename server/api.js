@@ -9,7 +9,7 @@
 // sender of server/mail.js.
 import { apiMessages, normalizeLang } from '../public/js/i18n.js';
 import { UPDATE_NOTICE_LIMIT } from '../public/js/invite.js';
-import { ID_PATTERN, PARTY_LIMITS, REPLY_LIMITS } from '../public/js/rsvp.js';
+import { ID_PATTERN, PARTY_LIMITS, REPLY_LIMITS, WISH_LIMITS } from '../public/js/rsvp.js';
 import { DAILY_EVENTS } from './invitations.js';
 import { EVENT_RESPONSES } from './parties.js';
 import { PASSWORD_LIMITS } from './passwords.js';
@@ -19,6 +19,7 @@ import { ROUTES } from './routes/index.js';
 import { json, Refusal } from './routes/shared.js';
 
 const LIMITS = {
+  wishes: WISH_LIMITS,
   replyNameLimit: REPLY_LIMITS.name,
   partySizeLimit: REPLY_LIMITS.partySize,
   replyNoteLimit: REPLY_LIMITS.note,

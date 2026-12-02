@@ -1,6 +1,6 @@
 // Checks the tracker's tabs and its Overview tab in Chromium against the real API of scripts/server.js: an open
-// invitation shows the Overview, Guests, Messages and Settings tabs and hides Seating; the Overview rolls its totals up
-// to the reply totals, sweeps the ring in 450ms to the share of yes replies, lists the newest reply first, downloads
+// invitation shows the Overview, Guests, Messages, Wishes and Settings tabs and hides Seating. The Overview rolls its
+// totals up, sweeps the ring in 450ms to the share of yes replies, lists the newest reply first, downloads
 // the PNG and shares the invitation link; a click and the arrow keys open a tab, and a reload keeps it; under reduced
 // motion the totals and the ring show their values without an animation; a guest-list invitation shows every tab and
 // the countdowns on the Overview, and the Write an update and Send reminders actions open the Messages tab at those
@@ -38,7 +38,7 @@ test('an open invitation opens on the Overview tab, and a reload keeps the open 
 
   await recordAnimations(host.page, MOTION);
   await host.page.goto(manage);
-  await expect(shownTabs(host.page)).toHaveText(['Overview', 'Guests', 'Messages', 'Settings']);
+  await expect(shownTabs(host.page)).toHaveText(['Overview', 'Guests', 'Messages', 'Wishes', 'Settings']);
   await expect(host.page.locator('#tab-overview')).toHaveAttribute('aria-selected', 'true');
   await expect(host.page.locator('#overviewTotals li')).toHaveText([
     /^3\s+replies$/,
@@ -112,7 +112,7 @@ test('a guest-list invitation shows every tab, and the quick actions open the Me
   await expect(host.page.locator('#trackerLink')).toHaveAttribute('href', /manage\.html#/);
   await host.page.goto(await host.page.locator('#trackerLink').getAttribute('href'));
 
-  await expect(shownTabs(host.page)).toHaveText(['Overview', 'Guests', 'Seating', 'Messages', 'Settings']);
+  await expect(shownTabs(host.page)).toHaveText(['Overview', 'Guests', 'Seating', 'Messages', 'Wishes', 'Settings']);
   await expect(host.page.locator('#deletionCountdown')).toBeVisible();
   await host.page.click('#tab-guests');
   await host.page.fill('#partyName', 'Familia Radu\nAna');

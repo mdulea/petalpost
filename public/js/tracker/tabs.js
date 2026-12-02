@@ -1,5 +1,5 @@
-// The tracker's tabs: Overview, Guests, Seating, Messages and Settings. Each [role=tab] button in #trackerTabs names
-// its tab in data-tab and controls, through aria-controls, the tab panel that holds the tab's sections. The page
+// The tracker has Overview, Guests, Seating, Messages, Wishes and Settings tabs. Each [role=tab] button in
+// #trackerTabs names its tab in data-tab and uses aria-controls to link to the panel that holds the sections. The page
 // address keeps the open tab in its tab parameter, so a reload opens the same tab; the Overview tab has no parameter.
 // A tab whose sections the invitation's mode hides is hidden, and the Overview tab opens in its place.
 

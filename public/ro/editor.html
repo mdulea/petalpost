@@ -594,6 +594,23 @@
             </h2>
             <ul class="registry-list" id="registryList"></ul>
           </section>
+          <section class="panel wishes" id="guestWishes" aria-labelledby="h-guest-wishes" hidden>
+            <h2 id="h-guest-wishes">Lasă o urare</h2>
+            <form class="wish-form" id="wishForm">
+              <label for="wishName">Numele tău</label>
+              <input class="input" id="wishName" name="name" autocomplete="name" required />
+              <label for="wishText">Urarea ta</label>
+              <textarea class="input" id="wishText" name="wish" rows="3" required></textarea>
+              <button class="btn btn-primary" type="submit">Trimite urarea</button>
+            </form>
+            <p class="status" id="guestWishStatus" role="status"></p>
+            <div class="wish-display" hidden>
+              <h3>Copacul urărilor</h3>
+              <div class="wish-tree"></div>
+              <p class="wish-empty hint"></p>
+              <ul class="wish-list"></ul>
+            </div>
+          </section>
           <div class="reply-cta" id="replyCta" hidden>
             <p>
               Organizezi un eveniment? Creează gratuit o invitație, apoi public-o cu un cont gratuit ca să primești

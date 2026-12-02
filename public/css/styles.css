@@ -3026,6 +3026,81 @@ textarea.input {
 }
 
 /* Registry: one card for each of the host's registry links, as on screen 22, without amounts or progress bars. */
+.wishes {
+  overflow-wrap: anywhere;
+}
+.wish-form {
+  display: grid;
+  gap: 8px;
+}
+.wish-form .btn {
+  justify-self: end;
+}
+.wish-form textarea {
+  resize: vertical;
+}
+.wish-display {
+  margin-block-start: 16px;
+}
+.wish-tree {
+  background: radial-gradient(ellipse at center, var(--sage-soft), transparent 70%);
+  text-align: center;
+}
+.wish-tree svg {
+  display: block;
+  width: min(100%, 360px);
+  margin-inline: auto;
+}
+.wish-tree path {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.wish-tree ellipse {
+  fill: var(--sage);
+}
+.wish-tree ellipse:nth-of-type(3n) {
+  fill: var(--sage-tint);
+}
+.wish-tree ellipse.wish-hidden {
+  fill: none;
+  stroke: var(--muted);
+  stroke-dasharray: 2 2;
+}
+.wish-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+.wish-list li {
+  min-width: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.wish-list time {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.wish-list p {
+  margin-block: 8px;
+  white-space: pre-wrap;
+}
+.wish-visibility {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.wish-visibility input {
+  accent-color: var(--sage-deep);
+}
+
 .registry-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));

@@ -589,6 +589,23 @@
             </h2>
             <ul class="registry-list" id="registryList"></ul>
           </section>
+          <section class="panel wishes" id="guestWishes" aria-labelledby="h-guest-wishes" hidden>
+            <h2 id="h-guest-wishes">Leave a wish</h2>
+            <form class="wish-form" id="wishForm">
+              <label for="wishName">Your name</label>
+              <input class="input" id="wishName" name="name" autocomplete="name" required />
+              <label for="wishText">Your wish</label>
+              <textarea class="input" id="wishText" name="wish" rows="3" required></textarea>
+              <button class="btn btn-primary" type="submit">Send wish</button>
+            </form>
+            <p class="status" id="guestWishStatus" role="status"></p>
+            <div class="wish-display" hidden>
+              <h3>Wishes tree</h3>
+              <div class="wish-tree"></div>
+              <p class="wish-empty hint"></p>
+              <ul class="wish-list"></ul>
+            </div>
+          </section>
           <div class="reply-cta" id="replyCta" hidden>
             <p>
               Planning an event of your own? Design an invitation for free, then publish it with a free account to
