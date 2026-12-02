@@ -3193,6 +3193,18 @@ textarea.input {
 .occasion-example--paired {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
+.occasion-example--floral {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr) minmax(0, 1fr);
+}
+.occasion-floral-detail {
+  padding: clamp(12px, 2vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.occasion-floral-detail h2 {
+  margin-block-start: 0;
+}
 .occasion-envelope {
   --card-width: min(100%, 310px);
   border: 0;
@@ -3255,8 +3267,12 @@ textarea.input {
   gap: 14px;
 }
 @media (max-width: 720px) {
-  .occasion-example--paired {
+  .occasion-example--paired,
+  .occasion-example--floral {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .occasion-example--floral .occasion-envelope {
+    grid-row: 1;
   }
   .occasion-suite--graduation .occasion-example {
     display: grid;

@@ -4,9 +4,9 @@
 // are the hreflang links, JSON-LD structured data, landing galleries, landing template counts, the template feed
 // filters and cards, occasion links, guide outlines and every page header and footer.
 // It also writes sitemap.xml with every indexed page and its lastmod date. scripts/lastmod.json keeps each indexed
-// page's date with a fingerprint of its content: the page text outside its generated regions, or the occasion copy of
-// an occasion page. A page whose fingerprint changed gets today's UTC date, so a change inside a generated region, such
-// as a new footer link, leaves every date alone.
+// page's date with a fingerprint of its content: the page text outside its generated regions, or the copy and example
+// of an occasion page. A page whose fingerprint changed gets today's UTC date. Changes inside a generated region,
+// such as a new footer link, leave every date alone.
 // generatePages({ now, ledger }) dates a changed page with the date of now, by default the current time, and reads
 // the stored dates from ledger, by default scripts/lastmod.json. It resolves a Map from file path relative to the
 // repository root to its content, formatted with Prettier; check-site.js fails when a committed file differs from it.
@@ -467,7 +467,8 @@ function occasionPage(category, lang) {
   const templates = templatesFor(lang).filter((t) => t.category === category);
   const others = categoriesFor(lang).filter((c) => c !== category);
   const suite = suiteOf(category);
-  return `<!doctype html>
+  const example = occasionExample(suite, templates[0], lang);
+  const html = `<!doctype html>
 <html lang="${lang}">
   <head>
     <meta charset="utf-8" />
@@ -506,7 +507,7 @@ function occasionPage(category, lang) {
           <a class="btn btn-primary" href="${editorUrl(templates[0].id, lang)}"><svg class="icon"><use href="#i-pen" /></svg>${copy.startInvite}</a>
         </div>
         <div class="occasion-suite occasion-suite--${suite}">
-          ${occasionExample(suite, templates[0], lang)}
+          ${example}
           <div class="gallery">${templates.map((t) => card(t, lang)).join('')}</div>
         </div>
       </section>
@@ -528,6 +529,7 @@ function occasionPage(category, lang) {
   </body>
 </html>
 `;
+  return { html, content: JSON.stringify({ occasion: o, example }) };
 }
 
 // A generated region with its markers: the opening marker, the region name and the closing marker are groups 1 to 3.
@@ -587,13 +589,14 @@ ${urls.map(({ loc, lastmod }) => `  <url><loc>${loc}</loc><lastmod>${lastmod}</l
 
 export async function generatePages({ now = new Date(), ledger: stored = readLedger() } = {}) {
   const raw = new Map();
-  // The occasion copy is the content of a generated occasion page.
+  // The generated example and the occasion copy both supply page content.
   const occasionContent = new Map();
   for (const lang of ['en', 'ro']) {
     for (const c of categoriesFor(lang)) {
       const occasion = OCCASIONS_BY_LANG[lang][c];
-      raw.set(occasion.file, occasionPage(c, lang));
-      occasionContent.set(occasion.file, JSON.stringify(occasion));
+      const { html, content } = occasionPage(c, lang);
+      raw.set(occasion.file, html);
+      occasionContent.set(occasion.file, content);
     }
   }
   for (const file of siteHtmlFiles().filter((f) => !raw.has(f))) {

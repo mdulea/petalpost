@@ -66,5 +66,22 @@ test('Occasion pages show their suite and the localized variants reuse the match
   const housewarming = pages.get('public/housewarming-invitations.html');
   assert.match(housewarming, /href="https:\/\/www\.google\.com\/maps\/dir\//);
   assert.match(housewarming, /class="occasion-registry"/);
+  assert.match(housewarming, /href="https:\/\/www\.myregistry\.com\/us\/en\/create\/housewarming-registry\//);
+  assert.match(housewarming, /href="https:\/\/www\.giftster\.com\/welcome\//);
   assert.doesNotMatch(housewarming, /<iframe\b/);
+  for (const file of ['public/baby-shower-invitations.html', 'public/ro/invitatii-botez.html']) {
+    assert.match(pages.get(file), /class="occasion-example occasion-example--floral"/);
+    assert.equal([...pages.get(file).matchAll(/class="occasion-floral-detail"/g)].length, 2);
+  }
+});
+
+test('Adding an occasion suite updates the existing occasion page date', async () => {
+  const pages = await generatePages({
+    now: new Date('2026-12-02T00:00:00Z'),
+    ledger: { 'birthday-invitations.html': { lastmod: '2026-11-29', fingerprint: 'c7ebbde56d208bd2' } },
+  });
+  assert.match(
+    pages.get('public/sitemap.xml'),
+    /<loc>https:\/\/www\.petalpost\.ro\/birthday-invitations\.html<\/loc><lastmod>2026-12-02<\/lastmod>/,
+  );
 });
