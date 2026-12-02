@@ -624,8 +624,8 @@ test('the 201st reply to an invitation adds nothing', async () => {
   const browser = client();
   const cred = host();
   await browser.publish(cred, party);
-  for (let i = 0; i < 200; i += 1) await browser.saveReply(cred.id, guest(), lee);
-  const refused = await browser.saveReply(cred.id, guest(), lee);
+  for (let i = 0; i < 200; i += 1) await client(newId()).saveReply(cred.id, guest(), lee);
+  const refused = await client(newId()).saveReply(cred.id, guest(), lee);
   assert.deepEqual(
     { status: refused.status, totals: await totals(db) },
     { status: 429, totals: { 'invitation_publish en': 1, 'reply_submit en': 200 } },
@@ -770,9 +770,9 @@ test('the 201st reply to an invitation gets 429, and existing replies stay edita
   const { client, cred, guests } = await publishedEvent();
   const first = guest();
   await guests.saveReply(cred.id, first, sam);
-  for (let i = 1; i < 200; i += 1) await guests.saveReply(cred.id, guest(), lee);
+  for (let i = 1; i < 200; i += 1) await client(newId()).saveReply(cred.id, guest(), lee);
   const results = await Promise.all([
-    guests.saveReply(cred.id, guest(), ana),
+    client(newId()).saveReply(cred.id, guest(), ana),
     guests.saveReply(cred.id, { ...first, version: 1 }, ana),
   ]);
   assert.deepEqual(
@@ -781,12 +781,38 @@ test('the 201st reply to an invitation gets 429, and existing replies stay edita
   );
 });
 
+test('one IP address adds at most 20 new replies to an invitation a day, and changes do not count', async () => {
+  let time = Date.now();
+  const { client } = await setup(undefined, { now: () => new Date(time) });
+  const cred = host();
+  const other = host();
+  await client().publish(cred, party);
+  await client().publish(other, party);
+  const guests = client(newId());
+  const first = guest();
+  assert.equal((await guests.saveReply(cred.id, first, sam)).status, 201);
+  for (let i = 1; i < 20; i += 1) assert.equal((await guests.saveReply(cred.id, guest(), lee)).status, 201);
+  const refused = await guests.saveReply(cred.id, guest(), ana);
+  assert.deepEqual(
+    [refused.status, refused.message],
+    [429, 'This connection has sent too many replies to this invitation today. Try again tomorrow.'],
+  );
+  assert.equal((await guests.saveReply(cred.id, { ...first, version: 1 }, ana)).status, 200);
+  assert.equal((await guests.saveReply(other.id, guest(), ana)).status, 201);
+  assert.equal((await client(newId()).saveReply(cred.id, guest(), ana)).status, 201);
+  time += 24 * 60 * 60 * 1000;
+  assert.equal((await guests.saveReply(cred.id, guest(), ana)).status, 201);
+});
+
 // PGlite runs one transaction at a time, so these pass without the row locks too. They hold the result that the
 // locks in putReply give on Postgres, where transactions overlap.
 test('two simultaneous new replies at the 200-reply limit store one of them', async () => {
-  const { client, cred, guests } = await publishedEvent();
-  for (let i = 0; i < 199; i += 1) await guests.saveReply(cred.id, guest(), lee);
-  const results = await Promise.all([guests.saveReply(cred.id, guest(), sam), guests.saveReply(cred.id, guest(), ana)]);
+  const { client, cred } = await publishedEvent();
+  for (let i = 0; i < 199; i += 1) await client(newId()).saveReply(cred.id, guest(), lee);
+  const results = await Promise.all([
+    client(newId()).saveReply(cred.id, guest(), sam),
+    client(newId()).saveReply(cred.id, guest(), ana),
+  ]);
   assert.deepEqual(
     {
       statuses: results.map((r) => r.status).sort(),

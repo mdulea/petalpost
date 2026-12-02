@@ -66,17 +66,28 @@ async function expireAccounts({ db, request, mailer, now, siteOrigin }) {
     [time, WARNING_DAYS],
   );
   const { rows } = await db.query(
-    `select id, email, lang from accounts
+    `select id from accounts
      where warned_at is null and ${inactiveSince} <= $1::timestamptz + make_interval(days => $2)`,
     [time, WARNING_DAYS],
   );
   const origin = siteOrigin ?? new URL(request.url).origin;
   let warned = 0;
-  for (const account of rows) {
+  for (const { id } of rows) {
+    // Setting warned_at right before the send claims the warning, so an overlapping run of this public route skips
+    // it, and a run that stops early leaves only the one warning it was sending marked without an email.
+    const [account] = (
+      await db.query(
+        'update accounts set warned_at = $2 where id = $1 and warned_at is null returning id, email, lang',
+        [id, time],
+      )
+    ).rows;
+    if (!account) continue;
     const link = `${origin}${pagePath('sign-in', account.lang)}`;
-    if (!(await deliver(mailer, { to: account.email, ...inactiveMail(account.lang, link, WARNING_DAYS) }))) continue;
-    await db.query('update accounts set warned_at = $2 where id = $1', [account.id, time]);
-    warned += 1;
+    if (await deliver(mailer, { to: account.email, ...inactiveMail(account.lang, link, WARNING_DAYS) })) {
+      warned += 1;
+    } else {
+      await db.query('update accounts set warned_at = null where id = $1 and warned_at = $2', [account.id, time]);
+    }
   }
   return { accounts: unverified.rows.length + inactive.rows.length, warned };
 }

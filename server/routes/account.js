@@ -4,7 +4,8 @@
 //                                          verification link, or emails the address's existing account a sign-in
 //                                          link; 202 {} in both cases
 // POST /api/account/verify                 public; {token} verifies the account of the link's token, and makes the
-//                                          new address of an email change link its address; 200 {}
+//                                          new address of an email change link its address and ends the account's
+//                                          reset links; 200 {}
 // POST /api/account/verification           session; {lang} emails a new verification link; 202 {}
 // POST /api/account/sign-in                public; {email, password} starts a session and sets its cookie;
 //                                          200 {email, verified}
@@ -139,6 +140,7 @@ async function verify({ db, request, now }) {
        where id = $1`,
       [id, now().toISOString(), newEmail],
     );
+    if (newEmail) await tx.query("delete from email_links where account_id = $1 and purpose = 'reset'", [id]);
     return json(200, {});
   });
 }
