@@ -398,7 +398,17 @@ test('a sign-up whose email fails still answers the same', async () => {
 });
 
 test('the production function has no outbox route', async () => {
-  const { GET } = await import('../api/index.js');
-  const response = await GET(new Request('https://www.petalpost.ro/api/outbox'));
+  const { default: deployment } = await import('../api/index.js');
+  const response = await deployment.fetch(new Request('https://www.petalpost.ro/api/outbox'));
   assert.equal(response.status, 404);
+});
+
+test('the deployed function routes PATCH through the API origin check', async () => {
+  const { default: deployment } = await import('../api/index.js');
+  const request = new Request('https://petalpost.test/api/events/AAAAAAAAAAAAAAAAAAAAAA/wishes/manage', {
+    method: 'PATCH',
+  });
+  const response = await deployment.fetch(request);
+  assert.equal(response.status, 403);
+  assert.match((await response.json()).error, /did not come from a Petalpost page/);
 });
