@@ -4,4 +4,4 @@ The host decides when to start a new invitation. Publishing changes to an existi
 
 A rescheduled birthday can change the same fields as an invitation for a different occasion. Inferring a new invitation from those changes could break the link guests already have. Reusing the current invitation for every draft could put five birthday replies on a wedding invitation.
 
-The current editor still republishes to the invitation associated with its draft. It has no action to start a separate invitation while keeping the current one.
+The host can open the account editor from "Make your own" to start a separate invitation. Opening the editor from the tracker keeps the draft associated with the published invitation.

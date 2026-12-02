@@ -11,6 +11,7 @@ import { routes as replies } from './replies.js';
 import { routes as retention } from './retention.js';
 import { routes as seating } from './seating.js';
 import { routes as stats } from './stats.js';
+import { routes as wishes } from './wishes.js';
 
 export const ROUTES = [
   account,
@@ -23,4 +24,5 @@ export const ROUTES = [
   retention,
   seating,
   stats,
+  wishes,
 ].flat();

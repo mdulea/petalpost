@@ -13,9 +13,9 @@
 //                                          202 {}, also when the address has an account, which gets no email
 // GET  /api/account/export                 session; the attachment EXPORT_FILE with {exportedAt, account,
 //                                          invitations, coHostedInvitations, drafts}; owned invitations include
-//                                          parties and replies. The export contains no secret or hash.
+//                                          parties, replies and wishes. The export contains no secret or hash.
 // POST /api/account/delete                 session; {password} deletes the account, and the database deletes its
-//                                          sessions, links, invitations and their parties and replies with it;
+//                                          sessions, links, invitations and their parties, replies and wishes with it;
 //                                          removes the cookie; 204
 //
 // A route that asks for the current password checks it with confirmPassword of account.js.
@@ -163,9 +163,12 @@ async function changeEmail(context) {
 async function exportAccount(context) {
   const { db, now } = context;
   const { id } = await requireAccount(context);
-  const [account, invitations, parties, replies, drafts, accessible] = await Promise.all([
+  const [account, invitations, parties, replies, wishes, drafts, accessible] = await Promise.all([
     db.query('select email, verified_at, lang, created_at from accounts where id = $1', [id]),
-    db.query('select id, t, d, created_at, updated_at from events where owner_id = $1 order by created_at, id', [id]),
+    db.query(
+      'select id, t, d, created_at, updated_at, wishes_visible from events where owner_id = $1 order by created_at, id',
+      [id],
+    ),
     db.query(
       `select p.id, p.event_id, p.name, p.lang, p.default_seats, p.sub_events, p.revoked, p.first_opened_at,
        p.last_opened_at, p.created_at, p.updated_at
@@ -176,6 +179,11 @@ async function exportAccount(context) {
       `select r.id, r.event_id, r.party_id, r.name, r.attending, r.party_size, r.answers, r.meals, r.note,
        r.created_at, r.updated_at
        from responses r join events e on e.id = r.event_id where e.owner_id = $1 order by r.created_at, r.id`,
+      [id],
+    ),
+    db.query(
+      `select w.id, w.event_id, w.name, w.text, w.hidden, w.created_at
+       from wishes w join events e on e.id = w.event_id where e.owner_id = $1 order by w.created_at desc, w.id`,
       [id],
     ),
     db.query('select id, t, d, event_id, updated_at from drafts where account_id = $1 order by updated_at, id', [id]),
@@ -198,6 +206,14 @@ async function exportAccount(context) {
       d: event.d,
       createdAt: isoTime(event.created_at),
       updatedAt: isoTime(event.updated_at),
+      wishesVisible: event.wishes_visible,
+      wishes: ofEvent(wishes.rows, event.id).map(({ id, name, text, hidden, created_at }) => ({
+        id,
+        name,
+        text,
+        hidden,
+        createdAt: isoTime(created_at),
+      })),
       parties: ofEvent(parties.rows, event.id).map((p) => ({
         id: p.id,
         name: p.name,

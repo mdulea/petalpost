@@ -1,5 +1,5 @@
-// The tracker's tabs: Overview, Guests, Seating, Messages and Settings. Each [role=tab] button in #trackerTabs names
-// its tab in data-tab and controls, through aria-controls, the tab panel that holds the tab's sections. The page
+// The tracker has Overview, Guests, Seating, Messages, Wishes and Settings tabs. Each [role=tab] button in
+// #trackerTabs names its tab in data-tab and uses aria-controls to link to the panel that holds the sections. The page
 // address keeps the open tab in its tab parameter, so a reload opens the same tab; the Overview tab has no parameter.
 // A tab whose sections the invitation's mode hides is hidden, and the Overview tab opens in its place.
 
@@ -15,6 +15,7 @@ export function openTab(name) {
   const all = tabs();
   const target =
     all.find((tab) => tab.dataset.tab === name && !tab.hidden) ?? all.find((tab) => tab.dataset.tab === DEFAULT_TAB);
+  const changed = target.getAttribute('aria-selected') !== 'true';
   for (const tab of all) {
     const open = tab === target;
     tab.setAttribute('aria-selected', String(open));
@@ -25,6 +26,7 @@ export function openTab(name) {
   if (target.dataset.tab === DEFAULT_TAB) url.searchParams.delete('tab');
   else url.searchParams.set('tab', target.dataset.tab);
   if (url.href !== location.href) history.replaceState(history.state, '', url);
+  if (changed) panelOf(target).dispatchEvent(new Event('tracker:tab-open'));
   return target;
 }
 

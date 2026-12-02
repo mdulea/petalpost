@@ -49,6 +49,16 @@ _Avoid_ `envelope design` and `envelope theme`.
 A link from the host to one of their gift registries or wish lists, with a title, an https address and an optional note of up to 140 characters. An invitation has at most 10. Guests see each one as a card under the invitation and open it in a new tab. Petalpost shows no amounts, progress or payments for it.
 _Avoid_ `gift link`, `fund` and `wishlist` for this concept, and `wish`, which names a guest's greeting.
 
+**Wish**
+
+A named greeting from a guest to the hosts of an invitation.
+_Avoid_ `note`, which belongs to a reply.
+
+**Wishes tree**
+
+The invitation's illustrated collection of wishes. Each wish is a leaf on the tree.
+_Avoid_ `guestbook`, which does not describe the tree.
+
 **Template feed**
 
 The page that lists every template of its language and filters them by occasion, style and color.

@@ -25,7 +25,7 @@ const breakHalf = (side) => [
 // focus to the open button. copy holds the open and skip labels. Returns false and leaves the card as it is under
 // reduced motion. The sequence plays at most once: the open button starts it, and it or the skip button ends with the
 // envelope removed, the card at its full size and focus on the card.
-export function sealCard(card, style, initial, copy) {
+export function sealCard(card, style, initial, copy, { focusOpen = true } = {}) {
   if (reducedMotion()) return false;
   const stage = card.parentElement;
   stage.insertAdjacentHTML('beforeend', renderSealedEnvelope(style, initial, copy));
@@ -97,6 +97,6 @@ export function sealCard(card, style, initial, copy) {
 
   open.addEventListener('click', play);
   skip.addEventListener('click', finish);
-  open.focus({ preventScroll: true });
+  if (focusOpen) open.focus({ preventScroll: true });
   return true;
 }

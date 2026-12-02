@@ -97,6 +97,9 @@ const ROUTES = {
     (c, cred, { invite }) => c.saveDraft(newId(), invite, { id: cred.id, version: (cred.version ?? 1) + 1 }),
   ],
   listCoHosts: [200, (c, cred) => c.listCoHosts(cred)],
+  listWishes: [200, (c, cred) => c.loadHostWishes(cred)],
+  shareWishes: [204, (c, cred) => c.setWishesVisible(cred, true)],
+  hideWish: [204, (c, cred, { wishId }) => c.setWishHidden(cred, wishId, true)],
   createCoHostInvite: [201, (c, cred) => c.createCoHostInvite(cred)],
   revokeCoHostInvite: [204, (c, cred, { inviteId }) => c.revokeCoHostInvite(cred, inviteId)],
   removeCoHost: [204, (c, cred, { accountId }) => c.removeCoHost(cred, accountId)],
@@ -132,6 +135,11 @@ async function trackerFixture() {
   assert.equal((await coHost.acceptCoHostInvite(cred.id, invited.data.token)).status, 204);
   const pending = await owner.createCoHostInvite(cred);
   const { data } = await owner.listCoHosts(cred);
+  const wishId = newId();
+  assert.equal(
+    (await guests.leaveWish(cred.id, wishId, { name: 'Radu', text: 'All the best!', browser: newSecret() })).status,
+    201,
+  );
   const context = {
     invite: {
       ...invite,
@@ -143,6 +151,7 @@ async function trackerFixture() {
     replyId: reply.id,
     tableId: newId(),
     inviteId: pending.data.id,
+    wishId,
     accountId: data.members[0].id,
   };
   return {
@@ -191,6 +200,7 @@ test('a stranger account with the management secret of an invitation without an 
     seatPartyId: newId(),
     inviteId: newId(),
     accountId: newId(),
+    wishId: newId(),
   };
   const stranger = await signedIn(await setup());
   const cookie = [...stranger.browser.jar].map(([name, value]) => `${name}=${value}`).join('; ');

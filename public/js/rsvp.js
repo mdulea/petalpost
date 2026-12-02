@@ -10,6 +10,7 @@ export const API_BODY_LIMIT = 8 * 1024;
 // Ids are 16 random bytes and secrets 32, both base64url without padding.
 export const ID_PATTERN = /^[A-Za-z0-9_-]{22}$/;
 export const SECRET_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+export const WISH_LIMITS = { name: 80, text: 280, perBrowser: 3 };
 
 // The fields of a reply, in the order the reply form shows them. A reply to an invitation with sub-events has
 // answers in place of attending and partySize, and an attending reply to an invitation with menu options has meals.

@@ -58,7 +58,7 @@
           ><span class="brand-name">Petalpost</span></a
         >
         <nav class="nav" aria-label="Navigare principală">
-          <a class="nav-link" href="/ro/#occasions">Ocazii</a><a class="nav-link" href="/ro/modele.html">Modele</a
+          <a class="nav-link" href="/ro/ocazii.html">Ocazii</a><a class="nav-link" href="/ro/modele.html">Modele</a
           ><a class="nav-link" href="/ro/text-invitatii.html">Ghiduri</a>
         </nav>
         <div class="header-actions">
@@ -593,6 +593,23 @@
               <svg class="icon"><use href="#i-gift" /></svg>Lista de cadouri
             </h2>
             <ul class="registry-list" id="registryList"></ul>
+          </section>
+          <section class="panel wishes" id="guestWishes" aria-labelledby="h-guest-wishes" hidden>
+            <h2 id="h-guest-wishes">Lasă o urare</h2>
+            <form class="wish-form" id="wishForm">
+              <label for="wishName">Numele tău</label>
+              <input class="input" id="wishName" name="name" autocomplete="name" required />
+              <label for="wishText">Urarea ta</label>
+              <textarea class="input" id="wishText" name="wish" rows="3" required></textarea>
+              <button class="btn btn-primary" type="submit">Trimite urarea</button>
+            </form>
+            <p class="status" id="guestWishStatus" role="status"></p>
+            <div class="wish-display" hidden>
+              <h3>Copacul urărilor</h3>
+              <div class="wish-tree"></div>
+              <p class="wish-empty hint"></p>
+              <ul class="wish-list"></ul>
+            </div>
           </section>
           <div class="reply-cta" id="replyCta" hidden>
             <p>

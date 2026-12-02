@@ -216,11 +216,7 @@ test('the English and Romanian template feeds and template previews fit every vi
   }
 });
 
-// One occasion page stands for all six, which scripts/pages.js builds from the same markup.
-test('the About, Help and ended pages, both guides and an occasion page fit every viewport', async ({
-  page,
-  isMobile,
-}) => {
+test('the About, Help and ended pages and both guides fit every viewport', async ({ page, isMobile }) => {
   for (const path of [
     'about.html',
     'help.html',
@@ -228,7 +224,22 @@ test('the About, Help and ended pages, both guides and an occasion page fit ever
     'invitation-ended.html',
     'invitation-wording.html',
     'when-to-send-invitations.html',
+  ]) {
+    await page.goto(path);
+    await checkAllViewports(page, isMobile);
+  }
+});
+
+test('both directories and the six occasion suites fit every viewport', async ({ page, isMobile }) => {
+  for (const path of [
+    'occasions.html',
+    'ro/ocazii.html',
     'wedding-invitations.html',
+    'birthday-invitations.html',
+    'baby-shower-invitations.html',
+    'brunch-invitations.html',
+    'graduation-invitations.html',
+    'housewarming-invitations.html',
   ]) {
     await page.goto(path);
     await checkAllViewports(page, isMobile);
@@ -244,6 +255,13 @@ test('the account pages fit every viewport', async ({ page, isMobile }) => {
     'reset-password.html',
     'ro/resetare-parola.html',
   ]) {
+    await page.goto(path);
+    await checkAllViewports(page, isMobile);
+  }
+});
+
+test('the privacy and terms pages fit every viewport in both languages', async ({ page, isMobile }) => {
+  for (const path of ['privacy.html', 'terms.html', 'ro/confidentialitate.html', 'ro/termeni.html']) {
     await page.goto(path);
     await checkAllViewports(page, isMobile);
   }

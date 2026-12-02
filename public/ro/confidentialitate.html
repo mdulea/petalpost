@@ -51,7 +51,7 @@
           ><span class="brand-name">Petalpost</span></a
         >
         <nav class="nav" aria-label="Navigare principală">
-          <a class="nav-link" href="/ro/#occasions">Ocazii</a><a class="nav-link" href="/ro/modele.html">Modele</a
+          <a class="nav-link" href="/ro/ocazii.html">Ocazii</a><a class="nav-link" href="/ro/modele.html">Modele</a
           ><a class="nav-link" href="/ro/text-invitatii.html">Ghiduri</a>
         </nav>
         <div class="header-actions">
@@ -116,226 +116,193 @@
     <script type="module" src="/js/site-header.js"></script>
     <!-- /generated:header -->
 
-    <main class="prose" id="main">
-      <h1>Confidențialitate</h1>
-      <p class="lead">
-        Nu ai nevoie de cont ca să folosești Petalpost, iar site-ul setează un cookie doar când o gazdă se conectează la
-        un cont. Această pagină enumeră fiecare loc unde ajung datele tale.
-      </p>
-      <p>Ultima actualizare: 26 noiembrie 2026.</p>
-
-      <h2>Cine este responsabil</h2>
-      <p>
-        Marius Dulea, persoană fizică, administrează Petalpost și este operatorul datelor cu caracter personal descrise
-        pe această pagină. Scrie la <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a> pentru orice
-        întrebare despre datele tale.
-      </p>
-
-      <h2>Ce scrii</h2>
-      <p>Editorul rulează în browserul tău. Textul invitației rămâne acolo până când publici invitația.</p>
-      <p>
-        Un link de partajare păstrează textul invitației, modelul și culoarea după simbolul <code>#</code> din adresă.
-        Browserele nu trimit această parte a linkului către niciun server. Oricine are linkul poate citi invitația, așa
-        că trimite-l doar persoanelor pe care le inviți.
-      </p>
-
-      <h2>Invitații publicate și confirmări</h2>
-      <p>
-        Când gazda apasă „Publică”, Petalpost stochează textul invitației, modelul, culoarea de accent, stilul textului
-        și listele de cadouri.
-      </p>
-
-      <p>
-        Pentru o invitație cu listă de invitați, Petalpost stochează numele și numărul implicit de locuri pe care gazda
-        le introduce pentru fiecare grup. Când un invitat răspunde, Petalpost stochează numele, răspunsul, numărul de
-        persoane și nota, dacă există. La o invitație deschisă, invitatul introduce numele. Pentru o invitație cu mai
-        multe momente, cum ar fi slujba și petrecerea, un răspuns stochează un răspuns și un număr de persoane pentru
-        fiecare moment. Pentru o invitație cu meniuri, cum ar fi standard și vegetarian, un răspuns cu participare
-        stochează câte persoane au ales fiecare fel de meniu. Pentru o invitație cu întrebări ale gazdei, cum ar fi o
-        melodie preferată, un răspuns stochează răspunsurile date de invitat. Gazda vede nota de cel mult 300 de
-        caractere. Nota este opțională, așa că un invitat care scrie în ea o informație despre sănătate, cum ar fi o
-        alergie, alege să o împărtășească gazdei.
-      </p>
-      <p>
-        Pentru o invitație cu listă de invitați, Petalpost stochează și cel mai nou mesaj pe care gazda îl scrie în
-        pagina de administrare, până când gazda îl modifică sau îl șterge ori până când invitația este ștearsă. Fiecare
-        link personal și link de vizualizare arată mesajul. Linkul invitației nu îl arată.
-      </p>
-      <p>
-        Petalpost stochează și momentul în care fiecare invitație și fiecare răspuns au fost create și modificate,
-        precum și momentul în care fiecare link personal a fost deschis prima și ultima dată. Deschiderea unui link de
-        vizualizare nu înregistrează ora deschiderii.
-      </p>
-      <p>
-        Petalpost limitează numărul de invitații pe care o conexiune le poate publica zilnic. Pentru această limită se
-        stochează un contor asociat unui hash al adresei IP combinat cu o valoare aleatorie generată zilnic. Pe
-        parcursul zilei respective, cineva cu acces la baza de date ar putea identifica adresa prin calcularea hash-ului
-        tuturor adreselor posibile cu acea valoare. Contoarele și valorile aleatorii din zilele anterioare sunt șterse
-        la publicarea următoarei invitații.
-      </p>
-
-      <h2>Conturi</h2>
-      <p>
-        O gazdă își poate crea un cont cu o adresă de email și o parolă. Petalpost stochează adresa de email, un hash al
-        parolei făcut cu Argon2id, dacă adresa este confirmată și când a fost creat și modificat contul. Parola în sine
-        nu este stocată niciodată. Brevo trimite emailul de confirmare, care conține un link valabil o singură dată,
-        timp de o oră. Emailul este text simplu, deci nu are urmărire.
-      </p>
-      <p>
-        Cât gazda este conectată, editorul salvează în cont fiecare ciornă de invitație, cel mult 50. O ciornă începută
-        înainte de conectare trece din stocarea locală a browserului în cont la conectare. Publicarea unei ciorne sau
-        ștergerea ei din Invitațiile mele o elimină, iar ștergerea contului șterge toate ciornele.
-      </p>
-      <p>
-        Conectarea setează un singur cookie, <code>__Host-session</code>, care păstrează gazda conectată 30 de zile sau
-        până la deconectare. Petalpost stochează doar un hash al valorii lui. Browserul mai păstrează în stocarea locală
-        o notă că este conectat, ca paginile să ceară contul doar atunci. Ca să încetinească ghicirea parolelor,
-        Petalpost numără pentru fiecare zi conectările greșite și înscrierile, după un hash al adresei de email și al
-        adresei IP combinat cu valoarea aleatorie a zilei.
-      </p>
-      <p>
-        Pe pagina cu setările contului, gazda poate schimba adresa de email și parola, poate descărca într-un singur
-        fișier JSON contul, invitațiile, grupurile și răspunsurile lor, precum și ciornele, și poate șterge contul.
-        Ștergerea contului șterge imediat sesiunile, invitațiile și răspunsurile lor. Un link de resetare a parolei
-        funcționează o singură dată, timp de o oră. Petalpost șterge un cont a cărui adresă nu este confirmată în 7
-        zile. Șterge și un cont în care nu s-a conectat nimeni timp de 24 de luni, după un email de avertizare trimis cu
-        30 de zile înainte.
-      </p>
-      <h2>Linkuri private</h2>
-      <p>
-        Contul care deține o invitație îi poate vedea lista de invitați și răspunsurile și o poate șterge. Oricine are
-        linkul invitației o poate citi. La o invitație deschisă, invitatul poate și răspunde acolo și primește un link
-        de modificare. La o invitație cu listă de invitați, folosește linkul personal al grupului. Oricine are un link
-        de modificare sau un link personal poate vedea, modifica ori retrage acel răspuns.
-      </p>
-      <p>
-        Partea secretă a unui link privat apare după <code>#</code>. Browserele nu trimit această parte a adresei către
-        niciun server. Pagina trimite secretul într-un antet al cererii pentru a dovedi accesul, iar Petalpost stochează
-        doar un hash al acestuia. Gazda poate copia din nou linkul personal al unui grup din pagina de administrare.
-      </p>
-      <p>
-        Când gazda apasă „Publică”, editorul salvează identificatorul invitației și cheia linkurilor ei personale în
-        stocarea locală a browserului, astfel încât să poată publica modificări după o reîncărcare. Ștergerea datelor
-        site-ului le elimină. Linkul de modificare sau linkul personal rămâne în bara de adrese și în istoricul
-        browserului invitatului.
-      </p>
-      <p>
-        Un link de administrare de dinainte de conturi funcționează o singură dată. Gazda conectată care îl deschide
-        adaugă invitația în contul ei, iar după aceea linkul nu mai deschide nimic.
-      </p>
-
-      <h2>Temeiul legal al prelucrării</h2>
-      <ul>
-        <li>
-          Publicarea unei invitații și stocarea răspunsurilor sunt necesare pentru a furniza serviciul cerut de gazdă și
-          pentru a transmite răspunsul fiecărui invitat către gazdă. Temeiul legal este articolul 6 alineatul (1) litera
-          (b) din GDPR.
-        </li>
-        <li>
-          Limita zilnică de publicare folosește un hash al adresei IP. Temeiul legal este interesul nostru legitim de a
-          preveni abuzul, astfel încât serviciul gratuit să rămână disponibil tuturor. Acesta este articolul 6 alineatul
-          (1) litera (f) din GDPR.
-        </li>
-        <li>
-          Jurnalele de cereri ale Vercel se bazează pe interesul legitim de securitate și funcționare a site-ului,
-          conform articolului 6 alineatul (1) litera (f) din GDPR.
-        </li>
-        <li>Statisticile de trafic se bazează pe interesul legitim descris la secțiunea „Statistici de vizitare”.</li>
-      </ul>
-
-      <h2>Ștergere și durată de păstrare</h2>
-      <p>
-        Gazda poate șterge invitația din pagina de administrare. Odată cu invitația dispar numele grupurilor, cel mai
-        nou mesaj, orele la care au fost deschise linkurile personale și toate răspunsurile. Pentru o invitație cu mai
-        multe momente, data evenimentului este cea mai târzie dată dintre momentele ei. Petalpost șterge invitația cu
-        listă de invitați, lista, orele de deschidere și răspunsurile la prima ștergere zilnică după ora 23:59, ora
-        Bucureștiului, în ziua de după eveniment. Petalpost păstrează doar identificatorul public al invitației, pentru
-        ca linkurile să afișeze că invitația s-a încheiat. Pentru o invitație deschisă, Petalpost le șterge automat la
-        90 de zile de la data evenimentului sau de la ultima modificare a invitației, dacă aceasta este mai recentă, ori
-        la 90 de zile de la ultima modificare pentru o invitație fără dată. Invitatul își poate retrage răspunsul prin
-        linkul de modificare sau prin linkul personal.
-      </p>
-
-      <h2>Drepturile tale</h2>
-      <p>
-        Contul care deține o invitație vede invitația, lista de invitați și răspunsurile. Invitatul cu linkul de
-        modificare sau cu linkul personal își poate vedea și modifica propriul răspuns.
-      </p>
-      <p>
-        Pentru orice altă solicitare, scrie la <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a>. Poți cere
-        acces, o copie, rectificare, ștergere, restricționare, portabilitate și te poți opune prelucrării bazate pe
-        interes legitim. Include linkul invitației și, dacă îl ai, linkul privat. Cu linkul privat răspundem complet sau
-        ștergem datele. Doar cu linkul invitației și numele tău, ștergem răspunsul de pe acel nume fără a dezvălui
-        conținutul, deoarece numele singur nu dovedește identitatea solicitantului. Fără linkul invitației nu putem
-        identifica datele, conform articolului 11 din GDPR. Răspundem în termen de o lună.
-      </p>
-      <p>
-        Poți depune o plângere la Autoritatea Națională de Supraveghere a Prelucrării Datelor cu Caracter Personal,
-        ANSPDCP, la <a href="https://www.dataprotection.ro">dataprotection.ro</a>, sau la autoritatea din țara ta.
-      </p>
-      <p>Petalpost nu ia decizii automatizate în privința ta și nu realizează profilare.</p>
-
-      <h2>Stocare</h2>
-      <p>
-        Invitațiile publicate, răspunsurile și contoarele zilnice sunt stocate într-o bază de date Postgres operată de
-        Neon, utilizată prin integrarea Vercel cu Neon. Doar codul de server al Petalpost se conectează la ea.
-      </p>
-
-      <h2>Transferuri în afara UE</h2>
-      <p>
-        Codul de server rulează la Vercel în Washington, D.C., iar baza de date rulează la Neon în același oraș. Prin
-        urmare, invitațiile publicate, răspunsurile și jurnalele de cereri părăsesc Spațiul Economic European către
-        Statele Unite.
-      </p>
-      <p>
-        Transferurile către Vercel se bazează pe certificarea acestuia în cadrul EU-U.S. Data Privacy Framework,
-        recunoscut ca adecvat de Comisia Europeană. Transferurile către Neon se bazează pe Clauzele Contractuale
-        Standard din anexa de prelucrare a datelor Neon. Scrie la
-        <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a> pentru o copie a acesteia.
-      </p>
-
-      <h2>Găzduire</h2>
-      <p>
-        Vercel Inc. găzduiește site-ul și rulează codul de server pentru invitațiile publicate și confirmări. Când
-        browserul solicită o pagină, Vercel primește adresa IP și detaliile browserului pentru a livra pagina și
-        păstrează jurnale de cereri o perioadă scurtă pentru securitate și operare. Vercel acționează ca împuternicit
-        conform <a href="https://vercel.com/legal/dpa">anexei sale de prelucrare a datelor</a>, este situat în Statele
-        Unite și este certificat sub EU-U.S. Data Privacy Framework.
-      </p>
-
-      <h2>Statistici de vizitare</h2>
-      <p>
-        Folosim Vercel Web Analytics pentru a număra afișările de pagină. Nu setează cookie-uri și nu salvează nimic pe
-        dispozitivul tău. Vercel identifică o vizită printr-un hash al cererii care se resetează la fiecare 24 de ore și
-        nu stochează adresa ta IP. Vedem doar totaluri, precum afișări, surse de trafic, țări și tipuri de browser.
-        Adresele trimise către statistici elimină partea de după <code>#</code>, astfel că linkurile private nu ajung
-        niciodată acolo.
-      </p>
-      <p>
-        Petalpost numără și aceste acțiuni în propria bază de date: invitațiile publicate, răspunsurile trimise,
-        imaginile PNG descărcate sau distribuite, linkurile de invitație copiate sau distribuite și fișierele de
-        calendar adăugate. Fiecare număr este un total pentru o zi și o limbă a paginii. Împreună cu aceste numere nu se
-        stochează niciun cookie, identificator, adresă IP sau conținut al invitației. Totalurile se păstrează fără
-        limită de timp. Retragerea unui răspuns nu schimbă totalul zilei în care a fost trimis.
-      </p>
-      <p>
-        Temeiul legal este interesul nostru legitim de a ști ce pagini și acțiuni sunt utile vizitatorilor, conform
-        articolului 6 alineatul (1) litera (f) din GDPR.
-      </p>
-
-      <h2>Linkuri către alte servicii</h2>
-      <p>
-        Butonul „Vezi traseul” de pe o invitație deschide Google Maps cu adresa evenimentului. Butoanele „Google
-        Calendar” și „Outlook” deschid un eveniment nou în calendar cu titlul, ora, locul și textul evenimentului.
-        Google primește aceste date și cererea doar dacă apeși unul dintre butoanele sale, conform
-        <a href="https://policies.google.com/privacy">politicii de confidențialitate Google</a>. Microsoft le primește
-        doar dacă apeși „Outlook”, conform
-        <a href="https://privacy.microsoft.com/privacystatement">declarației de confidențialitate Microsoft</a>.
-      </p>
-      <p>
-        Fonturile și scripturile sunt servite de pe propriul nostru domeniu. Nicio pagină nu încarcă resurse de la
-        Google sau de la alți terți.
-      </p>
+    <main class="legal" id="main">
+      <header class="legal-head">
+        <h1>Confidențialitate</h1>
+        <p>Ultima actualizare <time datetime="2026-12-02">2 decembrie 2026</time></p>
+      </header>
+      <nav class="guide-outline" aria-labelledby="guide-outline-title">
+        <!-- generated:outline -->
+        <p class="guide-outline-title" id="guide-outline-title">Cuprins</p>
+        <ol>
+          <li>
+            <a href="#operator"><span class="guide-step">01</span>Cine administrează Petalpost</a>
+          </li>
+          <li>
+            <a href="#date"><span class="guide-step">02</span>Ce date păstrăm</a>
+          </li>
+          <li>
+            <a href="#scop"><span class="guide-step">03</span>De ce folosim datele</a>
+          </li>
+          <li>
+            <a href="#browser"><span class="guide-step">04</span>Cookie și stocare în browser</a>
+          </li>
+          <li>
+            <a href="#furnizori"><span class="guide-step">05</span>Furnizori și transferuri</a>
+          </li>
+          <li>
+            <a href="#pastrare"><span class="guide-step">06</span>Cât timp păstrăm datele</a>
+          </li>
+          <li>
+            <a href="#drepturi"><span class="guide-step">07</span>Drepturile tale și opțiunile din cont</a>
+          </li>
+          <li>
+            <a href="#incidente"><span class="guide-step">08</span>Încălcări ale securității datelor</a>
+          </li>
+        </ol>
+        <!-- /generated:outline -->
+      </nav>
+      <div class="prose legal-body">
+        <section>
+          <h2 id="operator">Cine administrează Petalpost</h2>
+          <p>
+            Marius Dulea administrează Petalpost și este singurul operator al datelor descrise aici. Îi poți scrie în
+            română sau engleză la <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a>.
+          </p>
+        </section>
+        <section>
+          <h2 id="date">Ce date păstrăm</h2>
+          <p>
+            Când îți creezi un cont de gazdă, stocăm adresa de e-mail, hash-ul Argon2id al parolei, starea confirmării
+            adresei, limba și momentele legate de cont și activitate. Ciorna rămâne în browser până te conectezi.
+            Ciornele salvate după conectare și invitațiile publicate sunt stocate în cont.
+          </p>
+          <p>
+            Pentru invitații, stocăm modelul, detaliile evenimentului, setările confirmărilor și linkurile către listele
+            de cadouri. Lista de invitați cuprinde numele grupurilor, locurile, repartizarea la mese, mesajele și
+            momentul primei și ultimei deschideri a linkurilor personale. Confirmările pot include nume, prezența,
+            locurile, meniurile, răspunsurile și o notă opțională. O urare cuprinde numele, textul, ora și starea de
+            vizibilitate. Invitații pot confirma sau trimite urări fără cont și fără adresă de e-mail.
+          </p>
+          <p>
+            Păstrăm doar hash-urile valorilor de conectare și ale valorilor din linkurile trimise prin e-mail. Păstrăm
+            tot sub formă de hash valoarea din linkul de coorganizare. Linkurile de invitație, personale și de
+            vizualizare dau acces persoanelor care le dețin la informațiile destinate fiecărui link. Proprietarul și
+            coorganizatorii acceptați au acces la pagina de administrare, inclusiv la confirmări și urări. Invitații văd
+            urările vizibile doar dacă o gazdă le arată copacul urărilor.
+          </p>
+        </section>
+        <section>
+          <h2 id="scop">De ce folosim datele</h2>
+          <p>
+            Folosim datele contului și ale invitațiilor ca să facem ce ne ceri, de exemplu să publicăm invitația, să
+            transmitem confirmările și urările și să trimitem e-mailurile legate de cont. Temeiul este executarea
+            contractului conform articolului 6 alineatul (1) litera (b) din RGPD.
+          </p>
+          <p>
+            Folosim jurnalele de acces și limitele de utilizare ca să operăm site-ul și să prevenim abuzul. Limitele
+            zilnice pe adresă IP folosesc un hash calculat cu o valoare aleatorie zilnică. Pentru a limita urările
+            dintr-un browser, păstrăm cu fiecare urare hash-ul valorii aleatorii a browserului pentru acea invitație.
+            Folosim totalurile de vizite și acțiuni ca să aflăm ce pagini și funcții sunt folosite. Temeiul este
+            interesul legitim conform articolului 6 alineatul (1) litera (f) din RGPD.
+          </p>
+        </section>
+        <section>
+          <h2 id="browser">Cookie și stocare în browser</h2>
+          <p>
+            Petalpost setează un singur cookie de conectare pentru gazdele autentificate. Acesta durează cel mult 30 de
+            zile și permite site-ului să recunoască sesiunea. Browserul poate salva ciorne și o valoare aleatorie pentru
+            fiecare invitație la care lași o urare. Linkurile de invitație și de răspuns pot rămâne în istoricul
+            browserului.
+          </p>
+          <p>
+            Vercel Web Analytics numără vizitele fără cookie-uri. Folosește un hash al cererii care este eliminat după
+            24 de ore. Vedem totalurile. Partea privată a linkului de după <code>#</code> rămâne în afara adresei
+            trimise la statistici. Totalurile Petalpost păstrează doar ziua, acțiunea, limba și numărul.
+          </p>
+        </section>
+        <section>
+          <h2 id="furnizori">Furnizori și transferuri</h2>
+          <p>
+            Neon stochează baza de date Postgres la Amazon Web Services în Frankfurt, Germania. Vercel rulează funcțiile
+            aplicației în Frankfurt și livrează paginile prin rețeaua sa globală. Vercel primește informațiile cererii,
+            cum ar fi adresa IP și detaliile browserului. Brevo livrează e-mailurile de cont și folosește centre de date
+            în Franța, Germania și Belgia. E-mailurile de cont nu folosesc pixeli de urmărire sau monitorizarea
+            accesării linkurilor.
+          </p>
+          <p>
+            Vercel poate prelucra informații despre cereri și servicii în afara Spațiului Economic European. Brevo și
+            Neon pot folosi și alți furnizori conform acordurilor lor de prelucrare. Pentru transferurile în afara
+            Spațiului Economic European, acordurile prevăd o decizie de adecvare aplicabilă sau garanții, cum ar fi
+            clauzele contractuale standard ale Comisiei Europene. Ne poți cere garanțiile aplicabile unui transfer.
+          </p>
+          <ul>
+            <li><a href="https://vercel.com/legal/dpa">Acordul Vercel de prelucrare a datelor</a></li>
+            <li><a href="https://neon.com/pdf/DPA.pdf">Acordul Neon de prelucrare a datelor</a></li>
+            <li>
+              <a
+                href="https://help.brevo.com/hc/en-us/articles/15403782599570-Where-can-I-find-the-Data-Processing-Agreement-DPA"
+                >Acordul Brevo de prelucrare a datelor</a
+              >
+            </li>
+          </ul>
+          <p>
+            Când deschizi un link către traseu, calendar sau o listă de cadouri, serviciul respectiv primește cererea și
+            informațiile din link. Se aplică politica lui de confidențialitate.
+          </p>
+        </section>
+        <section>
+          <h2 id="pastrare">Cât timp păstrăm datele</h2>
+          <ul>
+            <li>
+              Conturile neconfirmate se șterg după 7 zile. Conturile inactive se șterg după 24 de luni, după ce au
+              trecut cel puțin 30 de zile de la e-mailul de avertizare. Ștergerea contului elimină sesiunile, ciornele,
+              invitațiile deținute și accesul ca organizator asociat.
+            </li>
+            <li>
+              Sesiunile expiră după 30 de zile. Deconectarea de pe toate dispozitivele închide toate sesiunile.
+              Linkurile de confirmare a adresei, de schimbare a adresei și de resetare a parolei funcționează o singură
+              dată în decurs de o oră. Linkurile de coorganizare funcționează o singură dată în decurs de 7 zile și pot
+              fi retrase mai devreme.
+            </li>
+            <li>
+              Hash-urile sesiunilor expirate pot rămâne până la următoarea conectare sau ștergerea contului. Hash-urile
+              linkurilor expirate de cont pot rămâne până la înlocuirea linkului sau ștergerea contului. Hash-urile
+              linkurilor de coorganizare expirate pot rămâne până când o gazdă creează un link nou sau șterge invitația.
+            </li>
+            <li>
+              Invitațiile cu listă de invitați se șterg la prima curățare zilnică după ora 23:59, ora Bucureștiului, din
+              ziua următoare evenimentului. Invitațiile deschise se șterg după 90 de zile de la data evenimentului sau
+              ultima modificare, oricare este mai recentă. Fără o dată a evenimentului, cele 90 de zile curg de la
+              ultima modificare. Pentru evenimentele cu mai multe momente, folosim ultima dată a unui moment, când
+              există.
+            </li>
+            <li>
+              Grupurile, confirmările, urările și linkurile private se șterg odată cu invitația. Păstrăm identificatorul
+              public al unei invitații încheiate de gazdă sau al unei invitații cu listă care a expirat, ca să putem
+              afișa că invitația s-a încheiat.
+            </li>
+            <li>
+              Petalpost păstrează totalurile anonime zilnice ale acțiunilor. Contoarele pentru limitele zilnice legate
+              de conturi și urări se șterg la înregistrarea unui contor nou.
+            </li>
+          </ul>
+        </section>
+        <section>
+          <h2 id="drepturi">Drepturile tale și opțiunile din cont</h2>
+          <p>
+            Din <a href="/ro/setari-cont.html">Setările contului</a> îți poți exporta datele în format JSON, schimba
+            adresa de e-mail sau parola, închide toate sesiunile și șterge contul. Invitații își pot vedea, modifica sau
+            retrage confirmarea prin linkul personal sau prin linkul de editare, în limitele regulilor invitației.
+          </p>
+          <p>
+            Scrie la <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a> ca să ceri accesul, corectarea,
+            ștergerea, restricționarea sau portabilitatea datelor ori ca să te opui prelucrării bazate pe interes
+            legitim. Trimite-ne suficiente detalii ca să găsim datele și să verificăm cererea. Poți depune o plângere la
+            <a href="https://www.dataprotection.ro">autoritatea română de protecție a datelor</a> sau la autoritatea de
+            la domiciliu ori de la locul de muncă.
+          </p>
+        </section>
+        <section>
+          <h2 id="incidente">Încălcări ale securității datelor</h2>
+          <p>
+            Petalpost notifică autoritatea competentă în cazul unei încălcări a securității datelor cu caracter personal
+            fără întârzieri nejustificate și, dacă este posibil, în 72 de ore de când află de incident. Încălcările care
+            prezintă un risc improbabil pentru drepturile și libertățile persoanelor nu trebuie notificate. Dacă riscul
+            este ridicat, Petalpost anunță fără întârzieri nejustificate și persoanele afectate.
+          </p>
+        </section>
+      </div>
     </main>
 
     <!-- generated:footer -->

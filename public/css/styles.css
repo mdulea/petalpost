@@ -3025,6 +3025,271 @@ textarea.input {
   justify-content: center;
 }
 
+.wishes {
+  overflow-wrap: anywhere;
+}
+.wish-form {
+  display: grid;
+  gap: 8px;
+}
+.wish-form .btn {
+  justify-self: end;
+}
+.wish-form textarea {
+  resize: vertical;
+}
+.wish-display {
+  margin-block-start: 16px;
+}
+.wish-tree {
+  background: radial-gradient(ellipse at center, var(--sage-soft), transparent 70%);
+  text-align: center;
+}
+.wish-tree svg {
+  display: block;
+  width: min(100%, 360px);
+  margin-inline: auto;
+}
+.wish-tree path {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.wish-tree ellipse {
+  fill: var(--sage);
+}
+.wish-tree ellipse:nth-of-type(3n) {
+  fill: var(--sage-tint);
+}
+.wish-tree ellipse.wish-hidden {
+  fill: none;
+  stroke: var(--muted);
+  stroke-dasharray: 2 2;
+}
+.wish-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+.wish-list li {
+  min-width: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.wish-list time {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.wish-list p {
+  margin-block: 8px;
+  white-space: pre-wrap;
+}
+.wish-visibility {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.wish-visibility input {
+  accent-color: var(--sage-deep);
+}
+
+.occasion-directory {
+  max-width: 1180px;
+  margin-inline: auto;
+  text-align: center;
+}
+.occasion-directory > p {
+  margin-block: 0 28px;
+}
+.occasion-directory-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 22px);
+}
+.occasion-directory-card {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  min-height: 200px;
+  gap: 8px;
+  padding: 18px;
+  overflow: hidden;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.occasion-directory-card h2 {
+  margin: 0;
+  font-size: clamp(1.35rem, 3vw, 2rem);
+}
+.occasion-directory-card > .icon {
+  color: var(--sage-deep);
+}
+.occasion-directory-art {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  display: grid;
+  place-items: start center;
+  background: linear-gradient(0deg, var(--surface) 30%, transparent 85%), var(--occasion-paper);
+}
+.occasion-directory-art svg {
+  width: min(60%, 195px);
+}
+.occasion-directory-card:hover {
+  border-color: var(--sage);
+}
+@media (max-width: 720px) {
+  .occasion-directory-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .occasion-directory-card {
+    grid-template-columns: 90px minmax(0, 1fr) auto;
+    min-height: 84px;
+    align-items: center;
+    align-content: normal;
+    justify-items: start;
+    padding: 0 16px 0 0;
+    gap: 12px;
+    text-align: start;
+  }
+  .occasion-directory-art {
+    position: static;
+    width: 100%;
+    height: 100%;
+    place-items: center;
+    background: var(--occasion-paper);
+  }
+  .occasion-directory-art svg {
+    width: 100%;
+  }
+}
+
+.occasion-suite {
+  display: grid;
+  gap: clamp(16px, 4vw, 40px);
+}
+.occasion-example {
+  display: grid;
+  gap: 20px;
+  align-items: center;
+  padding: clamp(12px, 3vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.occasion-example--paired {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.occasion-example--floral {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr) minmax(0, 1fr);
+}
+.occasion-floral-detail {
+  padding: clamp(12px, 2vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.occasion-floral-detail h2 {
+  margin-block-start: 0;
+}
+.occasion-envelope {
+  --card-width: min(100%, 310px);
+  border: 0;
+  padding: 18px;
+  background: transparent;
+}
+.occasion-suite--wedding .occasion-example {
+  background: radial-gradient(ellipse at center, var(--surface), var(--sand) 85%);
+  border-color: var(--gold);
+  box-shadow:
+    inset 0 0 0 4px var(--surface),
+    inset 0 0 0 5px var(--gold);
+}
+.occasion-suite--baby-shower .occasion-example {
+  background: radial-gradient(ellipse at 70% 35%, var(--rose-soft), transparent 70%), var(--sage-soft);
+}
+.occasion-suite--baby-shower .gallery .card:nth-child(3n + 2) {
+  background: var(--rose-soft);
+}
+.occasion-suite--graduation .occasion-example {
+  display: none;
+}
+.occasion-suite--graduation .gallery {
+  background: var(--surface-2);
+  padding: clamp(10px, 2vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.occasion-timeline ol,
+.occasion-menu ul,
+.occasion-registry ul {
+  list-style: none;
+  padding: 0;
+}
+.occasion-timeline ol {
+  padding-inline-start: 16px;
+  border-inline-start: 2px solid var(--sage-tint);
+}
+.occasion-timeline .schedule-item {
+  position: relative;
+  padding-block: 8px;
+}
+.occasion-timeline .schedule-item::before {
+  position: absolute;
+  inset-inline-start: -22px;
+  inset-block-start: 14px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--sage-deep);
+  content: '';
+}
+.occasion-menu li,
+.occasion-registry li {
+  padding-block: 9px;
+  border-block-end: 1px solid var(--line);
+}
+.occasion-address {
+  display: grid;
+  gap: 14px;
+}
+@media (max-width: 720px) {
+  .occasion-example--paired,
+  .occasion-example--floral {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .occasion-example--floral .occasion-envelope {
+    grid-row: 1;
+  }
+  .occasion-suite--graduation .occasion-example {
+    display: grid;
+  }
+  .occasion-envelope {
+    padding: 0;
+  }
+}
+@media (min-width: 721px) {
+  .occasion-envelope .opening-part {
+    display: none;
+  }
+  .occasion-envelope.is-sealed > .preview-card {
+    transform: none !important;
+  }
+}
+
 /* Registry: one card for each of the host's registry links, as on screen 22, without amounts or progress bars. */
 .registry-list {
   display: grid;
@@ -3644,6 +3909,74 @@ textarea.input {
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--surface);
+  }
+}
+
+.legal {
+  display: grid;
+  grid-template-columns: minmax(170px, 220px) minmax(0, 68ch);
+  justify-content: center;
+  column-gap: clamp(24px, 4vw, 52px);
+  row-gap: 24px;
+  margin-inline: auto;
+  padding: clamp(22px, 5vw, 64px) var(--gutter) 64px;
+}
+.legal-head {
+  grid-column: 1 / -1;
+  padding-block-end: 22px;
+  border-block-end: 3px double var(--line-strong);
+}
+.legal-head h1 {
+  margin-block: 0 8px;
+}
+.legal-head p {
+  margin: 0;
+  color: var(--muted);
+}
+.legal .guide-outline {
+  grid-area: auto;
+  padding-block: 0;
+}
+.legal .guide-outline a {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+}
+.legal .guide-outline a:hover,
+.legal .guide-outline a:focus-visible {
+  background: var(--sage-soft);
+}
+.legal-body {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+.legal-body h2 {
+  margin-block-start: 0;
+  scroll-margin-block-start: calc(var(--header-small) + 20px);
+}
+.legal-body section + section {
+  margin-block-start: 28px;
+  padding-block-start: 20px;
+  border-block-start: 1px solid var(--line);
+}
+@media (max-width: 900px) {
+  .legal {
+    grid-template-columns: minmax(0, 68ch);
+  }
+  .legal .guide-outline {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .legal .guide-outline ol {
+    display: flex;
+    overflow-x: auto;
+    padding-block: 4px;
+  }
+  .legal .guide-outline a {
+    min-height: 44px;
+    align-items: center;
+    white-space: nowrap;
   }
 }
 

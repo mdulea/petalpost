@@ -31,7 +31,7 @@
           ><span class="brand-name">Petalpost</span></a
         >
         <nav class="nav" aria-label="Navigare principală">
-          <a class="nav-link" href="/ro/#occasions">Ocazii</a><a class="nav-link" href="/ro/modele.html">Modele</a
+          <a class="nav-link" href="/ro/ocazii.html">Ocazii</a><a class="nav-link" href="/ro/modele.html">Modele</a
           ><a class="nav-link" href="/ro/text-invitatii.html">Ghiduri</a>
         </nav>
         <div class="header-actions">
@@ -154,6 +154,18 @@
             tabindex="-1"
           >
             Mesaje
+          </button>
+          <button
+            class="tracker-tab"
+            type="button"
+            role="tab"
+            id="tab-wishes"
+            data-tab="wishes"
+            aria-controls="panel-wishes"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            Urări
           </button>
           <button
             class="tracker-tab"
@@ -478,6 +490,22 @@
               Acest link arată invitația fără formularul de confirmare. Invitații confirmă doar prin linkurile
               personale.
             </p>
+          </section>
+        </div>
+
+        <div class="tab-panel" id="panel-wishes" role="tabpanel" aria-labelledby="tab-wishes" hidden>
+          <section class="panel wishes" id="trackerWishes" aria-labelledby="h-tracker-wishes">
+            <h2 id="h-tracker-wishes">Copacul urărilor</h2>
+            <label class="wish-visibility" for="wishVisibility">
+              <input type="checkbox" id="wishVisibility" disabled />
+              Arată copacul invitaților
+            </label>
+            <p class="status" id="hostWishStatus" role="status"></p>
+            <div class="wish-display" hidden>
+              <div class="wish-tree"></div>
+              <p class="wish-empty hint"></p>
+              <ul class="wish-list"></ul>
+            </div>
           </section>
         </div>
 
