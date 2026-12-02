@@ -1,16 +1,4 @@
-// Fails when share links, sample guest mode, invitation links and /e/<id> or /ro/e/<id> paths of published events, link
-// preview metadata, the WhatsApp message with its title, date and venue line and invitation link in English and
-// Romanian with empty lines left out, the personal link message with its greeting, invitation details and personal link
-// in English and Romanian, the reminder message with its greeting and personal link in English and Romanian, the party
-// update message with its greeting, update and personal link in English and Romanian, invite records and their mode,
-// published records with an optional mode, envelope styles with each template's default in both languages, the sealed
-// envelope of the guest page, the characters left in a limited field, storage writes, guide wording copied into the
-// stored draft or the editor link, the stored published event identity, template switching, template ids, Romanian
-// localization coverage, the same UI string and API message keys in English and Romanian, the Romanian occasion order,
-// Romanian-only occasions kept out of the English catalog, 24-hour time formatting, the calendar file with its alarms,
-// the directions link, the Google Calendar and Outlook links with one for each dated sub-event, the report link, the
-// choice of when the Romanian language banner shows and where it links, or party update-notice validation and party
-// sub-event subset normalization break.
+// Covers invitation records, links, metadata, sharing, rendering and template catalogs.
 // Run: pnpm exec node tests/check-invite.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

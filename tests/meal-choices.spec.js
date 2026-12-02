@@ -1,13 +1,8 @@
-// Fails when the meal counts of a reply break in the browser, in English and Romanian. Checks: the host adds, names
-// and removes menu options in the editor up to 6; an open-mode guest gives a count for each option, counts that do
-// not add up show an error on the meal counts, and the reply edit link shows the counts again; the management page
-// lists each reply's counts and the meal totals, and its CSV has a column for each option; a guest-list party gives
-// the counts through its personal link, and the tracker shows them and the totals and changes them with the seats; an
-// invitation without menu options shows no meal counts; no page breaks the Content-Security-Policy or throws.
+// Covers editing menu options and submitting meal counts through open and personal replies.
 // Run: pnpm test:browser tests/meal-choices.spec.js
 import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
-import { editorStep, newBrowser, newHost } from './browser-setup.js';
+import { editorStep, newBrowser, newHost, replyStatus } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding' },
@@ -114,7 +109,7 @@ for (const { lang, editor } of LANGS) {
     await form.locator('#personalSeats').fill('3');
     await fillMeals(form, { Standard: 2, Child: 1 }, copy);
     await form.locator('button[type="submit"]').click();
-    await expect(form.getByRole('status')).toHaveText(UI[lang].guest.replySent);
+    await expect(replyStatus(form)).toHaveText(UI[lang].guest.replySent);
 
     await host.page.locator('#refreshParties').click();
     await expect(row).toContainText(

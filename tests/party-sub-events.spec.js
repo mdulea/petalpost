@@ -1,13 +1,8 @@
-// Fails when inviting a party to a subset of the sub-events breaks in the browser, in English and Romanian. Checks:
-// the host picks the sub-events of one party in its row and of every party the search shows at once; the tracker
-// totals of each sub-event count only the invited parties and show the invited parties without a reply; the rows
-// show their sub-events, and the sub-event filter shows only the parties invited to it; the personal link and the
-// view link show only the party's sub-events, and the guest answers only those; no page breaks the
-// Content-Security-Policy or throws.
+// Covers sub-event assignment in the tracker and restricted views and replies for parties.
 // Run: pnpm test:browser tests/party-sub-events.spec.js
 import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
-import { editorStep, newBrowser, newHost } from './browser-setup.js';
+import { editorStep, newBrowser, newHost, replyStatus } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding' },
@@ -100,7 +95,7 @@ for (const { lang, editor } of LANGS) {
     await answer.getByLabel(copy.yes, { exact: true }).check();
     await answer.getByLabel(copy.people).fill('2');
     await form.locator('button[type="submit"]').click();
-    await expect(form.getByRole('status')).toHaveText(UI[lang].guest.replySent);
+    await expect(replyStatus(form)).toHaveText(UI[lang].guest.replySent);
 
     const viewer = await newBrowser(browser);
     await viewer.page.goto(preview);

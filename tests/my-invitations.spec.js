@@ -68,7 +68,7 @@ test('the owner opens the tracker from My invitations in another browser', async
   const past = await newBrowser(browser);
   await signInOnPage(past.page, email);
   await expect(past.page).toHaveURL(/\/$/);
-  await publish(past.page, 'Last summer', { date: '2020-06-01' });
+  await publish(past.page, 'Last summer', { fields: { date: '2020-06-01' } });
 
   const other = await newBrowser(browser);
   await signInOnPage(other.page, email);

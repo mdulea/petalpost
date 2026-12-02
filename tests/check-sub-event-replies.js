@@ -1,13 +1,4 @@
-// Fails when the answers of a reply to each sub-event break. Checks: sub-event ids, which a record keeps through edits
-// and moves, which default to the position for a sub-event stored without one and which readPublished refuses when
-// malformed or repeated; makeReply with sub-events, which needs exactly one valid answer for each sub-event and derives
-// the reply's answer and party size; the totals of each sub-event; open-mode replies through the API in English and
-// Romanian, with answers in the reply edit link and management reads and a refused reply that misses a sub-event; a
-// reply saved before the host added sub-events, which shows no answer to them; an invitation stored before sub-events
-// had ids; personal-link and host replies of a guest-list party, and the seat editor refused with sub-events; the
-// replies CSV and the guest-list CSV with a column pair for each sub-event and a totals row in English and Romanian.
-// Each API test uses fresh random ids and client IPs in the shared migrated in-memory PGlite database of
-// tests/api-setup.js.
+// Covers sub-event reply validation, storage, formatting and derived attendance.
 // Run: pnpm exec node tests/check-sub-event-replies.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

@@ -5,7 +5,7 @@ import { emailLink, freshEmail, newBrowser, newHost, PASSWORD, publish } from '.
 test('a guest creates an account from a co-host link and can manage the invitation', async ({ browser }) => {
   const owner = await newHost(browser);
   const title = 'Autumn dinner';
-  const { invitation, manage } = await publish(owner.page, title, { date: '2099-06-20' });
+  const { invitation, manage } = await publish(owner.page, title, { fields: { date: '2099-06-20' } });
   await owner.page.goto(manage);
   await owner.page.getByRole('tab', { name: 'Settings' }).click();
   const settings = owner.page.getByRole('navigation', { name: 'Settings sections' });

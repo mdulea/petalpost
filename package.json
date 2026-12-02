@@ -23,9 +23,9 @@
     "previews": "node scripts/previews.js",
     "shot": "node scripts/shot.js",
     "typecheck": "tsc -p .",
-    "sweep-plan": "node scripts/sweep-plan.js",
-    "test": "pnpm format:check && pnpm lint && node --test tests/check-*.js",
+    "test": "pnpm format:check && pnpm lint && pnpm test:node",
     "test:browser": "playwright test",
+    "test:node": "node --test tests/check-*.js",
     "worktree": "node scripts/worktree.js"
   },
   "prettier": {

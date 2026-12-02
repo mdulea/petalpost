@@ -1,16 +1,4 @@
-// Fails when inviting a party to a subset of the sub-events breaks. Checks: the sub-event ids of a party, where the
-// default empty list and a list without a current sub-event invite the party to all of them; the invitation a party
-// sees, with only its sub-events; a reply narrowed to the party's sub-events; the totals of each sub-event over the
-// invited parties, with the invited parties without a reply; choosing the sub-events of one party and of many parties
-// through the API, where a choice of every sub-event is stored as the default and a later sub-event joins it; the
-// refusals of an empty, unknown or repeated choice, an unknown party, an open invitation and an invitation without
-// sub-events; the personal link and the view link in English and Romanian, which show only the party's sub-events and
-// refuse an answer to another sub-event; the host's reply form; the tracker's party list and totals, which count
-// only the invited parties; a reply without an answer to the party's sub-events, which holds no seats and no meal
-// counts; and the
-// guest-list CSV, which marks the sub-events a party is not invited to in English and Romanian.
-// Each API test uses fresh random ids and client IPs in the shared migrated in-memory PGlite database of
-// tests/api-setup.js.
+// Covers sub-event access, assignment and replies for parties invited to a subset of sub-events.
 // Run: pnpm exec node tests/check-party-sub-events.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

@@ -1,37 +1,4 @@
-// Fails when publishing, guest replies, the dynamic /e/{id} route, native sharing, the WhatsApp link, the guest
-// templates prompt or the management page break in Chromium against the real API of scripts/server.js. Checks: an
-// invitation published in one browser opens at /e/{id} with dynamic OG tags and its countdown and via legacy
-// ?view=1&e=; a guest's reply, its edit link and an edit that keeps one reply; a guest sees the free templates prompt
-// below the reply form from page load and once after a reply; the host and the missing-invitation message never show
-// it; it links to the home page templates tagged from=invite in English and Romanian; the management totals and reply
-// list; a guest's note, which the edit link loads and the management page shows under its reply as text with its line
-// breaks; the replies CSV download with its byte order mark, file name, columns, answers, browser time zone times,
-// empty "Changed" cell, formula apostrophe and quoting, with no totals row, in English with commas and in Romanian with
-// semicolons; the invitation link cannot open the tracker, the tracker link sends a signed-out stranger to sign in and
-// refuses a signed-in one, and a management link with any secret is refused once the invitation has an owner; one
-// guest's edit link cannot load another's reply; a failed reply shows the failure and no confirmation, and its retry
-// saves one reply; a reply whose confirmation is lost loads again after a reload and its resend keeps one reply; a
-// reply changed elsewhere loads the latest answer; a confirmed withdrawal replaces the form with its panel and clears
-// the address, Reply again shows the empty form, its old edit link says no reply is saved yet and can send, and a stale
-// withdrawal loads the latest answer; the Romanian withdrawal copy; a Moț invitation published in Romanian takes a
-// guest's reply; the confirmation panels of a sent, updated and withdrawn reply and of a first and a repeated publish,
-// with their headings in English and Romanian, the links they show, their 250ms fade-in with a 12px rise and the focus
-// move, and no panel after a failed send, withdrawal or publish; once the envelope is skipped, sending or changing a
-// reply does not animate the invitation; under reduced motion neither the invitation nor a panel animates; publishing
-// again updates the invitation, and a stale tab hears of the change; a tab opened before the first publish publishes to
-// the same invitation; deletion shows guests a missing message and lets the host publish anew; a lost publish
-// confirmation keeps the event identity; the link key and edit secrets appear only in the Authorization header;
-// analytics gets page addresses without the fragment; the WhatsApp link on the published panel and the management page,
-// in English and Romanian, opens wa.me in a new tab with no opener and prefills the title, the date and venue line and
-// the invitation link, never the management link, and the pages request nothing from another origin; the report link of
-// a published invitation names the invitation link and never a guest's edit secret; native navigator.share for links
-// and PNG files with clipboard fallback and AbortError handling; in English and Romanian, a count to /api/stats with
-// the page language after an invitation link copy, a share fallback copy, an invitation link share, a PNG share, a PNG
-// download and a calendar file, and none after a cancelled link or PNG share or a copy of the reply edit link or the
-// invitation link on the management page; each of those actions with the same status and file when navigator.sendBeacon
-// throws; the page language in publish and reply bodies in English and Romanian; with storage blocked, the tracker
-// loads and both home pages work; no page breaks the Content-Security-Policy or throws. Each test uses its own browser
-// contexts for the host and every guest, so no test shares storage with another.
+// Covers publishing, replying, tracker updates, error states, sharing and browser privacy behavior.
 // Run: pnpm test:browser
 import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
@@ -39,9 +6,12 @@ import {
   editorStep,
   newBrowser,
   newHost,
+  openGuest,
+  openTracker,
   publish,
   recordAnimations,
   recordedAnimations,
+  reply,
   signIn,
   watch,
 } from './browser-setup.js';
@@ -57,7 +27,7 @@ test('an invitation published in one browser opens in another', async ({ browser
   const host = await newHost(browser);
   const { invitation } = await publish(host.page, 'Zoe turns 30');
   const guest = await newBrowser(browser);
-  await guest.page.goto(invitation);
+  await openGuest(guest.page, invitation, 'openReply');
   await expect(guest.page.locator('h1')).toHaveText('Zoe turns 30');
   await expect(guest.page.locator('#previewCard .invite-title')).toHaveText('Zoe turns 30');
   expect([...host.problems, ...guest.problems]).toEqual([]);
@@ -65,24 +35,13 @@ test('an invitation published in one browser opens in another', async ({ browser
 
 test('a published invitation shows its guests the days left before the event', async ({ browser }) => {
   const host = await newHost(browser);
-  const { invitation } = await publish(host.page, 'Zoe turns 30', { date: '2026-12-12', time: '14:00' });
+  const { invitation } = await publish(host.page, 'Zoe turns 30', { fields: { date: '2026-12-12', time: '14:00' } });
   const guest = await newBrowser(browser, { timezoneId: 'Europe/Bucharest' });
   await guest.page.clock.install({ time: new Date('2026-12-01T08:00:00Z') });
-  await guest.page.goto(invitation);
+  await openGuest(guest.page, invitation, 'openReply');
   await expect(guest.page.locator('#countdown')).toHaveText('Starts in 11 days');
   expect([...host.problems, ...guest.problems]).toEqual([]);
 });
-
-// Fills and sends the reply form on an opened invitation and waits for the confirmation panel with the heading.
-async function reply(page, { name, attending = true, partySize = 1, note = '', heading = 'Reply sent' }) {
-  await page.fill('#guestName', name);
-  await page.check(`input[name="attending"][value="${attending ? 'yes' : 'no'}"]`);
-  if (attending) await page.fill('#partySize', String(partySize));
-  await page.fill('#guestNote', note);
-  await page.click('#sendReply');
-  await expect(page.locator('#replyOutcome')).toBeVisible();
-  await expect(page.locator('#replyOutcome')).toHaveText(heading);
-}
 
 // The totals and replies the management page shows, as text.
 async function managed(page) {
@@ -98,7 +57,7 @@ test('a guest edits a reply through the edit link, and the host sees one reply a
   const host = await newHost(browser);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
-  await sam.page.goto(invitation);
+  await openGuest(sam.page, invitation, 'openReply');
   await reply(sam.page, { name: 'Sam', partySize: 2 });
   const editLink = await sam.page.locator('#replyLink').inputValue();
   expect(sam.page.url()).toBe(editLink);
@@ -109,10 +68,10 @@ test('a guest edits a reply through the edit link, and the host sees one reply a
   await expect(samLater.page.locator('#partySize')).toHaveValue('2');
   await reply(samLater.page, { name: 'Sam Lee', partySize: 3, heading: 'Reply updated' });
   const ana = await newBrowser(browser);
-  await ana.page.goto(invitation);
+  await openGuest(ana.page, invitation, 'openReply');
   await reply(ana.page, { name: 'Ana', attending: false });
 
-  await host.page.goto(manage);
+  await openTracker(host.page, manage);
   expect(await managed(host.page)).toEqual({
     totals: expect.stringMatching(/2\s+replies[\s\S]*1\s+yes[\s\S]*1\s+no[\s\S]*3\s+people attending/i),
     replies: [expect.stringMatching(/Sam Lee[\s\S]*Yes[\s\S]*3/), expect.stringMatching(/Ana[\s\S]*No/)],
@@ -127,16 +86,16 @@ test('a guest note loads through the edit link, and the host sees it under the r
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const note = 'No nuts, please.\n<b>We arrive at 3.</b>';
   const sam = await newBrowser(browser);
-  await sam.page.goto(invitation);
+  await openGuest(sam.page, invitation, 'openReply');
   await reply(sam.page, { name: 'Sam', partySize: 2, note: `  ${note}\n` });
   const samLater = await newBrowser(browser);
   await samLater.page.goto(await sam.page.locator('#replyLink').inputValue());
   await expect(samLater.page.locator('#guestNote')).toHaveValue(note);
   const ana = await newBrowser(browser);
-  await ana.page.goto(invitation);
+  await openGuest(ana.page, invitation, 'openReply');
   await reply(ana.page, { name: 'Ana', attending: false });
 
-  await host.page.goto(manage);
+  await openTracker(host.page, manage);
   await host.page.click('#tab-guests');
   const shown = host.page.locator('#responseList li p');
   await expect(shown).toHaveCount(1);
@@ -170,14 +129,14 @@ test('the host downloads every reply as a CSV file in the browser time zone', as
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const start = Date.now();
   const sam = await newBrowser(browser);
-  await sam.page.goto(invitation);
+  await openGuest(sam.page, invitation, 'openReply');
   await reply(sam.page, { name: '=1+1', partySize: 2, note: 'No nuts, please.\nWe say "hi" at 3.' });
   const ana = await newBrowser(browser);
-  await ana.page.goto(invitation);
+  await openGuest(ana.page, invitation, 'openReply');
   await reply(ana.page, { name: 'Ana', partySize: 1 });
   await reply(ana.page, { name: 'Ana Ștefănescu', attending: false, heading: 'Reply updated' });
 
-  await host.page.goto(manage);
+  await openTracker(host.page, manage);
   await host.page.click('#tab-guests');
   await expect(host.page.locator('#responseList li')).toHaveCount(2);
   const { name, bytes } = await downloadCsv(host.page);
@@ -206,7 +165,7 @@ test('a guest withdraws a reply after confirming, and a new send makes a separat
   const host = await newHost(browser);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
-  await sam.page.goto(invitation);
+  await openGuest(sam.page, invitation, 'openReply');
   await expect(sam.page.locator('#withdrawReply')).toBeHidden();
   await reply(sam.page, { name: 'Sam', partySize: 2 });
   const oldLink = await sam.page.locator('#replyLink').inputValue();
@@ -229,7 +188,7 @@ test('a guest withdraws a reply after confirming, and a new send makes a separat
   }).toEqual({ name: '', note: '', saved: false });
   await reply(sam.page, { name: 'Sam again' });
   const newLink = await sam.page.locator('#replyLink').inputValue();
-  await host.page.goto(manage);
+  await openTracker(host.page, manage);
   expect({ same: newLink === oldLink, replies: (await managed(host.page)).replies }).toEqual({
     same: false,
     replies: [expect.stringMatching(/^Sam again\b/)],
@@ -260,7 +219,7 @@ test('each confirmation panel fades in and rises with its heading and takes focu
 
   const sam = await newBrowser(browser);
   await recordAnimations(sam.page, PANELS);
-  await sam.page.goto(invitation);
+  await openGuest(sam.page, invitation, 'openReply');
   await reply(sam.page, { name: 'Sam' });
   await expect(sam.page.locator('#replySaved')).toBeFocused();
   await expect(sam.page.locator('#replySaved #replyLink')).toHaveValue(sam.page.url());
@@ -311,7 +270,7 @@ test('under reduced motion the invitation and the confirmation panels open witho
 
   const sam = await newBrowser(browser, { reducedMotion: 'reduce' });
   await recordAnimations(sam.page, `#previewCard, ${PANELS}`);
-  await sam.page.goto(invitation);
+  await openGuest(sam.page, invitation, 'openReply');
   await reply(sam.page, { name: 'Sam' });
   await expect(sam.page.locator('#replySaved')).toBeFocused();
   sam.page.once('dialog', (dialog) => dialog.accept());
@@ -335,7 +294,7 @@ test('a withdrawn reply edit link says no reply is saved under it yet and can st
   const host = await newHost(browser);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
-  await sam.page.goto(invitation);
+  await openGuest(sam.page, invitation, 'openReply');
   await reply(sam.page, { name: 'Sam' });
   const oldLink = await sam.page.locator('#replyLink').inputValue();
   sam.page.once('dialog', (dialog) => dialog.accept());
@@ -349,7 +308,7 @@ test('a withdrawn reply edit link says no reply is saved under it yet and can st
   );
   await expect(samLater.page.locator('#withdrawReply')).toBeHidden();
   await reply(samLater.page, { name: 'Sam Lee' });
-  await host.page.goto(manage);
+  await openTracker(host.page, manage);
   expect((await managed(host.page)).replies).toEqual([expect.stringMatching(/^Sam Lee\b/)]);
   expect([...host.problems, ...sam.problems, ...samLater.problems]).toEqual([]);
 });
@@ -358,7 +317,7 @@ test('a withdrawal from a stale page fails and shows the latest answer', async (
   const host = await newHost(browser);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
-  await sam.page.goto(invitation);
+  await openGuest(sam.page, invitation, 'openReply');
   await reply(sam.page, { name: 'Sam' });
   const samPhone = await newBrowser(browser);
   await samPhone.page.goto(await sam.page.locator('#replyLink').inputValue());
@@ -373,7 +332,7 @@ test('a withdrawal from a stale page fails and shows the latest answer', async (
   await expect(sam.page.locator('#replyWithdrawn')).toBeHidden();
   await expect(sam.page.locator('#replyOutcome')).toBeHidden();
   await expect(sam.page.locator('#guestName')).toHaveValue('Sam from the phone');
-  await host.page.goto(manage);
+  await openTracker(host.page, manage);
   expect((await managed(host.page)).replies).toEqual([expect.stringMatching(/^Sam from the phone\b/)]);
   expect([...host.problems, ...sam.problems, ...samPhone.problems]).toEqual([]);
 });
@@ -382,7 +341,7 @@ test('the invitation link and a management link with any secret cannot open the 
   const host = await newHost(browser);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
-  await sam.page.goto(invitation);
+  await openGuest(sam.page, invitation, 'openReply');
   await reply(sam.page, { name: 'Sam' });
   const guessed = `${manage}.${'x'.repeat(43)}`;
 
@@ -421,11 +380,11 @@ test("one guest's edit link cannot load another guest's reply", async ({ browser
   const host = await newHost(browser);
   const { invitation } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
-  await sam.page.goto(invitation);
+  await openGuest(sam.page, invitation, 'openReply');
   await reply(sam.page, { name: 'Sam' });
   const samLink = await sam.page.locator('#replyLink').inputValue();
   const ana = await newBrowser(browser);
-  await ana.page.goto(invitation);
+  await openGuest(ana.page, invitation, 'openReply');
   await reply(ana.page, { name: 'Ana' });
   const anaLink = await ana.page.locator('#replyLink').inputValue();
 
@@ -443,7 +402,7 @@ test('a failed reply shows the failure without a confirmation, and the retry sav
   const host = await newHost(browser);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
-  await sam.page.goto(invitation);
+  await openGuest(sam.page, invitation, 'openReply');
   await sam.page.route('**/api/events/*/responses/*', (route) =>
     route.fulfill({
       status: 503,
@@ -461,7 +420,7 @@ test('a failed reply shows the failure without a confirmation, and the retry sav
   await sam.page.unrouteAll();
   await reply(sam.page, { name: 'Sam' });
   await reply(sam.page, { name: 'Sam', heading: 'Reply updated' });
-  await host.page.goto(manage);
+  await openTracker(host.page, manage);
   expect((await managed(host.page)).replies).toEqual([expect.stringMatching(/^Sam\b/)]);
   expect([...host.problems, ...sam.problems]).toEqual([]);
 });
@@ -472,7 +431,7 @@ test('a reply whose confirmation is lost loads again after a reload, and the res
   const host = await newHost(browser);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
-  await sam.page.goto(invitation);
+  await openGuest(sam.page, invitation, 'openReply');
   // The first PUT reaches the server and commits, but the page gets a 503 instead of the answer.
   await sam.page.route(
     '**/api/events/*/responses/*',
@@ -489,7 +448,7 @@ test('a reply whose confirmation is lost loads again after a reload, and the res
   await sam.page.reload();
   await expect(sam.page.locator('#guestName')).toHaveValue('Sam');
   await reply(sam.page, { name: 'Sam Lee', heading: 'Reply updated' });
-  await host.page.goto(manage);
+  await openTracker(host.page, manage);
   expect((await managed(host.page)).replies).toEqual([expect.stringMatching(/^Sam Lee\b/)]);
   expect([...host.problems, ...sam.problems]).toEqual([]);
 });
@@ -498,7 +457,7 @@ test('a reply changed in another browser loads the latest answer and says so', a
   const host = await newHost(browser);
   const { invitation } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
-  await sam.page.goto(invitation);
+  await openGuest(sam.page, invitation, 'openReply');
   await reply(sam.page, { name: 'Sam' });
   const editLink = await sam.page.locator('#replyLink').inputValue();
   const samPhone = await newBrowser(browser);
@@ -541,7 +500,7 @@ test('publishing again updates the invitation, and a stale tab is told before it
   );
   await expect(staleTab.locator('#publishOutcome')).toBeHidden();
   const guest = await newBrowser(browser);
-  await guest.page.goto(invitation);
+  await openGuest(guest.page, invitation, 'openReply');
   await expect(guest.page.locator('h1')).toHaveText('Zoe turns 31');
   expect([...host.problems, ...staleProblems, ...guest.problems]).toEqual([]);
 });
@@ -621,12 +580,12 @@ test('the link key and edit secrets travel only in the Authorization header', as
   const { secret: linkKey } = JSON.parse(await host.page.evaluate(() => localStorage.getItem('petalpost:event')));
   const sam = await newBrowser(browser);
   record(sam.page);
-  await sam.page.goto(invitation);
+  await openGuest(sam.page, invitation, 'openReply');
   await reply(sam.page, { name: 'Sam' });
   const editLink = await sam.page.locator('#replyLink').inputValue();
   await sam.page.goto(editLink);
   await expect(sam.page.locator('#guestName')).toHaveValue('Sam');
-  await host.page.goto(manage);
+  await openTracker(host.page, manage);
   await managed(host.page);
 
   const secrets = [linkKey, editLink.slice(editLink.lastIndexOf('.') + 1)];
@@ -672,7 +631,7 @@ test('a publish whose confirmation is lost keeps its event identity, and the ret
 test('analytics receives page addresses without the private part after the #', async ({ browser }) => {
   const host = await newHost(browser);
   const { manage } = await publish(host.page, 'Zoe turns 30');
-  await host.page.goto(manage);
+  await openTracker(host.page, manage);
   const sent = await host.page.evaluate((url) => {
     const [, beforeSend] = [...window.vaq].find((args) => args[0] === 'beforeSend');
     return beforeSend({ type: 'pageview', url });
@@ -685,7 +644,7 @@ test("the report link names the invitation link and never the guest's edit secre
   const host = await newHost(browser);
   const { invitation } = await publish(host.page, 'Zoe turns 30');
   const guest = await newBrowser(browser);
-  await guest.page.goto(invitation);
+  await openGuest(guest.page, invitation, 'openReply');
   await reply(guest.page, { name: 'Sam' });
   // The reply put the edit link, with its secret after #r=, in the address bar.
   expect(guest.page.url()).toContain('#r=');
@@ -737,7 +696,7 @@ test('a guest sees the free templates prompt once from page load, and the host n
   const { invitation } = await publish(host.page, 'Zoe turns 30');
   await expect(host.page.locator('#replyCta')).toBeHidden();
   const guest = await newBrowser(browser);
-  await guest.page.goto(invitation);
+  await openGuest(guest.page, invitation, 'openReply');
   const prompt = guest.page.getByText('Planning an event of your own?');
   await expect(guest.page.locator('#replyCta')).toBeVisible();
   await expect(guest.page.locator('#replyCta + #reportRow')).toBeVisible();
@@ -790,7 +749,7 @@ test('a host sends the invitation link on WhatsApp from the published panel and 
     lines: ['Zoe turns 30', 'Saturday, December 12, 2026 at 2:00 PM · Willow Park Pavilion', invitation],
   };
   expect(await whatsappMessage(host.page)).toEqual(expected);
-  await host.page.goto(manage);
+  await openTracker(host.page, manage);
   await expect(host.page.locator('#eventLink')).toHaveValue(invitation);
   await host.page.click('#tab-messages');
   expect(await whatsappMessage(host.page)).toEqual(expected);
@@ -974,7 +933,7 @@ for (const { lang, editor } of [
     await expect(page.locator('#manageStatus')).toHaveText(manageCopy.eventLinkCopied);
 
     const guest = await stubbedBrowser(browser);
-    await guest.page.goto(invitation);
+    await openGuest(guest.page, invitation, 'openReply');
     const calendar = guest.page.waitForEvent('download');
     await guest.page.click('#addCalendar');
     await calendar;
@@ -1025,7 +984,7 @@ for (const { lang, editor } of [
     await expect(page.locator('#status')).toHaveText(editorCopy.downloaded);
 
     const guest = await stubbedBrowser(browser, failingBeacon);
-    await guest.page.goto(invitation);
+    await openGuest(guest.page, invitation, 'openReply');
     const calendar = guest.page.waitForEvent('download');
     await guest.page.click('#addCalendar');
     expect((await calendar).suggestedFilename()).toMatch(/\.ics$/);
@@ -1106,7 +1065,7 @@ test('Romanian publishing, guest RSVP and management keep links and copy in Roma
   expect(html).toContain('<meta name="robots" content="noindex, nofollow" />');
 
   const guest = await newBrowser(browser);
-  await guest.page.goto(invitation);
+  await openGuest(guest.page, invitation, 'openReply');
   await expect(guest.page.locator('h1')).toHaveText('Botezul lui Matei');
   await expect(guest.page.locator('#replyCta a')).toHaveAttribute('href', '/ro/?from=invite#templates');
   await guest.page.fill('#guestName', 'Ștefan');
@@ -1118,7 +1077,7 @@ test('Romanian publishing, guest RSVP and management keep links and copy in Roma
   await expect(guest.page.locator('#replyOutcome')).toHaveText('Răspuns actualizat');
   await expect(guest.page.getByText('Organizezi un eveniment?')).toHaveCount(1);
 
-  await host.page.goto(manage);
+  await openTracker(host.page, manage);
   await host.page.click('#tab-messages');
   expect(await whatsappMessage(host.page)).toEqual(whatsapp);
   expect(await managed(host.page)).toEqual({
@@ -1173,7 +1132,7 @@ test('a Moț invitation publishes in Romanian and a guest replies through its li
   const invitation = await host.page.locator('#eventLink').inputValue();
 
   const guest = await newBrowser(browser);
-  await guest.page.goto(invitation);
+  await openGuest(guest.page, invitation, 'openReply');
   await expect(guest.page.locator('h1')).toHaveText('Moțul Sofiei');
   await guest.page.fill('#guestName', 'Ioana');
   await guest.page.fill('#partySize', '3');
@@ -1194,7 +1153,7 @@ test('with storage blocked, the tracker loads and the home pages work', async ({
       },
     }),
   );
-  await blocked.page.goto(manage);
+  await openTracker(blocked.page, manage);
   await expect(blocked.page.locator('#manageHeading')).toHaveText('Zoe turns 30');
   for (const path of ['/', '/ro/']) {
     await blocked.page.goto(path);

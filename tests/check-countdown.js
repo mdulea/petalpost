@@ -1,17 +1,4 @@
-// Fails when the event countdown or RSVP deadline checks break. Checks: the start of an event with and without a time
-// in local time; days counted in calendar days, including across a daylight saving change; hours, rounded up, on the
-// event's day and in the last 24 hours, including a 23-hour and a 25-hour day; nothing without a date or once the event
-// starts; the English and Romanian countdown text with Romanian plural forms; RSVP deadline date validation and
-// Europe/Bucharest midnight checks across winter and summer time; the RSVP deadline closing at 00:00 Europe/Bucharest
-// time on the next day and the deletion starting at 23:59 Europe/Bucharest time on the day after the event in winter
-// and summer, whatever the runtime's time zone, with deadline countdown and isDeadlinePassed flipping at the exact
-// same instant across midnight and daylight saving changes; the tracker's
-// deadline countdown until the deadline passes, and its nudge in the last 7 days while a party has not replied; the
-// deletion countdown, counted from the latest sub-event date when there is one, and its nudge in the last 3 days and
-// until the retention run deletes the list; the English and Romanian countdown and nudge text; My invitations counts
-// an event as past from the day after its latest sub-event date in Europe/Bucharest time, and never without a date.
-// The checks run in the Europe/Bucharest time zone, which changes to summer time on 29 March 2026 at 03:00 and back
-// on 25 October 2026 at 04:00.
+// Covers event countdowns, date boundaries and RSVP deadlines.
 // Run: pnpm exec node tests/check-countdown.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

@@ -1,9 +1,4 @@
-// Fails when the tracker action coordinator or batch-party retry state machine break. Checks: serializing tracker
-// actions with re-entrancy locking; disabling and restoring controls without re-enabling already-disabled controls;
-// status clearing, message writing and reload policies ('always', 'ok', 'change', 'none'); stopping all writes and
-// reloads on a 410 response from createClient; preparing party batches (name validation, 300-party cap, id reuse on
-// retry); partial-failure retry state transitions across transient 5xx/offline errors, non-retryable 4xx errors and
-// successful retries.
+// Covers tracker action locking, ended states and retries for unfinished batch actions.
 // Run: pnpm exec node tests/check-tracker.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

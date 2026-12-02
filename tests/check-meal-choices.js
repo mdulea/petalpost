@@ -1,13 +1,4 @@
-// Fails when the meal counts of a reply break. Checks: the editor actions on menu options, which keep each option's
-// id, stop at 6 and leave a record without options unchanged; readPublished, which refuses a malformed menu;
-// makeReply with menu options, which needs a whole count for each option that adds up to the party size, gives a
-// declining reply no counts and ignores counts without options; the meal totals; open-mode replies through the API
-// in English and Romanian, with the counts in the reply edit link and management reads and refused counts that do
-// not add up; personal-link and host replies of a guest-list party, the seat editor with meal counts, and a reply
-// form with sub-events and meal counts; the replies CSV and the guest-list CSV with a meal column for each option and
-// the meal totals in English and Romanian.
-// Each API test uses fresh random ids and client IPs in the shared migrated in-memory PGlite database of
-// tests/api-setup.js.
+// Covers menu options and meal counts in invitation records and replies.
 // Run: pnpm exec node tests/check-meal-choices.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

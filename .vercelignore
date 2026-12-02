@@ -18,10 +18,8 @@ dist/
 README.md
 GLOSSARY.md
 .worktrees/
-.sweep/
 docs/
 AGENTS.md
 .github/
-.claude/
 playwright.config.js
 tests/

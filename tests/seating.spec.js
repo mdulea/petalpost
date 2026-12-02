@@ -5,7 +5,7 @@
 // Run: pnpm test:browser tests/seating.spec.js
 import { expect, test } from '@playwright/test';
 import { readCredential, viewLink, viewLinkSecret } from '../public/js/rsvp.js';
-import { editorStep, newBrowser, newHost } from './browser-setup.js';
+import { editorStep, newBrowser, newHost, replyStatus } from './browser-setup.js';
 
 // The table rows of the seating plan. Each table row has a heading with the table name; its party rows have none.
 const tableRows = (plan) => plan.getByRole('listitem').filter({ has: plan.page().getByRole('heading') });
@@ -89,7 +89,7 @@ for (const lang of ['en', 'ro']) {
     const reply = guest.page.locator('#personalReply');
     await expect(reply.locator('[name="partySize"]')).toHaveValue('3');
     await reply.locator('button[type="submit"]').click();
-    await expect(reply.getByRole('status')).toHaveText(/Reply sent|Răspuns trimis/);
+    await expect(replyStatus(reply)).toHaveText(/Reply sent|Răspuns trimis/);
     await page.click('#tab-seating');
     const picker = page.getByRole('combobox', { name: new RegExp(words.picker) });
     const move = page.getByRole('button', { name: words.move });
@@ -152,7 +152,7 @@ async function trackerWithTable(browser, options = {}) {
   await guest.page.goto(await link.inputValue());
   const reply = guest.page.locator('#personalReply');
   await reply.locator('button[type="submit"]').click();
-  await expect(reply.getByRole('status')).toHaveText('Reply sent');
+  await expect(replyStatus(reply)).toHaveText('Reply sent');
   await page.click('#tab-seating');
   await page.reload();
   return { page, plan, problems: [...host.problems, ...guest.problems] };

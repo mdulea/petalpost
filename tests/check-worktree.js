@@ -1,15 +1,8 @@
-// Fails when pnpm worktree add does not create branch <type>/<task> and worktree .worktrees/<type>-<task>, starts the
-// branch somewhere other than the latest origin/main when local main is behind, accepts an unknown type or a task name
-// that is not lowercase and hyphenated, runs while the main checkout has uncommitted changes, or when pnpm worktree
-// remove leaves the worktree, an empty .worktrees directory, its local branch, its remote branch or its
-// remote-tracking branch behind, or when a worktree folder that cannot be deleted at first makes remove skip a later
-// step, or one that stays undeletable goes unnamed or leaves remove exiting with status 0. Each case runs the command
-// against a throwaway repository with a local bare origin and skips the dependency install. Fails too when a GIT_DIR
-// inherited from a git hook or git rebase --exec redirects these git calls away from the throwaway repository.
+// Covers worktree creation, base selection, inventory and cleanup against a throwaway repository.
 // Run: pnpm exec node tests/check-worktree.js
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -81,6 +74,34 @@ test('add starts the branch from the latest origin/main when local main is behin
   git(other, 'push', '-q', 'origin', 'main');
   worktree(main, 'add', 'fix', 'late-reply', '--no-install');
   assert.equal(git(main, 'rev-parse', 'fix/late-reply'), git(other, 'rev-parse', 'HEAD'));
+});
+
+test('add fetches and uses the selected integration branch', () => {
+  const { dir, origin, main } = setup();
+  const other = join(dir, 'other');
+  git(dir, 'clone', '-q', origin, other);
+  git(other, 'switch', '-c', 'feat/redesign');
+  commit(other, 'redesign.txt');
+  git(other, 'push', '-q', 'origin', 'feat/redesign');
+  const result = worktree(main, 'add', 'fix', 'layout', '--base', 'feat/redesign', '--no-install');
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(git(main, 'rev-parse', 'fix/layout'), git(other, 'rev-parse', 'HEAD'));
+});
+
+test('list from a linked worktree reports local changes and unregistered folders', () => {
+  const { main } = setup();
+  assert.equal(worktree(main, 'add', 'fix', 'layout', '--no-install').status, 0);
+  const parent = join(main, '.worktrees');
+  const linked = join(parent, 'fix-layout');
+  const stale = join(parent, 'empty folder');
+  mkdirSync(stale);
+  writeFileSync(join(linked, 'draft.txt'), 'local draft');
+  const result = worktree(linked, 'list');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /fix\/layout/);
+  assert.match(result.stdout, /\?\? draft\.txt/);
+  assert.ok(result.stdout.includes(`unregistered: ${stale}`));
+  assert.ok(existsSync(stale));
 });
 
 test('add rejects an unknown type', () => {

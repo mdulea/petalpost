@@ -32,8 +32,11 @@ export async function emailLink(page, address) {
 // account of email, as the same host in another browser. Returns the address.
 // WebKit keeps no Secure cookie on http://localhost, so the context sends every /api request with the session cookie
 // through Playwright.
-export async function signIn(page, { email = freshEmail(), verify = true, signUp = true } = {}) {
-  const { origin } = new URL(test.info().project.use.baseURL);
+export async function signIn(
+  page,
+  { email = freshEmail(), verify = true, signUp = true, baseURL = test.info().project.use.baseURL } = {},
+) {
+  const { origin } = new URL(baseURL);
   const post = async (path, data) => {
     const response = await page.request.post(path, { data, headers: { origin } });
     expect(response.status(), path).toBeLessThan(300);
@@ -66,7 +69,7 @@ export async function signInOnPage(page, email) {
 // account's email address.
 export async function newHost(browser, options = {}) {
   const host = await newBrowser(browser, options);
-  return { ...host, email: await signIn(host.page) };
+  return { ...host, email: await signIn(host.page, { baseURL: options.baseURL }) };
 }
 
 // Shows the editor step, as a host does with the step bar: design, details, rsvp or review.
@@ -74,10 +77,10 @@ export async function editorStep(page, step) {
   await page.click(`#steps [data-step="${step}"]`);
 }
 
-// Publishes a birthday invitation with the title and the other fields, keyed by input id, and returns the invitation
-// link and the tracker link that the editor shows. Each field is filled on the step that holds it.
-export async function publish(page, title, fields = {}) {
-  await page.goto('editor.html?t=birthday');
+// Publishes from the selected editor. Fields are keyed by input id. Returns the invitation and management links.
+export async function publish(page, title, { lang = 'en', template = 'birthday', mode = '', fields = {} } = {}) {
+  const prefix = lang === 'ro' ? 'ro/' : '';
+  await page.goto(`${prefix}editor.html?t=${encodeURIComponent(template)}`);
   await page.fill('#title', title);
   for (const [id, value] of Object.entries(fields)) {
     const field = page.locator(`#${id}`);
@@ -85,6 +88,7 @@ export async function publish(page, title, fields = {}) {
     await field.fill(value);
   }
   await editorStep(page, 'review');
+  if (mode) await page.check(`input[name="mode"][value="${mode}"]`);
   await page.click('#publish');
   await expect(page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
   return {
@@ -112,3 +116,34 @@ export const recordedAnimations = (page) => page.evaluate(() => /** @type {any} 
 // Picks the status chip of value, one of PARTY_FILTERS in guest-list.js, on the tracker's Guests tab. The chip's radio
 // button is visually hidden, so the click goes to its label.
 export const filterParties = (page, value) => page.locator(`#partyFilter label:has(input[value="${value}"])`).click();
+
+const guestContent = { invitation: '#reportRow', openReply: '#rsvpForm', personalReply: '#personalReply' };
+
+// Opens a published guest link and waits for the invitation or the selected reply form.
+export async function openGuest(page, link, content = 'invitation') {
+  await page.goto(link);
+  await expect(page.locator(guestContent[content])).toBeVisible();
+}
+
+// Opens a valid tracker link and waits for all its sections to finish loading.
+export async function openTracker(page, link) {
+  await page.goto(link);
+  await expect(page.locator('#manageContent')).toBeVisible();
+  await expect(page.locator('#manageStatus')).toBeEmpty();
+}
+
+// The status line that reports the result of submitting a guest reply.
+export const replyStatus = (form) => form.locator('#rsvpStatus, #personalReplyStatus');
+
+// Submits an open reply and waits for its confirmation.
+export async function reply(page, { name, attending = true, partySize = 1, note = '', heading = 'Reply sent' }) {
+  await expect(page.locator('#rsvpForm')).toBeVisible();
+  await page.fill('#guestName', name);
+  await page.check(`input[name="attending"][value="${attending ? 'yes' : 'no'}"]`);
+  if (attending) await page.fill('#partySize', String(partySize));
+  await page.fill('#guestNote', note);
+  await page.click('#sendReply');
+  const outcome = page.locator('#replyOutcome');
+  await expect(outcome).toBeVisible();
+  await expect(outcome).toHaveText(heading);
+}

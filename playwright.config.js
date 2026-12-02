@@ -14,23 +14,25 @@ export default defineConfig({
   outputDir: 'node_modules/.cache/playwright',
   testMatch: '*.spec.js',
   forbidOnly: Boolean(process.env.CI),
-  reporter: process.env.CI ? 'github' : 'list',
+  // Each test publishes its own invitations into the shared in-memory database, so tests of one file run on any worker
+  // and CI splits them across shards one by one.
+  fullyParallel: true,
+  // In CI a failed test runs once more. A pass on that retry marks it flaky, and a flaky test still fails the run.
+  retries: process.env.CI ? 1 : 0,
+  failOnFlakyTests: Boolean(process.env.CI),
+  // The blob report keeps each test's duration; each CI shard uploads it as an artifact.
+  reporter: process.env.CI ? [['github'], ['blob', { outputDir: 'node_modules/.cache/playwright-blob' }]] : 'list',
   use: { baseURL: `http://localhost:${port}/` },
   // WebKit is Safari's engine, which sizes date, time and other native controls differently from Chromium.
-  // Linux WebKit resizes about ten times slower than Chromium. With two workers, a viewport sweep takes up to 36
-  // seconds there, so the default 30-second timeout fails it. WebKit runs the layout suite and every test tagged
-  // @webkit; grep matches the file name and the tags in each test's title path.
-  // One worker ran the whole layout suite in 6.1 minutes on a 12-core developer machine. WebKit spreads its tests over
-  // at most 4 workers instead, so three sweep sessions on one machine start at most 12 WebKit workers. There the
-  // WebKit project took 2.2 minutes, and it must finish within 3 minutes.
-  // CI runs 2 workers on 4 cores. Two WebKit workers at once there slowed the Preview button sweep past its 6-minute
-  // timeout, so CI keeps the layout suite on one worker, next to a Chromium worker.
+  // Linux WebKit resizes about ten times slower than Chromium, so a viewport sweep there exceeds the default
+  // 30-second timeout. WebKit runs the layout suite and every test tagged @webkit; grep matches the file name and the
+  // tags in each test's title path.
+  // WebKit spreads its tests over at most 4 workers.
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     {
       name: 'webkit',
       grep: [/layout\.spec\.js/, /@webkit/],
-      fullyParallel: !process.env.CI,
       workers: 4,
       timeout: 120000,
       use: { ...devices['iPhone 15'] },

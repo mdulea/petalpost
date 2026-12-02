@@ -21,6 +21,3 @@ Thumbs.db
 # Build output and the local database
 dist/
 .pglite/
-
-# Sweep run files: session results, retrospectives and reports
-.sweep/

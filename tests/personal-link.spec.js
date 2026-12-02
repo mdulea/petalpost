@@ -1,11 +1,7 @@
-// Checks that a host shares a party's personal link message in its language, previews the party's page without
-// recording an opened time, filters parties by status (not opened, opened, attending), and sees opened times, replies,
-// edits and withdrawal in both languages. Also checks revoke, regenerate and the unavailable page in both languages.
-// Also checks guest replies above default seats, over-default markers, accepted seats and host seat edits.
-// Also checks the reminder queue, localized WhatsApp text and marks that last for the tab session.
+// Covers personal links, guest-list filters, reply changes, revocation and regeneration.
 // Run: pnpm test:browser tests/personal-link.spec.js
 import { expect, test } from '@playwright/test';
-import { editorStep, filterParties, newBrowser, newHost } from './browser-setup.js';
+import { editorStep, filterParties, newBrowser, newHost, replyStatus } from './browser-setup.js';
 
 const COPY = {
   en: {
@@ -138,7 +134,7 @@ for (const lang of ['en', 'ro']) {
     await guest.page.goto(expectedLink);
     const form = guest.page.locator('#personalReply');
     await form.locator('button[type="submit"]').click();
-    await expect(form.getByRole('status')).toHaveText(otherCopy.sent);
+    await expect(replyStatus(form)).toHaveText(otherCopy.sent);
     await host.page.click('#tab-guests');
     await host.page.locator('#refreshParties').click();
     await host.page.click('#tab-messages');
@@ -235,7 +231,7 @@ for (const lang of ['en', 'ro']) {
     await form.locator('[name="partySize"]').fill('2');
     await form.locator('[name="note"]').fill('Fără nuci');
     await form.locator('button[type="submit"]').click();
-    await expect(form.getByRole('status')).toHaveText(copy.sent);
+    await expect(replyStatus(form)).toHaveText(copy.sent);
     await expect(guest.page).toHaveURL(link);
     await expect(guest.page.locator('#replyLink')).toBeHidden();
     await host.page.reload();
@@ -284,13 +280,13 @@ for (const lang of ['en', 'ro']) {
     await expect(form.locator('[name="note"]')).toHaveValue('Fără nuci');
     await form.getByRole('radio', { name: copy.decline }).check();
     await form.locator('button[type="submit"]').click();
-    await expect(form.getByRole('status')).toHaveText(copy.updated);
+    await expect(replyStatus(form)).toHaveText(copy.updated);
     await host.page.reload();
     await expect(row).toContainText(/No, 0|Nu, 0/);
 
     guest.page.once('dialog', (dialog) => dialog.accept());
     await form.locator('button[type="button"]').click();
-    await expect(form.getByRole('status')).toHaveText(copy.withdrawn);
+    await expect(replyStatus(form)).toHaveText(copy.withdrawn);
     await expect(guest.page).toHaveURL(newLink);
     await host.page.reload();
     await expect(row).toContainText(copy.opened);
@@ -306,7 +302,7 @@ for (const lang of ['en', 'ro']) {
       '\n',
     );
     await guest.page.goto(regeneratedMessage.split('\n').at(-1));
-    await expect(form.getByRole('status')).toHaveText(copy.noReply);
+    await expect(replyStatus(form)).toHaveText(copy.noReply);
     await expectUnavailable(newLink);
 
     // Check the abroad party's WhatsApp/copy message and personal link in the opposite language.
@@ -360,12 +356,12 @@ for (const lang of ['en', 'ro']) {
     // Above 20 is refused with a clear message naming 20.
     await form.locator('[name="partySize"]').fill('21');
     await form.locator('button[type="submit"]').click();
-    await expect(form.getByRole('status')).toContainText('20');
+    await expect(replyStatus(form)).toContainText('20');
 
     // Above default (3) up to 20 is accepted.
     await form.locator('[name="partySize"]').fill('5');
     await form.locator('button[type="submit"]').click();
-    await expect(form.getByRole('status')).toHaveText(copy.sent);
+    await expect(replyStatus(form)).toHaveText(copy.sent);
 
     await host.page.reload();
     await expect(row).toContainText(copy.overBy(2));
