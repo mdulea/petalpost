@@ -22,6 +22,7 @@ export const localeOf = (lang) => (normalizeLang(lang) === 'ro' ? 'ro-RO' : 'en-
 // guide: true marks the hand-written guides.
 export const ROUTE_PAIRS = [
   { key: 'home', en: 'index.html', ro: 'ro/index.html', indexed: true },
+  { key: 'occasions', en: 'occasions.html', ro: 'ro/ocazii.html', indexed: true },
   { key: 'templates', en: 'templates.html', ro: 'ro/modele.html', indexed: true },
   { key: 'template', en: 'template.html', ro: 'ro/model.html', indexed: false },
   { key: 'editor', en: 'editor.html', ro: 'ro/editor.html', indexed: true },

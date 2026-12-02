@@ -26,6 +26,7 @@ import {
   fileLang,
   languageSwitchHref,
   localeOf,
+  pagePath,
   routeForFile,
 } from '../public/js/i18n.js';
 import { CONTACT, editorUrl, makeInviteData, templatePreviewUrl } from '../public/js/invite.js';
@@ -39,6 +40,7 @@ import {
 } from '../public/js/templates.js';
 import { OCCASIONS } from './occasions.js';
 import { OCCASIONS_RO } from './occasions-ro.js';
+import { occasionExample, suiteOf } from './occasion-suites.js';
 
 const repo = new URL('../', import.meta.url);
 const root = new URL('public/', repo);
@@ -59,7 +61,7 @@ const PAGE_COPY = {
     skip: 'Skip to content',
     navLabel: 'Main',
     navLinks: [
-      { href: '/#occasions', label: 'Occasions' },
+      { href: pagePath('occasions', 'en'), label: 'Occasions' },
       { href: '/templates.html', label: 'Templates' },
       { href: '/invitation-wording.html', label: 'Guides' },
     ],
@@ -112,7 +114,7 @@ const PAGE_COPY = {
     skip: 'Sari la conținut',
     navLabel: 'Navigare principală',
     navLinks: [
-      { href: '/ro/#occasions', label: 'Ocazii' },
+      { href: pagePath('occasions', 'ro'), label: 'Ocazii' },
       { href: '/ro/modele.html', label: 'Modele' },
       { href: '/ro/text-invitatii.html', label: 'Ghiduri' },
     ],
@@ -228,6 +230,26 @@ const occasionLinks = (categories, lang) => {
     .map((c) => `<a class="chip-link" href="${canonicalPath(occasions[c].file)}">${categoryLabel(c, lang)}</a>`)
     .join('');
 };
+
+// The directory names the six shared occasions first and then those available only in the directory's language.
+const SHARED_OCCASIONS = ['Wedding', 'Birthday', 'Baby shower', 'Brunch', 'Graduation', 'Housewarming'];
+
+function occasionDirectory(file) {
+  const lang = fileLang(file);
+  const occasions = OCCASIONS_BY_LANG[lang];
+  const templates = templatesFor(lang);
+  const categories = [...SHARED_OCCASIONS, ...categoriesFor(lang).filter((c) => !SHARED_OCCASIONS.includes(c))];
+  return categories
+    .map((category) => {
+      const { art, colors } = templates.find((template) => template.category === category);
+      return `<a class="occasion-directory-card" href="${canonicalPath(occasions[category].file)}">
+        <div class="occasion-directory-art" style="--occasion-paper:${colors.bg}">${art}</div>
+        <h2>${categoryLabel(category, lang)}</h2>
+        <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+      </a>`;
+    })
+    .join('');
+}
 
 const card = (t, lang) => {
   const copy = PAGE_COPY[lang];
@@ -421,6 +443,7 @@ const REGIONS = {
       .join('');
   },
   feed,
+  directory: occasionDirectory,
   occasions: (file) => {
     const lang = fileLang(file);
     return occasionLinks(categoriesFor(lang), lang);
@@ -443,6 +466,7 @@ function occasionPage(category, lang) {
   const url = `${ORIGIN}${canonicalPath(o.file)}`;
   const templates = templatesFor(lang).filter((t) => t.category === category);
   const others = categoriesFor(lang).filter((c) => c !== category);
+  const suite = suiteOf(category);
   return `<!doctype html>
 <html lang="${lang}">
   <head>
@@ -481,7 +505,10 @@ function occasionPage(category, lang) {
           </div>
           <a class="btn btn-primary" href="${editorUrl(templates[0].id, lang)}"><svg class="icon"><use href="#i-pen" /></svg>${copy.startInvite}</a>
         </div>
-        <div class="gallery">${templates.map((t) => card(t, lang)).join('')}</div>
+        <div class="occasion-suite occasion-suite--${suite}">
+          ${occasionExample(suite, templates[0], lang)}
+          <div class="gallery">${templates.map((t) => card(t, lang)).join('')}</div>
+        </div>
       </section>
       <div class="prose occasion-guide">${o.sections.map(guideSection).join('')}</div>
       <section class="section" aria-labelledby="more-title">
@@ -495,7 +522,7 @@ function occasionPage(category, lang) {
       </section>
     </main>
     <!-- generated:footer -->${footer(lang)}<!-- /generated:footer -->
-    <script type="module" src="/js/page.js"></script>
+    <script type="module" src="/js/occasion.js"></script>
     <script src="/js/analytics.js"></script>
     <script defer src="/_vercel/insights/script.js"></script>
   </body>
