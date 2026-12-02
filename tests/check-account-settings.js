@@ -9,7 +9,9 @@
 // account, its invitations, their parties and their replies, without a secret or a hash; deleting the account asks for
 // the password and removes its sessions, invitations, parties and replies; the retention job deletes an unverified
 // account after 7 days, warns an inactive account in its sign-up language 30 days before it deletes it after 24
-// months, with a link on the site origin that createApi gets, and a sign-in after the warning keeps the account.
+// months, with a link on the site origin that createApi gets, and a sign-in after the warning keeps the account;
+// two overlapping retention runs send one warning, and a warning that fails to send goes out on the next run; a new
+// email address or a new password ends the reset links sent before.
 // Each test uses the shared migrated in-memory PGlite database of tests/api-setup.js with fresh addresses and IPs,
 // except the retention checks, which each use a database of their own.
 // Run: pnpm exec node tests/check-account-settings.js
@@ -393,4 +395,63 @@ test('the inactivity warning links the site origin that createApi gets', async (
   await api.raw('/api/retention');
   const warning = api.outbox.messages.findLast((m) => m.to === email);
   assert.match(warning.text, /^https:\/\/www\.example\.test\/sign-in\.html$/m);
+});
+
+// A capture outbox whose sends take a while, so two retention runs overlap, and fail while fail is set.
+function slowOutbox() {
+  const outbox = {
+    fail: false,
+    messages: [],
+    async send(message) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      if (outbox.fail) throw new Error('mail down');
+      outbox.messages.push(message);
+    },
+  };
+  return outbox;
+}
+
+test('two overlapping retention runs send an inactive account one warning', async (t) => {
+  const db = await openDatabase();
+  t.after(() => db.close());
+  let time = Date.now();
+  const api = await setup(db, { now: () => new Date(time), mailer: slowOutbox() });
+  await db.query('delete from accounts', []);
+  const { email } = await signedIn(api);
+  time += 24 * 31 * DAY - 30 * DAY;
+  const runs = await Promise.all([api.raw('/api/retention'), api.raw('/api/retention')]);
+  const warned = (await Promise.all(runs.map((r) => r.json()))).map((body) => body.warned);
+  assert.deepEqual(warned.sort(), [0, 1]);
+  assert.equal(api.outbox.messages.filter((m) => m.to === email && /deleted/.test(m.subject)).length, 1);
+});
+
+test('a warning that fails to send goes out on the next retention run', async (t) => {
+  const db = await openDatabase();
+  t.after(() => db.close());
+  let time = Date.now();
+  const api = await setup(db, { now: () => new Date(time), mailer: slowOutbox() });
+  await db.query('delete from accounts', []);
+  const { email } = await signedIn(api);
+  time += 24 * 31 * DAY - 30 * DAY;
+  api.outbox.fail = true;
+  assert.equal((await (await api.raw('/api/retention')).json()).warned, 0);
+  api.outbox.fail = false;
+  assert.equal((await (await api.raw('/api/retention')).json()).warned, 1);
+  assert.equal(api.outbox.messages.filter((m) => m.to === email && /deleted/.test(m.subject)).length, 1);
+});
+
+test('a new email address or a new password ends the reset links sent before', async () => {
+  const api = await setup();
+  const { email, browser } = await signedIn(api);
+  await api.browser(newId()).requestReset(email);
+  const beforeEmailChange = tokenOf(lastLink(api.outbox, email));
+  const next = freshEmail();
+  await browser.changeEmail(next, PASSWORD);
+  assert.equal((await browser.verifyEmail(tokenOf(lastLink(api.outbox, next)))).status, 200);
+  assert.equal((await api.browser(newId()).resetPassword(beforeEmailChange, NEW_PASSWORD)).status, 400);
+  await api.browser(newId()).requestReset(next);
+  const beforePasswordChange = tokenOf(lastLink(api.outbox, next));
+  assert.equal((await browser.changePassword(PASSWORD, NEW_PASSWORD)).status, 200);
+  assert.equal((await api.browser(newId()).resetPassword(beforePasswordChange, 'another fine password')).status, 400);
+  assert.equal((await api.browser(newId()).signInAccount(next, NEW_PASSWORD)).status, 200);
 });

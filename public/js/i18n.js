@@ -1175,6 +1175,8 @@ export function apiMessages(
       wishInvalid: `Introdu un nume de cel mult ${wishes.name} de caractere și o urare de cel mult ${wishes.text} de caractere.`,
       wishBrowserLimit: `Ai trimis deja ${wishes.perBrowser} urări din acest browser pentru invitație.`,
       wishIpLimit: 'Această conexiune a trimis prea multe urări astăzi. Încearcă din nou mâine.',
+      replyIpLimit:
+        'Această conexiune a trimis prea multe răspunsuri la această invitație astăzi. Încearcă din nou mâine.',
       wishChanged: 'Această urare a fost deja trimisă. Încearcă din nou pentru a trimite alta.',
       verifyCoHost: 'Confirmă adresa de e-mail ca să accepți invitația de coorganizare.',
       coHostInviteMissing: 'Linkul de coorganizare a expirat, a fost folosit sau a fost retras.',
@@ -1255,6 +1257,7 @@ export function apiMessages(
     wishInvalid: `Enter a name of up to ${wishes.name} characters and a wish of up to ${wishes.text} characters.`,
     wishBrowserLimit: `You have already sent ${wishes.perBrowser} wishes from this browser for this invitation.`,
     wishIpLimit: 'This connection has sent too many wishes today. Try again tomorrow.',
+    replyIpLimit: 'This connection has sent too many replies to this invitation today. Try again tomorrow.',
     wishChanged: 'This wish was already sent. Try again to send a new one.',
     verifyCoHost: 'Verify your email address to accept the co-host invite.',
     coHostInviteMissing: 'This co-host invite link has expired, has been used or has been revoked.',

@@ -4,7 +4,8 @@
 //                                               totals, parties?, tables?,
 //                                               updateNotice?}; each party has secret, its personal secret or null
 // PUT /api/events/{id}/responses/{rid}          edit secret; {name, attending, partySize, answers?, meals?, note?,
-//                                               version?, lang?}
+//                                               version?, lang?}; a new reply gets 429 over REPLIES_PER_IP_DAY of
+//                                               server/parties.js from one IP address to the invitation
 // GET /api/events/{id}/responses/{rid}          edit secret; {name, attending, partySize, answers?, meals?, note,
 //                                               version}
 // DELETE /api/events/{id}/responses/{rid}       edit secret; {version} withdraws the reply; 204, also when it is gone
@@ -21,6 +22,7 @@ import {
   withdrawOpenReply,
 } from '../parties.js';
 import { hostOf } from '../invitations.js';
+import { ipOf } from './account.js';
 import { bearer, json, readBody, Refusal } from './shared.js';
 
 export const routes = [
@@ -42,10 +44,10 @@ async function getReply({ db, request, ids: [eventId, id] }) {
   return json(200, await readOpenReply(db, eventId, id, secret));
 }
 
-async function putReply({ db, request, ids: [eventId, id] }) {
+async function putReply({ db, request, ids: [eventId, id], now }) {
   const secret = bearer(request);
   const body = await readBody(request);
-  const result = await saveOpenReply(db, eventId, id, secret, body);
+  const result = await saveOpenReply(db, eventId, id, secret, body, { ip: ipOf(request), now: now() });
   return json(result.status, result.body);
 }
 

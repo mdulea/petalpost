@@ -26,10 +26,13 @@ import {
   viewLinkSecret,
 } from '../public/js/rsvp.js';
 import { isSeatingPublished, tableSeats } from '../public/js/seating.js';
+import { countToday, saltedKey } from './accounts.js';
 import { isEnded, projectInvitation, readInvitation, verifyHost } from './invitations.js';
 import { addCount, hash, matches, Refusal } from './routes/shared.js';
 
 export const EVENT_RESPONSES = 200;
+// New open-mode replies to one invitation from one IP address per UTC day. Changes to a reply do not count.
+export const REPLIES_PER_IP_DAY = 20;
 
 // SQL JSONB serialization helpers kept server-side so browser modules carry no Postgres storage formatting.
 const answersOf = (stored) => (stored && Object.keys(stored).length ? { answers: stored } : {});
@@ -558,7 +561,7 @@ export function readOpenReply(db, eventId, replyId, secret) {
   });
 }
 
-export function saveOpenReply(db, eventId, replyId, secret, body) {
+export function saveOpenReply(db, eventId, replyId, secret, body, { ip, now }) {
   return db.transaction(async (tx) => {
     // The event row lock serializes the count and insert below across concurrent replies to one event.
     const event = await readInvitation(tx, eventId, { lock: 'update' });
@@ -598,6 +601,8 @@ export function saveOpenReply(db, eventId, replyId, secret, body) {
     const { count } = (await tx.query('select count(*)::int as count from responses where event_id = $1', [eventId]))
       .rows[0];
     if (count >= EVENT_RESPONSES) throw new Refusal(429, 'eventFull');
+    const key = await saltedKey(tx, now, `reply:${eventId}:${ip}`);
+    if ((await countToday(tx, now, key)) > REPLIES_PER_IP_DAY) throw new Refusal(429, 'replyIpLimit');
     await tx.query(
       `insert into responses (id, event_id, secret_hash, name, attending, party_size, answers, meals, question_answers,
          note)

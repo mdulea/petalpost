@@ -6,7 +6,7 @@
 // POST /api/account/reset                  public; {token, password} sets the password of the link's account and ends
 //                                          every session of it; 200 {}
 // POST /api/account/password               session; {current, password} sets a new password and ends every other
-//                                          session of the account; 200 {}
+//                                          session and every reset link of the account; 200 {}
 // POST /api/account/sign-out-everywhere    session; {} ends every session of the account and removes the cookie; 204
 // POST /api/account/email                  session; {email, password, lang} emails a link to the new address that
 //                                          makes it the account's address once opened through /api/account/verify;
@@ -124,6 +124,7 @@ async function changePassword(context) {
       account.id,
       hash(sessionToken(request)),
     ]);
+    await tx.query("delete from email_links where account_id = $1 and purpose = 'reset'", [account.id]);
   });
   return json(200, {});
 }
