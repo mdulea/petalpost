@@ -3,34 +3,47 @@ import { UI } from '../i18n.js';
 import { MODES } from '../invite.js';
 import { renderWishes } from '../wishes.js';
 
+let latestRead = 0;
+const panel = () => document.getElementById('panel-wishes');
 const controls = () => ({
   toggle: /** @type {HTMLInputElement} */ (document.getElementById('wishVisibility')),
   status: document.getElementById('hostWishStatus'),
   display: /** @type {HTMLElement} */ (document.querySelector('#trackerWishes .wish-display')),
 });
 
-function init({ client, cred, lang, runAction }) {
-  const copy = UI[lang].wishes;
-  const { toggle, status } = controls();
+function init(page) {
+  const { client, cred, runAction } = page;
+  const { toggle, display } = controls();
+  panel().addEventListener('tracker:tab-open', () => void refresh(page));
   toggle.addEventListener('change', async () => {
     const visible = toggle.checked;
     const result = await runAction({
       controls: [toggle],
-      action: () => client.setWishesVisible(cred, visible),
-      setStatus: (text) => (status.textContent = text),
+      action: async () => {
+        const write = await client.setWishesVisible(cred, visible);
+        if (write.status !== 410) await refresh(page);
+        return write;
+      },
       reload: 'none',
+      afterUnlock: () => {
+        if (display.hidden) toggle.disabled = true;
+      },
     });
-    if (!result?.ok) toggle.checked = !visible;
-    else status.textContent = visible ? copy.shared : copy.private;
+    if (result?.skipped) toggle.checked = !visible;
   });
 }
 
-async function show(_view, { client, cred, lang, formatTime, runAction }) {
+async function refresh(page) {
+  const { client, cred, lang, formatTime, runAction, isEnded } = page;
   const copy = UI[lang].wishes;
   const { toggle, status, display } = controls();
+  const request = ++latestRead;
   const result = await client.loadHostWishes(cred);
+  if (request !== latestRead || isEnded()) return;
   if (!result.ok) {
     status.textContent = result.message;
+    toggle.disabled = true;
+    display.hidden = true;
     return;
   }
   toggle.checked = result.data.visible;
@@ -47,17 +60,26 @@ async function show(_view, { client, cred, lang, formatTime, runAction }) {
       runAction({
         controls: [button],
         setStatus: (text) => (status.textContent = text),
-        action: () => client.setWishHidden(cred, wish.id, !wish.hidden),
-        reload: 'ok',
-        afterReload: () => {
+        action: async () => {
+          const write = await client.setWishHidden(cred, wish.id, !wish.hidden);
+          if (write.status !== 410) await refresh(page);
           if (document.activeElement === document.body) {
             /** @type {HTMLElement | null} */ (display.querySelector(`[data-wish-id="${wish.id}"]`))?.focus();
           }
+          return write;
         },
+        reload: 'none',
       }),
     );
     card.append(button);
   });
 }
 
-export const section = { id: 'trackerWishes', modes: MODES, init, show };
+export const section = {
+  id: 'trackerWishes',
+  modes: MODES,
+  init,
+  show: (_view, page) => {
+    if (!panel().hidden) return refresh(page);
+  },
+};

@@ -3,17 +3,37 @@ import { UI } from './i18n.js';
 import { SECRET_PATTERN, WISH_LIMITS, newId, newSecret } from './rsvp.js';
 import { renderWishes } from './wishes.js';
 
-// Stores a random quota token for this invitation in the browser's own storage.
+// Stores a random quota token for this invitation. A read-write transaction serializes first use across tabs.
 async function browserToken(eventId) {
-  const key = `petalpost.wishes.${eventId}`;
-  const readOrCreate = () => {
-    const saved = localStorage.getItem(key);
-    if (saved && SECRET_PATTERN.test(saved)) return saved;
-    const token = newSecret();
-    localStorage.setItem(key, token);
-    return token;
-  };
-  return navigator.locks ? navigator.locks.request(key, readOrCreate) : readOrCreate();
+  const db = await /** @type {Promise<IDBDatabase>} */ (
+    new Promise((resolve, reject) => {
+      const request = indexedDB.open('petalpost.wishes', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('invitations');
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => resolve(request.result);
+    })
+  );
+  try {
+    return await new Promise((resolve, reject) => {
+      const transaction = db.transaction('invitations', 'readwrite');
+      const invitations = transaction.objectStore('invitations');
+      const request = invitations.get(eventId);
+      let token;
+      request.onsuccess = () => {
+        const saved = request.result;
+        if (typeof saved === 'string' && SECRET_PATTERN.test(saved)) {
+          token = saved;
+        } else {
+          token = newSecret();
+          invitations.put(token, eventId);
+        }
+      };
+      transaction.onabort = () => reject(transaction.error);
+      transaction.oncomplete = () => resolve(token);
+    });
+  } finally {
+    db.close();
+  }
 }
 
 // Shows the form on active invitations, and the tree only when the server shares it.

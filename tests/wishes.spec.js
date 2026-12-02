@@ -16,6 +16,12 @@ test('a guest leaves a wish and the host shares and hides it', async ({ browser 
   await host.page.goto(manage);
   await host.page.getByRole('tab', { name: 'Wishes' }).click();
   await expect(host.page.getByText('Have a lovely day!')).toBeVisible();
+  // The write commits, but the tracker loses the response.
+  await host.page.route('**/wishes/manage', async (route) => {
+    if (route.request().method() !== 'PATCH') return route.continue();
+    expect((await route.fetch()).status()).toBe(204);
+    await route.abort();
+  });
   await host.page.getByLabel('Show the tree to guests').check();
   await expect(host.page.getByText('The tree is visible to guests.')).toBeVisible();
   await guest.page.reload();
@@ -26,4 +32,26 @@ test('a guest leaves a wish and the host shares and hides it', async ({ browser 
   await guest.page.reload();
   await expect(guest.page.getByText('No wishes yet.')).toBeVisible();
   expect([...host.problems, ...guest.problems]).toEqual([]);
+});
+
+test('two guest tabs share the same wish limit without Web Locks', async ({ browser }) => {
+  const host = await newHost(browser);
+  const { invitation } = await publish(host.page, 'Zoe turns 30');
+  const guest = await newBrowser(browser);
+  const context = guest.page.context();
+  await context.addInitScript(() => Object.defineProperty(navigator, 'locks', { value: undefined }));
+  const second = await context.newPage();
+  await Promise.all([guest.page.goto(invitation), second.goto(invitation)]);
+  const send = async (page, message) => {
+    const form = page.getByRole('region', { name: 'Leave a wish' });
+    await form.getByLabel('Your name').fill('Ana');
+    await form.getByLabel('Your wish').fill(message);
+    await form.getByRole('button', { name: 'Send wish' }).click();
+  };
+  await Promise.all([send(guest.page, 'First'), send(second, 'Second')]);
+  for (const page of [guest.page, second]) await expect(page.getByText('Your wish was sent.')).toBeVisible();
+  await send(guest.page, 'Third');
+  await expect(guest.page.getByText('Your wish was sent.')).toBeVisible();
+  await send(second, 'Fourth');
+  await expect(second.getByText('You have already sent 3 wishes from this browser for this invitation.')).toBeVisible();
 });

@@ -15,6 +15,7 @@ export function openTab(name) {
   const all = tabs();
   const target =
     all.find((tab) => tab.dataset.tab === name && !tab.hidden) ?? all.find((tab) => tab.dataset.tab === DEFAULT_TAB);
+  const changed = target.getAttribute('aria-selected') !== 'true';
   for (const tab of all) {
     const open = tab === target;
     tab.setAttribute('aria-selected', String(open));
@@ -25,6 +26,7 @@ export function openTab(name) {
   if (target.dataset.tab === DEFAULT_TAB) url.searchParams.delete('tab');
   else url.searchParams.set('tab', target.dataset.tab);
   if (url.href !== location.href) history.replaceState(history.state, '', url);
+  if (changed) panelOf(target).dispatchEvent(new Event('tracker:tab-open'));
   return target;
 }
 
