@@ -260,6 +260,13 @@ test('the account pages fit every viewport', async ({ page, isMobile }) => {
   }
 });
 
+test('the privacy and terms pages fit every viewport in both languages', async ({ page, isMobile }) => {
+  for (const path of ['privacy.html', 'terms.html', 'ro/confidentialitate.html', 'ro/termeni.html']) {
+    await page.goto(path);
+    await checkAllViewports(page, isMobile);
+  }
+});
+
 test('the account settings page fits every viewport in English and Romanian', async ({ page, isMobile }) => {
   await signIn(page, { email: `host-with-a-long-address-${Date.now()}@example.test` });
   for (const path of ['account-settings.html', 'ro/setari-cont.html']) {

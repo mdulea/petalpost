@@ -104,6 +104,7 @@ const PAGE_COPY = {
       apply: 'Apply',
     },
     outline: 'Guide outline',
+    legalOutline: 'Contents',
     currency: 'USD',
     ogLocale: 'en_US',
     ogImage: `${ORIGIN}/og-image.png`,
@@ -158,6 +159,7 @@ const PAGE_COPY = {
       apply: 'Aplică',
     },
     outline: 'Cuprinsul ghidului',
+    legalOutline: 'Cuprins',
     currency: 'RON',
     ogLocale: 'ro_RO',
     ogImage: `${ORIGIN}/ro/og-image.png`,
@@ -424,11 +426,13 @@ const header = (file) => {
   <script type="module" src="/js/site-header.js"></script>`;
 };
 
-// The outline of a guide: a numbered link to each <h2 id> of the committed page, in page order.
+// The outline of a guide or legal page links to each <h2 id> in page order.
 const guideOutline = (file, html) => {
   const sections = [...html.matchAll(/<h2 id="([^"]+)">([\s\S]*?)<\/h2>/g)];
+  const copy = PAGE_COPY[fileLang(file)];
+  const title = routeForFile(file)?.guide ? copy.outline : copy.legalOutline;
   return `
-  <p class="guide-outline-title" id="guide-outline-title">${PAGE_COPY[fileLang(file)].outline}</p>
+  <p class="guide-outline-title" id="guide-outline-title">${title}</p>
   <ol>${sections.map(([, id, heading], i) => `<li><a href="#${id}"><span class="guide-step">${String(i + 1).padStart(2, '0')}</span>${heading.replace(/\s+/g, ' ').trim()}</a></li>`).join('')}</ol>`;
 };
 

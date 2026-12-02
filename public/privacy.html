@@ -117,223 +117,182 @@
     <script type="module" src="/js/site-header.js"></script>
     <!-- /generated:header -->
 
-    <main class="prose" id="main">
-      <h1>Privacy</h1>
-      <p class="lead">
-        You need no account to use Petalpost, and the site sets a cookie only when a host signs in to an account. This
-        page lists every place your data goes.
-      </p>
-      <p>Last updated: 26 November 2026.</p>
-
-      <h2>Who is responsible</h2>
-      <p>
-        Marius Dulea, a private person, runs Petalpost and is the controller of the personal data described on this
-        page. Write to <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a> for any question about your data.
-      </p>
-
-      <h2>What you type</h2>
-      <p>The editor runs in your browser. Your invite text stays there until you publish the invitation.</p>
-      <p>
-        A share link stores the invite text, template and color after the <code>#</code> in the link. Browsers do not
-        send that part of a link to any server. Anyone who has the link can read the invite, so share it only with
-        people you invite.
-      </p>
-
-      <h2>Published invitations and replies</h2>
-      <p>
-        When a host clicks "Publish", Petalpost stores the invitation text, the template, the accent color, the text
-        style and any registry links.
-      </p>
-      <p>
-        For a guest-list invitation, Petalpost stores the names and default seats the host enters for each party. When a
-        guest replies, Petalpost stores the name, the answer, the party size and any note. The guest enters the name for
-        an open invitation. For an invitation with sub-events, such as the church and the party, a reply stores an
-        answer and a party size for each sub-event. For an invitation with menu options, such as standard and
-        vegetarian, a reply that attends stores its meal counts, which are the number of people who chose each option.
-        For an invitation with questions from the host, such as a song request, a reply stores the answers the guest
-        gives. A reply can include a note of up to 300 characters, which the host sees. The note is optional, so a guest
-        who writes a health detail in it, such as an allergy, chooses to share it with the host.
-      </p>
-      <p>
-        If a guest leaves a wish, Petalpost stores the guest's name, wish, time and whether a host hid it. Other guests
-        see unhidden wishes only if a host shares the wishes tree. Petalpost deletes wishes with the invitation and
-        includes them in the owner's account export.
-      </p>
-      <p>
-        To limit wishes, the browser keeps a random value for each invitation in its own storage. Petalpost stores a
-        hash of that value with each wish. It also limits daily wishes by IP address with a count linked to a hash that
-        uses the day's random value.
-      </p>
-      <p>
-        For a guest-list invitation, Petalpost also stores the latest update the host writes in the tracker until the
-        host changes or removes it or the invitation is deleted. Every personal link and view link shows the update. The
-        invitation link does not.
-      </p>
-      <p>
-        Petalpost also stores when each invitation and each reply was created and last changed, and when each personal
-        link was first and last opened. Opening a view link records no opened time.
-      </p>
-      <p>
-        Petalpost limits how many invitations one connection can publish per day. For that limit it stores a count with
-        a hash of the IP address and a random value that Petalpost makes each day. During that day, someone with access
-        to the database could find the address by hashing every possible address with the random value. Counts and
-        random values from earlier days are deleted when the next invitation is published.
-      </p>
-
-      <h2>Accounts</h2>
-      <p>
-        A host can create an account with an email address and a password. Petalpost stores the email address, a hash of
-        the password made with Argon2id, whether the address is confirmed, and when the account was created and changed.
-        The password itself is never stored. Brevo sends the confirmation email, which holds a link that works once for
-        1 hour. The email is plain text, so it has no tracking.
-      </p>
-      <p>
-        While a host is signed in, the editor saves each invitation draft to the account, at most 50 of them. A draft
-        started before signing in moves from the browser's local storage to the account at sign-in. Publishing a draft
-        or deleting it in My invitations removes it, and deleting the account deletes every draft.
-      </p>
-      <p>
-        Signing in sets one cookie, <code>__Host-session</code>, which keeps the host signed in for 30 days or until
-        they sign out. Petalpost stores only a hash of its value. The browser also keeps a note in local storage that it
-        is signed in, so pages ask for the account only then. To slow down password guessing, Petalpost counts failed
-        sign-ins and sign-ups for each day by a hash of the email address and of the IP address with the day's random
-        value.
-      </p>
-      <p>
-        On the account settings page, a host can change the email address and the password, download the account, its
-        invitations, their parties and their replies, and its drafts as one JSON file, and delete the account. Deleting
-        the account deletes its sessions, its invitations and their replies at once. A password reset link works once
-        for 1 hour. Petalpost deletes an account whose address is not confirmed within 7 days. It also deletes an
-        account nobody signed in to for 24 months, after an email warning 30 days earlier.
-      </p>
-      <h2>Private links</h2>
-      <p>
-        The account that owns an invitation can see its guest list and replies and delete it. Anyone with the invitation
-        link can read the invitation. For an open invitation, a guest can also reply there and gets an edit link. For a
-        guest-list invitation, a guest uses the party's personal link. Anyone with an edit link or a personal link can
-        see, change or withdraw that one reply.
-      </p>
-      <p>
-        The secret part of a private link comes after the <code>#</code>. Browsers do not send that part of an address
-        to any server. The page sends the secret in a request header to prove access, and Petalpost stores only a hash
-        of it. The host can copy a party's personal link again from the tracker.
-      </p>
-      <p>
-        When the host clicks "Publish", the editor saves the invitation's id and the key of its personal links in the
-        browser's local storage, so the editor can publish changes after a reload. Clearing site data in the browser
-        removes them. The edit link or personal link stays in the guest's address bar and browser history.
-      </p>
-      <p>
-        A management link from before accounts works once. A signed-in host who opens it adds the invitation to their
-        account, and after that the link opens nothing.
-      </p>
-
-      <h2>Why Petalpost may process this data</h2>
-      <ul>
-        <li>
-          Publishing an invitation and storing replies is necessary to provide the service the host asked for and to
-          deliver each guest's reply to the host. The legal basis is Article 6(1)(b) of the GDPR.
-        </li>
-        <li>
-          The daily publish limit uses a hash of your IP address. The legal basis is our legitimate interest in
-          preventing abuse, so that the free service stays available to everyone. That is Article 6(1)(f) of the GDPR.
-        </li>
-        <li>
-          Vercel's request logs rest on our legitimate interest in the security and operation of the site. That is also
-          Article 6(1)(f) of the GDPR.
-        </li>
-        <li>Visitor statistics rest on the legitimate interest described under "Visitor statistics".</li>
-      </ul>
-
-      <h2>Deletion and retention</h2>
-      <p>
-        The host can delete the invitation from the tracker. That removes the invitation, the party names, the latest
-        update, the personal link opened times and all replies. For an invitation with sub-events, the event date is the
-        latest date of its sub-events. Petalpost deletes a guest-list invitation and its guest list, opened times and
-        replies at the first daily run after 23:59 Bucharest time on the day after the event. Petalpost keeps only the
-        public invitation identifier so the links can show that the invitation has ended. For an open invitation,
-        Petalpost deletes the invitation and all replies automatically 90 days after the later of the event date and the
-        last change, or 90 days after the last change when it has no date. A guest can withdraw a reply through its edit
-        link or personal link.
-      </p>
-
-      <h2>Your rights</h2>
-      <p>
-        The account that owns an invitation sees the invitation, its guest list and its replies. A guest with an edit
-        link or a personal link sees and can change their own reply.
-      </p>
-      <p>
-        For anything else, write to <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a>. You can ask for
-        access, a copy, correction, deletion, restriction and a portable format, and you can object to processing that
-        rests on our legitimate interest. Include the invitation link, and the private link if you have it. With the
-        private link, Petalpost answers in full or deletes the data. With only the invitation link and your name,
-        Petalpost deletes the reply under that name but does not show what any reply says, because a name does not prove
-        who is asking. Without the invitation link, Petalpost cannot find your data. This follows Article 11 of the
-        GDPR. We answer within one month.
-      </p>
-      <p>
-        You can complain to the Romanian data protection authority, ANSPDCP, at
-        <a href="https://www.dataprotection.ro">dataprotection.ro</a>, or to the authority of your own country.
-      </p>
-      <p>Petalpost makes no automated decisions about you and does no profiling.</p>
-
-      <h2>Storage</h2>
-      <p>
-        Published invitations, replies and the daily counts are stored in a Postgres database run by Neon, which
-        Petalpost uses through Vercel's Neon integration. Only Petalpost's server code connects to it.
-      </p>
-
-      <h2>Transfers outside the EU</h2>
-      <p>
-        The server code runs at Vercel in Washington, D.C., and the database runs at Neon in the same city. Published
-        invitations, replies and request logs therefore leave the European Economic Area for the United States.
-      </p>
-      <p>
-        Transfers to Vercel rest on its certification under the EU-U.S. Data Privacy Framework, which the European
-        Commission recognizes as adequate. Transfers to Neon rest on the Standard Contractual Clauses in Neon's data
-        processing addendum. Write to <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a> for a copy of the
-        addendum.
-      </p>
-
-      <h2>Hosting</h2>
-      <p>
-        Vercel Inc. hosts the site and runs the server code that stores published invitations and replies. When your
-        browser requests a page, Vercel receives your IP address and browser details, because it needs them to deliver
-        the page. Vercel keeps request logs for a short period for security and operation. Vercel acts as our processor
-        under its
-        <a href="https://vercel.com/legal/dpa">data processing addendum</a>. Vercel is in the United States and is
-        certified under the EU-U.S. Data Privacy Framework.
-      </p>
-
-      <h2>Visitor statistics</h2>
-      <p>
-        We use Vercel Web Analytics to count page views. It sets no cookies and stores nothing on your device. Vercel
-        identifies a visit with a hash of the request that resets every 24 hours and does not store your IP address. We
-        see only totals, such as page views, referrers, countries and browser types. The page addresses sent to
-        analytics leave out the part after the <code>#</code>, so private links never reach it.
-      </p>
-      <p>
-        Petalpost also counts these actions in its own database: published invitations, sent replies, downloaded or
-        shared PNG images, copied or shared invitation links and calendar files added. Each count is a total for one day
-        and one page language. No cookie, identifier, IP address or invitation content is stored with the counts. The
-        totals have no time limit. Withdrawing a reply leaves the total of the day it was sent unchanged.
-      </p>
-      <p>
-        The legal basis is our legitimate interest in knowing which pages and actions people use (Article 6(1)(f) GDPR).
-      </p>
-
-      <h2>Links to other services</h2>
-      <p>
-        The "Get directions" button on an invite opens Google Maps with the event address. The "Google Calendar" and
-        "Outlook" buttons open a new calendar event with the event's title, time, place and text. Google receives these
-        details and your request only if you click one of its buttons, under
-        <a href="https://policies.google.com/privacy">Google's privacy policy</a>. Microsoft receives them only if you
-        click "Outlook", under
-        <a href="https://privacy.microsoft.com/privacystatement">Microsoft's privacy statement</a>.
-      </p>
-      <p>
-        Fonts and scripts are served from our own domain. No page loads anything from Google or another third party.
-      </p>
+    <main class="legal" id="main">
+      <header class="legal-head">
+        <h1>Privacy</h1>
+        <p>Last updated <time datetime="2026-12-02">2 December 2026</time></p>
+      </header>
+      <nav class="guide-outline" aria-labelledby="guide-outline-title">
+        <!-- generated:outline -->
+        <p class="guide-outline-title" id="guide-outline-title">Contents</p>
+        <ol>
+          <li>
+            <a href="#controller"><span class="guide-step">01</span>Who runs Petalpost</a>
+          </li>
+          <li>
+            <a href="#data"><span class="guide-step">02</span>What we store</a>
+          </li>
+          <li>
+            <a href="#purpose"><span class="guide-step">03</span>Why we use this data</a>
+          </li>
+          <li>
+            <a href="#cookie"><span class="guide-step">04</span>Cookie and browser storage</a>
+          </li>
+          <li>
+            <a href="#providers"><span class="guide-step">05</span>Providers and transfers</a>
+          </li>
+          <li>
+            <a href="#retention"><span class="guide-step">06</span>How long we keep it</a>
+          </li>
+          <li>
+            <a href="#rights"><span class="guide-step">07</span>Your rights and account tools</a>
+          </li>
+          <li>
+            <a href="#security"><span class="guide-step">08</span>Data breaches</a>
+          </li>
+        </ol>
+        <!-- /generated:outline -->
+      </nav>
+      <div class="prose legal-body">
+        <section>
+          <h2 id="controller">Who runs Petalpost</h2>
+          <p>
+            Marius Dulea runs Petalpost and is its sole data controller. Contact him in English or Romanian at
+            <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a>.
+          </p>
+        </section>
+        <section>
+          <h2 id="data">What we store</h2>
+          <p>
+            When you create a host account, we store your email address, an Argon2id password hash, whether you verified
+            the address, your language, and account and activity times. A draft stays in your browser until you sign in.
+            Signed-in drafts and published invitations are stored with your account.
+          </p>
+          <p>
+            For invitations, we store the design, event details, reply settings and any registry links. A guest list
+            stores party names, seats, table assignments, updates and the first and last times a personal link was
+            opened. Replies can include names, attendance, seats, meal counts, answers and an optional note. A wish
+            stores a name, greeting, time and visibility. Guests can reply or send wishes without an account or an email
+            address.
+          </p>
+          <p>
+            We store only hashes of sign-in tokens and of the tokens in account email links. A co-host invite also
+            stores a token hash. An invitation, personal or view link gives its holder access to the information that
+            link is meant to show. The owner and accepted co-hosts can see the tracker, including guests' replies and
+            wishes. Guests can see unhidden wishes only when a host shares the wishes tree.
+          </p>
+        </section>
+        <section>
+          <h2 id="purpose">Why we use this data</h2>
+          <p>
+            We use account and invitation data to provide what you ask us to do, including publish invitations, send
+            replies and wishes, and send account emails. The legal basis is performance of a contract under Article
+            6(1)(b) of the GDPR.
+          </p>
+          <p>
+            We use request logs and rate limits to operate the site and prevent abuse. Daily IP quotas use a hash made
+            with a daily random value. To limit wishes per browser, we store a hash of the invitation's random browser
+            value with each wish. We use aggregated visitor and action counts to understand which pages and functions
+            people use. The legal basis for these activities is legitimate interest under Article 6(1)(f) of the GDPR.
+          </p>
+        </section>
+        <section>
+          <h2 id="cookie">Cookie and browser storage</h2>
+          <p>
+            Petalpost sets one sign-in cookie for authenticated hosts. It lasts up to 30 days and lets the site
+            recognize the session. Your browser can also save drafts and a random value for each invitation where you
+            leave a wish. Invitation and reply links can remain in your browser history.
+          </p>
+          <p>
+            Vercel Web Analytics counts visits without cookies. It uses a request hash that is discarded after 24 hours.
+            We see aggregate counts. The private part of a link after the <code>#</code> stays out of the analytics page
+            address. Petalpost's own action totals record only the day, action, language and count.
+          </p>
+        </section>
+        <section>
+          <h2 id="providers">Providers and transfers</h2>
+          <p>
+            Neon stores the Postgres database on Amazon Web Services in Frankfurt, Germany. Vercel runs the application
+            functions in Frankfurt and serves pages through its global network. Vercel receives request information such
+            as your IP address and browser details. Brevo delivers account emails and uses data centers in France,
+            Germany and Belgium. Account emails contain no tracking pixels or click tracking.
+          </p>
+          <p>
+            Vercel can process request and service data outside the European Economic Area. Brevo and Neon may also use
+            subprocessors under their data processing agreements. For transfers outside the European Economic Area, the
+            providers' agreements provide for an applicable adequacy decision or safeguards such as the European
+            Commission's Standard Contractual Clauses. Ask us for the safeguards that apply to a transfer.
+          </p>
+          <ul>
+            <li><a href="https://vercel.com/legal/dpa">Vercel data processing addendum</a></li>
+            <li><a href="https://neon.com/pdf/DPA.pdf">Neon data processing agreement</a></li>
+            <li>
+              <a
+                href="https://help.brevo.com/hc/en-us/articles/15403782599570-Where-can-I-find-the-Data-Processing-Agreement-DPA"
+                >Brevo data processing agreement</a
+              >
+            </li>
+          </ul>
+          <p>
+            When you open a directions, calendar or registry link, the destination service receives your request and the
+            information in that link. Its privacy policy applies.
+          </p>
+        </section>
+        <section>
+          <h2 id="retention">How long we keep it</h2>
+          <ul>
+            <li>
+              Unverified accounts are deleted after 7 days. Inactive accounts are deleted after 24 months, once at least
+              30 days have passed since the warning email. Deleting your account removes your sessions, drafts, owned
+              invitations and co-host memberships.
+            </li>
+            <li>
+              Sessions expire after 30 days. Sign out everywhere revokes all sessions. Email verification, email change
+              and password reset links work once within one hour. Co-host invites work once within 7 days and can be
+              revoked early.
+            </li>
+            <li>
+              Guest-list invitations are deleted on the first daily retention run after 23:59 Bucharest time on the day
+              after the event. Open invitations are deleted after 90 days from the later of the event date and the last
+              change. For an undated open invitation, the 90 days start from the last change. For invitations with
+              sub-events, the latest sub-event date sets the event date when available.
+            </li>
+            <li>
+              Parties, replies, wishes and private links are removed with the invitation. We keep the public identifier
+              of an invitation a host has ended, or a guest-list invitation that has expired, so links can show that it
+              has ended.
+            </li>
+            <li>
+              Petalpost keeps anonymous daily action totals. Daily account and wish quota counts from earlier days are
+              removed when a new count is recorded.
+            </li>
+          </ul>
+        </section>
+        <section>
+          <h2 id="rights">Your rights and account tools</h2>
+          <p>
+            In <a href="/account-settings.html">Account settings</a> you can export your account data as JSON, change
+            your email address or password, sign out everywhere, and delete your account. Guests can view, change or
+            withdraw a reply with its edit link or personal link, subject to the invitation's reply rules.
+          </p>
+          <p>
+            Email <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a> to ask for access, correction, erasure,
+            restriction or portability, or to object to processing based on legitimate interest. Include enough
+            information for us to find your data and verify the request. You can complain to
+            <a href="https://www.dataprotection.ro">the Romanian data protection authority</a> or to the authority where
+            you live or work.
+          </p>
+        </section>
+        <section>
+          <h2 id="security">Data breaches</h2>
+          <p>
+            Petalpost notifies the competent authority of a personal data breach without undue delay and, where
+            feasible, within 72 hours of learning about it. Breaches that are unlikely to affect people's rights and
+            freedoms do not require notification. If the risk is high, Petalpost also notifies those affected without
+            undue delay.
+          </p>
+        </section>
+      </div>
     </main>
 
     <!-- generated:footer -->

@@ -3912,6 +3912,74 @@ textarea.input {
   }
 }
 
+.legal {
+  display: grid;
+  grid-template-columns: minmax(170px, 220px) minmax(0, 68ch);
+  justify-content: center;
+  column-gap: clamp(24px, 4vw, 52px);
+  row-gap: 24px;
+  margin-inline: auto;
+  padding: clamp(22px, 5vw, 64px) var(--gutter) 64px;
+}
+.legal-head {
+  grid-column: 1 / -1;
+  padding-block-end: 22px;
+  border-block-end: 3px double var(--line-strong);
+}
+.legal-head h1 {
+  margin-block: 0 8px;
+}
+.legal-head p {
+  margin: 0;
+  color: var(--muted);
+}
+.legal .guide-outline {
+  grid-area: auto;
+  padding-block: 0;
+}
+.legal .guide-outline a {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+}
+.legal .guide-outline a:hover,
+.legal .guide-outline a:focus-visible {
+  background: var(--sage-soft);
+}
+.legal-body {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+.legal-body h2 {
+  margin-block-start: 0;
+  scroll-margin-block-start: calc(var(--header-small) + 20px);
+}
+.legal-body section + section {
+  margin-block-start: 28px;
+  padding-block-start: 20px;
+  border-block-start: 1px solid var(--line);
+}
+@media (max-width: 900px) {
+  .legal {
+    grid-template-columns: minmax(0, 68ch);
+  }
+  .legal .guide-outline {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .legal .guide-outline ol {
+    display: flex;
+    overflow-x: auto;
+    padding-block: 4px;
+  }
+  .legal .guide-outline a {
+    min-height: 44px;
+    align-items: center;
+    white-space: nowrap;
+  }
+}
+
 /* Help: a centered heading and search, the question groups beside the contact card, and accordions whose answers
    animate grid-template-rows from 0fr to 1fr over 300ms. A closed answer is hidden from the keyboard and screen
    readers once its row has collapsed. */
