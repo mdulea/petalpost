@@ -41,7 +41,7 @@ _Avoid_ `occasion` for the design itself.
 
 **Envelope style**
 
-The envelope color, liner pattern, seal color and seal emblem of an invitation. Each template has a default envelope style, and each property the host chooses in the editor's Envelope step replaces the template's. The invitation stores only the host's choices, so a template change keeps them and gives the other properties the new template's defaults.
+The envelope color, liner pattern, seal color, seal emblem and seal initials of an invitation. Each template has a default for each property but the seal initials, which only the host types, up to 3 characters, and each property the host chooses in the editor's Envelope step replaces the template's. The invitation stores only the host's choices, so a template change keeps them and gives the other properties the new template's defaults.
 _Avoid_ `envelope design` and `envelope theme`.
 
 **Registry link**
