@@ -1,10 +1,11 @@
 // Fails when .github/workflows/checks.yml leaves out a script that pnpm check runs, when the required checks job does
-// not need every other job, or when the browser jobs leave out a Playwright project or one of its shards.
+// not need every other job, or when the browser jobs leave out a Playwright project or one of its shards, and when a
+// local browser run includes WebKit without CI or BROWSER_CHECK_WEBKIT.
 // Run: pnpm exec node tests/check-ci.js
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import config from '../playwright.config.js';
+import { projectsFor, WEBKIT_ENV } from '../playwright.config.js';
 
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 const { scripts } = JSON.parse(read('package.json'));
@@ -33,7 +34,7 @@ test('the required checks job needs every other job', () => {
 
 test('CI runs every shard of every Playwright project', () => {
   const entries = [...WORKFLOW.matchAll(/- \{ project: (\w+), shard: (\d+), shards: (\d+) \}/g)];
-  for (const { name } of config.projects) {
+  for (const { name } of projectsFor({ CI: 'true' })) {
     const own = entries.filter(([, project]) => project === name);
     const shards = Number(own[0]?.[3]);
     const expected = Array.from({ length: shards }, (_, i) => `${i + 1}/${shards}`);
@@ -43,4 +44,11 @@ test('CI runs every shard of every Playwright project', () => {
       `${name} shards`,
     );
   }
+});
+
+test('a local browser run includes WebKit only when CI or BROWSER_CHECK_WEBKIT is set', () => {
+  const names = (env) => projectsFor(env).map(({ name }) => name);
+  assert.deepEqual(names({}), ['chromium']);
+  assert.deepEqual(names({ CI: 'true' }), ['chromium', 'webkit']);
+  assert.deepEqual(names({ [WEBKIT_ENV]: '1' }), ['chromium', 'webkit']);
 });
