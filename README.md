@@ -228,10 +228,13 @@ Git Bash rewrites an argument that starts with `/` into a Windows path, so write
 The RSVP and site checks run the API against an in-memory PGlite database.
 It does not run the type check or the browser tests.
 
-`test:browser` starts `scripts/server.js` with an in-memory database and runs the Playwright tests in Chromium. It runs the layout tests and the tests tagged `@webkit` in WebKit too, because Safari sizes date and time inputs differently. The tagged tests check the focus and error descriptions of the reply form in Safari.
-Tests of one file run in parallel, and WebKit spreads its tests over at most 4 workers. On a 12-core developer machine, the whole browser suite takes about 2.5 minutes.
+`test:browser` starts `scripts/server.js` with an in-memory database and runs the Playwright tests in Chromium.
+CI also runs the layout tests and the tests tagged `@webkit` in WebKit, because Safari sizes date and time inputs differently. The tagged tests check the focus and error descriptions of the reply form in Safari.
+A local run leaves WebKit out, because Playwright's WebKit build needs Ubuntu's system libraries and fails to start on other Linux distributions.
+Set `BROWSER_CHECK_WEBKIT=1` to run WebKit locally on a host that can start it, such as `BROWSER_CHECK_WEBKIT=1 pnpm test:browser --project webkit`.
+Tests of one file run in parallel, and WebKit spreads its tests over at most 4 workers.
 The layout tests that walk the focus through a page run once for each viewport. In WebKit, a viewport that no iPhone or iPad has is skipped.
-Before the first run, install the browsers with `pnpm exec playwright install chromium webkit`.
+Before the first run, install Chromium with `pnpm exec playwright install chromium`, and add `webkit` to run WebKit locally.
 The main checkout and CI run the server on port 4321.
 Each worktree runs it on a port between 4400 and 4999 that is derived from the worktree's path, so worktrees can run their browser checks at the same time, and a worktree gets the same port on every run.
 `BROWSER_CHECK_PORT` sets the port directly, such as `BROWSER_CHECK_PORT=4322 pnpm test:browser`.
