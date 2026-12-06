@@ -23,7 +23,7 @@ README.md sections, by need:
 ## Code
 
 - commands via `pnpm` only; tools via `pnpm exec <tool>`, e.g. `pnpm exec node tests/check-site.js`; global Node.js install forbidden
-- site copy == pages, `scripts/occasions*.js`, template text, UI strings in `public/js/i18n.js`: the Writing output rules for human-facing prose apply; claims only from README Product facts
+- site copy == pages, `scripts/occasions*.js`, template text, UI strings in `public/js/i18n.js`: claims only from README Product facts
 - plain JavaScript; JSDoc types only where inference fails, e.g. DOM lookup element types; TypeScript strict off
 - module/function comments state contract; follow existing pattern
 - DOM-free logic -> a module in `DOM_FREE` of `tests/check-dom-free.js`, so `tests/` checks run in Node
@@ -34,6 +34,7 @@ README.md sections, by need:
 - behavior change -> add/update `node:test` checks in `tests/`; test headers state coverage briefly
 
 - new or edited browser test -> run it alone first, `pnpm test:browser <spec> -g "<name>"`; then full `pnpm check`
+- local browser tests run Chromium only; WebKit runs in CI, or locally with `BROWSER_CHECK_WEBKIT=1` on a host that can start it
 - before finishing: `pnpm fix`, then `pnpm check` passes
 
 ## Gotchas
