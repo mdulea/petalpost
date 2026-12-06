@@ -16,7 +16,7 @@ import {
   shareLinkNative,
   showOutcome,
 } from './editor-shared.js';
-import { envelopeStyle, sealInitial } from './envelope.js';
+import { envelopeStyle, initialsOf } from './envelope.js';
 import { classifyGuestLink, resolveGuestLoad, shouldReloadOnHashChange } from './guest-route.js';
 import { showGuestWishes } from './guest-wishes.js';
 import { UI, pagePath } from './i18n.js';
@@ -145,6 +145,18 @@ export function initGuestView({ state, lang, locale }) {
 
   function revealInvite() {
     animate([previewCard], RISE, { duration: 400, easing: 'ease-out' });
+  }
+
+  // After the opening screen: the reply form of the invitation link or the personal link, or else the card, comes
+  // into view and takes focus.
+  function showReplyArea() {
+    const area = ['rsvpForm', 'personalSections']
+      .map((id) => document.getElementById(id))
+      .find((element) => element && !element.hidden);
+    const target = area ?? previewCard;
+    target.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+    target.focus({ preventScroll: true });
   }
 
   function setHeading(heading) {
@@ -354,10 +366,13 @@ export function initGuestView({ state, lang, locale }) {
     document.body.classList.remove('invite-hidden');
     render();
     showGuestWishes({ client, eventId: state.event, lang, locale });
-    // Every link of a published invitation starts from its envelope.
-    if (!sealCard(previewCard, envelopeStyle(template, state.d), sealInitial(state.d.title), UI[lang].opening)) {
-      revealInvite();
-    }
+    // Every link of a published invitation starts from its envelope, on its own screen. Moving on from the screen
+    // brings the reply form, or the invitation when there is none, into view.
+    const sealed = sealCard(previewCard, envelopeStyle(template, state.d), initialsOf(state.d), UI[lang].opening, {
+      screen: true,
+      onClose: showReplyArea,
+    });
+    if (!sealed) revealInvite();
     showCountdown();
     /** @type {HTMLAnchorElement} */ (document.getElementById('reportLink')).href = reportLink(
       eventLink(location.origin, state.event, lang),

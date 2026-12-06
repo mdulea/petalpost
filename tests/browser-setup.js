@@ -1,6 +1,25 @@
 // The shared setup of the browser tests. playwright.config.js starts scripts/server.js with an in-memory database
-// for the whole run, and a spec file imports these helpers, so a new spec file starts from the same setup.
-import { expect, test } from '@playwright/test';
+// for the whole run, and a spec file imports these helpers, so a new spec file starts from the same setup. A spec file
+// that is not about the envelope opening imports test from here, so its pages skip the opening as a guest may.
+import { expect, test as base } from '@playwright/test';
+
+export { expect };
+
+// Skips the envelope opening of a published invitation whenever its screen covers the page as the test is about to act
+// on the page, with the skip button a guest has, and waits for the screen to close.
+export async function skipOpening(page) {
+  await page.addLocatorHandler(page.locator('.opening-screen'), async () => {
+    await page.locator('.opening-skip').click();
+  });
+}
+
+// Playwright's test, whose page skips the envelope opening.
+export const test = base.extend({
+  page: async ({ page }, use) => {
+    await skipOpening(page);
+    await use(page);
+  },
+});
 
 // Policy violations and uncaught errors. The Vercel analytics script only exists in production, so its 404 is not one.
 export function watch(page) {
@@ -15,6 +34,7 @@ export function watch(page) {
 // A page in a browser context of its own, as on another device. options are Playwright context options.
 export async function newBrowser(browser, options = {}) {
   const page = await (await browser.newContext(options)).newPage();
+  await skipOpening(page);
   return { page, problems: watch(page) };
 }
 
@@ -34,7 +54,7 @@ export async function emailLink(page, address) {
 // through Playwright.
 export async function signIn(
   page,
-  { email = freshEmail(), verify = true, signUp = true, baseURL = test.info().project.use.baseURL } = {},
+  { email = freshEmail(), verify = true, signUp = true, baseURL = base.info().project.use.baseURL } = {},
 ) {
   const { origin } = new URL(baseURL);
   const post = async (path, data) => {

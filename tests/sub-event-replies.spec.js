@@ -1,8 +1,7 @@
 // Covers sub-event answers in open, personal and host replies in both languages.
 // Run: pnpm test:browser tests/sub-event-replies.spec.js
-import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
-import { editorStep, newBrowser, newHost, replyStatus } from './browser-setup.js';
+import { editorStep, expect, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding' },

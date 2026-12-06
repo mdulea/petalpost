@@ -3,11 +3,10 @@
 // guest view of the published invitation lists each sub-event's name, date, time and venue, and its calendar file
 // has one entry for each sub-event; an invitation without sub-events shows no schedule, has one calendar entry and
 // takes a reply as before; no page breaks the Content-Security-Policy or throws.
-import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
 import { MAX_SUB_EVENTS } from '../public/js/invite.js';
 import { formatWhen } from '../public/js/templates.js';
-import { editorStep, newBrowser, newHost } from './browser-setup.js';
+import { editorStep, expect, newBrowser, newHost, test } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding', locale: 'en-US' },

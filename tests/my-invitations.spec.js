@@ -10,9 +10,18 @@
 // invitations lists it; after that claim, the same link shows another account that it no longer works; no page breaks
 // the Content-Security-Policy or throws.
 // Run: pnpm test:browser tests/my-invitations.spec.js
-import { expect, test } from '@playwright/test';
 import { LEGACY_PATH } from '../scripts/server.js';
-import { editorStep, emailLink, newBrowser, newHost, publish, signIn, signInOnPage } from './browser-setup.js';
+import {
+  editorStep,
+  emailLink,
+  expect,
+  newBrowser,
+  newHost,
+  publish,
+  signIn,
+  signInOnPage,
+  test,
+} from './browser-setup.js';
 
 const TITLE = 'Zoe turns 30';
 

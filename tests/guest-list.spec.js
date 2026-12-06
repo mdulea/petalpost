@@ -1,10 +1,10 @@
 // Covers invitation modes, guest-list management, switching modes and ended invitations in both languages.
 // Run: pnpm test:browser tests/guest-list.spec.js
-import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { startServer } from '../scripts/server.js';
 import {
   editorStep,
+  expect,
   filterParties,
   newBrowser,
   newHost,
@@ -12,6 +12,7 @@ import {
   openTracker,
   publish,
   replyStatus,
+  test,
 } from './browser-setup.js';
 
 // Retention deletes expired invitations across the database, so each retention test gets its own server.

@@ -1,6 +1,6 @@
 // On narrow occasion pages, the sample invitation opens from its template's default envelope.
 import './page.js';
-import { sealInitial, templateEnvelope } from './envelope.js';
+import { templateEnvelope } from './envelope.js';
 import { UI, normalizeLang } from './i18n.js';
 import { sealCard } from './opening.js';
 import { getTemplate } from './templates.js';
@@ -14,15 +14,7 @@ const mobile = matchMedia('(max-width: 720px)');
 function showEnvelope() {
   if (!mobile.matches) return;
   mobile.removeEventListener('change', showEnvelope);
-  sealCard(
-    card,
-    templateEnvelope(template),
-    sealInitial(card.querySelector('.invite-title').textContent),
-    UI[lang].opening,
-    {
-      focusOpen: false,
-    },
-  );
+  sealCard(card, templateEnvelope(template), '', UI[lang].opening, { focusOpen: false });
 }
 
 mobile.addEventListener('change', showEnvelope);

@@ -4,9 +4,8 @@
 // box misses its 1.5s shimmer before the invitation loads. Under reduced motion they fail when the capsule or the
 // shimmer animate.
 // Run: pnpm test:browser tests/feed.spec.js
-import { expect, test } from '@playwright/test';
 import { templatesFor } from '../public/js/templates.js';
-import { watch } from './browser-setup.js';
+import { expect, test, watch } from './browser-setup.js';
 
 // The capsule's box and the pressed button's box in a filter row, once no transition or animation runs.
 const capsuleAndPressed = (page, filter) =>

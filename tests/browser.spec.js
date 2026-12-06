@@ -1,27 +1,11 @@
-// Covers the public pages, gallery, editor, guest preview, localization and browser downloads.
+// Covers the public pages, editor, guest preview, localization and browser downloads.
 // Run: pnpm test:browser
 import { readFile } from 'node:fs/promises';
-import { expect, test } from '@playwright/test';
 import { ROUTE_PAIRS, canonicalPath } from '../public/js/i18n.js';
 import { HERO_TEMPLATES, RO_HERO_TEMPLATES, inviteColors, templatesFor } from '../public/js/templates.js';
 import { OCCASIONS } from '../scripts/occasions.js';
 import { OCCASIONS_RO } from '../scripts/occasions-ro.js';
-import { editorStep, watch } from './browser-setup.js';
-
-test('the landing page shows every English template', async ({ page }) => {
-  const problems = watch(page);
-  await page.goto('/');
-  await expect(page.locator('#gallery .card')).toHaveCount(templatesFor('en').length);
-  expect(problems).toEqual([]);
-});
-
-test('the landing filter shows only the chosen occasion', async ({ page }) => {
-  await page.goto('/');
-  await page.click('.filter[data-filter="Wedding"]');
-  await expect(page.locator('#gallery .card:visible')).toHaveCount(
-    templatesFor('en').filter((t) => t.category === 'Wedding').length,
-  );
-});
+import { editorStep, expect, skipOpening, test, watch } from './browser-setup.js';
 
 // Records each Web Animations API call on an element that matches selector as {id, category, keyframes, duration,
 // startedAt} in window.animations, where category is the element's data-category and startedAt is the
@@ -45,83 +29,6 @@ const recordAnimations = (page, selector) =>
     };
   }, selector);
 const recordedAnimations = (page) => page.evaluate(() => /** @type {any} */ (window).animations);
-const runningGalleryAnimations = (page) =>
-  page.evaluate(() => document.getElementById('gallery').getAnimations({ subtree: true }).length);
-const countOf = (category) => templatesFor('en').filter((t) => t.category === category).length;
-
-test('a category change fades the cards out over 150ms, then fades the new cards in and raises them 8px over 200ms', async ({
-  page,
-}) => {
-  await recordAnimations(page, '#gallery .card');
-  await page.goto('/');
-  await page.click('.filter[data-filter="Wedding"]');
-  await expect(page.locator('#gallery .card:visible')).toHaveCount(countOf('Wedding'));
-  await expect.poll(() => runningGalleryAnimations(page)).toBe(0);
-  const animations = await recordedAnimations(page);
-  const fadeOut = animations.filter((call) => call.duration === 150);
-  const fadeIn = animations.filter((call) => call.duration === 200);
-  expect(fadeOut.map((call) => call.keyframes)).toEqual(
-    Array(templatesFor('en').length).fill([{ opacity: 1 }, { opacity: 0 }]),
-  );
-  expect(fadeIn.map((call) => [call.category, call.keyframes])).toEqual(
-    Array(countOf('Wedding')).fill([
-      'Wedding',
-      [
-        { opacity: 0, transform: 'translateY(8px)' },
-        { opacity: 1, transform: 'none' },
-      ],
-    ]),
-  );
-  expect(animations).toHaveLength(fadeOut.length + fadeIn.length);
-  // The fade-in starts once the fade-out has run its 150ms.
-  const lastFadeOut = Math.max(...fadeOut.map((call) => call.startedAt));
-  expect(Math.min(...fadeIn.map((call) => call.startedAt)) - lastFadeOut).toBeGreaterThanOrEqual(140);
-});
-
-// The clicks land in one task, before any fade finishes, so only the last category may fade in.
-test('rapid category clicks end on the last category chosen with no animation left running', async ({ page }) => {
-  await recordAnimations(page, '#gallery .card');
-  await page.goto('/');
-  await page.evaluate(() => {
-    for (const category of ['Wedding', 'Brunch', 'All', 'Graduation', 'Birthday']) {
-      /** @type {HTMLElement} */ (document.querySelector(`.filter[data-filter="${category}"]`)).click();
-    }
-  });
-  await expect.poll(() => runningGalleryAnimations(page)).toBe(0);
-  const fadedIn = (await recordedAnimations(page)).filter((call) => call.duration === 200).map((call) => call.category);
-  expect(fadedIn).toEqual(Array(countOf('Birthday')).fill('Birthday'));
-  await expect(page.locator('#gallery .card:visible')).toHaveCount(countOf('Birthday'));
-  const shown = await page
-    .locator('#gallery .card:visible')
-    .evaluateAll((cards) => cards.map((card) => [card.dataset.category, getComputedStyle(card).opacity]));
-  expect(shown).toEqual(Array(countOf('Birthday')).fill(['Birthday', '1']));
-});
-
-test('under reduced motion a category change switches the cards without animation', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await recordAnimations(page, '#gallery .card');
-  await page.goto('/');
-  await page.click('.filter[data-filter="Wedding"]');
-  await expect(page.locator('#gallery .card:visible')).toHaveCount(countOf('Wedding'));
-  await page.click('.filter[data-filter="Brunch"]');
-  await expect(page.locator('#gallery .card:visible')).toHaveCount(countOf('Brunch'));
-  expect(await recordedAnimations(page)).toEqual([]);
-  expect(await runningGalleryAnimations(page)).toBe(0);
-});
-
-test('the Romanian landing page shows every Romanian template and filters local occasions', async ({ page }) => {
-  const problems = watch(page);
-  await page.goto('/ro/');
-  await expect(page.locator('#gallery .card')).toHaveCount(templatesFor('ro').length);
-  await page.click('.filter[data-filter="Botez"]');
-  await expect(page.locator('#gallery .card:visible')).toHaveCount(4);
-  await page.click('.filter[data-filter="Cununie"]');
-  await expect(page.locator('#gallery .card:visible')).toHaveCount(4);
-  await page.click('.filter[data-filter="Moț"]');
-  await expect(page.locator('#gallery .card:visible')).toHaveCount(4);
-  expect(problems).toEqual([]);
-});
-
 // The occasion pages, guides and About page load js/page.js for the icon sprite and the sample invite fit.
 for (const path of [
   'birthday-invitations.html',
@@ -229,6 +136,7 @@ test('a share link reveals the invitation once, fading it in and raising it 12px
   const link = await page.locator('#previewGuest').getAttribute('href');
 
   const guest = await (await browser.newContext()).newPage();
+  await skipOpening(guest);
   await recordAnimations(guest, '#previewCard');
   await guest.goto(link);
   await expect(guest.locator('h1')).toHaveText('Zoe turns 30');
@@ -272,6 +180,7 @@ test('a share link opens the guest view and its calendar file in another browser
   const link = await page.locator('#previewGuest').getAttribute('href');
 
   const guest = await (await browser.newContext()).newPage();
+  await skipOpening(guest);
   const problems = watch(guest);
   await guest.goto(link);
   await expect(guest.locator('body')).toHaveClass(/view-mode/);
@@ -297,6 +206,7 @@ async function countdownGuest(page, browser, editor, now, date = '2026-12-12') {
   await page.fill('#time', '14:00');
   const link = await page.locator('#previewGuest').getAttribute('href');
   const guest = await (await browser.newContext({ timezoneId: 'Europe/Bucharest' })).newPage();
+  await skipOpening(guest);
   await guest.clock.install({ time: new Date(now) });
   await guest.goto(link);
   await expect(guest.locator('h1')).toHaveText('Zoe turns 30');
@@ -423,10 +333,9 @@ test('the PNG download works with the text style and without a photo or an accou
   expect(problems).toEqual([]);
 });
 
-test('the hero sample link opens a client-only sample guest invitation with local RSVP handling', async ({
-  browser,
-}) => {
+test('the sample link opens a client-only sample guest invitation with local RSVP handling', async ({ browser }) => {
   const page = await (await browser.newContext()).newPage();
+  await skipOpening(page);
   const problems = watch(page);
   const apiRequests = [];
   page.on('request', (req) => {
@@ -434,8 +343,7 @@ test('the hero sample link opens a client-only sample guest invitation with loca
   });
 
   await recordAnimations(page, '#previewCard');
-  await page.goto('/');
-  await page.click('.hero a[href="editor.html?view=1&sample=1"]');
+  await page.goto('/editor.html?view=1&sample=1');
   await expect(page.locator('body')).toHaveClass(/view-mode/);
   await expect(page.locator('#previewCard .invite')).toBeVisible();
   await expect(page.locator('#sampleNotice')).toBeVisible();
@@ -760,6 +668,7 @@ test.describe('a Romanian browser', () => {
       expect(page.url()).toContain(path);
 
       const english = await (await browser.newContext({ locale: 'en-US' })).newPage();
+      await skipOpening(english);
       await english.goto(path);
       expect(await headLinks(page)).toEqual(await headLinks(english));
 
@@ -789,7 +698,7 @@ test.describe('a Romanian browser', () => {
     await expect(page.locator('.site-header')).toBeVisible();
     await expect(page.locator('.lang-banner')).toHaveCount(0);
     await page.goto('/');
-    await expect(page.locator('#gallery .card').first()).toBeVisible();
+    await expect(page.locator('#heroCards .hero-fan-card').first()).toBeVisible();
     await expect(page.locator('.lang-banner')).toHaveCount(0);
     expect(problems).toEqual([]);
   });
@@ -816,6 +725,7 @@ test.describe('a Romanian browser', () => {
 
 test('an English browser sees no Romanian banner on a paired English page', async ({ browser }) => {
   const page = await (await browser.newContext({ locale: 'en-US' })).newPage();
+  await skipOpening(page);
   for (const [path] of PAIRED) {
     await page.goto(path);
     await expect(page.locator('.site-header')).toBeVisible();

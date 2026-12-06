@@ -31,8 +31,9 @@
           ><span class="brand-name">Petalpost</span></a
         >
         <nav class="nav" aria-label="Navigare principală">
-          <a class="nav-link" href="/ro/ocazii.html">Ocazii</a><a class="nav-link" href="/ro/modele.html">Modele</a
-          ><a class="nav-link" href="/ro/text-invitatii.html">Ghiduri</a>
+          <a class="nav-link" href="/ro/ocazii.html">Ocazii</a
+          ><a class="nav-link" href="/ro/text-invitatii.html">Ghiduri</a
+          ><a class="nav-link" href="/ro/despre.html#cum-functioneaza">Cum funcționează</a>
         </nav>
         <div class="header-actions">
           <a class="pill pill-lang" href="/manage.html" hreflang="en" lang="en" aria-label="English">EN</a>
@@ -182,35 +183,52 @@
         </div>
 
         <div class="tab-panel overview-body" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
-          <div>
-            <section class="panel overview" id="overview" aria-labelledby="h-overview">
-              <h2 id="h-overview">Rezumatul răspunsurilor</h2>
-              <ul class="overview-totals" id="overviewTotals"></ul>
-              <div class="overview-ring">
-                <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
-                  <circle class="ring-track" cx="60" cy="60" r="52" />
-                  <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="52" />
-                </svg>
-                <p class="ring-center" id="ringCenter">
-                  <strong id="ringPercent"></strong><span id="ringLabel"></span>
-                </p>
+          <div class="dashboard-head">
+            <p class="dashboard-sub">Panoul gazdei</p>
+            <div class="reply-actions quick-actions">
+              <button class="btn btn-primary btn-small" type="button" id="quickShare">
+                <svg class="icon"><use href="#i-link" /></svg>Distribuie linkul invitației
+              </button>
+              <button class="btn btn-primary btn-small" type="button" id="quickUpdate" hidden>
+                <svg class="icon"><use href="#i-send" /></svg>Scrie un mesaj
+              </button>
+              <button class="btn btn-ghost btn-small" type="button" id="quickReminders" hidden>
+                <svg class="icon"><use href="#i-send" /></svg>Trimite mementouri
+              </button>
+              <button class="btn btn-ghost btn-small" type="button" id="quickPng">
+                <svg class="icon"><use href="#i-download" /></svg>Descarcă PNG
+              </button>
+              <a class="btn btn-ghost btn-small" href="#" id="quickEdit"
+                ><svg class="icon"><use href="#i-pen" /></svg>Editează invitația</a
+              >
+            </div>
+          </div>
+
+          <section class="overview" id="overview" aria-labelledby="h-overview">
+            <h2 class="visually-hidden" id="h-overview">Rezumatul răspunsurilor</h2>
+            <ul class="overview-totals" id="overviewTotals"></ul>
+          </section>
+
+          <div class="dashboard-grid">
+            <section class="panel breakdown" aria-labelledby="h-breakdown">
+              <h2 id="h-breakdown">Situația confirmărilor</h2>
+              <div class="breakdown-body">
+                <div class="overview-ring">
+                  <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+                    <circle class="ring-track" cx="60" cy="60" r="44" />
+                    <g id="ringSegments"></g>
+                  </svg>
+                  <p class="ring-center" id="ringCenter">
+                    <strong id="ringPercent"></strong><span id="ringLabel"></span>
+                  </p>
+                </div>
+                <ul class="breakdown-legend" id="breakdownLegend"></ul>
               </div>
-              <div class="reply-actions quick-actions">
-                <button class="btn btn-primary btn-small" type="button" id="quickShare">
-                  <svg class="icon"><use href="#i-link" /></svg>Distribuie linkul invitației
-                </button>
-                <button class="btn btn-ghost btn-small" type="button" id="quickPng">
-                  <svg class="icon"><use href="#i-download" /></svg>Descarcă PNG
-                </button>
-                <button class="btn btn-ghost btn-small" type="button" id="quickUpdate" hidden>
-                  <svg class="icon"><use href="#i-send" /></svg>Scrie un mesaj
-                </button>
-                <button class="btn btn-ghost btn-small" type="button" id="quickReminders" hidden>
-                  <svg class="icon"><use href="#i-send" /></svg>Trimite mementouri
-                </button>
-              </div>
-              <h3 id="h-recent-replies">Răspunsuri recente</h3>
-              <ul class="reply-list" id="recentReplies" aria-labelledby="h-recent-replies"></ul>
+            </section>
+
+            <section class="panel recent" aria-labelledby="h-recent-replies">
+              <h2 id="h-recent-replies">Răspunsuri recente</h2>
+              <ul class="recent-list" id="recentReplies" aria-labelledby="h-recent-replies"></ul>
               <p class="hint" id="noRecentReplies" hidden>Încă nu există răspunsuri.</p>
             </section>
 
@@ -219,10 +237,13 @@
               <p class="hint" id="deadlineCountdown" hidden></p>
               <p class="hint" id="deletionCountdown" hidden></p>
             </section>
-          </div>
 
-          <div class="preview-stage">
-            <div class="preview-card" id="managePreview"></div>
+            <section class="panel dashboard-card" aria-labelledby="h-your-invitation">
+              <h2 id="h-your-invitation">Invitația ta</h2>
+              <div class="preview-stage">
+                <div class="preview-card" id="managePreview"></div>
+              </div>
+            </section>
           </div>
         </div>
 
@@ -609,6 +630,7 @@
           ><a href="/ro/invitatii-absolvire.html">Invitații de absolvire</a
           ><a href="/ro/invitatii-baby-shower.html">Invitații de baby shower</a
           ><a href="/ro/invitatii-brunch.html">Invitații de brunch</a>
+          <a href="/ro/modele.html">Toate modelele</a>
         </div>
         <div class="footer-group">
           <p class="footer-title">Ghiduri</p>

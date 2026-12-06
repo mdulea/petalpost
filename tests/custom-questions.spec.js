@@ -4,9 +4,8 @@
 // optional, and the reply edit link shows the answer again; the management page lists each answer, and its CSV has a
 // column for each question; no page breaks the Content-Security-Policy or throws.
 // Run: pnpm test:browser tests/custom-questions.spec.js
-import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
-import { editorStep, newBrowser, newHost } from './browser-setup.js';
+import { editorStep, expect, newBrowser, newHost, test } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding' },

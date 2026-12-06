@@ -1,4 +1,5 @@
-// The generated directory groups every current occasion by language and links to the existing pages.
+// The generated directory groups every current occasion by language and links to the existing pages. Each directory
+// card has its botanical artwork, its plural name, tag and line, and Explore designs, as on desktop screen 02.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { generatePages } from '../scripts/pages.js';
@@ -39,6 +40,27 @@ test('Both occasion directories link to each occasion in their language', async 
       [...main.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map((match) => match[1]),
       expected,
     );
+  }
+});
+
+test('Each directory card has artwork, a plural name, a tag, a line and Explore designs', async () => {
+  const pages = await generatePages();
+  for (const [file, explore, first] of [
+    ['public/occasions.html', 'Explore designs', 'Weddings'],
+    ['public/ro/ocazii.html', 'Vezi modelele', 'Nunți'],
+  ]) {
+    const cards = [...pages.get(file).matchAll(/<a class="occasion-directory-card[\s\S]*?<\/a\s*>/g)].map(
+      ([card]) => card,
+    );
+    assert.equal(cards.length, file.includes('/ro/') ? 9 : 6, file);
+    for (const card of cards) {
+      assert.match(card, /class="occasion-directory-art">\s*<svg[^>]*viewBox="0 0 330 220"/, file);
+      assert.match(card, /class="occasion-directory-thumb"/, file);
+      assert.match(card, /<span class="occasion-directory-tag">[^<]+<\/span\s*>/, file);
+      assert.match(card, /<p class="occasion-directory-line">[^<]+<\/p\s*>/, file);
+      assert.match(card, new RegExp(`class="occasion-directory-go"\\s*>\\s*${explore}`), file);
+    }
+    assert.match(cards[0], new RegExp(`<h2>\\s*${first}\\s*</h2>`), file);
   }
 });
 

@@ -1,9 +1,9 @@
 // Covers publishing, replying, tracker updates, error states, sharing and browser privacy behavior.
 // Run: pnpm test:browser
-import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
 import {
   editorStep,
+  expect,
   newBrowser,
   newHost,
   openGuest,
@@ -13,6 +13,8 @@ import {
   recordedAnimations,
   reply,
   signIn,
+  skipOpening,
+  test,
   watch,
 } from './browser-setup.js';
 
@@ -250,7 +252,10 @@ test('once the envelope is skipped, sending or changing a reply does not animate
   const sam = await newBrowser(browser);
   await recordAnimations(sam.page, '#previewCard');
   await sam.page.goto(invitation);
+  // The test presses the skip button itself.
+  await sam.page.removeLocatorHandler(sam.page.locator('.opening-screen'));
   await sam.page.click('.opening-skip');
+  await expect(sam.page.locator('.opening-screen')).toHaveCount(0);
   await reply(sam.page, { name: 'Sam' });
   await reply(sam.page, { name: 'Sam Lee', heading: 'Reply updated' });
   await expect
@@ -704,10 +709,10 @@ test('a guest sees the free templates prompt once from page load, and the host n
   await expect(prompt).toHaveCount(1);
   await expect(prompt).toBeVisible();
   const ctaLink = guest.page.locator('#replyCta a');
-  await expect(ctaLink).toHaveAttribute('href', '/?from=invite#templates');
+  await expect(ctaLink).toHaveAttribute('href', '/occasions.html?from=invite');
   await ctaLink.click();
-  await expect(guest.page).toHaveURL(/\/\?from=invite#templates$/);
-  await expect(guest.page.locator('#gallery .card').first()).toBeVisible();
+  await expect(guest.page).toHaveURL(/\/occasions\.html\?from=invite$/);
+  await expect(guest.page.locator('.occasion-directory-card').first()).toBeVisible();
   expect([...host.problems, ...guest.problems]).toEqual([]);
 });
 
@@ -874,6 +879,7 @@ async function stubbedBrowser(browser, ...scripts) {
   const context = await browser.newContext();
   for (const script of [stubShare, ...scripts]) await context.addInitScript(script);
   const page = await context.newPage();
+  await skipOpening(page);
   await signIn(page);
   return { page, problems: watch(page), counts: recordCounts(page) };
 }
@@ -1067,7 +1073,7 @@ test('Romanian publishing, guest RSVP and management keep links and copy in Roma
   const guest = await newBrowser(browser);
   await openGuest(guest.page, invitation, 'openReply');
   await expect(guest.page.locator('h1')).toHaveText('Botezul lui Matei');
-  await expect(guest.page.locator('#replyCta a')).toHaveAttribute('href', '/ro/?from=invite#templates');
+  await expect(guest.page.locator('#replyCta a')).toHaveAttribute('href', '/ro/ocazii.html?from=invite');
   await guest.page.fill('#guestName', 'Ștefan');
   await guest.page.fill('#partySize', '2');
   await guest.page.fill('#guestNote', 'Venim; mulțumim!');
@@ -1155,11 +1161,15 @@ test('with storage blocked, the tracker loads and the home pages work', async ({
   );
   await openTracker(blocked.page, manage);
   await expect(blocked.page.locator('#manageHeading')).toHaveText('Zoe turns 30');
-  for (const path of ['/', '/ro/']) {
+  for (const [path, directory] of [
+    ['/', '/occasions.html'],
+    ['/ro/', '/ro/ocazii.html'],
+  ]) {
     await blocked.page.goto(path);
-    await expect(blocked.page.locator('#gallery .card').first()).toBeVisible();
-    await blocked.page.locator('#filters .filter').nth(1).click();
-    await expect(blocked.page.locator('#filters .filter').nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(blocked.page.locator('#heroCards .hero-fan-card')).toHaveCount(3);
+    await expect(blocked.page.locator('#heroCards .hero-fan-card').first()).toBeVisible();
+    await blocked.page.locator(`.hero a[href="${directory}"]`).click();
+    await expect(blocked.page.locator('.occasion-directory-card').first()).toBeVisible();
   }
   expect([...host.problems, ...blocked.problems]).toEqual([]);
 });

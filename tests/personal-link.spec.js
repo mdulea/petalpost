@@ -1,7 +1,6 @@
 // Covers personal links, guest-list filters, reply changes, revocation and regeneration.
 // Run: pnpm test:browser tests/personal-link.spec.js
-import { expect, test } from '@playwright/test';
-import { editorStep, filterParties, newBrowser, newHost, replyStatus } from './browser-setup.js';
+import { editorStep, expect, filterParties, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
 
 const COPY = {
   en: {

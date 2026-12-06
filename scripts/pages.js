@@ -1,8 +1,8 @@
 // Generates the site HTML that crawlers must read without running JavaScript, from the template catalog,
 // scripts/occasions.js and scripts/occasions-ro.js: one page per occasion in English and Romanian, and the
 // regions between <!-- generated:NAME --> and <!-- /generated:NAME --> markers in public/ and public/ro/ pages, which
-// are the hreflang links, JSON-LD structured data, landing galleries, landing template counts, the template feed
-// filters and cards, occasion links, guide outlines and every page header and footer.
+// are the hreflang links, JSON-LD structured data, the template feed filters and cards, the occasions directory, guide
+// outlines and every page header and footer.
 // It also writes sitemap.xml with every indexed page and its lastmod date. scripts/lastmod.json keeps each indexed
 // page's date with a fingerprint of its content: the page text outside its generated regions, or the copy and example
 // of an occasion page. A page whose fingerprint changed gets today's UTC date. Changes inside a generated region,
@@ -41,6 +41,7 @@ import {
 import { OCCASIONS } from './occasions.js';
 import { OCCASIONS_RO } from './occasions-ro.js';
 import { occasionExample, suiteOf } from './occasion-suites.js';
+import { DIRECTORY_COPY, hasTopMotif, occasionArt, occasionThumb } from './occasion-art.js';
 
 const repo = new URL('../', import.meta.url);
 const root = new URL('public/', repo);
@@ -62,8 +63,8 @@ const PAGE_COPY = {
     navLabel: 'Main',
     navLinks: [
       { href: pagePath('occasions', 'en'), label: 'Occasions' },
-      { href: '/templates.html', label: 'Templates' },
       { href: '/invitation-wording.html', label: 'Guides' },
+      { href: '/about.html#how-it-works', label: 'How it works' },
     ],
     makeYourOwn: 'Make your own',
     editorHref: '/editor.html',
@@ -79,6 +80,7 @@ const PAGE_COPY = {
     footerTagline: 'Petalpost. Made for the people you love to gather.',
     footerNavLabel: 'Footer',
     footerOccasions: 'Occasions',
+    footerTemplates: { href: '/templates.html', label: 'All templates' },
     footerGuides: 'Guides',
     footerGuideLinks: [
       { href: '/invitation-wording.html', label: 'Invitation wording' },
@@ -116,8 +118,8 @@ const PAGE_COPY = {
     navLabel: 'Navigare principală',
     navLinks: [
       { href: pagePath('occasions', 'ro'), label: 'Ocazii' },
-      { href: '/ro/modele.html', label: 'Modele' },
       { href: '/ro/text-invitatii.html', label: 'Ghiduri' },
+      { href: '/ro/despre.html#cum-functioneaza', label: 'Cum funcționează' },
     ],
     makeYourOwn: 'Creează invitația',
     editorHref: '/ro/editor.html',
@@ -133,6 +135,7 @@ const PAGE_COPY = {
     footerTagline: 'Petalpost. Făcut pentru oamenii pe care îi aduni cu drag.',
     footerNavLabel: 'Subsol',
     footerOccasions: 'Ocazii',
+    footerTemplates: { href: '/ro/modele.html', label: 'Toate modelele' },
     footerGuides: 'Ghiduri',
     footerGuideLinks: [
       { href: '/ro/text-invitatii.html', label: 'Texte pentru invitații' },
@@ -239,15 +242,18 @@ const SHARED_OCCASIONS = ['Wedding', 'Birthday', 'Baby shower', 'Brunch', 'Gradu
 function occasionDirectory(file) {
   const lang = fileLang(file);
   const occasions = OCCASIONS_BY_LANG[lang];
-  const templates = templatesFor(lang);
+  const copy = DIRECTORY_COPY[lang];
   const categories = [...SHARED_OCCASIONS, ...categoriesFor(lang).filter((c) => !SHARED_OCCASIONS.includes(c))];
   return categories
     .map((category) => {
-      const { art, colors } = templates.find((template) => template.category === category);
-      return `<a class="occasion-directory-card" href="${canonicalPath(occasions[category].file)}">
-        <div class="occasion-directory-art" style="--occasion-paper:${colors.bg}">${art}</div>
-        <h2>${categoryLabel(category, lang)}</h2>
-        <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+      const [heading, tag, line] = copy.cards[category] ?? [categoryLabel(category, lang), '', ''];
+      const motif = hasTopMotif(category) ? ' occasion-directory-card--motif' : '';
+      return `<a class="occasion-directory-card${motif}" href="${canonicalPath(occasions[category].file)}">
+        <div class="occasion-directory-art">${occasionArt(category)}${occasionThumb(category)}</div>
+        <h2>${heading}</h2>
+        ${tag ? `<span class="occasion-directory-tag">${tag}</span>` : ''}
+        ${line ? `<p class="occasion-directory-line">${line}</p>` : ''}
+        <span class="occasion-directory-go">${copy.explore}<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span>
       </a>`;
     })
     .join('');
@@ -328,6 +334,7 @@ const footer = (lang) => {
       <div class="footer-group">
         <p class="footer-title">${copy.footerOccasions}</p>
         ${categories.map((c) => `<a href="${canonicalPath(occasions[c].file)}">${occasions[c].heading}</a>`).join('')}
+        <a href="${copy.footerTemplates.href}">${copy.footerTemplates.label}</a>
       </div>
       <div class="footer-group">
         <p class="footer-title">${copy.footerGuides}</p>
@@ -440,18 +447,8 @@ const REGIONS = {
   header,
   hreflang: (file) => hreflangLinks(file),
   structured: structuredData,
-  gallery: (file) => {
-    const lang = fileLang(file);
-    return templatesFor(lang)
-      .map((t) => card(t, lang))
-      .join('');
-  },
   feed,
   directory: occasionDirectory,
-  occasions: (file) => {
-    const lang = fileLang(file);
-    return occasionLinks(categoriesFor(lang), lang);
-  },
   footer: (file) => footer(fileLang(file)),
   outline: guideOutline,
 };

@@ -58,8 +58,9 @@
           ><span class="brand-name">Petalpost</span></a
         >
         <nav class="nav" aria-label="Navigare principală">
-          <a class="nav-link" href="/ro/ocazii.html">Ocazii</a><a class="nav-link" href="/ro/modele.html">Modele</a
-          ><a class="nav-link" href="/ro/text-invitatii.html">Ghiduri</a>
+          <a class="nav-link" href="/ro/ocazii.html">Ocazii</a
+          ><a class="nav-link" href="/ro/text-invitatii.html">Ghiduri</a
+          ><a class="nav-link" href="/ro/despre.html#cum-functioneaza">Cum funcționează</a>
         </nav>
         <div class="header-actions">
           <a class="pill pill-lang" href="/editor.html" hreflang="en" lang="en" aria-label="English">EN</a>
@@ -137,31 +138,80 @@
         </div>
       </div>
 
+      <div class="studio-bar owner-only">
+        <p class="studio-crumb">
+          <span class="studio-crumb-root">Studio</span><span aria-hidden="true">/</span><span>Ciornă</span
+          ><span class="studio-saved" id="studioSaved" role="status">Salvat</span>
+        </p>
+        <div class="studio-tools">
+          <div class="studio-group">
+            <button class="studio-tool" type="button" id="undo" aria-label="Anulează" disabled>
+              <svg class="icon"><use href="#i-undo" /></svg>
+            </button>
+            <button class="studio-tool" type="button" id="redo" aria-label="Refă" disabled>
+              <svg class="icon"><use href="#i-redo" /></svg>
+            </button>
+          </div>
+          <div class="studio-group" role="group" aria-label="Mărire">
+            <button class="studio-tool" type="button" id="zoomOut" aria-label="Micșorează">
+              <svg class="icon"><use href="#i-minus" /></svg>
+            </button>
+            <output class="studio-zoom" id="zoomLevel">100%</output>
+            <button class="studio-tool" type="button" id="zoomIn" aria-label="Mărește">
+              <svg class="icon"><use href="#i-plus" /></svg>
+            </button>
+          </div>
+          <div class="studio-group" role="group" aria-label="Dimensiunea previzualizării">
+            <button
+              class="studio-tool"
+              type="button"
+              data-device="desktop"
+              aria-label="Previzualizare pe desktop"
+              aria-pressed="true"
+            >
+              <svg class="icon"><use href="#i-monitor" /></svg>
+            </button>
+            <button
+              class="studio-tool"
+              type="button"
+              data-device="phone"
+              aria-label="Previzualizare pe telefon"
+              aria-pressed="false"
+            >
+              <svg class="icon"><use href="#i-phone" /></svg>
+            </button>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-small studio-review" type="button" id="studioReview">
+          <svg class="icon"><use href="#i-share" /></svg>Verifică și distribuie
+        </button>
+      </div>
+
       <nav class="editor-steps owner-only" id="steps" aria-label="Pașii editorului">
         <ol class="step-list">
           <li>
             <button class="editor-step" type="button" data-step="design" aria-current="step">
-              <span class="step-number">1</span>Design
+              <svg class="icon step-icon"><use href="#i-pen" /></svg><span class="step-number">1</span>Design
             </button>
           </li>
           <li>
             <button class="editor-step" type="button" data-step="details">
-              <span class="step-number">2</span>Detalii
+              <svg class="icon step-icon"><use href="#i-calendar" /></svg><span class="step-number">2</span>Detalii
             </button>
           </li>
           <li>
             <button class="editor-step" type="button" data-step="rsvp">
-              <span class="step-number">3</span>Confirmări
+              <svg class="icon step-icon"><use href="#i-list" /></svg><span class="step-number">3</span>Confirmări
             </button>
           </li>
           <li>
             <button class="editor-step" type="button" data-step="envelope">
-              <span class="step-number">4</span>Plic
+              <svg class="icon step-icon"><use href="#i-mail" /></svg><span class="step-number">4</span>Plic
             </button>
           </li>
           <li>
             <button class="editor-step" type="button" data-step="review">
-              <span class="step-number">5</span>Verificare
+              <svg class="icon step-icon"><use href="#i-eye" /></svg><span class="step-number">5</span>Verificare
             </button>
           </li>
         </ol>
@@ -392,7 +442,18 @@
             <div class="field" role="radiogroup" aria-labelledby="h-emblem" aria-describedby="emblemHint">
               <span class="field-label" id="h-emblem">Emblemă</span>
               <div class="envelope-options" data-envelope-choices="emblem"></div>
-              <span class="hint" id="emblemHint">Inițiala este prima literă din numele evenimentului.</span>
+              <span class="hint" id="emblemHint">Inițialele apar pe sigiliu cu emblema Inițiale.</span>
+            </div>
+            <div class="field">
+              <label for="sealInitials">Inițialele de pe sigiliu</label>
+              <input
+                class="input"
+                id="sealInitials"
+                maxlength="3"
+                data-envelope="initials"
+                aria-describedby="sealInitialsHint"
+              />
+              <span class="hint" id="sealInitialsHint">Până la 3 caractere, de exemplu C&amp;I.</span>
             </div>
           </section>
         </div>
@@ -473,10 +534,27 @@
         </div>
       </form>
 
+      <aside class="studio-props owner-only" id="studioProps" aria-label="Proprietățile textului">
+        <section class="panel" id="blocks-panel" aria-labelledby="h-blocks">
+          <h2 id="h-blocks">
+            <svg class="icon"><use href="#i-list" /></svg>Blocuri de text
+          </h2>
+          <ul class="block-list" id="blockList"></ul>
+        </section>
+      </aside>
+
       <div class="preview-col" id="preview">
         <p class="sample-notice" id="sampleNotice" hidden></p>
         <figure class="envelope-stage" id="envelopeStage" hidden>
           <div class="envelope-preview" id="envelopePreview" role="img"></div>
+          <button
+            class="btn btn-ghost btn-small envelope-toggle"
+            type="button"
+            id="envelopeToggle"
+            aria-pressed="false"
+          >
+            <svg class="icon"><use href="#i-mail" /></svg><span>Arată sigilat</span>
+          </button>
         </figure>
         <div class="preview-pair">
           <figure class="preview-stage">
@@ -616,7 +694,7 @@
               Organizezi un eveniment? Creează gratuit o invitație, apoi public-o cu un cont gratuit ca să primești
               confirmări.
             </p>
-            <a class="btn btn-ghost btn-small" href="/ro/?from=invite#templates">
+            <a class="btn btn-ghost btn-small" href="/ro/ocazii.html?from=invite">
               <svg class="icon"><use href="#i-pen" /></svg>Vezi modelele gratuite
             </a>
           </div>
@@ -646,6 +724,7 @@
           ><a href="/ro/invitatii-absolvire.html">Invitații de absolvire</a
           ><a href="/ro/invitatii-baby-shower.html">Invitații de baby shower</a
           ><a href="/ro/invitatii-brunch.html">Invitații de brunch</a>
+          <a href="/ro/modele.html">Toate modelele</a>
         </div>
         <div class="footer-group">
           <p class="footer-title">Ghiduri</p>

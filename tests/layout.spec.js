@@ -2,8 +2,7 @@
 // WebKit emulates an iPhone, so it skips viewports that no iPhone or iPad has.
 // Run: pnpm test:browser
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
-import { editorStep, newBrowser, openGuest, openTracker, publish, signIn } from './browser-setup.js';
+import { editorStep, expect, newBrowser, openGuest, openTracker, publish, signIn, test } from './browser-setup.js';
 
 const CSS = readFileSync(new URL('../public/css/styles.css', import.meta.url), 'utf8');
 const BREAKPOINTS = [...CSS.matchAll(/\((max|min)-width:\s*(\d+)px\)/g)].flatMap(([, side, px]) =>

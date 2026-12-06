@@ -1,7 +1,7 @@
 // Invite records, share links and the calendar file. No DOM access, so tests/check-invite.js runs it in Node.
 
 import { eventFields, isValidDate } from './countdown.js';
-import { ENVELOPE_STYLE } from './envelope.js';
+import { ENVELOPE_STYLE, sealInitials } from './envelope.js';
 import { UI, localeOf, normalizeLang } from './i18n.js';
 import {
   fromBase64url,
@@ -205,7 +205,7 @@ function makeBlockStyle(source) {
   return Object.keys(style).length ? style : null;
 }
 
-// The valid properties of an untrusted envelope style, or null when none is valid.
+// The valid properties of an untrusted envelope style, with valid initials trimmed, or null when none is valid.
 function makeEnvelope(source) {
   if (!source || typeof source !== 'object') return null;
   const envelope = Object.fromEntries(
@@ -213,6 +213,8 @@ function makeEnvelope(source) {
       .filter((p) => ENVELOPE_STYLE[p].includes(source[p]))
       .map((p) => [p, source[p]]),
   );
+  const initials = sealInitials(source.initials);
+  if (initials) envelope.initials = initials;
   return Object.keys(envelope).length ? envelope : null;
 }
 
@@ -289,10 +291,10 @@ export function setTextStyle(state, block, property, value, lang = 'en') {
   return true;
 }
 
-// Editor input for one envelope style property, through the same rules as makeInviteData. An empty value gives the
-// property back to the template. Returns false for an unknown property.
+// Editor input for one envelope style property or the seal initials, through the same rules as makeInviteData. An
+// empty value gives the property back to the template and clears the initials. Returns false for an unknown property.
 export function setEnvelope(state, property, value, lang = 'en') {
-  if (!Object.hasOwn(ENVELOPE_STYLE, property)) return false;
+  if (!Object.hasOwn(ENVELOPE_STYLE, property) && property !== 'initials') return false;
   state.d = makeInviteData(
     getTemplate(state.t, lang),
     { ...state.d, envelope: { ...state.d.envelope, [property]: value } },
@@ -484,7 +486,8 @@ function restoreInvite(value, lang = 'en') {
 // TEXT_BLOCKS, each a non-empty object of TEXT_STYLE properties with values from their lists. Empty styles leave the
 // key out of the result, and a page loaded before styles existed sends none. d may also hold envelope: a non-empty
 // object of ENVELOPE_STYLE properties with values from their lists, and a page loaded before envelopes existed sends
-// none.
+// none. The envelope may also hold initials: 1 to SEAL_INITIALS_LIMIT characters of trimmed text without control
+// characters.
 export function readPublished(value, { draft = false } = {}) {
   if (!value || typeof value !== 'object' || !TEMPLATES.some((t) => t.id === value.t)) return null;
   const s = value.d;
@@ -536,10 +539,13 @@ export function readPublished(value, { draft = false } = {}) {
     Object.entries(styles).every(([block, style]) => TEXT_BLOCKS.includes(block) && validStyle(style));
   if (!validStyles) return null;
   const hasEnvelope = Object.hasOwn(s, 'envelope');
-  // makeEnvelope keeps only valid properties, so an envelope is valid when it keeps every one of them.
+  // makeEnvelope keeps only valid properties, so an envelope is valid when it keeps every one of them unchanged.
   const envelope = makeEnvelope(s.envelope);
   const validEnvelope =
-    envelope && !Array.isArray(s.envelope) && Object.keys(envelope).length === Object.keys(s.envelope).length;
+    envelope &&
+    !Array.isArray(s.envelope) &&
+    Object.keys(envelope).length === Object.keys(s.envelope).length &&
+    envelope.initials === s.envelope.initials;
   if (hasEnvelope && !validEnvelope) return null;
   const d = {};
   [...FIELDS, 'accent'].forEach((f) => {

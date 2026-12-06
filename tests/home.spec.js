@@ -1,15 +1,13 @@
-// Fails when the shared header or the home page carousel breaks in Chromium. The header checks fail when the English or
-// Romanian header misses a link to Occasions, Templates, Guides, the other language, the sign-in page or the editor, a
-// home page lacks the Occasions or Templates target, or the header does not shrink from 96px to 60px past 60px of
-// scroll, moves the page below it, or misses its 250ms ease-out. The carousel checks fail when it misses one design per
-// occasion, the Next and Previous buttons or the arrow keys do not bring a design to the front and announce it, the
-// side cards are not faded to 40%, tilted 3 degrees, scaled to 0.95 and inert, the cards do not move on the motion
-// sheet's spring or the carousel does not enter on cubic-bezier(0.16, 1, 0.3, 1), a touch swipe of 120px does not show
-// the next design or a shorter one does, or the cursor parallax runs on a touch screen or does not run with a mouse.
-// Under reduced motion they fail when the header, the carousel or the parallax animate.
+// Fails when the shared header or the home page hero breaks in Chromium. The header checks fail when the English or
+// Romanian header misses a link to Occasions, Guides, How it works, the other language, the sign-in page or the editor,
+// or the header does not shrink from 96px to 60px past 60px of scroll, moves the page below it, or misses its 250ms
+// ease-out. The hero checks fail when the home page shows more than the hero of desktop screen 01, Browse designs does
+// not open the occasions directory, the fan misses its three botanical cards, its envelope or its reply card, the cards
+// do not rise in on cubic-bezier(0.16, 1, 0.3, 1), or the cursor parallax runs on a touch screen or does not run with a
+// mouse. Under reduced motion they fail when the header, the fan or the parallax animate.
 // Run: pnpm test:browser tests/home.spec.js
 import { devices, expect, test } from '@playwright/test';
-import { categoriesFor } from '../public/js/templates.js';
+import { HERO_FAN } from '../public/js/templates.js';
 import { watch } from './browser-setup.js';
 
 const HEADERS = [
@@ -17,8 +15,8 @@ const HEADERS = [
     path: '/',
     links: [
       ['Occasions', '/occasions.html'],
-      ['Templates', '/templates.html'],
       ['Guides', '/invitation-wording.html'],
+      ['How it works', '/about.html#how-it-works'],
       ['Română', '/ro/'],
       ['Sign in', '/sign-in.html'],
       ['Make your own', '/editor.html'],
@@ -28,8 +26,8 @@ const HEADERS = [
     path: '/ro/',
     links: [
       ['Ocazii', '/ro/ocazii.html'],
-      ['Modele', '/ro/modele.html'],
       ['Ghiduri', '/ro/text-invitatii.html'],
+      ['Cum funcționează', '/ro/despre.html#cum-functioneaza'],
       ['English', '/'],
       ['Conectare', '/ro/autentificare.html'],
       ['Creează invitația', '/ro/editor.html'],
@@ -45,8 +43,8 @@ for (const { path, links } of HEADERS) {
     for (const [name, href] of links) {
       await expect(header.getByRole('link', { name, exact: true })).toHaveAttribute('href', href);
     }
-    await expect(page.locator('#occasions .chip-link')).toHaveCount(categoriesFor(path === '/' ? 'en' : 'ro').length);
-    await expect(page.locator('#templates')).toBeVisible();
+    await expect(page.locator('#main > section')).toHaveCount(1);
+    await expect(page.locator('#heroCards .hero-fan-card')).toHaveCount(3);
     expect(problems).toEqual([]);
   });
 }
@@ -85,90 +83,44 @@ test('the header shrinks from 96px to 60px past 60px of scroll in 250ms without 
   }
 });
 
-// The slot, opacity, inert state and transform matrix of every carousel card once no animation runs.
-const cards = (page) =>
-  page.evaluate(async () => {
-    await Promise.allSettled(document.getAnimations().map((a) => a.finished));
-    return [...document.querySelectorAll('#carouselTrack > .invite-wrap')].map((card) => ({
-      slot: card.getAttribute('data-slot'),
-      inert: /** @type {HTMLElement} */ (card).inert,
-      opacity: getComputedStyle(card).opacity,
-      transform: getComputedStyle(card).transform,
-    }));
-  });
-
-// The rotation in degrees and the scale of a 2D transform matrix.
-const tiltAndScale = (transform) => {
-  const [a, b] = transform.slice('matrix('.length, -1).split(',').map(Number);
-  return [Math.round((Math.atan2(b, a) * 180) / Math.PI), Math.round(Math.hypot(a, b) * 100) / 100];
-};
-
-test('the carousel brings each design to the front on its spring and fades, tilts and disables the side cards', async ({
+test('the hero fans out three botanical cards in front of the envelope and links to the occasions', async ({
   page,
 }) => {
   const problems = watch(page);
+  await page.setViewportSize({ width: 1376, height: 768 });
   await page.goto('/');
-  const count = categoriesFor('en').length;
-  const carousel = page.locator('#carousel');
-  await expect(carousel).toHaveCSS('animation-timing-function', 'cubic-bezier(0.16, 1, 0.3, 1)');
-  let shown = await cards(page);
-  expect(shown.map((c) => c.slot)).toEqual(['0', '1', '2', '2', '-2', '-1']);
-  expect(shown.map((c) => c.inert)).toEqual([false, true, true, true, true, true]);
-  expect(shown[0].transform).toBe('none');
-  expect(shown[0].opacity).toBe('1');
-  expect([shown[1].opacity, ...tiltAndScale(shown[1].transform)]).toEqual(['0.4', 3, 0.95]);
-  expect([shown[5].opacity, ...tiltAndScale(shown[5].transform)]).toEqual(['0.4', -3, 0.95]);
-  const easing = await page
-    .locator('#carouselTrack > .invite-wrap')
-    .first()
-    .evaluate((el) => getComputedStyle(el).transitionTimingFunction);
-  expect(easing).toMatch(/^linear\(0[ ,]/);
-
-  await page.getByRole('button', { name: 'Next design' }).click();
-  shown = await cards(page);
-  expect(shown.map((c) => c.slot)).toEqual(['-1', '0', '1', '2', '2', '-2']);
-  await expect(page.locator('#carouselStatus')).toHaveText(`Design 2 of ${count}: Wedding`);
-  await page.keyboard.press('ArrowLeft');
-  await page.keyboard.press('ArrowLeft');
-  shown = await cards(page);
-  expect(shown.at(-1).slot).toBe('0');
-  await expect(page.locator('#carouselStatus')).toHaveText(`Design ${count} of ${count}: Housewarming`);
-  await page.getByRole('button', { name: 'Previous design' }).click();
-  expect((await cards(page)).at(-2).slot).toBe('0');
-  await expect(page.locator('#carouselTrack [data-slot="0"]')).toHaveAttribute('href', /editor\.html\?t=/);
+  const fan = page.locator('#heroCards .hero-fan-card');
+  await expect(fan.locator('.invite')).toHaveCount(HERO_FAN.en.length);
+  await expect(page.locator('#heroEnvelope svg')).toBeVisible();
+  await expect(page.locator('.hero-rsvp')).toBeVisible();
+  // The cards rise in one after another on the entrance easing of the motion sheets.
+  const easings = await fan.evaluateAll((cards) =>
+    cards.map((card) => card.getAnimations()[0]?.effect.getTiming().easing),
+  );
+  expect(easings).toEqual(Array(3).fill('cubic-bezier(0.16, 1, 0.3, 1)'));
+  const tilts = await fan.evaluateAll((cards) =>
+    cards.map((card) => {
+      const [a, b] = getComputedStyle(card).transform.slice('matrix('.length, -1).split(',').map(Number);
+      return Math.round((Math.atan2(b, a) * 180) / Math.PI);
+    }),
+  );
+  expect(tilts[0]).toBeLessThan(tilts[1]);
+  expect(Number.isNaN(tilts[2]) || tilts[2] === 0).toBe(true);
+  await page.getByRole('link', { name: 'Browse designs' }).click();
+  await expect(page).toHaveURL(/\/occasions\.html$/);
   expect(problems).toEqual([]);
 });
 
-// Dispatches a touch drag of dx pixels on the carousel track and returns the front card's index afterwards.
-const swipe = (page, dx) =>
-  page.evaluate((dx) => {
-    const track = document.getElementById('carouselTrack');
-    const at = (type, clientX) =>
-      track.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', clientX, bubbles: true }));
-    at('pointerdown', 300);
-    at('pointermove', 300 + dx);
-    at('pointerup', 300 + dx);
-    return [...track.children].findIndex((card) => card.getAttribute('data-slot') === '0');
-  }, dx);
-
-test('a touch swipe of 120px shows the next or previous design and a shorter one does not', async ({ page }) => {
-  await page.goto('/');
-  expect(await swipe(page, -119)).toBe(0);
-  expect(await swipe(page, -120)).toBe(1);
-  expect(await swipe(page, 120)).toBe(0);
-  expect(await swipe(page, 60)).toBe(0);
-});
-
-// Moves the mouse to the hero's top left corner and returns the carousel's parallax offsets.
+// Moves the mouse to the hero's top left corner and returns the fan's parallax offsets.
 const parallaxAfterMouse = async (page) => {
   const box = await page.locator('.hero').boundingBox();
   await page.mouse.move(box.x + 10, box.y + 10);
   return page
-    .locator('#carousel')
+    .locator('#heroFan')
     .evaluate((el) => [el.style.getPropertyValue('--px'), el.style.getPropertyValue('--py')]);
 };
 
-test('the cursor moves the carousel layers on a desktop and leaves them still on a touch screen', async ({
+test('the cursor moves the fan layers on a desktop and leaves them still on a touch screen', async ({
   page,
   browser,
 }) => {
@@ -181,11 +133,9 @@ test('the cursor moves the carousel layers on a desktop and leaves them still on
   expect(await parallaxAfterMouse(phone)).toEqual(['', '']);
 });
 
-test('under reduced motion the header, the carousel and the parallax do not animate', async ({ page }) => {
+test('under reduced motion the header, the fan and the parallax do not animate', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
-  await page.getByRole('button', { name: 'Next design' }).click();
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   expect(await parallaxAfterMouse(page)).toEqual(['', '']);
   await page.evaluate(() => scrollTo({ top: 300, behavior: 'instant' }));

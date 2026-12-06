@@ -569,21 +569,20 @@ test('every page starts with a skip link to its main element', () => {
   assert.deepEqual(missing, []);
 });
 
-// The hero holds the card carousel and the occasion chips without a statistics widget, and the steps lead
-// with their CSS numerals instead of icon tiles.
-test('index.html and ro/index.html show no hero statistics and no step icon tiles', () => {
-  for (const file of ['index.html', 'ro/index.html']) {
+// The home page is the hero of desktop screen 01 alone: the fanned cards without a statistics widget, and links to the
+// occasions directory and how Petalpost works in place of the template gallery and the steps.
+test('index.html and ro/index.html show the hero alone, without statistics, gallery or steps', () => {
+  for (const [file, occasions] of [
+    ['index.html', '/occasions.html'],
+    ['ro/index.html', '/ro/ocazii.html'],
+  ]) {
     const index = read(file);
-    const hero = index.slice(index.indexOf('<section class="hero"'), index.indexOf('</section>'));
-    assert.match(hero, /id="carousel"/, file);
-    assert.match(hero, /<nav class="chips hero-occasions"\s+id="occasions"/, file);
-    assert.doesNotMatch(hero, /class="stats?[" ]|id="templateCount"|id="accentCount"/, file);
-    const steps = index.slice(
-      index.indexOf('<ol class="steps"'),
-      index.indexOf('</ol>', index.indexOf('<ol class="steps"')),
-    );
-    assert.equal((steps.match(/<li class="step">/g) ?? []).length, 3, file);
-    assert.doesNotMatch(steps, /feature-icon|<svg/, file);
+    const main = index.slice(index.indexOf('<main'), index.indexOf('</main>'));
+    assert.match(main, /id="heroFan"/, file);
+    assert.match(main, new RegExp(`class="btn btn-primary" href="${occasions}"`), file);
+    assert.doesNotMatch(main, /class="stats?[" ]|id="templateCount"|id="accentCount"/, file);
+    assert.doesNotMatch(main, /id="gallery"|class="steps"|id="carousel"/, file);
+    assert.equal((main.match(/<section\b/g) ?? []).length, 1, file);
   }
 });
 

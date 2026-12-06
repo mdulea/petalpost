@@ -215,7 +215,15 @@ export const ENVELOPE_LABELS = {
     },
     liner: { botanical: 'Leaves', floral: 'Flowers', dots: 'Dots', stripes: 'Stripes', plain: 'Plain' },
     seal: { gold: 'Gold', sage: 'Sage', burgundy: 'Burgundy', bronze: 'Bronze', rose: 'Rose' },
-    emblem: { leaf: 'Leaf', flower: 'Flower', heart: 'Heart', initial: 'Initial' },
+    emblem: {
+      leaf: 'Leaf',
+      flower: 'Flower',
+      laurel: 'Laurel',
+      rings: 'Rings',
+      heart: 'Heart',
+      star: 'Star',
+      initial: 'Initials',
+    },
   },
   ro: {
     color: {
@@ -229,18 +237,21 @@ export const ENVELOPE_LABELS = {
     },
     liner: { botanical: 'Frunze', floral: 'Flori', dots: 'Buline', stripes: 'Dungi', plain: 'Simplu' },
     seal: { gold: 'Auriu', sage: 'Salvie', burgundy: 'Vișiniu', bronze: 'Bronz', rose: 'Roz' },
-    emblem: { leaf: 'Frunză', flower: 'Floare', heart: 'Inimă', initial: 'Inițiala' },
+    emblem: {
+      leaf: 'Frunză',
+      flower: 'Floare',
+      laurel: 'Lauri',
+      rings: 'Verighete',
+      heart: 'Inimă',
+      star: 'Stea',
+      initial: 'Inițiale',
+    },
   },
 };
 
 // Strings that scripts write into pages, one group per feature in each language. Both languages have the same keys.
 export const UI = {
   en: {
-    landing: {
-      all: 'All',
-      useTemplate: (name) => `Use the ${name} template`,
-      carouselStatus: (n, total, occasion) => `Design ${n} of ${total}: ${occasion}`,
-    },
     templateFeed: {
       filters: 'Filters',
       all: 'All',
@@ -279,6 +290,18 @@ export const UI = {
       deletedOnServer: 'This invitation was deleted with its replies. Publish again to make a new invitation link.',
       eventLinkCopied: 'Invitation link copied. Paste it into a message to your guests.',
       eventLinkShared: 'Invitation link shared.',
+      // The studio toolbar, the text blocks list and the envelope view, from desktop screens 08 and 11.
+      saving: 'Saving',
+      saved: 'Saved',
+      zoom: (percent) => `${percent}%`,
+      blocks: {
+        eyebrow: 'Opening line',
+        title: 'Event name',
+        hosts: 'Hosted by',
+        details: 'Date, venue and address',
+        message: 'Short note',
+        rsvp: 'How to reply',
+      },
     },
     // The guest view of a published invitation and its reply form.
     guest: {
@@ -349,7 +372,12 @@ export const UI = {
       openLabel: (title) => `Open ${title} in a new tab`,
     },
     // The labels of the sealed envelope on the guest page, in opening.js.
-    opening: { open: 'Open the invitation', skip: 'Skip the animation' },
+    opening: {
+      open: 'Open the invitation',
+      skip: 'Skip the animation',
+      tap: 'Tap to open the envelope',
+      next: 'Tap to continue',
+    },
     personal: {
       greeting: (name) => `Hello, ${name}!`,
       reminder: 'Please let us know if you can come.',
@@ -497,9 +525,30 @@ export const UI = {
     },
     // The progress ring of the tracker's Overview tab: part of whole parties replied, or part of whole replies said
     // yes.
+    // The Overview tab of the tracker, from desktop screen 13: the stat cards, the breakdown and the recent replies.
     overview: {
-      partiesReplied: (part, whole) => `${part} of ${whole} ${whole === 1 ? 'party' : 'parties'} replied`,
-      repliesYes: (part, whole) => `${part} of ${whole} said yes`,
+      attending: 'Attending',
+      declined: 'Declined',
+      pending: 'Pending',
+      repliesTitle: 'Replies',
+      guests: 'Guests',
+      seats: 'Seats',
+      parties: 'Parties',
+      noReply: 'No reply',
+      replies: 'Replies',
+      received: 'Received',
+      daysLeft: (n) => (n === 1 ? 'Day left' : 'Days left'),
+      hoursLeft: (n) => (n === 1 ? 'Hour left' : 'Hours left'),
+      untilEvent: 'Until the event',
+      noDate: 'No date set',
+      eventPassed: 'The event has passed',
+      totalInvited: 'Parties invited',
+      totalReplies: 'Replies',
+      legendAttending: (n) => `Attending (${n})`,
+      legendDeclined: (n) => `Declined (${n})`,
+      legendPending: (n) => `Pending (${n})`,
+      answerYes: 'Attending',
+      answerNo: 'Declined',
     },
     // The editor fields and buttons of sub-event n, counted from 1.
     subEvents: {
@@ -675,11 +724,6 @@ export const UI = {
     },
   },
   ro: {
-    landing: {
-      all: 'Toate',
-      useTemplate: (name) => `Folosește modelul ${name}`,
-      carouselStatus: (n, total, occasion) => `Modelul ${n} din ${total}: ${occasion}`,
-    },
     templateFeed: {
       filters: 'Filtre',
       all: 'Toate',
@@ -718,6 +762,18 @@ export const UI = {
       deletedOnServer: 'Această invitație a fost ștearsă împreună cu răspunsurile. Publică din nou pentru un link nou.',
       eventLinkCopied: 'Linkul invitației a fost copiat. Trimite-l într-un mesaj invitaților.',
       eventLinkShared: 'Linkul invitației a fost distribuit.',
+      // The studio toolbar, the text blocks list and the envelope view, from desktop screens 08 and 11.
+      saving: 'Se salvează',
+      saved: 'Salvat',
+      zoom: (percent) => `${percent}%`,
+      blocks: {
+        eyebrow: 'Rândul de deschidere',
+        title: 'Numele evenimentului',
+        hosts: 'Gazdele',
+        details: 'Data, locul și adresa',
+        message: 'Nota scurtă',
+        rsvp: 'Cum se răspunde',
+      },
     },
     // The guest view of a published invitation and its reply form.
     guest: {
@@ -786,7 +842,12 @@ export const UI = {
       open: 'Deschide lista',
       openLabel: (title) => `Deschide ${title} într-o filă nouă`,
     },
-    opening: { open: 'Deschide invitația', skip: 'Sari peste animație' },
+    opening: {
+      open: 'Deschide invitația',
+      skip: 'Sari peste animație',
+      tap: 'Atinge pentru a deschide plicul',
+      next: 'Atinge pentru a continua',
+    },
     personal: {
       greeting: (name) => `Bună, ${name}!`,
       reminder: 'Te rugăm să ne spui dacă poți veni.',
@@ -938,9 +999,30 @@ export const UI = {
     },
     // The progress ring of the tracker's Overview tab: part of whole parties replied, or part of whole replies said
     // yes.
+    // The Overview tab of the tracker, from desktop screen 13: the stat cards, the breakdown and the recent replies.
     overview: {
-      partiesReplied: (part, whole) => `${part} din ${whole} ${part === 1 ? 'a' : 'au'} răspuns`,
-      repliesYes: (part, whole) => `${part} din ${whole} ${part === 1 ? 'a' : 'au'} confirmat`,
+      attending: 'Participă',
+      declined: 'Au refuzat',
+      pending: 'În așteptare',
+      repliesTitle: 'Răspunsuri',
+      guests: 'Invitați',
+      seats: 'Locuri',
+      parties: 'Grupuri',
+      noReply: 'Fără răspuns',
+      replies: 'Răspunsuri',
+      received: 'Primite',
+      daysLeft: (n) => (n === 1 ? 'Zi rămasă' : 'Zile rămase'),
+      hoursLeft: (n) => (n === 1 ? 'Oră rămasă' : 'Ore rămase'),
+      untilEvent: 'Până la eveniment',
+      noDate: 'Fără dată',
+      eventPassed: 'Evenimentul a trecut',
+      totalInvited: 'Grupuri invitate',
+      totalReplies: 'Răspunsuri',
+      legendAttending: (n) => `Participă (${n})`,
+      legendDeclined: (n) => `Au refuzat (${n})`,
+      legendPending: (n) => `În așteptare (${n})`,
+      answerYes: 'Participă',
+      answerNo: 'A refuzat',
     },
     // The editor fields and buttons of sub-event n, counted from 1.
     subEvents: {

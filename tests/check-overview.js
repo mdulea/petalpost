@@ -1,7 +1,8 @@
 // Fails when the rules of the tracker's Overview tab break. Checks: the reply totals of an open invitation count
 // replies, yes, no and people attending, and those of a guest list count accepted seats, declined parties and parties
-// without a reply with partyTotals, in English and Romanian; the progress ring shows the parties with a reply in a
-// guest list and the yes replies in an open invitation, and 0 without replies; the recent replies are the newest five,
+// without a reply with partyTotals, in English and Romanian; the stat cards show who attends, who declined and the
+// parties without a reply or the replies; the breakdown donut counts parties by answer in a guest list and yes and no
+// replies in an open invitation; the recent replies are the newest five,
 // newest first, with each party reply under its party's name; the count spring of stiffness 120 and damping 14 starts
 // at its first value, overshoots its target and rounds to the target from its settle time on.
 // Run: pnpm exec node tests/check-overview.js
@@ -9,7 +10,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { partyTotals } from '../public/js/guest-list.js';
 import { COUNT_SPRING, springSettle, springValue } from '../public/js/motion.js';
-import { RECENT_REPLIES, recentReplies, replyProgress, replyTotals } from '../public/js/overview.js';
+import { RECENT_REPLIES, dashboardStats, recentReplies, replyBreakdown, replyTotals } from '../public/js/overview.js';
 
 const at = (minute) => `2026-11-29T12:${String(minute).padStart(2, '0')}:00.000Z`;
 const reply = (attending, partySize, minute) => ({ attending, partySize, note: '', updatedAt: at(minute) });
@@ -67,18 +68,51 @@ test('the reply totals follow the tracker rules of each mode', () => {
   );
 });
 
-test('the progress ring shows replied parties or yes replies', () => {
-  assert.deepEqual(replyProgress(guestList, 'en'), {
-    part: 2,
-    whole: 4,
-    fraction: 0.5,
-    label: '2 of 4 parties replied',
+test('the stat cards show attending, declined, and pending parties or replies', () => {
+  const brief = (view, lang) =>
+    dashboardStats(view, lang).map(({ count, title, sub, kind }) => [count, title, sub, kind]);
+  assert.deepEqual(brief(open, 'en'), [
+    [5, 'Attending', 'Guests', 'attending'],
+    [1, 'Declined', 'Replies', 'declined'],
+    [3, 'Replies', 'Received', 'replies'],
+  ]);
+  assert.deepEqual(brief(guestList, 'en'), [
+    [6, 'Attending', 'Seats', 'attending'],
+    [1, 'Declined', 'Parties', 'declined'],
+    [2, 'Pending', 'No reply', 'pending'],
+  ]);
+  assert.deepEqual(
+    brief(guestList, 'ro').map(([, title]) => title),
+    ['Participă', 'Au refuzat', 'În așteptare'],
+  );
+});
+
+test('the breakdown counts parties by answer in a guest list and yes and no replies when open', () => {
+  assert.deepEqual(replyBreakdown(guestList, 'en'), {
+    total: 5,
+    label: 'Parties invited',
+    segments: [
+      { kind: 'attending', count: 2, label: 'Attending (2)' },
+      { kind: 'declined', count: 1, label: 'Declined (1)' },
+      { kind: 'pending', count: 2, label: 'Pending (2)' },
+    ],
   });
-  assert.deepEqual(replyProgress(open, 'en'), { part: 2, whole: 3, fraction: 2 / 3, label: '2 of 3 said yes' });
-  assert.equal(replyProgress(open, 'ro').label, '2 din 3 au confirmat');
-  assert.equal(replyProgress({ ...guestList, parties: [guestList.parties[0]] }, 'ro').label, '1 din 1 a răspuns');
-  const empty = { mode: 'open', totals: { responses: 0, yes: 0, no: 0, attending: 0 }, parties: undefined };
-  assert.deepEqual(replyProgress(empty, 'en'), { part: 0, whole: 0, fraction: 0, label: '0 of 0 said yes' });
+  assert.deepEqual(replyBreakdown(open, 'en'), {
+    total: 3,
+    label: 'Replies',
+    segments: [
+      { kind: 'attending', count: 2, label: 'Attending (2)' },
+      { kind: 'declined', count: 1, label: 'Declined (1)' },
+    ],
+  });
+  assert.equal(replyBreakdown(open, 'ro').segments[1].label, 'Au refuzat (1)');
+  const empty = {
+    mode: 'open',
+    totals: { responses: 0, yes: 0, no: 0, attending: 0 },
+    parties: undefined,
+    responses: [],
+  };
+  assert.equal(replyBreakdown(empty, 'en').total, 0);
 });
 
 test('the recent replies are the newest, newest first, under party names', () => {

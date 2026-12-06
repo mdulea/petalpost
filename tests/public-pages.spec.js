@@ -8,9 +8,8 @@
 // and has no live chat. Under reduced motion neither the sheet nor the accordions animate. No page breaks the
 // Content-Security-Policy.
 // Run: pnpm test:browser tests/public-pages.spec.js
-import { expect, test } from '@playwright/test';
 import { ROUTE_PAIRS } from '../public/js/i18n.js';
-import { newBrowser, signIn, signInOnPage, watch } from './browser-setup.js';
+import { expect, newBrowser, signIn, signInOnPage, test, watch } from './browser-setup.js';
 
 // Opens the language sheet and returns the animations running on it right after it opens.
 async function openSheet(page) {
