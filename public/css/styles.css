@@ -1959,6 +1959,16 @@ textarea.input {
   color: var(--ink);
   cursor: pointer;
 }
+/* Touch screens get 44px studio targets. */
+@media (pointer: coarse) {
+  .studio-tool {
+    width: 44px;
+    height: 44px;
+  }
+  #blockList .block-item {
+    min-height: 44px;
+  }
+}
 .studio-tool:hover:not(:disabled) {
   background: var(--surface-2);
 }
