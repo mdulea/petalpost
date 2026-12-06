@@ -1,6 +1,5 @@
 // A guest leaves a wish without replying. The tracker controls when other guests can see it.
-import { expect, test } from '@playwright/test';
-import { newBrowser, newHost, publish } from './browser-setup.js';
+import { expect, newBrowser, newHost, publish, skipOpening, test } from './browser-setup.js';
 
 test('a guest leaves a wish and the host shares and hides it', async ({ browser }) => {
   const host = await newHost(browser);
@@ -41,6 +40,7 @@ test('two guest tabs share the same wish limit without Web Locks', async ({ brow
   const context = guest.page.context();
   await context.addInitScript(() => Object.defineProperty(navigator, 'locks', { value: undefined }));
   const second = await context.newPage();
+  await skipOpening(second);
   await Promise.all([guest.page.goto(invitation), second.goto(invitation)]);
   const send = async (page, message) => {
     const form = page.getByRole('region', { name: 'Leave a wish' });

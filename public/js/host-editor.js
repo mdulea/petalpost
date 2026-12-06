@@ -5,6 +5,11 @@
 // control in every step, and on the RSVP step a guest preview of the reply form follows the sub-events, the menu and
 // the questions. drafts is a draft store of drafts.js, which keeps every change in this browser or in the signed-in
 // host's account.
+// From 1100px wide the editor is the studio of desktop screen 08: the steps as an icon rail, the step's panels beside
+// the canvas, and the Text style panel with a list of the card's text blocks on the right. A click on a text block of
+// the card picks it. The toolbar above holds undo and redo of the invitation's content, the zoom, the desktop or phone
+// size of the canvas and Review & share. The Envelope step shows the open or the sealed envelope, and its panels form
+// the dark dock of desktop screen 11 under it.
 import { createClient, createCounter } from './api-client.js';
 import {
   RISE,
@@ -22,11 +27,13 @@ import {
   PAPER,
   WAX,
   envelopeStyle,
+  initialsOf,
+  renderClosedArt,
+  renderClosedEnvelope,
   renderEnvelope,
   renderEnvelopeArt,
   renderLinerSwatch,
   renderSeal,
-  sealInitial,
 } from './envelope.js';
 import { ENVELOPE_LABELS, UI, accentLabel, localeOf, pagePath } from './i18n.js';
 import {
@@ -109,9 +116,24 @@ const SEAL_PRESS = [
   { opacity: 1, transform: 'none' },
 ];
 
-// The color swatches of the envelope and the seal, and the emblem choices, which show the emblem on a gold seal.
+// The color swatches of the envelope and the seal, and the emblem choices, which show the emblem on a gold seal. The
+// initials choice shows the host's initials, or AB until they type some.
 const SWATCH_COLORS = { color: PAPER, seal: WAX };
-const emblemArt = (emblem, title) => renderSeal({ seal: 'gold', emblem }, sealInitial(title));
+const emblemArt = (emblem, initials) => renderSeal({ seal: 'gold', emblem }, initials || 'AB');
+
+// The studio layout's minimum width, the zoom steps of the canvas in percent, and the most undo steps kept.
+const STUDIO = '(min-width: 1100px)';
+const ZOOMS = [50, 60, 70, 80, 90, 100, 110, 125, 150];
+const HISTORY_LIMIT = 50;
+// The card element classes of each text block, for picking a block on the canvas.
+const BLOCK_CLASSES = {
+  eyebrow: ['invite-eyebrow'],
+  title: ['invite-title'],
+  hosts: ['invite-hosts'],
+  details: ['invite-when', 'invite-venue', 'invite-address'],
+  message: ['invite-message'],
+  rsvp: ['invite-rsvp'],
+};
 
 export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
   const editorCopy = UI[lang].editor;
@@ -124,10 +146,15 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
   const client = createClient(fetch, { lang });
   const countAction = createCounter((url, data) => navigator.sendBeacon(url, data), lang);
 
+  const savedStatus = document.getElementById('studioSaved');
   let saveTimer;
   function save() {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => drafts.save(state), 250);
+    savedStatus.textContent = editorCopy.saving;
+    saveTimer = setTimeout(() => {
+      drafts.save(state);
+      savedStatus.textContent = editorCopy.saved;
+    }, 250);
   }
 
   const main = document.getElementById('main');
@@ -182,50 +209,61 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
           return `<label class="swatch" style="background:${SWATCH_COLORS[property][value]}" title="${label}">
             ${input} aria-label="${label}"></label>`;
         }
-        const art = property === 'liner' ? renderLinerSwatch(value) : emblemArt(value, state.d.title);
+        const art = property === 'liner' ? renderLinerSwatch(value) : emblemArt(value, initialsOf(state.d));
         return `<label class="envelope-option">${input}><span class="envelope-option-art"
           data-envelope-art="${value}">${art}</span>${label}</label>`;
       })
       .join('');
   }
 
-  // The envelope preview. A new envelope color or liner cross-fades the envelope, and a new seal color or emblem
-  // presses the seal. drawn holds the envelope style and the initial on screen.
+  // The envelope preview, open or sealed. A new envelope color or liner cross-fades the envelope, and a new seal color
+  // or emblem presses the seal. drawn holds the envelope style, the initials and the view on screen.
   const envelopePreview = document.getElementById('envelopePreview');
   const envelopeStage = document.getElementById('envelopeStage');
+  const envelopeToggle = /** @type {HTMLButtonElement} */ (document.getElementById('envelopeToggle'));
   const initialChoice = form.querySelector('[data-envelope-art="initial"]');
+  const initialsInput = /** @type {HTMLInputElement} */ (document.getElementById('sealInitials'));
+  let sealedView = false;
   let drawn = null;
 
   function drawEnvelope() {
     const style = envelopeStyle(getTemplate(state.t, lang), state.d);
-    const initial = sealInitial(state.d.title);
+    const initials = initialsOf(state.d);
     const labels = ENVELOPE_LABELS[lang];
     envelopePreview.setAttribute(
       'aria-label',
       editorCopy.envelopePreview(Object.fromEntries(Object.keys(ENVELOPE_STYLE).map((p) => [p, labels[p][style[p]]]))),
     );
-    if (!drawn) {
-      envelopePreview.innerHTML = renderEnvelope(style, initial);
-      drawn = { style, initial };
+    if (!drawn || drawn.sealed !== sealedView) {
+      envelopePreview.innerHTML = (sealedView ? renderClosedEnvelope : renderEnvelope)(style, initials);
+      if (drawn) animate([envelopePreview.firstElementChild], ENVELOPE_FADE, { duration: 200, easing: 'ease-out' });
+      drawn = { style, initials, sealed: sealedView };
       return;
     }
     const seal = envelopePreview.querySelector('.envelope-seal');
     if (style.color !== drawn.style.color || style.liner !== drawn.style.liner) {
-      seal.insertAdjacentHTML('beforebegin', renderEnvelopeArt(style));
+      seal.insertAdjacentHTML('beforebegin', (sealedView ? renderClosedArt : renderEnvelopeArt)(style));
       const layer = seal.previousElementSibling;
       animate([layer], ENVELOPE_FADE, { duration: 200, easing: 'ease-out' }).then(() => {
         while (layer.previousElementSibling) layer.previousElementSibling.remove();
       });
     }
     const sealChanged = style.seal !== drawn.style.seal || style.emblem !== drawn.style.emblem;
-    if (sealChanged || initial !== drawn.initial) seal.innerHTML = renderSeal(style, initial);
-    if (initial !== drawn.initial) initialChoice.innerHTML = emblemArt('initial', state.d.title);
+    if (sealChanged || initials !== drawn.initials) seal.innerHTML = renderSeal(style, initials);
+    if (initials !== drawn.initials) initialChoice.innerHTML = emblemArt('initial', initials);
     if (sealChanged) animate([seal], SEAL_PRESS, { duration: 450, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
-    drawn = { style, initial };
+    drawn = { style, initials, sealed: sealedView };
   }
+
+  envelopeToggle.addEventListener('click', () => {
+    sealedView = !sealedView;
+    envelopeToggle.setAttribute('aria-pressed', String(sealedView));
+    drawEnvelope();
+  });
 
   function render() {
     renderInviteCard(previewCard, state, lang, locale);
+    markBlock();
     drawEnvelope();
     // The phone preview is drawn only on the Review step, where it shows, so its text fits its own size.
     if (!phonePreview.hidden) {
@@ -247,6 +285,7 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
   function commit() {
     render();
     save();
+    record();
   }
 
   // A template or accent change settles the preview from opacity 0.6 to 1 over 180ms. A text edit does not animate.
@@ -487,9 +526,10 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
 
   function fillEnvelope() {
     const style = envelopeStyle(getTemplate(state.t, lang), state.d);
-    form.querySelectorAll('input[data-envelope]').forEach((/** @type {HTMLInputElement} */ input) => {
+    form.querySelectorAll('input[type="radio"][data-envelope]').forEach((/** @type {HTMLInputElement} */ input) => {
       input.checked = style[input.dataset.envelope] === input.value;
     });
+    initialsInput.value = initialsOf(state.d);
   }
 
   function fillForm() {
@@ -516,7 +556,7 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
       </label>`;
     }).join('');
 
-  form.addEventListener('input', (e) => {
+  function onInput(e) {
     const { name, value, dataset } = /** @type {HTMLInputElement} */ (e.target);
     if (dataset.field) {
       if (updateSubEvent(state, Number(dataset.index), dataset.field, value, lang)) commit();
@@ -538,6 +578,16 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
       fillStyle();
       return;
     }
+    if (e.target === initialsInput) {
+      // Typing initials picks the initials emblem, so the seal shows them at once.
+      setEnvelope(state, 'initials', value, lang);
+      if (initialsOf(state.d)) setEnvelope(state, 'emblem', 'initial', lang);
+      form.querySelectorAll('input[name="envelope-emblem"]').forEach((/** @type {HTMLInputElement} */ input) => {
+        input.checked = envelopeStyle(getTemplate(state.t, lang), state.d).emblem === input.value;
+      });
+      commit();
+      return;
+    }
     if (dataset.envelope) {
       if (setEnvelope(state, dataset.envelope, value, lang)) commit();
       return;
@@ -550,7 +600,8 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
     if (!updateInvite(state, name, value, lang)) return;
     commit();
     if (name === 'accent') settlePreview();
-  });
+  }
+  form.addEventListener('input', onInput);
 
   // Steps. The step buttons and Back and Continue show one step's panels. The new panel rises in like a confirmation
   // panel and takes focus, so a screen reader starts reading the step.
@@ -572,11 +623,14 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
     phonePreview.hidden = step !== 'review';
     envelopeStage.hidden = step !== 'envelope';
     rsvpPreview.hidden = step !== 'rsvp';
+    if (step === 'review') main.dataset.device = 'desktop';
+    showDevice();
     render();
     if (!focus) return;
     const panel = stepPanels.find((p) => p.dataset.stepPanel === step);
     panel.focus({ preventScroll: true });
-    panel.scrollIntoView({ block: 'nearest' });
+    // The studio keeps the canvas in place; narrower editors bring the step's panels into view.
+    if (!matchMedia(STUDIO).matches) panel.scrollIntoView({ block: 'nearest' });
     animate([panel], RISE, { duration: 250, easing: 'ease-out' });
   }
 
@@ -794,6 +848,128 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
       },
     ),
   );
+
+  // The studio. Its Text style panel sits in the right column from STUDIO wide, and in the Design step below it.
+  const studioProps = document.getElementById('studioProps');
+  const stylePanel = document.getElementById('style-panel');
+  const colorPanel = document.getElementById('color-panel');
+  const studio = matchMedia(STUDIO);
+  studioProps.addEventListener('input', onInput);
+  function placeStylePanel() {
+    if (studio.matches) studioProps.prepend(stylePanel);
+    else colorPanel.before(stylePanel);
+  }
+  studio.addEventListener('change', placeStylePanel);
+  placeStylePanel();
+
+  // The text blocks list picks the block that the Text style panel changes, as the block select does.
+  const blockList = document.getElementById('blockList');
+  blockList.innerHTML = TEXT_BLOCKS.map(
+    (block) =>
+      `<li><button class="block-item" type="button" data-block="${block}" aria-pressed="false"><svg class="icon"
+        aria-hidden="true"><use href="#i-pen"/></svg>${editorCopy.blocks[block]}</button></li>`,
+  ).join('');
+  function selectBlock(block) {
+    styleBlock.value = block;
+    fillStyle();
+    markBlock();
+  }
+  blockList.addEventListener('click', (e) => {
+    const button = /** @type {HTMLElement} */ (/** @type {Element} */ (e.target).closest('[data-block]'));
+    if (button) selectBlock(button.dataset.block);
+  });
+  styleBlock.addEventListener('change', markBlock);
+  form.addEventListener('focusin', markBlock);
+
+  // The picked block shows a frame with handles on the card, and its entry in the text blocks list is pressed.
+  function markBlock() {
+    const block = styleBlock.value;
+    for (const element of previewCard.querySelectorAll('[data-selected]')) element.removeAttribute('data-selected');
+    for (const name of BLOCK_CLASSES[block] ?? []) {
+      for (const element of previewCard.querySelectorAll(`.${name}`)) element.setAttribute('data-selected', '');
+    }
+    for (const button of blockList.querySelectorAll('[data-block]')) {
+      button.setAttribute('aria-pressed', String(/** @type {HTMLElement} */ (button).dataset.block === block));
+    }
+  }
+
+  // On the Design step a click on a text block of the card picks it and moves to its text field.
+  previewCard.addEventListener('click', (e) => {
+    if (main.dataset.step !== 'design') return;
+    const target = /** @type {Element} */ (e.target);
+    const block = Object.keys(BLOCK_CLASSES).find((b) => BLOCK_CLASSES[b].some((name) => target.closest(`.${name}`)));
+    if (!block) return;
+    selectBlock(block);
+    const field = form.elements[block];
+    if (field instanceof HTMLElement) field.focus({ preventScroll: !studio.matches });
+  });
+
+  // Undo and redo step through the invitation's content. A pause of 400ms ends one step, so typing a word is one.
+  const undoButton = /** @type {HTMLButtonElement} */ (document.getElementById('undo'));
+  const redoButton = /** @type {HTMLButtonElement} */ (document.getElementById('redo'));
+  const past = [];
+  const future = [];
+  let current = JSON.stringify(state.d);
+  let historyTimer;
+  function remember() {
+    clearTimeout(historyTimer);
+    const now = JSON.stringify(state.d);
+    if (now === current) return;
+    past.push(current);
+    if (past.length > HISTORY_LIMIT) past.shift();
+    future.length = 0;
+    current = now;
+    showHistory();
+  }
+  function record() {
+    clearTimeout(historyTimer);
+    historyTimer = setTimeout(remember, 400);
+  }
+  function showHistory() {
+    undoButton.disabled = past.length === 0;
+    redoButton.disabled = future.length === 0;
+  }
+  function travel(from, to) {
+    remember();
+    if (!from.length) return;
+    to.push(current);
+    current = from.pop();
+    state.d = JSON.parse(current);
+    fillForm();
+    render();
+    save();
+    showHistory();
+  }
+  undoButton.addEventListener('click', () => travel(past, future));
+  redoButton.addEventListener('click', () => travel(future, past));
+
+  // The zoom scales the card or the envelope on the canvas.
+  const zoomLevel = document.getElementById('zoomLevel');
+  let zoom = ZOOMS.indexOf(100);
+  function setZoom(index) {
+    zoom = Math.max(0, Math.min(ZOOMS.length - 1, index));
+    main.style.setProperty('--zoom', String(ZOOMS[zoom] / 100));
+    zoomLevel.textContent = editorCopy.zoom(ZOOMS[zoom]);
+    /** @type {HTMLButtonElement} */ (document.getElementById('zoomOut')).disabled = zoom === 0;
+    /** @type {HTMLButtonElement} */ (document.getElementById('zoomIn')).disabled = zoom === ZOOMS.length - 1;
+  }
+  document.getElementById('zoomOut').addEventListener('click', () => setZoom(zoom - 1));
+  document.getElementById('zoomIn').addEventListener('click', () => setZoom(zoom + 1));
+  setZoom(zoom);
+
+  // The canvas shows the card at the desktop size or in a phone frame.
+  const deviceButtons = /** @type {HTMLButtonElement[]} */ ([...document.querySelectorAll('[data-device]')]);
+  function showDevice() {
+    const device = main.dataset.device ?? 'desktop';
+    for (const button of deviceButtons) button.setAttribute('aria-pressed', String(button.dataset.device === device));
+  }
+  for (const button of deviceButtons) {
+    button.addEventListener('click', () => {
+      main.dataset.device = button.dataset.device;
+      showDevice();
+    });
+  }
+  document.getElementById('studioReview').addEventListener('click', () => showStep('review'));
 
   showPublished();
   fillForm();

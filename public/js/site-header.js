@@ -10,7 +10,7 @@
 // A plain click on the language chip opens the language sheet in place of following the chip's link: a modal on wider
 // screens and a bottom sheet up to 560px, which springs open. Apply with the other language checked opens the page in
 // that language; Cancel, the close button, Escape and a click outside the sheet close it.
-import { springEasing } from './carousel.js';
+import { springEasing } from './spring.js';
 import { animate } from './motion.js';
 
 export const SIGNED_IN_KEY = 'petalpost.signedIn';

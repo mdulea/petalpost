@@ -5,8 +5,7 @@
 // message; an unconfirmed host who signs in in Romanian lands on the confirmation page and gets a new link from it.
 // The local server records each email in its capture outbox, which the tests read through /api/outbox.
 // Run: pnpm test:browser tests/accounts.spec.js
-import { expect, test } from '@playwright/test';
-import { PASSWORD, emailLink, freshEmail, watch } from './browser-setup.js';
+import { PASSWORD, emailLink, expect, freshEmail, test, watch } from './browser-setup.js';
 
 async function submit(page, path, email, password) {
   await page.goto(path);

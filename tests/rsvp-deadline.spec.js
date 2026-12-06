@@ -2,8 +2,7 @@
 // personal link shows the reply read-only with a closed message after it, the host can still edit the reply after
 // the deadline, and clearing the deadline reopens guest replies, in English and Romanian.
 // Run: pnpm test:browser tests/rsvp-deadline.spec.js
-import { expect, test } from '@playwright/test';
-import { editorStep, newBrowser, newHost, replyStatus } from './browser-setup.js';
+import { editorStep, expect, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
 
 const COPY = {
   en: {

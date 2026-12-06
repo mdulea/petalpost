@@ -3,9 +3,8 @@
 // without reduced motion, the printed seating plan, and that only a published plan shows a seated party its table on
 // the personal link.
 // Run: pnpm test:browser tests/seating.spec.js
-import { expect, test } from '@playwright/test';
 import { readCredential, viewLink, viewLinkSecret } from '../public/js/rsvp.js';
-import { editorStep, newBrowser, newHost, replyStatus } from './browser-setup.js';
+import { editorStep, expect, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
 
 // The table rows of the seating plan. Each table row has a heading with the table name; its party rows have none.
 const tableRows = (plan) => plan.getByRole('listitem').filter({ has: plan.page().getByRole('heading') });

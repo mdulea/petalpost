@@ -299,16 +299,48 @@ test('the envelope style puts each chosen property in place of the template defa
   assert.deepEqual(envelope.envelopeStyle(wedding, ctx.makeInviteData(wedding)), envelope.templateEnvelope(wedding));
 });
 
-test('the envelope draws its paper, liner and seal, and the initial emblem shows the escaped first letter', () => {
+test('the envelope draws its paper, liner and seal, and the initial emblem stamps the escaped host initials', () => {
   const style = { color: 'sage', liner: 'botanical', seal: 'burgundy', emblem: 'initial' };
-  const html = envelope.renderEnvelope(style, envelope.sealInitial('  élena & Toma'));
+  const html = envelope.renderEnvelope(style, 'C&J');
   assert.match(html, new RegExp(envelope.PAPER.sage));
   assert.match(html, /url\(#env-liner-botanical\)/);
   assert.match(html, new RegExp(envelope.WAX.burgundy));
-  assert.match(html, />É<\/text>/);
+  assert.match(html, /class="seal-initials seal-initials-3"[^>]*>C&amp;J<\/text>/);
+  assert.match(envelope.renderSeal(style, 'É'), /seal-initials-1[^>]*>É<\/text>/);
   assert.match(envelope.renderSeal(style, '<'), />&lt;<\/text>/);
-  assert.doesNotMatch(envelope.renderSeal(style, envelope.sealInitial('')), /<text/);
+  assert.doesNotMatch(envelope.renderSeal(style, ''), /<text/);
   assert.doesNotMatch(envelope.renderEnvelopeArt({ ...style, liner: 'plain' }), /<pattern/);
+  const closed = envelope.renderClosedEnvelope(style, 'AB');
+  assert.match(closed, /class="envelope envelope-closed"/);
+  assert.match(closed, /seal-initials-2[^>]*>AB<\/text>/);
+  for (const emblem of envelope.ENVELOPE_STYLE.emblem.filter((e) => e !== 'initial')) {
+    assert.match(envelope.renderSeal({ ...style, emblem }, ''), /<g fill="#FFF8EC"[^>]*>\s*<(path|g|ellipse)/, emblem);
+  }
+});
+
+test('the seal takes 1 to 3 characters of trimmed initials without control characters, and no template default', () => {
+  assert.deepEqual(
+    [' C&J ', 'M', 'ÉT', 'ABCD', '', '   ', 'A\u0007', 42, null].map((text) => envelope.sealInitials(text)),
+    ['C&J', 'M', 'ÉT', null, null, null, null, null, null],
+  );
+  const birthday = ctx.getTemplate('birthday');
+  assert.equal(envelope.initialsOf(ctx.makeInviteData(birthday)), '');
+  const d = ctx.makeInviteData(birthday, { envelope: { emblem: 'initial', initials: ' M&A ' } });
+  assert.deepEqual(d.envelope, { emblem: 'initial', initials: 'M&A' });
+  assert.equal(envelope.initialsOf(d), 'M&A');
+  assert.deepEqual(ctx.makeInviteData(birthday, { envelope: { initials: 'TOOLONG' } }).envelope, undefined);
+  for (const template of ctx.TEMPLATES) {
+    assert.ok(!Object.hasOwn(envelope.templateEnvelope(template), 'initials'), template.id);
+  }
+  const state = { t: 'birthday', d: ctx.makeInviteData(birthday) };
+  assert.equal(ctx.setEnvelope(state, 'initials', 'AB'), true);
+  assert.equal(state.d.envelope.initials, 'AB');
+  ctx.setEnvelope(state, 'initials', '');
+  assert.equal(state.d.envelope, undefined);
+  const read = (initials) => ctx.readPublished({ t: 'birthday', d: { ...publishedFields, envelope: { initials } } });
+  assert.deepEqual(read('AB')?.d.envelope, { initials: 'AB' });
+  assert.equal(read(' AB'), null);
+  assert.equal(read('ABCD'), null);
 });
 
 test('the sealed envelope draws its paper, liner and seal in two halves, and escapes its labels', () => {

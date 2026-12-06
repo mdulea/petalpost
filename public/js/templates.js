@@ -1779,11 +1779,16 @@ export const matchesFilters = (template, { occasion, style, color }) =>
 // scripts/og-card.html positions exactly three cards; check-invite.js asserts the count.
 export const HERO_TEMPLATES = ['birthday', 'wedding', 'baby'];
 export const RO_HERO_TEMPLATES = ['wedding', 'botez-porumbel', 'birthday'];
+// The botanical cards that the home page hero fans out, from back to front, in each language.
+export const HERO_FAN = {
+  en: ['plant-parent', 'blush-roses', 'wedding'],
+  ro: ['botez-porumbel', 'blush-roses', 'wedding'],
+};
 
 // The editor opens this template when a link or draft names none or an unknown one.
 export const DEFAULT_TEMPLATE = 'birthday';
 
-// The landing gallery badges these templates as popular.
+// The template galleries badge these templates as popular.
 export const POPULAR_TEMPLATES = ['birthday', 'wedding'];
 export const RO_POPULAR_TEMPLATES = ['wedding', 'botez-porumbel', 'cununie-verighete', 'birthday'];
 

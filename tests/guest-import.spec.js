@@ -5,8 +5,15 @@
 // too, in Romanian; the import refuses rows that would pass the 300-party guest list; a filter change slides the rows
 // into place 30ms apart, and under reduced motion nothing moves; no page breaks the Content-Security-Policy or throws.
 // Run: pnpm test:browser tests/guest-import.spec.js
-import { expect, test } from '@playwright/test';
-import { editorStep, filterParties, newHost, recordAnimations, recordedAnimations } from './browser-setup.js';
+import {
+  editorStep,
+  expect,
+  filterParties,
+  newHost,
+  recordAnimations,
+  recordedAnimations,
+  test,
+} from './browser-setup.js';
 
 // Publishes a guest-list invitation from the editor at path and opens its tracker on the Guests tab.
 async function guestListTracker(page, path = '/editor.html?t=birthday') {

@@ -5,8 +5,7 @@
 // invitation unchanged until the host publishes it, and publishing removes the draft; no page breaks the
 // Content-Security-Policy or throws.
 // Run: pnpm test:browser tests/drafts.spec.js
-import { expect, test } from '@playwright/test';
-import { editorStep, newBrowser, signIn, signInOnPage } from './browser-setup.js';
+import { editorStep, expect, newBrowser, signIn, signInOnPage, test } from './browser-setup.js';
 
 const DRAFT_URL = /\/editor\.html\?draft=([A-Za-z0-9_-]{22})$/;
 

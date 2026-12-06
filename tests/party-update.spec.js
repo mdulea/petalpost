@@ -4,8 +4,7 @@
 // count their parties and narrow the queue to them, each with its personal link; and that the Messages tab has no
 // email, SMS or rich text controls.
 // Run: pnpm test:browser tests/party-update.spec.js
-import { expect, test } from '@playwright/test';
-import { editorStep, newBrowser, newHost } from './browser-setup.js';
+import { editorStep, expect, newBrowser, newHost, test } from './browser-setup.js';
 
 const COPY = {
   en: {

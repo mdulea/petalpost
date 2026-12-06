@@ -1,8 +1,7 @@
 // Covers sub-event assignment in the tracker and restricted views and replies for parties.
 // Run: pnpm test:browser tests/party-sub-events.spec.js
-import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
-import { editorStep, newBrowser, newHost, replyStatus } from './browser-setup.js';
+import { editorStep, expect, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding' },

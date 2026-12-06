@@ -8,7 +8,7 @@ import { UI, localeOf, normalizeLang } from './i18n.js';
 import { makeInviteData } from './invite.js';
 import { mountInvites } from './mount.js';
 import { animate } from './motion.js';
-import { springEasing } from './carousel.js';
+import { springEasing } from './spring.js';
 import { getTemplate, matchesFilters, renderInvite } from './templates.js';
 
 // The filter capsule spring from the motion sheet: mass 1.0, tension 180, friction 20.

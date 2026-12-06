@@ -35,17 +35,57 @@ export function replyTotals({ mode, totals, parties, responses }, lang) {
 }
 
 /**
- * The share the progress ring shows. In a guest list, part is the parties with a reply and whole is every party. In an
- * open invitation, part is the yes replies and whole is every reply. fraction is part / whole, or 0 without a whole.
- * label describes part and whole in lang.
+ * The stat cards of the Overview, from desktop screen 13, as {count, title, sub, kind} entries: who attends, who
+ * declined, and in a guest list the parties without a reply or in an open invitation the replies. kind is
+ * attending, declined, pending or replies. The tracker adds the days left before the event.
  */
-export function replyProgress({ mode, totals, parties }, lang) {
+export function dashboardStats({ mode, totals, parties, responses }, lang) {
   const words = UI[lang].overview;
-  const [part, whole, label] =
-    mode === 'guestList'
-      ? [parties.filter((party) => party.reply).length, parties.length, words.partiesReplied]
-      : [totals.yes, totals.responses, words.repliesYes];
-  return { part, whole, fraction: whole ? part / whole : 0, label: label(part, whole) };
+  if (mode === 'guestList') {
+    const { accepted, declined, pending } = partyTotals(parties, responses);
+    return [
+      { count: accepted, title: words.attending, sub: words.seats, kind: 'attending' },
+      { count: declined, title: words.declined, sub: words.parties, kind: 'declined' },
+      { count: pending, title: words.pending, sub: words.noReply, kind: 'pending' },
+    ];
+  }
+  return [
+    { count: totals.attending, title: words.attending, sub: words.guests, kind: 'attending' },
+    { count: totals.no, title: words.declined, sub: words.replies, kind: 'declined' },
+    { count: totals.responses, title: words.repliesTitle, sub: words.received, kind: 'replies' },
+  ];
+}
+
+/**
+ * The RSVP breakdown donut: total, its label, and one {kind, count, label} segment for each answer, in the order the
+ * donut draws them clockwise from the top. A guest list counts parties: those who accept, decline or have not
+ * replied, with the earlier replies without a party among them. An open invitation counts its yes and no replies.
+ */
+export function replyBreakdown({ mode, totals, parties, responses }, lang) {
+  const words = UI[lang].overview;
+  if (mode === 'guestList') {
+    const replies = [...parties.map((party) => party.reply).filter(Boolean), ...responses];
+    const yes = replies.filter((reply) => reply.attending).length;
+    const pending = parties.filter((party) => !party.reply).length;
+    const total = replies.length + pending;
+    return {
+      total,
+      label: words.totalInvited,
+      segments: [
+        { kind: 'attending', count: yes, label: words.legendAttending(yes) },
+        { kind: 'declined', count: replies.length - yes, label: words.legendDeclined(replies.length - yes) },
+        { kind: 'pending', count: pending, label: words.legendPending(pending) },
+      ],
+    };
+  }
+  return {
+    total: totals.responses,
+    label: words.totalReplies,
+    segments: [
+      { kind: 'attending', count: totals.yes, label: words.legendAttending(totals.yes) },
+      { kind: 'declined', count: totals.no, label: words.legendDeclined(totals.no) },
+    ],
+  };
 }
 
 /**

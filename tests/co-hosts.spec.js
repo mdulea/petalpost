@@ -1,6 +1,5 @@
 // Exercises the Settings tab, the co-host invite, and the receiving account's tracker in separate browsers.
-import { expect, test } from '@playwright/test';
-import { emailLink, freshEmail, newBrowser, newHost, PASSWORD, publish } from './browser-setup.js';
+import { PASSWORD, emailLink, expect, freshEmail, newBrowser, newHost, publish, test } from './browser-setup.js';
 
 test('a guest creates an account from a co-host link and can manage the invitation', async ({ browser }) => {
   const owner = await newHost(browser);

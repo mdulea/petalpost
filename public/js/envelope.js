@@ -8,8 +8,24 @@ export const ENVELOPE_STYLE = {
   color: ['cream', 'ochre', 'sage', 'rose', 'blue', 'lilac', 'forest'],
   liner: ['botanical', 'floral', 'dots', 'stripes', 'plain'],
   seal: ['gold', 'sage', 'burgundy', 'bronze', 'rose'],
-  emblem: ['leaf', 'flower', 'heart', 'initial'],
+  emblem: ['leaf', 'flower', 'laurel', 'rings', 'heart', 'star', 'initial'],
 };
+
+// The most characters of the host's own initials that the initial emblem stamps, such as "C&J". d.envelope may also
+// hold initials: the trimmed text, without control characters, of 1 to SEAL_INITIALS_LIMIT characters. Templates have
+// no default initials, so the initial emblem stays blank until the host types them.
+export const SEAL_INITIALS_LIMIT = 3;
+
+// The trimmed initials of untrusted text, or null when the text is empty, too long or holds a control character.
+export function sealInitials(text) {
+  if (typeof text !== 'string') return null;
+  const trimmed = text.trim();
+  const length = Array.from(trimmed).length;
+  return length > 0 && length <= SEAL_INITIALS_LIMIT && !/\p{Cc}/u.test(trimmed) ? trimmed : null;
+}
+
+// The initials the seal of an invitation stamps, or an empty string.
+export const initialsOf = (d) => d?.envelope?.initials ?? '';
 
 // The paper of each envelope color and the wax of each seal color.
 export const PAPER = {
@@ -44,7 +60,7 @@ const BY_COLOR = {
 const BY_STYLE = {
   playful: { liner: 'dots', emblem: 'heart' },
   botanical: { liner: 'botanical', emblem: 'leaf' },
-  elegant: { liner: 'floral', emblem: 'initial' },
+  elegant: { liner: 'floral', emblem: 'laurel' },
   cozy: { liner: 'stripes', emblem: 'flower' },
 };
 
@@ -57,9 +73,6 @@ export const templateEnvelope = (template) => ({ ...BY_COLOR[template.color], ..
  * @param {Record<string, any>} d
  */
 export const envelopeStyle = (template, d) => ({ ...templateEnvelope(template), ...d.envelope });
-
-// The initial emblem shows the first letter of the invitation title, or no emblem for an empty title.
-export const sealInitial = (title) => (Array.from(String(title ?? '').trim())[0] ?? '').toLocaleUpperCase();
 
 // Each liner pattern draws in its own colors, so two envelopes with one liner may share its pattern id on a page.
 const LINERS = {
@@ -118,14 +131,29 @@ const EMBLEMS = {
       <circle cx="34.7" cy="36.5" r="5"/><circle cx="25.3" cy="36.5" r="5"/><circle cx="22.4" cy="27.5" r="5"/></g>
       <circle cx="30" cy="30" r="3.4" fill="#fff" fill-opacity=".35" stroke="none"/>`,
   heart: `<path stroke="none" d="M30 42c-9-6-13-11-13-16a6.5 6.5 0 0 1 13-2 6.5 6.5 0 0 1 13 2c0 5-4 10-13 16z"/>`,
+  laurel: `<g fill="none" stroke-width="1.6"><path d="M30 44C21 40 17 32 19 20"/><path d="M30 44C39 40 43 32 41 20"/></g>
+      <g stroke="none">
+      <ellipse cx="18.5" cy="25" rx="4.2" ry="1.8" transform="rotate(-70 18.5 25)"/>
+      <ellipse cx="20" cy="32" rx="4.2" ry="1.8" transform="rotate(-50 20 32)"/>
+      <ellipse cx="24" cy="38.5" rx="4.2" ry="1.8" transform="rotate(-25 24 38.5)"/>
+      <ellipse cx="41.5" cy="25" rx="4.2" ry="1.8" transform="rotate(70 41.5 25)"/>
+      <ellipse cx="40" cy="32" rx="4.2" ry="1.8" transform="rotate(50 40 32)"/>
+      <ellipse cx="36" cy="38.5" rx="4.2" ry="1.8" transform="rotate(25 36 38.5)"/></g>`,
+  rings: `<g fill="none" stroke-width="2.6"><circle cx="25.5" cy="32" r="8"/><circle cx="34.5" cy="32" r="8"/></g>
+      <path stroke="none" d="M25.5 19l2.6 2.6-2.6 3-2.6-3z"/>`,
+  star: `<path stroke="none" d="M30 16l3.6 9.4 10 .5-7.8 6.3 2.6 9.7L30 36.4l-8.4 5.5 2.6-9.7-7.8-6.3 10-.5z"/>`,
 };
 
 // The wax seal stamped with its emblem, drawn twice: a dark copy below and a light copy on top, so it shows on light
-// and dark wax. The initial emblem shows initial, which the caller takes from sealInitial.
-export function renderSeal(style, initial) {
+// and dark wax. The initial emblem stamps initials, the host's own from initialsOf, in a size that fits their length,
+// and a blank seal without them.
+export function renderSeal(style, initials) {
+  const length = Array.from(initials ?? '').length;
   const emblem =
     style.emblem === 'initial'
-      ? initial && `<text x="30" y="38.5" text-anchor="middle" stroke="none">${escapeHtml(initial)}</text>`
+      ? length > 0 &&
+        `<text class="seal-initials seal-initials-${length}" x="30" y="${[38.5, 36.5, 35][length - 1]}" text-anchor="middle"
+          stroke="none">${escapeHtml(initials)}</text>`
       : EMBLEMS[style.emblem];
   return `<svg class="envelope-seal-art" viewBox="0 0 60 60" aria-hidden="true">
     <path fill="${WAX[style.seal]}" d="M30 3c6 0 8 3 12 4s8 3 10 7 1 9 2 12-1 9-3 12-3 8-7 10-8 2-12 4-7 1-11-1-8-3-11-6-4-6-6-10-1-8-1-12 2-8 4-11 5-6 9-8 7-1 11-1z"/>
@@ -137,19 +165,36 @@ export function renderSeal(style, initial) {
 }
 
 // The envelope of an envelope style with its seal on top. css/styles.css stacks the art layers and places the seal.
-export function renderEnvelope(style, initial) {
-  return `<div class="envelope">${renderEnvelopeArt(style)}<span class="envelope-seal">${renderSeal(style, initial)}</span></div>`;
+export function renderEnvelope(style, initials) {
+  return `<div class="envelope">${renderEnvelopeArt(style)}<span class="envelope-seal">${renderSeal(style, initials)}</span></div>`;
+}
+
+// The back of the sealed envelope, as a guest first sees it: the pocket and the closed flap in one 320 by 224 box.
+export function renderClosedArt(style) {
+  const paper = PAPER[style.color];
+  return `<svg class="envelope-art" viewBox="0 0 320 224" aria-hidden="true">
+    <rect width="320" height="224" rx="6" fill="${paper}"/>
+    <path d="M4 220l124-100M316 220L192 120" fill="none" stroke="#2B1D17" stroke-opacity=".08" stroke-width="1.5"/>
+    <path d="M0 0h320L172 144q-12 8-24 0z" fill="${paper}"/>
+    <path d="M0 0h320L172 144q-12 8-24 0z" fill="#2B1D17" opacity=".05"/>
+    <path d="M0 0l148 144q12 8 24 0L320 0" fill="none" stroke="#2B1D17" stroke-opacity=".14" stroke-width="1.5"/>
+  </svg>`;
+}
+
+// The sealed envelope with the seal at the flap's tip, 140 of 224 units down. css/styles.css places the seal.
+export function renderClosedEnvelope(style, initials) {
+  return `<div class="envelope envelope-closed">${renderClosedArt(style)}<span class="envelope-seal">${renderSeal(style, initials)}</span></div>`;
 }
 
 // The sealed envelope that the guest page draws around the invitation card, in a 320 by 224 box: the back, its liner,
 // the front pocket, the closed flap with the liner on its inside, and the seal at the flap's tip in two halves. Each
 // layer is its own element, so css/styles.css stacks the card between the liner and the pocket. The open button
 // covers the card and holds its label, and the skip button sits below it. Every layer has the class opening-part.
-export function renderSealedEnvelope(style, initial, { open, skip }) {
+export function renderSealedEnvelope(style, initials, { open, skip }) {
   const paper = PAPER[style.color];
   const layer = (name, viewBox, body) =>
     `<svg class="opening-part opening-${name}" viewBox="${viewBox}" aria-hidden="true">${body}</svg>`;
-  const half = `<span class="opening-seal-half">${renderSeal(style, initial)}</span>`;
+  const half = `<span class="opening-seal-half">${renderSeal(style, initials)}</span>`;
   return `${layer(
     'back',
     '0 0 320 224',

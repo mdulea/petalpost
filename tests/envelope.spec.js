@@ -1,13 +1,13 @@
 // Fails when the editor's Envelope step breaks. Checks: the step shows the template's default envelope style in
 // English and Romanian; each choice changes the preview; a new envelope color or liner fades a new layer in over
-// 200ms and leaves one layer; a new seal color or emblem presses the seal over 450ms; the initial emblem follows the
-// event name; under reduced motion no envelope element animates; a reload keeps the choices, and a republish keeps the
-// published envelope style; no page breaks the Content-Security-Policy or throws.
+// 200ms and leaves one layer; a new seal color or emblem presses the seal over 450ms; the initials emblem shows the
+// up to three initials the host types, not the event name, and typing them picks it; the sealed view shows the closed
+// envelope; under reduced motion no envelope element animates; a reload keeps the choices, and a republish keeps the
+// published envelope style with its initials; no page breaks the Content-Security-Policy or throws.
 // Run: pnpm test:browser tests/envelope.spec.js
-import { expect, test } from '@playwright/test';
 import { templateEnvelope } from '../public/js/envelope.js';
 import { getTemplate } from '../public/js/templates.js';
-import { editorStep, newHost } from './browser-setup.js';
+import { editorStep, expect, newHost, test } from './browser-setup.js';
 
 // Records each Web Animations API call on an envelope layer or the seal as {target, duration} in window.animations.
 const recordEnvelopeAnimations = (page) =>
@@ -53,26 +53,43 @@ test('envelope choices cross-fade the envelope in 200ms and press the seal in 45
   await choose(page, 'liner', 'floral');
   await choose(page, 'color', 'rose');
   await choose(page, 'seal', 'burgundy');
-  await choose(page, 'emblem', 'initial');
+  await choose(page, 'emblem', 'laurel');
   await expect(page.locator('#envelopePreview .envelope-art')).toHaveCount(1);
   await expect(page.locator('#envelopePreview')).toHaveAttribute(
     'aria-label',
-    'Envelope: Rose. Liner: Flowers. Seal: Burgundy, Initial.',
+    'Envelope: Rose. Liner: Flowers. Seal: Burgundy, Laurel.',
   );
   await expect(page.locator('#envelopePreview .envelope-art rect[fill="url(#env-liner-floral)"]')).toHaveCount(1);
-  await expect(page.locator('#envelopePreview .envelope-seal text').first()).toHaveText('E');
   expect(await recorded(page)).toEqual([
     { target: 'envelope-art', duration: 200 },
     { target: 'envelope-art', duration: 200 },
     { target: 'envelope-seal', duration: 450 },
     { target: 'envelope-seal', duration: 450 },
   ]);
+  // Typing initials picks the initials emblem; the field takes three characters at most.
+  await page.fill('#sealInitials', 'E&T');
+  await expect(checked(page, 'emblem')).toHaveValue('initial');
+  await expect(page.locator('#envelopePreview')).toHaveAttribute(
+    'aria-label',
+    'Envelope: Rose. Liner: Flowers. Seal: Burgundy, Initials.',
+  );
+  await expect(page.locator('#envelopePreview .envelope-seal text').first()).toHaveText('E&T');
+  await expect(page.locator('[data-envelope-art="initial"] text').first()).toHaveText('E&T');
+  await page.locator('#sealInitials').pressSequentially('X');
+  await expect(page.locator('#sealInitials')).toHaveValue('E&T');
+  // A new event name leaves the initials as the host typed them.
   await editorStep(page, 'design');
   await page.fill('#title', 'Mara & Ion');
   await editorStep(page, 'envelope');
-  await expect(page.locator('#envelopePreview .envelope-seal text').first()).toHaveText('M');
-  await expect(page.locator('[data-envelope-art="initial"] text').first()).toHaveText('M');
-  expect(await recorded(page)).toHaveLength(4);
+  await expect(page.locator('#envelopePreview .envelope-seal text').first()).toHaveText('E&T');
+  // The sealed view shows the closed envelope with the same seal, and a second press opens it again.
+  const toggle = page.getByRole('button', { name: 'Show sealed' });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#envelopePreview .envelope-closed .envelope-seal text').first()).toHaveText('E&T');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#envelopePreview .envelope-closed')).toHaveCount(0);
 });
 
 test('under reduced motion envelope choices change the preview without animation', async ({ page }) => {
@@ -96,6 +113,8 @@ test('a reload keeps the envelope style, and a republish keeps the published one
   await editorStep(page, 'envelope');
   await choose(page, 'color', 'blue');
   await choose(page, 'emblem', 'flower');
+  await page.fill('#sealInitials', 'MT');
+  await choose(page, 'emblem', 'flower');
   // The editor saves the draft 250ms after the last change.
   await expect
     .poll(() => page.evaluate(() => Object.values(localStorage).some((v) => v.includes('"emblem":"flower"'))))
@@ -104,6 +123,7 @@ test('a reload keeps the envelope style, and a republish keeps the published one
   await editorStep(page, 'envelope');
   await expect(checked(page, 'color')).toHaveValue('blue');
   await expect(checked(page, 'emblem')).toHaveValue('flower');
+  await expect(page.locator('#sealInitials')).toHaveValue('MT');
   await editorStep(page, 'review');
   await page.click('#publish');
   await expect(page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
@@ -114,6 +134,9 @@ test('a reload keeps the envelope style, and a republish keeps the published one
   await page.click('#publish');
   await expect(page.locator('#publishOutcome')).toBeVisible();
   const published = await (await page.request.get(`/api/events/${id}`)).json();
-  expect([published.d.title, published.d.envelope]).toEqual(['Mia turns eight', { color: 'blue', emblem: 'flower' }]);
+  expect([published.d.title, published.d.envelope]).toEqual([
+    'Mia turns eight',
+    { color: 'blue', emblem: 'flower', initials: 'MT' },
+  ]);
   expect(problems).toEqual([]);
 });

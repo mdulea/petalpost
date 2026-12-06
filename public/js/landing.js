@@ -1,156 +1,73 @@
+// The home page hero, from desktop screen 01: three botanical invitation cards fanned out in front of an open kraft
+// envelope, with a reply card at their side. The cards are decorative; the hero's links lead to the occasions and to
+// how Petalpost works. The fan opens once on cubic-bezier(0.16, 1, 0.3, 1), and on a desktop with a mouse the
+// envelope and the cards drift with the cursor at two depths. Touch screens and reduced motion keep them still.
 import './icons.js';
 import './language-banner.js';
-import { UI, categoryLabel, localeOf, normalizeLang } from './i18n.js';
-import { categoriesFor, renderInvite, templatesFor } from './templates.js';
+import { localeOf, normalizeLang } from './i18n.js';
+import { HERO_FAN, getTemplate, renderInvite } from './templates.js';
 import { mountInvites } from './mount.js';
-import { editorUrl, makeInviteData } from './invite.js';
-import { animate, stopMotion } from './motion.js';
-import { CAROUSEL_SPRING, SWIPE_THRESHOLD, carouselSlot, springEasing } from './carousel.js';
+import { makeInviteData } from './invite.js';
+import { animate } from './motion.js';
 
 const lang = normalizeLang(document.documentElement.lang);
 const locale = lang === 'ro' ? localeOf('ro') : undefined;
-const copy = UI[lang].landing;
-const catalog = templatesFor(lang);
-const categories = categoriesFor(lang);
 
-// The hero carousel shows the first design of each occasion, with the front card linking to the editor. The cards
-// beside it stay inert. Its slots and spring come from carousel.js; css/styles.css places each slot and falls back to
-// its own easing where the browser lacks linear().
-const carousel = document.getElementById('carousel');
-const track = document.getElementById('carouselTrack');
-const dots = document.getElementById('carouselDots');
-const carouselStatus = document.getElementById('carouselStatus');
-const designs = categories.map((c) => catalog.find((t) => t.category === c));
+// The open kraft envelope behind the cards, its raised flap lined with a pale botanical print.
+const ENVELOPE = `<svg viewBox="0 0 320 300" aria-hidden="true">
+  <defs><pattern id="hero-liner" patternUnits="userSpaceOnUse" width="44" height="44">
+    <rect width="44" height="44" fill="#F7F0E3"/>
+    <path d="M6 38C14 28 20 20 34 8" fill="none" stroke="#B9A06A" stroke-width="1"/>
+    <g fill="#9DB08F"><ellipse cx="14" cy="28" rx="6" ry="2.4" transform="rotate(-40 14 28)"/>
+    <ellipse cx="22" cy="24" rx="6" ry="2.4" transform="rotate(30 22 24)"/>
+    <ellipse cx="26" cy="14" rx="5" ry="2" transform="rotate(-45 26 14)"/></g>
+    <circle cx="36" cy="34" r="1.6" fill="#C4A35A"/></pattern></defs>
+  <path d="M18 128 160 14l142 114Z" fill="#D6C09B" stroke="#C2A97F" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M36 126 160 28l124 98Z" fill="url(#hero-liner)"/>
+  <rect x="18" y="126" width="284" height="160" rx="10" fill="#D6C09B" stroke="#C2A97F" stroke-width="2"/>
+  <rect x="30" y="128" width="260" height="70" fill="url(#hero-liner)"/>
+  <path d="M20 134 160 222l140-88v144a8 8 0 0 1-8 8H28a8 8 0 0 1-8-8z" fill="#D6C09B"/>
+  <path d="M20 134 160 222l140-88" fill="none" stroke="#C2A97F" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M20 284 128 196M300 284 192 196" stroke="#C2A97F" stroke-width="2"/>
+</svg>`;
+
+const fan = /** @type {HTMLElement} */ (document.getElementById('heroFan'));
+const cards = document.getElementById('heroCards');
+document.getElementById('heroEnvelope').innerHTML = ENVELOPE;
 mountInvites(
-  track,
-  designs
-    .map((t) =>
-      renderInvite(t, makeInviteData(t, undefined, lang), {
-        href: editorUrl(t.id, lang),
-        label: copy.useTemplate(t.name),
-        locale,
-      }),
+  cards,
+  HERO_FAN[lang]
+    .map((id) => getTemplate(id, lang))
+    .map(
+      (t, i) =>
+        `<div class="hero-fan-card" data-fan="${i}">${renderInvite(t, makeInviteData(t, undefined, lang), { decorative: true, locale })}</div>`,
     )
     .join(''),
 );
-const slides = /** @type {HTMLElement[]} */ ([...track.children]);
-dots.innerHTML = designs.map(() => '<span class="dot"></span>').join('');
-const spring = springEasing(CAROUSEL_SPRING);
-if (CSS.supports('transition-timing-function', spring.easing)) {
-  carousel.style.setProperty('--spring', spring.easing);
-  carousel.style.setProperty('--spring-duration', `${spring.duration}ms`);
-}
-let active = 0;
 
-// Brings the card at index to the front. A move the visitor asked for is announced to screen readers.
-function showDesign(index, announce) {
-  active = (index + designs.length) % designs.length;
-  slides.forEach((slide, i) => {
-    const slot = carouselSlot(i, active, designs.length);
-    slide.dataset.slot = String(slot);
-    slide.inert = slot !== 0;
-  });
-  [...dots.children].forEach((dot, i) => dot.toggleAttribute('data-active', i === active));
-  if (announce) {
-    carouselStatus.textContent = copy.carouselStatus(
-      active + 1,
-      designs.length,
-      categoryLabel(designs[active].category, lang),
-    );
-  }
-}
-showDesign(0, false);
+// The cards rise into their places one after another, front card last. composite: 'add' keeps each card's own tilt.
+[...cards.children].forEach((card, i) =>
+  animate(
+    [card],
+    [
+      { transform: 'translateY(32px) scale(0.94)', opacity: 0 },
+      { transform: 'none', opacity: 1 },
+    ],
+    { duration: 900, delay: i * 120, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards', composite: 'add' },
+  ),
+);
 
-const prevButton = document.getElementById('carouselPrev');
-const nextButton = document.getElementById('carouselNext');
-prevButton.hidden = false;
-nextButton.hidden = false;
-prevButton.addEventListener('click', () => showDesign(active - 1, true));
-nextButton.addEventListener('click', () => showDesign(active + 1, true));
-carousel.addEventListener('keydown', (e) => {
-  if (e.key === 'ArrowLeft') showDesign(active - 1, true);
-  if (e.key === 'ArrowRight') showDesign(active + 1, true);
-});
-
-// A touch or pen drag moves the front card with the finger, and a release past SWIPE_THRESHOLD shows the next or
-// previous card. A mouse drag does nothing, so a click on the front card still opens the editor.
-let dragStart = null;
-track.addEventListener('pointerdown', (e) => {
-  if (e.pointerType !== 'mouse') dragStart = e.clientX;
-});
-track.addEventListener('pointermove', (e) => {
-  if (dragStart === null) return;
-  const front = slides[active];
-  front.dataset.dragging = '';
-  front.style.translate = `${Math.max(-SWIPE_THRESHOLD, Math.min(SWIPE_THRESHOLD, e.clientX - dragStart))}px 0`;
-});
-const endDrag = (e) => {
-  if (dragStart === null) return;
-  const dx = e.clientX - dragStart;
-  dragStart = null;
-  const front = slides[active];
-  delete front.dataset.dragging;
-  front.style.translate = '';
-  if (e.type === 'pointerup' && Math.abs(dx) >= SWIPE_THRESHOLD) showDesign(active - Math.sign(dx), true);
-};
-track.addEventListener('pointerup', endDrag);
-track.addEventListener('pointercancel', endDrag);
-
-// On a desktop with a mouse, the envelope and the cards drift with the cursor at two depths. Touch screens and
-// reduced motion keep them still.
 const hero = /** @type {HTMLElement} */ (document.querySelector('.hero'));
 const mouse = matchMedia('(hover: hover) and (pointer: fine)');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 hero.addEventListener('pointermove', (e) => {
   if (e.pointerType !== 'mouse' || !mouse.matches || reduced.matches) return;
-  const box = carousel.getBoundingClientRect();
+  const box = fan.getBoundingClientRect();
   const clamp = (n) => Math.max(-1, Math.min(1, n)).toFixed(3);
-  carousel.style.setProperty('--px', clamp(((e.clientX - box.left) / box.width) * 2 - 1));
-  carousel.style.setProperty('--py', clamp(((e.clientY - box.top) / box.height) * 2 - 1));
+  fan.style.setProperty('--px', clamp(((e.clientX - box.left) / box.width) * 2 - 1));
+  fan.style.setProperty('--py', clamp(((e.clientY - box.top) / box.height) * 2 - 1));
 });
 hero.addEventListener('pointerleave', () => {
-  carousel.style.setProperty('--px', '0');
-  carousel.style.setProperty('--py', '0');
-});
-
-// The gallery cards and occasion links are static HTML from scripts/pages.js, so crawlers read them without this
-// script. It adds the occasion filters, which only work with JavaScript.
-const gallery = document.getElementById('gallery');
-const filters = document.getElementById('filters');
-filters.innerHTML = ['All', ...categories]
-  .map(
-    (c, i) =>
-      `<button class="filter" type="button" aria-pressed="${i === 0}" data-filter="${c}">${c === 'All' ? copy.all : categoryLabel(c, lang)}</button>`,
-  )
-  .join('');
-
-const cards = /** @type {HTMLElement[]} */ ([...gallery.querySelectorAll('.card')]);
-let filterClicks = 0;
-
-// The shown cards fade out over 150ms, then the chosen category's cards fade in and rise 8px over 200ms. A later
-// filter click cancels both steps, so the gallery always ends on the last category chosen.
-async function applyFilter(category) {
-  const click = (filterClicks += 1);
-  filters
-    .querySelectorAll('.filter')
-    .forEach((/** @type {HTMLElement} */ b) => b.setAttribute('aria-pressed', String(b.dataset.filter === category)));
-  const outgoing = cards.filter((card) => !card.hidden);
-  // The outgoing cards keep opacity 0 after the fade until they are hidden or fade back in.
-  await animate(outgoing, [{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-in', fill: 'forwards' });
-  if (click !== filterClicks) return;
-  for (const card of cards) card.hidden = category !== 'All' && card.dataset.category !== category;
-  stopMotion(outgoing);
-  animate(
-    cards.filter((card) => !card.hidden),
-    [
-      { opacity: 0, transform: 'translateY(8px)' },
-      { opacity: 1, transform: 'none' },
-    ],
-    { duration: 200, easing: 'ease-out' },
-  );
-}
-
-filters.addEventListener('click', (e) => {
-  const button = /** @type {HTMLElement} */ (/** @type {Element} */ (e.target).closest('.filter'));
-  if (button) applyFilter(button.dataset.filter);
+  fan.style.setProperty('--px', '0');
+  fan.style.setProperty('--py', '0');
 });

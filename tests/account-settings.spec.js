@@ -8,8 +8,7 @@
 // The local server records each email in its capture outbox, which the tests read through /api/outbox.
 // Run: pnpm test:browser tests/account-settings.spec.js
 import { readFile } from 'node:fs/promises';
-import { expect, test } from '@playwright/test';
-import { PASSWORD, emailLink, freshEmail, signIn, watch } from './browser-setup.js';
+import { PASSWORD, emailLink, expect, freshEmail, signIn, test, watch } from './browser-setup.js';
 
 const NEW_PASSWORD = 'quince ribbon 81';
 

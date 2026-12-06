@@ -1,7 +1,6 @@
 // Covers tracker and guest countdowns, including tracker reminders near an RSVP deadline.
 // Run: pnpm test:browser tests/countdowns.spec.js
-import { expect, test } from '@playwright/test';
-import { editorStep, newBrowser, newHost, signIn } from './browser-setup.js';
+import { editorStep, expect, newBrowser, newHost, signIn, test } from './browser-setup.js';
 
 const HOUR = 60 * 60 * 1000;
 

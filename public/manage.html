@@ -32,8 +32,8 @@
         >
         <nav class="nav" aria-label="Main">
           <a class="nav-link" href="/occasions.html">Occasions</a
-          ><a class="nav-link" href="/templates.html">Templates</a
-          ><a class="nav-link" href="/invitation-wording.html">Guides</a>
+          ><a class="nav-link" href="/invitation-wording.html">Guides</a
+          ><a class="nav-link" href="/about.html#how-it-works">How it works</a>
         </nav>
         <div class="header-actions">
           <a class="pill pill-lang" href="/ro/manage.html" hreflang="ro" lang="ro" aria-label="Română">RO</a>
@@ -183,35 +183,52 @@
         </div>
 
         <div class="tab-panel overview-body" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
-          <div>
-            <section class="panel overview" id="overview" aria-labelledby="h-overview">
-              <h2 id="h-overview">Reply summary</h2>
-              <ul class="overview-totals" id="overviewTotals"></ul>
-              <div class="overview-ring">
-                <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
-                  <circle class="ring-track" cx="60" cy="60" r="52" />
-                  <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="52" />
-                </svg>
-                <p class="ring-center" id="ringCenter">
-                  <strong id="ringPercent"></strong><span id="ringLabel"></span>
-                </p>
+          <div class="dashboard-head">
+            <p class="dashboard-sub">Host overview</p>
+            <div class="reply-actions quick-actions">
+              <button class="btn btn-primary btn-small" type="button" id="quickShare">
+                <svg class="icon"><use href="#i-link" /></svg>Share invitation link
+              </button>
+              <button class="btn btn-primary btn-small" type="button" id="quickUpdate" hidden>
+                <svg class="icon"><use href="#i-send" /></svg>Write an update
+              </button>
+              <button class="btn btn-ghost btn-small" type="button" id="quickReminders" hidden>
+                <svg class="icon"><use href="#i-send" /></svg>Send reminders
+              </button>
+              <button class="btn btn-ghost btn-small" type="button" id="quickPng">
+                <svg class="icon"><use href="#i-download" /></svg>Download PNG
+              </button>
+              <a class="btn btn-ghost btn-small" href="#" id="quickEdit"
+                ><svg class="icon"><use href="#i-pen" /></svg>Edit invitation</a
+              >
+            </div>
+          </div>
+
+          <section class="overview" id="overview" aria-labelledby="h-overview">
+            <h2 class="visually-hidden" id="h-overview">Reply summary</h2>
+            <ul class="overview-totals" id="overviewTotals"></ul>
+          </section>
+
+          <div class="dashboard-grid">
+            <section class="panel breakdown" aria-labelledby="h-breakdown">
+              <h2 id="h-breakdown">RSVP breakdown</h2>
+              <div class="breakdown-body">
+                <div class="overview-ring">
+                  <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+                    <circle class="ring-track" cx="60" cy="60" r="44" />
+                    <g id="ringSegments"></g>
+                  </svg>
+                  <p class="ring-center" id="ringCenter">
+                    <strong id="ringPercent"></strong><span id="ringLabel"></span>
+                  </p>
+                </div>
+                <ul class="breakdown-legend" id="breakdownLegend"></ul>
               </div>
-              <div class="reply-actions quick-actions">
-                <button class="btn btn-primary btn-small" type="button" id="quickShare">
-                  <svg class="icon"><use href="#i-link" /></svg>Share the invitation link
-                </button>
-                <button class="btn btn-ghost btn-small" type="button" id="quickPng">
-                  <svg class="icon"><use href="#i-download" /></svg>Download PNG
-                </button>
-                <button class="btn btn-ghost btn-small" type="button" id="quickUpdate" hidden>
-                  <svg class="icon"><use href="#i-send" /></svg>Write an update
-                </button>
-                <button class="btn btn-ghost btn-small" type="button" id="quickReminders" hidden>
-                  <svg class="icon"><use href="#i-send" /></svg>Send reminders
-                </button>
-              </div>
-              <h3 id="h-recent-replies">Recent replies</h3>
-              <ul class="reply-list" id="recentReplies" aria-labelledby="h-recent-replies"></ul>
+            </section>
+
+            <section class="panel recent" aria-labelledby="h-recent-replies">
+              <h2 id="h-recent-replies">Recent responses</h2>
+              <ul class="recent-list" id="recentReplies" aria-labelledby="h-recent-replies"></ul>
               <p class="hint" id="noRecentReplies" hidden>No replies yet.</p>
             </section>
 
@@ -220,10 +237,13 @@
               <p class="hint" id="deadlineCountdown" hidden></p>
               <p class="hint" id="deletionCountdown" hidden></p>
             </section>
-          </div>
 
-          <div class="preview-stage">
-            <div class="preview-card" id="managePreview"></div>
+            <section class="panel dashboard-card" aria-labelledby="h-your-invitation">
+              <h2 id="h-your-invitation">Your invitation</h2>
+              <div class="preview-stage">
+                <div class="preview-card" id="managePreview"></div>
+              </div>
+            </section>
           </div>
         </div>
 
@@ -605,6 +625,7 @@
           ><a href="/brunch-invitations.html">Brunch invitations</a
           ><a href="/graduation-invitations.html">Graduation invitations</a
           ><a href="/housewarming-invitations.html">Housewarming invitations</a>
+          <a href="/templates.html">All templates</a>
         </div>
         <div class="footer-group">
           <p class="footer-title">Guides</p>

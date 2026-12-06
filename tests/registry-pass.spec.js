@@ -5,9 +5,8 @@
 // seats, downloads it as a PNG image, and sees it again through the reply edit link; a guest-list party gets the pass
 // on its personal link and loses it on withdrawal; no page breaks the Content-Security-Policy or throws.
 // Run: pnpm test:browser tests/registry-pass.spec.js
-import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
-import { editorStep, newBrowser, newHost } from './browser-setup.js';
+import { editorStep, expect, newBrowser, newHost, test } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding' },

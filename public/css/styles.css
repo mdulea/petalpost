@@ -449,43 +449,38 @@ html {
   cursor: progress;
 }
 
-/* Hero: the title and the copy beside the card carousel. Below 900px the carousel follows the title. */
+/* Hero, from desktop screen 01: the title, copy and actions beside a fan of three invitation cards in front of an
+   open kraft envelope, with a reply card at their side. Below 900px the fan sits under the copy, as on mobile
+   screen 01. js/landing.js sets --px and --py from -1 to 1 to follow a mouse cursor. */
 
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  grid-template-rows: 1fr auto auto 1fr;
-  grid-template-areas:
-    '. stage'
-    'title stage'
-    'copy stage'
-    '. stage';
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  align-items: center;
   column-gap: clamp(24px, 4vw, 64px);
   max-width: 1440px;
-  /* The hidden cards beyond the side cards wait outside the carousel. */
+  min-height: calc(100svh - var(--header-h) - 40px);
   overflow-x: clip;
   margin: 0 auto;
-  padding: clamp(16px, 4vw, 56px) var(--gutter) clamp(40px, 6vw, 88px);
+  padding: clamp(16px, 3vw, 40px) var(--gutter) clamp(40px, 6vw, 88px) calc(var(--gutter) + clamp(0px, 3.4vw, 48px));
 }
 
 .hero-title {
-  grid-area: title;
-  max-width: 15ch;
+  max-width: 17ch;
   margin-bottom: 22px;
-  font-size: clamp(40px, 5.4vw, 80px);
-  line-height: 1.04;
+  font-size: clamp(40px, 4.4vw, 66px);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
 }
 
-.hero-copy {
-  grid-area: copy;
-}
 .hero-copy .lead {
   color: var(--ink);
-  max-width: 40ch;
+  max-width: 34ch;
+  line-height: 1.5;
 }
 
 .lead {
-  font-size: clamp(17px, 1.4vw, 21px);
+  font-size: clamp(17px, 1.6vw, 23px);
   color: var(--muted);
   max-width: 34ch;
 }
@@ -495,6 +490,11 @@ html {
   flex-wrap: wrap;
   gap: 14px;
   margin: 30px 0 22px;
+}
+.hero .cta-row .btn {
+  min-height: 56px;
+  padding: 0 28px;
+  font-size: 18px;
 }
 
 .hero-points {
@@ -515,162 +515,116 @@ html {
   background: var(--ink);
 }
 
-.hero-more {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 20px;
-  margin-top: 14px;
-}
-.hero-more a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-weight: 700;
-  color: var(--sage-deep);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.hero-copy .status {
-  min-height: 0;
-  text-align: left;
-}
-
 .hero-stage {
-  grid-area: stage;
   display: grid;
-  gap: 18px;
   justify-items: center;
   min-width: 0;
 }
 
-/* The card carousel. js/landing.js gives each card a data-slot from js/carousel.js and sets --spring to the motion
-   sheet's spring; the fallback is the sheet's entrance easing. --px and --py follow a mouse cursor from -1 to 1. */
-.carousel {
-  --spring: var(--ease-out-expo);
-  --spring-duration: 600ms;
+.hero-fan {
   --px: 0;
   --py: 0;
   position: relative;
-  width: 100%;
-  aspect-ratio: 1 / 0.68;
-  animation: carousel-in 0.9s var(--ease-out-expo) backwards;
+  width: min(100%, 700px);
+  aspect-ratio: 1 / 0.8;
 }
-@keyframes carousel-in {
-  from {
-    opacity: 0;
-    scale: 0.92;
-  }
-}
-
-.carousel-envelope {
-  position: absolute;
-  right: 0;
-  top: 12%;
-  width: 48%;
-  translate: calc(var(--px) * -10px) calc(var(--py) * -8px);
+.hero-fan-envelope,
+.hero-fan-cards,
+.hero-rsvp {
   transition: translate 0.6s var(--ease-out-expo);
-  filter: drop-shadow(0 16px 22px rgba(84, 60, 40, 0.18));
 }
-
-.carousel-track {
+.hero-fan-envelope {
+  position: absolute;
+  top: 6%;
+  right: 0;
+  width: 44%;
+  rotate: 12deg;
+  translate: calc(var(--px) * -6px) calc(var(--py) * -6px);
+  filter: drop-shadow(0 18px 24px rgb(43 29 23 / 0.14));
+}
+.hero-fan-envelope svg {
+  display: block;
+  width: 100%;
+}
+.hero-fan-cards {
   position: absolute;
   inset: 0;
-  touch-action: pan-y;
-  translate: calc(var(--px) * 16px) calc(var(--py) * 12px);
-  transition: translate 0.6s var(--ease-out-expo);
+  translate: calc(var(--px) * 12px) calc(var(--py) * 10px);
 }
-.carousel-track .invite-wrap {
+.hero-fan-card {
   position: absolute;
+  top: 10%;
+  width: 37%;
+  transform-origin: 50% 100%;
+}
+.hero-fan-card .invite-wrap {
+  display: block;
+  filter: drop-shadow(0 16px 22px rgb(43 29 23 / 0.16));
+}
+.hero-fan-card[data-fan='0'] {
+  left: 0;
+  top: 14%;
+  transform: rotate(-17deg);
+}
+.hero-fan-card[data-fan='1'] {
+  left: 12%;
+  top: 9%;
+  transform: rotate(-8deg);
+}
+.hero-fan-card[data-fan='2'] {
+  left: 28%;
   top: 4%;
-  left: 29%;
-  width: 42%;
-  text-decoration: none;
-  filter: drop-shadow(0 18px 24px rgba(84, 60, 40, 0.24));
-  transition:
-    transform var(--spring-duration) var(--spring),
-    opacity var(--spring-duration) var(--spring),
-    visibility var(--spring-duration),
-    translate 0.3s var(--ease-out-expo);
+  width: 41%;
 }
-.carousel-track .invite-wrap[data-dragging] {
-  transition-property: transform, opacity;
-}
-.carousel-track [data-slot='0'] {
-  z-index: 3;
-}
-.carousel-track [data-slot='-1'],
-.carousel-track [data-slot='1'] {
-  z-index: 2;
-  opacity: 0.4;
-}
-.carousel-track [data-slot='-1'] {
-  transform: translateX(-64%) rotate(-3deg) scale(0.95);
-}
-.carousel-track [data-slot='1'] {
-  transform: translateX(64%) rotate(3deg) scale(0.95);
-}
-.carousel-track [data-slot='-2'],
-.carousel-track [data-slot='2'] {
-  z-index: 1;
-  opacity: 0;
-  visibility: hidden;
-}
-.carousel-track [data-slot='-2'] {
-  transform: translateX(-96%) rotate(-6deg) scale(0.85);
-}
-.carousel-track [data-slot='2'] {
-  transform: translateX(96%) rotate(6deg) scale(0.85);
-}
-
-.carousel-nav {
+.hero-rsvp {
   position: absolute;
-  top: 50%;
-  z-index: 4;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  translate: 0 -50%;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--surface);
+  right: 4%;
+  bottom: 2%;
+  width: 36%;
+  aspect-ratio: 1.42;
+  padding: 7% 6% 5%;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #fdfaf4;
+  box-shadow: 0 18px 30px rgb(43 29 23 / 0.16);
+  rotate: 9deg;
+  translate: calc(var(--px) * 18px) calc(var(--py) * 14px);
+  container-type: inline-size;
+  text-align: center;
+}
+.hero-rsvp-sprig {
+  position: absolute;
+  top: -4%;
+  right: -6%;
+  width: 46%;
+  rotate: 180deg;
+}
+.hero-rsvp-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 15cqi;
+  line-height: 1;
   color: var(--ink);
-  box-shadow: var(--shadow);
-  cursor: pointer;
 }
-.carousel-prev {
-  left: 2%;
+.hero-rsvp-sub {
+  margin: 2cqi 0 6cqi;
+  font-size: 5cqi;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
-.carousel-next {
-  right: 2%;
+.hero-rsvp-lines {
+  display: grid;
+  gap: 5cqi;
+  text-align: left;
 }
-
-.carousel-dots {
-  display: flex;
-  gap: 6px;
-}
-.carousel-dots .dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--line-strong);
-  transition:
-    width 0.3s var(--ease-out-expo),
-    background-color 0.3s;
-}
-.carousel-dots .dot[data-active] {
-  width: 22px;
-  background: var(--ink);
-}
-
-.hero-occasions {
-  justify-content: center;
+.hero-rsvp-line {
+  padding-bottom: 1cqi;
+  border-bottom: 1px solid #b9a98f;
+  font-size: 4.6cqi;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
 .chips {
@@ -698,56 +652,58 @@ html {
 @media (max-width: 900px) {
   .hero {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-    grid-template-areas:
-      'title'
-      'stage'
-      'copy';
+    row-gap: 28px;
+    min-height: 0;
+    padding-inline: var(--gutter);
     text-align: center;
   }
-  .hero-title {
-    margin-inline: auto;
-  }
+  .hero-title,
   .hero-copy .lead {
     margin-inline: auto;
   }
   .cta-row,
-  .hero-points,
-  .hero-more {
+  .hero-points {
     justify-content: center;
   }
-  .hero-copy .status {
-    text-align: center;
-  }
-  /* The side cards run to the screen edges and are cut off there. */
-  .hero-stage {
-    margin: 0 calc(-1 * var(--gutter)) 8px;
-    padding: 0 var(--gutter);
-    overflow-x: clip;
-  }
-  .carousel {
-    max-width: 560px;
-    aspect-ratio: 1 / 0.78;
-  }
-  .carousel-track .invite-wrap {
-    left: 25%;
-    width: 50%;
-  }
-  .carousel-envelope {
-    display: none;
+  .hero-fan {
+    width: min(100%, 560px);
   }
 }
 
+/* On a phone the fan narrows to the front card with the other two peeking out behind it, as on mobile screen 01. */
 @media (max-width: 560px) {
-  .cta-row .btn {
+  .hero-title {
+    font-size: clamp(32px, 9vw, 40px);
+  }
+  .hero .cta-row .btn {
     flex: 1 1 100%;
+    min-height: 52px;
   }
-  .carousel {
-    aspect-ratio: 1 / 0.95;
+  .hero-fan {
+    aspect-ratio: 1 / 0.92;
   }
-  .carousel-track .invite-wrap {
-    left: 19%;
-    width: 62%;
+  .hero-fan-envelope,
+  .hero-rsvp {
+    display: none;
+  }
+  .hero-fan-card {
+    width: 46%;
+  }
+  .hero-fan-card[data-fan='0'] {
+    left: 4%;
+    top: 12%;
+    transform: rotate(-10deg);
+  }
+  .hero-fan-card[data-fan='1'] {
+    left: auto;
+    right: 4%;
+    top: 12%;
+    transform: rotate(8deg);
+  }
+  .hero-fan-card[data-fan='2'] {
+    left: 23%;
+    top: 4%;
+    width: 54%;
   }
 }
 
@@ -1818,6 +1774,23 @@ textarea.input {
 .envelope-seal-art text {
   font: 600 26px var(--font-display);
 }
+.envelope-seal-art .seal-initials-2 {
+  font-size: 19px;
+}
+.envelope-seal-art .seal-initials-3 {
+  font-size: 14px;
+  letter-spacing: -0.02em;
+}
+/* The sealed envelope's seal sits at the flap's tip, 140 of 224 units down. */
+.envelope-closed .envelope-seal {
+  top: calc(140 / 224 * 100%);
+}
+.envelope-stage {
+  position: relative;
+}
+.envelope-toggle {
+  margin-top: 14px;
+}
 .editor[data-step='envelope'] .preview-stage {
   --card-width: min(100%, 200px);
 }
@@ -1908,6 +1881,9 @@ textarea.input {
   .editor-steps {
     order: -2;
   }
+  .studio-bar {
+    order: -1;
+  }
   /* The floating Preview button sits at the bottom right, so Continue stays next to Back. */
   .step-nav .btn-primary {
     margin-left: 0;
@@ -1932,6 +1908,499 @@ textarea.input {
   }
   .actions .btn {
     flex: 1 1 100%;
+  }
+}
+
+/* The studio toolbar, the text blocks list and the step icons appear from 1100px wide, where the editor becomes the
+   studio below. Narrower editors keep the toolbar's save status and undo and redo above the steps. */
+.studio-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+.studio-crumb {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 auto 0 0;
+  font-size: 17px;
+}
+.studio-crumb-root {
+  font-family: var(--font-display);
+  font-size: 19px;
+}
+.studio-saved {
+  font-size: 14px;
+  color: var(--muted);
+}
+.studio-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.studio-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.studio-tool {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 36px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.studio-tool:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+.studio-tool:disabled {
+  color: var(--line-strong);
+  cursor: default;
+}
+.studio-tool:focus-visible {
+  outline: 3px solid var(--sage-deep);
+  outline-offset: 1px;
+}
+.studio-tool[aria-pressed='true'] {
+  background: var(--sand);
+}
+.studio-zoom {
+  min-width: 54px;
+  font-weight: 600;
+  text-align: center;
+}
+.studio-props,
+.step-icon,
+.studio-group:not(:first-child),
+.studio-review {
+  display: none;
+}
+
+@media (min-width: 1100px) {
+  body:not(.view-mode) .editor {
+    grid-template-columns: 84px minmax(300px, 340px) minmax(0, 1fr) minmax(260px, 300px);
+    grid-template-areas:
+      'bar bar bar bar'
+      'rail side canvas props';
+    grid-template-rows: auto 1fr;
+    gap: 0;
+    max-width: none;
+    min-height: calc(100svh - var(--header-h));
+    padding: 0;
+    align-items: stretch;
+    border-top: 1px solid var(--line);
+  }
+  body:not(.view-mode) .editor:not([data-step='design']) {
+    grid-template-areas:
+      'bar bar bar bar'
+      'rail side canvas canvas';
+  }
+  body:not(.view-mode) .editor-head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  body:not(.view-mode) .studio-bar {
+    grid-area: bar;
+    min-height: 68px;
+    padding: 10px 24px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(250, 243, 232, 0.9);
+  }
+  .studio-tools {
+    position: absolute;
+    left: 50%;
+    translate: -50% 0;
+  }
+  body:not(.view-mode) .studio-group,
+  body:not(.view-mode) .studio-review {
+    display: flex;
+  }
+  body:not(.view-mode) .studio-bar {
+    position: relative;
+  }
+
+  /* The steps are the icon rail on the left. */
+  body:not(.view-mode) .editor-steps {
+    grid-area: rail;
+    padding: 14px 10px;
+    border-right: 1px solid var(--line);
+    background: var(--surface);
+  }
+  body:not(.view-mode) .step-list {
+    position: sticky;
+    top: calc(var(--header-small) + 14px);
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  body:not(.view-mode) .editor-step {
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    min-height: 62px;
+    padding: 8px 2px;
+    border: 0;
+    border-radius: 14px;
+    background: none;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.2;
+    text-align: center;
+  }
+  body:not(.view-mode) .editor-step:hover {
+    background: var(--surface-2);
+  }
+  body:not(.view-mode) .editor-step[aria-current='step'] {
+    background: var(--sage-soft);
+    color: var(--sage-hover);
+  }
+  body:not(.view-mode) .step-number {
+    display: none;
+  }
+  body:not(.view-mode) .step-icon {
+    display: block;
+    width: 24px;
+    height: 24px;
+  }
+
+  /* The step's panels in the side column and the Text style panel in the right one are flat sections with small
+     capital headings, divided by lines. */
+  body:not(.view-mode) .editor-form,
+  body:not(.view-mode) .studio-props {
+    background: var(--surface);
+  }
+  body:not(.view-mode) .editor-form {
+    grid-area: side;
+    border-right: 1px solid var(--line);
+  }
+  body:not(.view-mode) .studio-props {
+    grid-area: props;
+    display: block;
+    border-left: 1px solid var(--line);
+  }
+  body:not(.view-mode) .editor:not([data-step='design']) .studio-props {
+    display: none;
+  }
+  body:not(.view-mode) .editor-form .panel,
+  body:not(.view-mode) .studio-props .panel {
+    padding: 18px 20px 20px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+  }
+  body:not(.view-mode) .editor-form .panel + .panel,
+  body:not(.view-mode) .studio-props .panel + .panel {
+    margin-top: 0;
+  }
+  body:not(.view-mode) .editor-form .panel > h2,
+  body:not(.view-mode) .studio-props .panel > h2 {
+    gap: 8px;
+    margin-bottom: 14px;
+    font: 700 13px var(--font-body);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  body:not(.view-mode) .editor-form .panel > h2 .icon,
+  body:not(.view-mode) .studio-props .panel > h2 .icon {
+    width: 16px;
+    height: 16px;
+  }
+  body:not(.view-mode) .step-nav {
+    margin: 0;
+    padding: 16px 20px 24px;
+  }
+  .block-list {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .block-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 40px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--ink);
+    font: 500 15px var(--font-body);
+    text-align: left;
+    cursor: pointer;
+  }
+  .block-item .icon {
+    width: 16px;
+    height: 16px;
+    color: var(--muted);
+  }
+  .block-item:hover {
+    background: var(--surface-2);
+  }
+  .block-item[aria-pressed='true'] {
+    background: var(--sage-soft);
+    font-weight: 700;
+  }
+  .block-item:focus-visible {
+    outline: 3px solid var(--sage-deep);
+    outline-offset: 1px;
+  }
+
+  /* The canvas: the card on a paper mat with measuring lines on the dotted page, at the toolbar's zoom. */
+  body:not(.view-mode) .preview-col {
+    grid-area: canvas;
+    top: calc(var(--header-small) + 10px);
+    align-self: start;
+    align-content: start;
+    min-width: 0;
+    padding: 36px 32px 28px;
+    overflow-x: auto;
+  }
+  body:not(.view-mode) .preview-stage {
+    --card-width: calc(min(400px, max(240px, (100dvh - 330px) * 5 / 7)) * var(--zoom, 1));
+    position: relative;
+    width: auto;
+    padding: 30px 34px;
+    border: 1px solid var(--line-strong);
+    border-radius: 2px;
+    background: #f3eadb;
+  }
+  body:not(.view-mode) .preview-stage::before,
+  body:not(.view-mode) .preview-stage::after {
+    content: '';
+    position: absolute;
+    border: 0 solid #b9a98f;
+    pointer-events: none;
+  }
+  body:not(.view-mode) .preview-stage::before {
+    top: -14px;
+    left: 34px;
+    right: 34px;
+    height: 7px;
+    border-width: 0 1px;
+    background: linear-gradient(#b9a98f, #b9a98f) center / 100% 1px no-repeat;
+  }
+  body:not(.view-mode) .preview-stage::after {
+    left: -14px;
+    top: 30px;
+    bottom: 30px;
+    width: 7px;
+    border-width: 1px 0;
+    background: linear-gradient(#b9a98f, #b9a98f) center / 1px 100% no-repeat;
+  }
+  body:not(.view-mode) .editor[data-device='phone'] .preview-stage {
+    --card-width: calc(min(250px, max(200px, (100dvh - 380px) * 5 / 7)) * var(--zoom, 1));
+    padding: 54px 14px 40px;
+    border: 10px solid var(--ink);
+    border-radius: 40px;
+    background: var(--bg);
+  }
+  body:not(.view-mode) .editor[data-device='phone'] .preview-stage::before,
+  body:not(.view-mode) .editor[data-device='phone'] .preview-stage::after {
+    display: none;
+  }
+  body:not(.view-mode) .editor[data-step='review'] .preview-stage {
+    --card-width: min(360px, max(220px, (100dvh - 400px) * 5 / 7));
+  }
+
+  /* On the Design step a text block of the card is a target, and the picked one has a frame with corner handles. */
+  body:not(.view-mode) .editor[data-step='design'] .preview-card :is(.invite-eyebrow, .invite-title, .invite-hosts),
+  body:not(.view-mode) .editor[data-step='design'] .preview-card :is(.invite-when, .invite-venue, .invite-address),
+  body:not(.view-mode) .editor[data-step='design'] .preview-card :is(.invite-message, .invite-rsvp) {
+    cursor: pointer;
+  }
+  body:not(.view-mode) .editor[data-step='design'] .preview-card [data-selected] {
+    position: relative;
+    outline: 1px solid #6b5b4b;
+    outline-offset: 3px;
+  }
+  body:not(.view-mode) .editor[data-step='design'] .preview-card [data-selected]::after {
+    content: '';
+    position: absolute;
+    inset: -7px;
+    pointer-events: none;
+    background:
+      linear-gradient(#fff, #fff) 1px 1px / 5px 5px no-repeat,
+      linear-gradient(#fff, #fff) calc(100% - 1px) 1px / 5px 5px no-repeat,
+      linear-gradient(#fff, #fff) 1px calc(100% - 1px) / 5px 5px no-repeat,
+      linear-gradient(#fff, #fff) calc(100% - 1px) calc(100% - 1px) / 5px 5px no-repeat,
+      linear-gradient(#6b5b4b, #6b5b4b) 0 0 / 7px 7px no-repeat,
+      linear-gradient(#6b5b4b, #6b5b4b) 100% 0 / 7px 7px no-repeat,
+      linear-gradient(#6b5b4b, #6b5b4b) 0 100% / 7px 7px no-repeat,
+      linear-gradient(#6b5b4b, #6b5b4b) 100% 100% / 7px 7px no-repeat;
+  }
+
+  /* The Envelope step, from desktop screen 11: the envelope alone on the canvas, and the step's panels as a dark
+     dock under it. */
+  body:not(.view-mode) .editor[data-step='envelope'] {
+    grid-template-areas:
+      'bar bar bar bar'
+      'rail canvas canvas canvas'
+      'rail side side side';
+    grid-template-rows: auto 1fr auto;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .preview-pair,
+  body:not(.view-mode) .editor[data-step='envelope'] .actions {
+    display: none;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .preview-col {
+    position: static;
+    align-self: center;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .envelope-stage {
+    padding: 8px 0 0;
+    border: 0;
+    background: none;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .envelope-preview {
+    width: calc(min(520px, max(280px, (100dvh - 420px) / 0.94)) * var(--zoom, 1));
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .envelope-toggle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    margin: 0;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .editor-form {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    border: 0;
+    background: #2b1d17;
+    color: #f4ece0;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] [data-step-panel='envelope']:not([hidden]) {
+    display: flex;
+    min-width: 0;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .editor-form .panel {
+    display: grid;
+    align-content: start;
+    gap: 10px 24px;
+    padding: 14px 24px 16px;
+    border: 0;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] #seal-panel {
+    grid-template-columns: auto auto;
+    grid-template-areas:
+      'title title'
+      'color emblem'
+      'initials emblem';
+  }
+  #seal-panel > h2 {
+    grid-area: title;
+  }
+  #seal-panel > .field:nth-of-type(1) {
+    grid-area: color;
+  }
+  #seal-panel > .field:nth-of-type(2) {
+    grid-area: emblem;
+  }
+  #seal-panel > .field:nth-of-type(3) {
+    grid-area: initials;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] #emblemHint {
+    display: none;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .envelope-options {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    justify-content: start;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .swatches {
+    gap: 8px;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .swatch {
+    width: 38px;
+    height: 38px;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .editor-form .panel + .panel {
+    border-left: 1px solid #5a463a;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .editor-form .panel > h2 {
+    margin: 0;
+    color: #f4ece0;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .editor-form .panel > h2 .icon {
+    color: #c4a35a;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .editor-form .panel > .hint {
+    display: none;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .editor-form .field {
+    margin: 0;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .editor-form :is(.field-label, label, .hint) {
+    color: #f4ece0;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .editor-form .hint {
+    max-width: 22ch;
+    color: #d7c8b6;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .swatch {
+    border-color: #2b1d17;
+    box-shadow: 0 0 0 1.5px #5a463a;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .swatch:has(input:checked) {
+    box-shadow: 0 0 0 3px #f4ece0;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .envelope-options {
+    gap: 8px;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .envelope-option {
+    min-width: 62px;
+    padding: 5px;
+    border-color: #5a463a;
+    background: #3a2a22;
+    color: #f4ece0;
+    font-size: 12px;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .envelope-option-art {
+    width: 30px;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .envelope-option:has(input:checked) {
+    border-color: #f4ece0;
+    box-shadow: 0 0 0 1.5px #f4ece0;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .editor-form .input {
+    width: 7em;
+    border-color: #5a463a;
+    background: #3a2a22;
+    color: #f4ece0;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .step-nav {
+    flex-direction: column-reverse;
+    flex-wrap: nowrap;
+    padding: 14px 24px;
+    border-left: 1px solid #5a463a;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .step-nav .btn-primary {
+    margin: 0;
+  }
+  body:not(.view-mode) .editor[data-step='envelope'] .step-nav .btn-ghost {
+    border-color: #5a463a;
+    color: #f4ece0;
+  }
+  body:not(.view-mode) .jump-preview {
+    display: none;
   }
 }
 
@@ -2335,53 +2804,122 @@ textarea.input {
 .tab-panel {
   max-width: 820px;
 }
+/* The Overview tab, from desktop screen 13: the subtitle beside the actions, four stat cards in the reply colors with
+   serif numbers that keep their width while they roll, then the RSVP breakdown beside the recent replies. Below 720px
+   the cards pair up and the panels stack, as on mobile screen 13. */
 .overview-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
-  gap: clamp(20px, 3vw, 44px);
-  align-items: start;
-  max-width: none;
+  gap: 20px;
+  max-width: 1120px;
 }
-/* The Overview totals are cards in the reply colors, with serif numbers that keep their width while they roll. */
+.dashboard-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.dashboard-sub {
+  margin: 0;
+  font-size: 17px;
+  color: var(--muted);
+}
+.quick-actions {
+  margin: 0;
+}
 .overview-totals {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 10px;
-  margin: 0 0 18px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(10px, 1.6vw, 22px);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 .overview-total {
-  display: grid;
-  gap: 4px;
-  padding: 14px 16px;
-  border: 1.5px solid var(--line);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 128px;
+  padding: 20px 22px;
+  border: 1.5px solid var(--line-strong);
   border-radius: var(--radius);
-  background: var(--bg);
-  font-size: 14px;
+  background: var(--surface);
 }
 .overview-total strong {
+  flex: none;
   font-family: var(--font-display);
-  font-size: 40px;
+  font-size: clamp(44px, 4.6vw, 64px);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
+.stat-text {
+  display: grid;
+  min-width: 0;
+}
+.stat-title {
+  font: 600 clamp(20px, 2vw, 28px) / 1.1 var(--font-display);
+}
+.stat-sub {
+  font-size: 15px;
+  color: var(--muted);
+}
+.stat-icon {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 22px;
+  height: 22px;
+  color: var(--muted);
+}
 .overview-total.is-attending {
-  border-color: var(--sage-tint);
-  background: var(--sage-soft);
+  border-color: #9fb393;
+  background: #e3eadb;
+}
+.overview-total.is-attending strong,
+.overview-total.is-attending .stat-title {
+  color: var(--sage-hover);
 }
 .overview-total.is-declined {
   border-color: var(--rose-line);
   background: var(--rose-soft);
 }
-.overview-total.is-pending {
-  border-color: var(--mustard);
+.overview-total.is-declined .stat-icon {
+  color: var(--rose-deep);
 }
-/* The progress ring starts at the top and fills clockwise. */
+.overview-total.is-pending .stat-icon,
+.overview-total.is-days .stat-icon {
+  color: #a7782a;
+}
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 22px);
+  align-items: start;
+}
+.dashboard-grid > .panel + .panel {
+  margin-top: 0;
+}
+.dashboard-grid .panel {
+  border-color: var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+.dashboard-grid .panel h2 {
+  font-size: 24px;
+}
+.breakdown-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 18px 40px;
+}
+/* The breakdown donut starts at the top and runs clockwise. */
 .overview-ring {
   position: relative;
-  width: 180px;
-  margin: 0 auto 18px;
+  width: min(220px, 100%);
 }
 .ring {
   display: block;
@@ -2390,13 +2928,19 @@ textarea.input {
 }
 .ring circle {
   fill: none;
-  stroke-width: 12;
+  stroke-width: 22;
 }
 .ring-track {
   stroke: var(--sand);
 }
-.ring-fill {
-  stroke: var(--sage-deep);
+.ring-segment.is-attending {
+  stroke: #a7b8a0;
+}
+.ring-segment.is-declined {
+  stroke: var(--terracotta);
+}
+.ring-segment.is-pending {
+  stroke: var(--mustard);
 }
 .ring-center {
   position: absolute;
@@ -2405,42 +2949,123 @@ textarea.input {
   place-content: center;
   gap: 2px;
   margin: 0;
-  padding: 30px;
+  padding: 44px;
   text-align: center;
 }
 .ring-center strong {
   font-family: var(--font-display);
-  font-size: 36px;
+  font-size: 40px;
   line-height: 1;
 }
 .ring-center span {
-  font-size: 13px;
-  color: var(--muted);
+  font-size: 14px;
+  color: var(--ink);
 }
-.quick-actions {
-  margin-bottom: 18px;
+.breakdown-legend {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 17px;
 }
-.overview h3 {
-  margin: 0 0 4px;
-  font-size: 18px;
-}
-/* A dot in the reply color marks each recent reply. */
-.recent-reply {
-  position: relative;
-  padding-left: 20px;
-}
+.breakdown-legend li::before,
 .recent-reply::before {
   content: '';
-  position: absolute;
-  left: 0;
-  top: 17px;
-  width: 10px;
-  height: 10px;
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 10px;
   border-radius: 50%;
-  background: var(--sage-tint);
+  vertical-align: -1px;
+  background: #a7b8a0;
 }
+.breakdown-legend .is-declined::before,
 .recent-reply.is-declined::before {
   background: var(--terracotta);
+}
+.breakdown-legend .is-pending::before {
+  background: var(--mustard);
+}
+.recent-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* A dot in the reply color marks each recent reply, with the time on the right. */
+.recent-reply {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  padding: 12px 0 12px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.recent-reply:last-child {
+  border-bottom: 0;
+}
+.recent-reply::before {
+  position: absolute;
+  left: 0;
+  top: 18px;
+  width: 12px;
+  height: 12px;
+  margin: 0;
+}
+.recent-line {
+  margin: 0;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.recent-answer {
+  color: var(--sage-hover);
+}
+.recent-answer::before {
+  content: '• ';
+}
+.is-declined .recent-answer {
+  color: var(--rose-deep);
+}
+.recent-note {
+  grid-column: 1;
+  margin: 2px 0 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.recent-time {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 14px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.dashboard-card .preview-stage {
+  --card-width: min(100%, 260px);
+  padding: 20px;
+  border-radius: var(--radius);
+}
+@media (max-width: 900px) {
+  .overview-totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .overview-total {
+    min-height: 96px;
+    padding: 14px;
+    gap: 8px;
+    flex-direction: column;
+    align-items: start;
+  }
+  .stat-icon {
+    top: 10px;
+    right: 10px;
+    width: 18px;
+    height: 18px;
+  }
 }
 .totals {
   display: grid;
@@ -2793,11 +3418,6 @@ textarea.input {
   padding: 0;
   border: 0;
 }
-@media (max-width: 900px) {
-  .overview-body {
-    grid-template-columns: 1fr;
-  }
-}
 @media (max-width: 480px) {
   .totals {
     grid-template-columns: 1fr 1fr;
@@ -2900,7 +3520,7 @@ textarea.input {
 .opening-pocket,
 .opening-flap {
   display: block;
-  width: var(--card-width);
+  width: var(--envelope-width, var(--card-width));
   height: auto;
 }
 .opening-back {
@@ -2917,7 +3537,7 @@ textarea.input {
   z-index: 5;
   display: grid;
   align-self: start;
-  margin-top: calc(var(--card-width) * 0.35);
+  margin-top: calc(var(--card-width) * 0.7 - var(--envelope-width, var(--card-width)) * 0.35);
   transform-origin: 50% 0;
   transform-style: preserve-3d;
 }
@@ -2937,8 +3557,9 @@ textarea.input {
 .opening-seal {
   z-index: 6;
   display: grid;
-  width: calc(var(--card-width) * 0.22);
-  translate: 0 calc(var(--card-width) * 0.0875);
+  position: relative;
+  width: calc(var(--envelope-width, var(--card-width)) * 0.22);
+  translate: 0 calc(var(--envelope-width, var(--card-width)) * 0.0875);
   filter: drop-shadow(0 3px 3px rgba(43, 29, 23, 0.3));
 }
 .opening-seal-half {
@@ -2980,6 +3601,104 @@ textarea.input {
 .opening-skip {
   z-index: 9;
   align-self: end;
+}
+
+/* The opening screen of a published invitation, from mobile screen 19 and the unsealing video: the envelope fills the
+   screen over the guest page on a desktop and a phone, with the hint below it and the skip button in the corner. The
+   envelope is wider than the card, up to 760px, and both fit the screen's height. Until it opens, the seal glows
+   softly. Crumbs of wax fall from the crack. */
+.has-opening {
+  overflow: hidden;
+}
+.opening-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  align-items: center;
+  padding: 56px 16px calc(24px + env(safe-area-inset-bottom));
+  overflow: hidden;
+  background-color: var(--bg);
+  background-image: radial-gradient(rgba(160, 130, 98, 0.16) 1px, transparent 1px);
+  background-size: 16px 16px;
+  cursor: pointer;
+}
+.opening-stage {
+  /* The open flap rises 0.47 of the envelope's width above it, so the open envelope is 1.17 widths tall. */
+  --envelope-width: min(92vw, 680px, (100svh - 190px) / 1.17);
+  --card-width: min(84vw, 460px, (100svh - 150px) / 1.4);
+  display: grid;
+  place-items: center;
+}
+.opening-stage {
+  translate: 0 calc(var(--envelope-width) * 0.2);
+}
+.opening-stage.is-out {
+  translate: 0 0;
+  transition: translate 0.7s var(--ease-out-expo);
+}
+#rsvpForm:focus,
+#personalSections:focus {
+  outline: none;
+}
+.opening-card {
+  width: var(--card-width);
+  filter: drop-shadow(0 22px 30px rgba(92, 64, 44, 0.25));
+}
+.opening-screen .opening-open > .btn {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.opening-screen .opening-skip {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top));
+  right: calc(12px + env(safe-area-inset-right));
+}
+.opening-hint {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 0;
+  font: 400 clamp(20px, 2.4vw, 26px) var(--font-display);
+  color: var(--ink);
+  transition: opacity 0.3s ease-out;
+}
+.opening-hint .icon {
+  width: 34px;
+  height: 34px;
+  color: var(--sage-deep);
+  animation: opening-tap 1.6s ease-in-out infinite;
+}
+.opening-hint.is-hidden {
+  opacity: 0;
+}
+.opening-screen .is-sealed:not(.is-opening) .opening-seal {
+  animation: opening-glow 2.4s ease-in-out infinite;
+}
+.opening-crumb {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  aspect-ratio: 1;
+  border-radius: 40% 60% 50% 45%;
+  background: var(--wax);
+  pointer-events: none;
+}
+@keyframes opening-glow {
+  50% {
+    filter: drop-shadow(0 0 10px rgba(255, 214, 128, 0.75));
+  }
+}
+@keyframes opening-tap {
+  50% {
+    transform: translateY(4px) scale(0.94);
+  }
 }
 
 /* When and where: the date and place, the calendar links and the directions button. */
@@ -3100,80 +3819,189 @@ textarea.input {
   accent-color: var(--sage-deep);
 }
 
+/* Occasions directory, from desktop screen 02: a card for each occasion with botanical sprays in its corners, the
+   plural name in the display serif, a sage tag, a short line and Explore designs. Below 720px each card is a row
+   with a square of its artwork, as on mobile screen 02. */
 .occasion-directory {
-  max-width: 1180px;
+  max-width: 1120px;
   margin-inline: auto;
   text-align: center;
 }
+.occasion-directory h1 {
+  margin-bottom: 8px;
+  font-size: clamp(36px, 4.4vw, 58px);
+}
 .occasion-directory > p {
-  margin-block: 0 28px;
+  margin-block: 0 36px;
+  font-size: 18px;
 }
 .occasion-directory-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(12px, 2vw, 22px);
+  gap: clamp(14px, 1.8vw, 22px);
 }
 .occasion-directory-card {
   position: relative;
   isolation: isolate;
   display: grid;
-  align-content: end;
+  align-content: center;
   justify-items: center;
-  min-height: 200px;
+  min-height: clamp(200px, 17vw, 222px);
   gap: 8px;
-  padding: 18px;
+  padding: 24px 18%;
   overflow: hidden;
   color: var(--ink);
   text-decoration: none;
-  background: var(--surface);
+  background: #fbf7ef;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: 14px;
   box-shadow: var(--shadow);
+  transition:
+    transform 0.3s var(--ease-out-expo),
+    box-shadow 0.3s var(--ease-out-expo),
+    border-color 0.2s;
+}
+.occasion-directory-card--motif {
+  padding-top: 64px;
 }
 .occasion-directory-card h2 {
   margin: 0;
-  font-size: clamp(1.35rem, 3vw, 2rem);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.6rem, 2.6vw, 2.25rem);
+  line-height: 1.1;
 }
-.occasion-directory-card > .icon {
-  color: var(--sage-deep);
+.occasion-directory-tag {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--sage-deep);
+  color: #fdf9f2;
+  font-size: 15px;
+  font-weight: 600;
+}
+.occasion-directory-line {
+  margin: 0;
+  font-size: 17px;
+}
+.occasion-directory-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-weight: 700;
+  font-size: 15px;
+}
+.occasion-directory-go .icon {
+  width: 16px;
+  height: 16px;
+  transition: translate 0.2s var(--ease-out-expo);
 }
 .occasion-directory-art {
   position: absolute;
   z-index: -1;
   inset: 0;
-  display: grid;
-  place-items: start center;
-  background: linear-gradient(0deg, var(--surface) 30%, transparent 85%), var(--occasion-paper);
 }
 .occasion-directory-art svg {
-  width: min(60%, 195px);
+  width: 100%;
+  height: 100%;
+}
+.occasion-directory-thumb {
+  display: none;
 }
 .occasion-directory-card:hover {
   border-color: var(--sage);
+  box-shadow: var(--shadow-lift);
+  transform: translateY(-3px);
+}
+.occasion-directory-card:hover .occasion-directory-go .icon {
+  translate: 3px 0;
+}
+@media (max-width: 960px) {
+  .occasion-directory-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @media (max-width: 720px) {
+  .occasion-directory h1 {
+    font-size: 32px;
+  }
+  .occasion-directory > p {
+    margin-bottom: 20px;
+    font-size: 16px;
+  }
   .occasion-directory-grid {
     grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
   }
   .occasion-directory-card {
-    grid-template-columns: 90px minmax(0, 1fr) auto;
-    min-height: 84px;
+    grid-template-columns: 76px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'art title go'
+      'art line go';
+    grid-template-rows: 1fr 1fr;
+    min-height: 82px;
     align-items: center;
-    align-content: normal;
+    align-content: stretch;
     justify-items: start;
-    padding: 0 16px 0 0;
-    gap: 12px;
+    column-gap: 14px;
+    row-gap: 0;
+    padding: 0 14px 0 0;
     text-align: start;
   }
-  .occasion-directory-art {
-    position: static;
-    width: 100%;
-    height: 100%;
-    place-items: center;
-    background: var(--occasion-paper);
+  .occasion-directory-card--motif {
+    padding-top: 0;
   }
-  .occasion-directory-art svg {
-    width: 100%;
+  .occasion-directory-art {
+    position: relative;
+    z-index: 0;
+    grid-area: art;
+    align-self: stretch;
+    justify-self: stretch;
+    background: #f4efe3;
+  }
+  /* The row shows the square sprig in place of the card artwork. */
+  .occasion-directory-art svg:first-child {
+    display: none;
+  }
+  .occasion-directory-art .occasion-directory-thumb {
+    display: block;
+    position: absolute;
+    inset: 6px;
+    width: calc(100% - 12px);
+    height: calc(100% - 12px);
+  }
+  .occasion-directory-card h2 {
+    grid-area: title;
+    align-self: end;
+    font-size: 1.35rem;
+  }
+  .occasion-directory-tag {
+    display: none;
+  }
+  .occasion-directory-line {
+    grid-area: line;
+    align-self: start;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .occasion-directory-go {
+    grid-area: go;
+    margin: 0;
+    font-size: 0;
+  }
+  .occasion-directory-go .icon {
+    width: 20px;
+    height: 20px;
+    color: var(--sage-deep);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .occasion-directory-card,
+  .occasion-directory-go .icon {
+    transition: none;
+  }
+  .occasion-directory-card:hover {
+    transform: none;
   }
 }
 
@@ -3376,7 +4204,7 @@ textarea.input {
   html {
     scroll-behavior: auto;
   }
-  .carousel,
+  .hero-fan-card,
   .feed-art:empty {
     animation: none;
   }
@@ -3384,10 +4212,9 @@ textarea.input {
   .feed-capsule,
   .header-bar,
   .brand > *,
-  .carousel-envelope,
-  .carousel-track,
-  .carousel-track .invite-wrap,
-  .carousel-dots .dot {
+  .hero-fan-envelope,
+  .hero-fan-cards,
+  .hero-rsvp {
     transition: none;
   }
   .pill,
