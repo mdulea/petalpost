@@ -389,8 +389,8 @@ select day, action, lang, count from action_counts order by day desc, action, la
 ```
 
 Migration `005_guest_lists.sql` adds the tables and columns of the guest-list features.
-It adds the `parties`, `seating_tables`, `passkeys`, `passkey_challenges` and `access_tokens` tables, which an invitation's deletion deletes with it.
-No code reads or writes `passkeys`, `passkey_challenges` and `access_tokens` since passkeys were removed. The tables stay until a migration after the redesign merge drops them, so the deployed code keeps working.
+It adds the `parties` and `seating_tables` tables, which an invitation's deletion deletes with it.
+It also added three tables for passkey sign-in, which migration `015_drop_passkeys.sql` drops, since the redesign removed passkeys.
 The personal link and view link API use `parties`. The tracker reads it alongside the party replies.
 A reply in `responses` belongs to a party or to no party, and it holds answers per sub-event and meal counts.
 `responses.meals` maps each menu option id of `d.menu` to its count for an attending reply, and it is `{}` for a declined reply or an invitation without menu options.

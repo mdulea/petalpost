@@ -141,6 +141,7 @@ test('the guest-list migration keeps an earlier invitation and reply and their r
     '012_invitation_drafts.sql',
     '013_co_hosts.sql',
     '014_wishes.sql',
+    '015_drop_passkeys.sql',
   ]);
   const owner = (await setup(db)).client();
   const claimed = await owner.claimInvitation(cred);
@@ -170,10 +171,7 @@ test('deleting an invitation deletes its guest-list rows and keeps those of anot
       await db.query(
         `select (select count(*)::int from parties where event_id = $1) as parties,
                 (select count(*)::int from responses where event_id = $1) as replies,
-                (select count(*)::int from seating_tables where event_id = $1) as tables,
-                (select count(*)::int from passkeys where event_id = $1) as passkeys,
-                (select count(*)::int from passkey_challenges where event_id = $1) as challenges,
-                (select count(*)::int from access_tokens where event_id = $1) as tokens`,
+                (select count(*)::int from seating_tables where event_id = $1) as tables`,
         [eventId],
       )
     ).rows[0];
@@ -187,27 +185,27 @@ test('deleting an invitation deletes its guest-list rows and keeps those of anot
     await insertParty(db, eventId, partyId, tableId);
     await insertReply(db, eventId, { partyId, partySize: 4 });
     await insertReply(db, eventId, { partySize: 2 });
-    await db.query(`insert into passkeys (id, event_id, public_key) values ($1, $2, 'key')`, [newId(), eventId]);
-    await db.query(
-      `insert into passkey_challenges (challenge, event_id, expires_at) values ($1, $2, now() + interval '5 minutes')`,
-      [newId(), eventId],
-    );
-    await db.query(
-      `insert into access_tokens (token_hash, event_id, expires_at) values ($1, $2, now() + interval '1 hour')`,
-      [newId(), eventId],
-    );
   };
   const { cred: deleted, owner } = await publish(db);
   const { cred: kept } = await publish(db);
   await fill(deleted.id);
   await fill(kept.id);
-  const filled = { parties: 1, replies: 2, tables: 1, passkeys: 1, challenges: 1, tokens: 1 };
+  const filled = { parties: 1, replies: 2, tables: 1 };
   assert.deepEqual(await counts(deleted.id), filled);
   assert.equal((await owner.deleteEvent(deleted)).status, 204);
   assert.deepEqual(
     { deleted: await counts(deleted.id), kept: await counts(kept.id) },
-    { deleted: { parties: 0, replies: 0, tables: 0, passkeys: 0, challenges: 0, tokens: 0 }, kept: filled },
+    { deleted: { parties: 0, replies: 0, tables: 0 }, kept: filled },
   );
+});
+
+test('the migrations leave no passkey sign-in table', async (t) => {
+  const db = await migrated(t);
+  const { rows } = await db.query(
+    `select to_regclass('passkeys') as passkeys, to_regclass('passkey_challenges') as challenges,
+            to_regclass('access_tokens') as tokens`,
+  );
+  assert.deepEqual(rows, [{ passkeys: null, challenges: null, tokens: null }]);
 });
 
 test('deleting a table unassigns its parties', async (t) => {
