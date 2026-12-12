@@ -352,7 +352,8 @@ test('the invitation link and a management link with any secret cannot open the 
 
   // A browser of its own for each link: a link that differs only after the # would not reload the page. The tracker
   // link opens the tracker only for the owner's session, so a signed-out stranger goes to the sign-in page and a
-  // signed-in one is refused. The invitation has an owner, so its management link is refused with any secret.
+  // signed-in one is refused. A management link with any secret opens the same tracker without its secret, so it is
+  // refused the same way.
   const accountLink = manage;
   const signedOut = await newBrowser(browser);
   await signedOut.page.goto(accountLink);
@@ -373,10 +374,7 @@ test('the invitation link and a management link with any secret cannot open the 
   }
   expect(seen).toEqual([
     ['This link does not give access to this invitation.', expect.not.stringContaining('Sam')],
-    [
-      'This management link no longer works, because the invitation belongs to an account. Sign in with that account to open it.',
-      expect.not.stringContaining('Sam'),
-    ],
+    ['This link does not give access to this invitation.', expect.not.stringContaining('Sam')],
   ]);
   expect([...host.problems, ...sam.problems, ...strangers]).toEqual([]);
 });

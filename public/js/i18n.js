@@ -645,8 +645,6 @@ export const UI = {
       deletedMessage: 'The invitation and all its replies are deleted from Petalpost.',
       incompleteHeading: 'This management link is incomplete',
       incompleteMessage: 'This management link is incomplete. Open the whole link from where you saved it.',
-      claiming: 'Adding the invitation to your account.',
-      claimFailedHeading: 'This management link does not work',
     },
     coHosts: {
       acceptHeading: 'Co-host invite',
@@ -1123,8 +1121,6 @@ export const UI = {
       deletedMessage: 'Invitația și toate răspunsurile au fost șterse de pe Petalpost.',
       incompleteHeading: 'Acest link de administrare este incomplet',
       incompleteMessage: 'Acest link de administrare este incomplet. Deschide linkul întreg de unde l-ai salvat.',
-      claiming: 'Se adaugă invitația în contul tău.',
-      claimFailedHeading: 'Acest link de administrare nu funcționează',
     },
     coHosts: {
       acceptHeading: 'Invitație de coorganizare',
@@ -1270,9 +1266,6 @@ export function apiMessages(
       replyChanged: 'Acest răspuns a fost modificat în alt browser. Este afișat cel mai recent răspuns.',
       dailyEvents: `Ai publicat deja ${dailyEvents} invitații azi. Încearcă din nou mâine.`,
       verifyFirst: 'Confirmă adresa de email înainte să publici prima invitație.',
-      verifyClaim: 'Confirmă adresa de email înainte să adaugi această invitație în contul tău.',
-      claimOwned:
-        'Acest link de administrare nu mai funcționează, deoarece invitația aparține unui cont. Conectează-te cu acel cont ca să o deschizi.',
       eventFull: `Această invitație are deja ${eventResponses} răspunsuri, limita maximă acceptată.`,
       guestListReply: 'Această invitație primește confirmări doar prin linkurile personale trimise de gazdă.',
       replyLinkUnavailable: UI.ro.guest.replyLinkUnavailable,
@@ -1351,9 +1344,6 @@ export function apiMessages(
     replyChanged: 'This reply changed in another browser. The latest answer is shown.',
     dailyEvents: `You have published ${dailyEvents} invitations today. Try again tomorrow.`,
     verifyFirst: 'Confirm your email address before you publish your first invitation.',
-    verifyClaim: 'Confirm your email address before you add this invitation to your account.',
-    claimOwned:
-      'This management link no longer works, because the invitation belongs to an account. Sign in with that account to open it.',
     eventFull: `This invitation already has ${eventResponses} replies, the most it can take.`,
     guestListReply: 'This invitation takes replies only through the personal links the host sends.',
     replyLinkUnavailable: UI.en.guest.replyLinkUnavailable,
