@@ -11,7 +11,7 @@ export const OCCASIONS_RO = {
     heading: 'Invitații de nuntă',
     description:
       'Modele ilustrate de invitații de nuntă online, de la flori și arcade de ceremonie până la seri de gală în catifea. Trimite linkul pe WhatsApp și urmărește confirmările.',
-    lead: 'Flori de grădină, arcade de ceremonie, tort cu etaje, măslin cu teracotă și seri de gală în catifea. Adaugă numele voastre, detaliile ceremoniei și o fotografie împreună.',
+    lead: 'Flori de grădină, arcade de ceremonie, tort cu etaje, măslin cu teracotă și seri de gală în catifea. Adaugă numele voastre și detaliile ceremoniei, apoi alege fonturile și culorile.',
     sections: [
       {
         heading: 'Ce conține o invitație de nuntă',
@@ -87,7 +87,7 @@ export const OCCASIONS_RO = {
     heading: 'Invitații de botez',
     description:
       'Modele ilustrate de invitații de botez cu porumbel alb, lumânare cu flori, nori și leagăn. Personalizează gratuit și colectează confirmări online.',
-    lead: 'Porumbel alb, lumânare de botez cu trandafiri, nori cu steluțe și leagăn de lemn. Adaugă fotografia copilului, biserica și restaurantul.',
+    lead: 'Porumbel alb, lumânare de botez cu trandafiri, nori cu steluțe și leagăn de lemn. Adaugă numele copilului, biserica și restaurantul.',
     sections: [
       {
         heading: 'Ce să incluzi pe o invitație de botez',
@@ -110,7 +110,7 @@ export const OCCASIONS_RO = {
           'Vă chemăm cu drag la botezul micuțului nostru Luca. Continuăm bucuria la restaurant, de la ora 13:30.',
         ],
         paragraphs: [
-          'O fotografie zâmbitoare a bebelușului transformă invitația într-o amintire frumoasă pentru bunici și prieteni. Dacă vrei mai multe idei de formulare, vezi <a href="/ro/text-invitatii.html">ghidul de texte pentru invitații</a>.',
+          'Dacă vrei mai multe idei de formulare, vezi <a href="/ro/text-invitatii.html">ghidul de texte pentru invitații</a>.',
         ],
       },
       {
@@ -164,7 +164,7 @@ export const OCCASIONS_RO = {
     file: 'ro/invitatii-zi-de-nastere.html',
     heading: 'Invitații de zi de naștere',
     description:
-      'Modele ilustrate gratuite de invitații de zi de naștere cu baloane, tort, coifuri și cadouri. Adaugă fotografia și detaliile petrecerii, apoi trimite linkul pe WhatsApp.',
+      'Modele ilustrate gratuite de invitații de zi de naștere cu baloane, tort, coifuri și cadouri. Adaugă detaliile petrecerii, apoi trimite linkul pe WhatsApp.',
     lead: 'Baloane, tort cu lumânări, coifuri de petrecere și cadouri. Alege un model, adaugă sărbătoritul și detaliile petrecerii, apoi trimite linkul.',
     sections: [
       {
@@ -238,7 +238,7 @@ export const OCCASIONS_RO = {
     file: 'ro/invitatii-absolvire.html',
     heading: 'Invitații de absolvire',
     description:
-      'Invitații de absolvire gratuite cu tocă, diplomă, cărți și răsărit. Adaugă fotografia absolventului și cere confirmarea prezenței la festivitate.',
+      'Invitații de absolvire gratuite cu tocă, diplomă, cărți și răsărit. Adaugă numele absolventului și cere confirmarea prezenței la festivitate.',
     lead: 'Ciucure auriu, diplomă cu sigiliu, teanc de cărți și un răsărit luminos. Sărbătorește finalul liceului, facultății sau doctoratului.',
     sections: [
       {
@@ -251,7 +251,6 @@ export const OCCASIONS_RO = {
         heading: 'Ce să pui pe o invitație de absolvire',
         list: [
           '<strong>Absolventul și promoția.</strong> Numele, facultatea sau liceul și anul, de exemplu „Promoția 2027”.',
-          '<strong>O fotografie.</strong> O poză cu toga sau de la cursul festiv face invitația memorabilă.',
           '<strong>Data, ora și locul petrecerii.</strong> Pentru o întâlnire relaxată acasă, poți trece un interval orar în notă.',
           '<strong>Ce urmează.</strong> Poți menționa pe scurt masterul sau următorul pas al absolventului.',
         ],

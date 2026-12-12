@@ -6,10 +6,9 @@ import { test } from 'node:test';
 import { partyTotals } from '../public/js/guest-list.js';
 import { newId, partyLinkSecret, partyStatus, readCredential, viewLink, viewLinkSecret } from '../public/js/rsvp.js';
 import { guestListEvent, host, party, setup } from './api-setup.js';
-import { authenticator } from './passkey-authenticator.js';
 
 test('only a host can set a bounded update on a guest-list invitation', async () => {
-  const { client, raw } = await setup();
+  const { client, raw, hostCookie } = await setup();
   const tracker = client();
   const cred = host();
   const open = host();
@@ -21,7 +20,7 @@ test('only a host can set a bounded update on a guest-list invitation', async ()
   const patch = (updateNotice) =>
     raw(`/api/events/${cred.id}`, {
       method: 'PATCH',
-      headers: { authorization: `Bearer ${cred.secret}`, 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', cookie: hostCookie },
       body: JSON.stringify({ updateNotice }),
     });
   assert.equal((await patch('x'.repeat(500))).status, 204);
@@ -30,7 +29,7 @@ test('only a host can set a bounded update on a guest-list invitation', async ()
   assert.deepEqual([tooLong.status, tooLong.message], [400, 'Enter an update of 1 to 500 characters.']);
   for (const invalid of ['', '   ', '🎉'.repeat(501), 'a\tb', 'a\x07b', 1, '\0', '\uD800', undefined])
     assert.equal((await patch(invalid)).status, 400);
-  assert.equal((await tracker.saveUpdate({ ...cred, secret }, 'Guest text')).status, 403);
+  assert.equal((await client(newId()).saveUpdate({ ...cred, secret }, 'Guest text')).status, 401);
   assert.equal((await tracker.saveUpdate(open, 'Open invitation text')).status, 403);
   assert.equal((await tracker.loadResponses(cred)).data.updateNotice, '🎉'.repeat(500));
 });
@@ -122,7 +121,7 @@ test('renaming preserves the personal link and reply and deleting removes the pa
   await owner.addParty(cred, id, { name: 'Familia Radu', defaultSeats: 2 });
   await owner.savePartyReply(cred.id, guest, { attending: true, partySize: 2, note: 'Fără nuci' });
 
-  const refused = await owner.deleteParty({ ...cred, secret: guest.secret }, id);
+  const refused = await client(newId()).deleteParty({ ...cred, secret: guest.secret }, id);
   const renamed = await owner.renameParty(cred, id, 'Familia Dima');
   const updated = await owner.loadParty(cred.id, guest);
   const removed = await owner.deleteParty(cred, id);
@@ -138,32 +137,7 @@ test('renaming preserves the personal link and reply and deleting removes the pa
       gone.status,
       list.data.parties,
     ],
-    [403, 204, 'Familia Dima', 'Fără nuci', 204, 404, []],
-  );
-});
-
-test('a passkey session reads the guest list but cannot create parties or change their links', async () => {
-  const { client } = await setup();
-  const cred = host();
-  const owner = client();
-  const other = client(newId());
-  await owner.publish(cred, { ...party, d: { ...party.d, mode: 'guestList' } });
-  const id = newId();
-  assert.equal((await owner.addParty(cred, id, { name: 'Sam', defaultSeats: 2 })).status, 201);
-  const key = authenticator();
-  const registration = (await owner.passkeyChallenge(cred)).data;
-  assert.equal((await owner.savePasskey(cred, key.register(registration.challenge))).status, 201);
-  const challenge = (await other.signInChallenge()).data;
-  const signedIn = await other.signIn(key.signIn(challenge.challenge));
-  assert.equal(signedIn.status, 200);
-  const tokenCred = { id: cred.id, secret: signedIn.data.token };
-  const refused = await other.addParty(tokenCred, newId(), { name: 'Lee', defaultSeats: 3 });
-  assert.equal((await other.changePartyLink(tokenCred, id, 'revoke')).status, 403);
-  assert.equal((await other.changePartyLink(tokenCred, id, 'regenerate')).status, 403);
-  const list = await other.loadResponses(tokenCred);
-  assert.deepEqual(
-    { refused: refused.status, read: list.status, names: list.data.parties.map(({ name }) => name) },
-    { refused: 403, read: 200, names: ['Sam'] },
+    [401, 204, 'Familia Dima', 'Fără nuci', 204, 404, []],
   );
 });
 
@@ -171,7 +145,7 @@ for (const lang of ['en', 'ro']) {
   test(`in ${lang}, revoking a personal link keeps the party's reply and tracker totals`, async () => {
     const { client } = await setup();
     const cred = host();
-    const tracker = client(newId(), lang);
+    const tracker = client(undefined, lang);
     const guest = client(newId(), lang);
     await tracker.publish(cred, { ...party, d: { ...party.d, mode: 'guestList' } });
     const id = newId();
@@ -185,7 +159,7 @@ for (const lang of ['en', 'ro']) {
     assert.equal(saved.status, 201);
     personal.version = saved.data.version;
     const before = (await tracker.loadResponses(cred)).data;
-    assert.equal((await guest.changePartyLink({ id: cred.id, secret: personal.secret }, id, 'revoke')).status, 403);
+    assert.equal((await guest.changePartyLink({ id: cred.id, secret: personal.secret }, id, 'revoke')).status, 401);
     assert.equal((await tracker.changePartyLink(cred, id, 'revoke')).status, 204);
     const unavailable =
       lang === 'en'
@@ -208,7 +182,7 @@ for (const lang of ['en', 'ro']) {
   test(`in ${lang}, a regenerated link can edit an earlier reply or start a new reply`, async () => {
     const { client } = await setup();
     const cred = host();
-    const tracker = client(newId(), lang);
+    const tracker = client(undefined, lang);
     const guest = client(newId(), lang);
     await tracker.publish(cred, { ...party, d: { ...party.d, mode: 'guestList' } });
     const answer = { attending: true, partySize: 2, note: 'Fără nuci' };
@@ -243,7 +217,7 @@ for (const lang of ['en', 'ro']) {
   test(`in ${lang}, addParties keeps an explicit party language and defaults omitted language to the invitation language`, async () => {
     const { client } = await setup();
     const cred = host();
-    const tracker = client(newId(), lang);
+    const tracker = client(undefined, lang);
     const other = lang === 'en' ? 'ro' : 'en';
     await tracker.publish(cred, { ...party, d: { ...party.d, mode: 'guestList' } });
     assert.equal((await tracker.addParties(cred, [{ id: newId(), name: 'Default party' }], 2)).added, 1);
@@ -272,7 +246,7 @@ for (const lang of ['en', 'ro']) {
   test(`in ${lang}, each party can manage only its own reply through its personal link`, async () => {
     const { client, raw } = await setup();
     const cred = host();
-    const tracker = client(newId(), lang);
+    const tracker = client(undefined, lang);
     await tracker.publish(cred, { ...party, d: { ...party.d, mode: 'guestList' } });
     const root = `/api/events/${cred.id}/parties`;
     const request = async (path, secret, method = 'GET', body = undefined) => {
@@ -298,11 +272,7 @@ for (const lang of ['en', 'ro']) {
       { guest: a, name: 'Familia Radu' },
       { guest: b, name: 'Familia Dima' },
     ]) {
-      const result = await request(`${root}/${guest.id}`, cred.secret, 'PUT', {
-        name,
-        defaultSeats: 3,
-        lang,
-      });
+      const result = await tracker.addParty(cred, guest.id, { name, defaultSeats: 3 });
       assert.equal(result.status, 201);
     }
     const path = `${root}/${a.id}`;
@@ -339,12 +309,19 @@ for (const lang of ['en', 'ro']) {
       version: saved.version,
     });
     assert.equal(changed.status, 200);
-    const list = await request(`/api/events/${cred.id}/responses`, cred.secret);
+    // The tracker read is the one response that carries each party's personal secret.
+    const list = await tracker.loadResponses(cred);
     assert.deepEqual(
-      list.data.parties.map(({ name, reply }) => [name, reply?.attending, reply?.partySize, reply?.note]),
+      list.data.parties.map(({ name, reply, secret }) => [
+        name,
+        reply?.attending,
+        reply?.partySize,
+        reply?.note,
+        secret,
+      ]),
       [
-        ['Familia Radu', false, 0, 'Noi planuri'],
-        ['Familia Dima', undefined, undefined, undefined],
+        ['Familia Radu', false, 0, 'Noi planuri', a.secret],
+        ['Familia Dima', undefined, undefined, undefined, b.secret],
       ],
     );
     assert.equal((await request(path, a.secret, 'DELETE', { version: changed.data.version })).status, 204);
@@ -356,7 +333,7 @@ for (const lang of ['en', 'ro']) {
   test(`in ${lang}, loading a personal link records first and last opened times while a view link records none`, async () => {
     const { client, raw } = await setup();
     const cred = host();
-    const tracker = client(newId(), lang);
+    const tracker = client(undefined, lang);
     await tracker.publish(cred, { ...party, d: { ...party.d, mode: 'guestList' } });
     const id = newId();
     assert.equal((await tracker.addParty(cred, id, { name: 'Familia Radu', defaultSeats: 3 })).status, 201);
@@ -424,7 +401,7 @@ for (const lang of ['en', 'ro']) {
   test(`in ${lang}, a party can reply above default seats up to 20, totals count them, and 21 is refused`, async () => {
     const { client } = await setup();
     const cred = host();
-    const tracker = client(newId(), lang);
+    const tracker = client(undefined, lang);
     const guestClient = client(newId(), lang);
     await tracker.publish(cred, { ...party, d: { ...party.d, mode: 'guestList' } });
     const partyId = newId();
@@ -456,7 +433,7 @@ for (const lang of ['en', 'ro']) {
   test(`in ${lang}, the host can edit a party's reply seats at any time and the guest sees the change`, async () => {
     const { client } = await setup();
     const cred = host();
-    const tracker = client(newId(), lang);
+    const tracker = client(undefined, lang);
     const guestClient = client(newId(), lang);
     await tracker.publish(cred, { ...party, d: { ...party.d, mode: 'guestList' } });
     const phoneParty = newId();
@@ -533,11 +510,11 @@ for (const lang of ['en', 'ro']) {
     const overCap = await tracker.setPartySeats(cred, phoneParty, { partySize: 21, version: firstEdit.data.version });
     const negative = await tracker.setPartySeats(cred, phoneParty, { partySize: -1, version: firstEdit.data.version });
     const missing = await tracker.setPartySeats(cred, newId(), { partySize: 2 });
-    const forbidden = await tracker.setPartySeats({ id: cred.id, secret: phoneCred.secret }, phoneParty, {
+    const forbidden = await client(newId()).setPartySeats({ id: cred.id, secret: phoneCred.secret }, phoneParty, {
       partySize: 2,
       version: firstEdit.data.version,
     });
-    assert.deepEqual([overCap.status, negative.status, missing.status, forbidden.status], [400, 400, 404, 403]);
+    assert.deepEqual([overCap.status, negative.status, missing.status, forbidden.status], [400, 400, 404, 401]);
     assert.match(overCap.message, /20/);
   });
 }

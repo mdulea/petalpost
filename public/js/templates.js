@@ -1,5 +1,5 @@
 // Template catalog and the invite renderer shared by the landing page and the editor.
-import { UI, normalizeLang } from './i18n.js';
+import { normalizeLang } from './i18n.js';
 import { RO_TEMPLATE_COPY } from './templates-ro.js';
 
 const sparkle = (x, y, r, fill) =>
@@ -66,6 +66,8 @@ export const TEMPLATES = [
     id: 'birthday',
     name: 'Balloon Bash',
     category: 'Birthday',
+    style: 'playful',
+    color: 'blush',
     tagline: 'Bright, bouncy, full of cake.',
     frame: 'blob',
     titleFont: 'display',
@@ -107,6 +109,8 @@ export const TEMPLATES = [
     id: 'wedding',
     name: 'Sage Vows',
     category: 'Wedding',
+    style: 'botanical',
+    color: 'sage',
     tagline: 'Soft greenery and golden rings.',
     frame: 'arch',
     titleFont: 'serif',
@@ -140,6 +144,8 @@ export const TEMPLATES = [
     id: 'baby',
     name: 'Little Moon',
     category: 'Baby shower',
+    style: 'playful',
+    color: 'blue',
     tagline: 'Sleepy clouds and starlight.',
     frame: 'circle',
     titleFont: 'display',
@@ -175,6 +181,8 @@ export const TEMPLATES = [
     id: 'brunch',
     name: 'Garden Tea',
     category: 'Brunch',
+    style: 'botanical',
+    color: 'honey',
     tagline: 'Daisies, teapots, slow mornings.',
     frame: 'rect',
     titleFont: 'serif',
@@ -210,6 +218,8 @@ export const TEMPLATES = [
     id: 'graduation',
     name: 'Gold Tassel',
     category: 'Graduation',
+    style: 'elegant',
+    color: 'dark',
     tagline: 'Evergreen, cream and a touch of gold.',
     frame: 'rect',
     titleFont: 'display',
@@ -243,6 +253,8 @@ export const TEMPLATES = [
     id: 'housewarming',
     name: 'Home Sweet',
     category: 'Housewarming',
+    style: 'cozy',
+    color: 'terracotta',
     tagline: 'Terracotta roof, warm windows.',
     frame: 'arch',
     titleFont: 'display',
@@ -279,6 +291,8 @@ export const TEMPLATES = [
     id: 'sprinkle-cake',
     name: 'Sprinkle Cake',
     category: 'Birthday',
+    style: 'playful',
+    color: 'sage',
     tagline: 'Three tiers and a mint plate.',
     frame: 'rect',
     titleFont: 'display',
@@ -316,6 +330,8 @@ export const TEMPLATES = [
     id: 'party-hats',
     name: 'Party Hats',
     category: 'Birthday',
+    style: 'playful',
+    color: 'lilac',
     tagline: 'Pompoms, streamers, confetti.',
     frame: 'blob',
     titleFont: 'display',
@@ -352,6 +368,8 @@ export const TEMPLATES = [
     id: 'gift-wrapped',
     name: 'Gift Wrapped',
     category: 'Birthday',
+    style: 'playful',
+    color: 'terracotta',
     tagline: 'A pile of presents and bows.',
     frame: 'circle',
     titleFont: 'serif',
@@ -388,6 +406,8 @@ export const TEMPLATES = [
     id: 'blush-roses',
     name: 'Blush Roses',
     category: 'Wedding',
+    style: 'botanical',
+    color: 'blush',
     tagline: 'A bouquet of garden roses.',
     frame: 'arch',
     titleFont: 'serif',
@@ -413,6 +433,8 @@ export const TEMPLATES = [
     id: 'midnight-garden',
     name: 'Midnight Garden',
     category: 'Wedding',
+    style: 'elegant',
+    color: 'dark',
     tagline: 'Navy sky, gold moon, white blooms.',
     frame: 'circle',
     titleFont: 'serif',
@@ -441,6 +463,8 @@ export const TEMPLATES = [
     id: 'lavender-fields',
     name: 'Lavender Fields',
     category: 'Wedding',
+    style: 'botanical',
+    color: 'lilac',
     tagline: 'A tied bundle of lavender.',
     frame: 'rect',
     titleFont: 'serif',
@@ -468,6 +492,8 @@ export const TEMPLATES = [
     id: 'candlelight-vows',
     name: 'Candlelight Vows',
     category: 'Wedding',
+    style: 'elegant',
+    color: 'ivory',
     tagline: 'Ivory tapers, warm brass and greenery.',
     frame: 'arch',
     titleFont: 'serif',
@@ -510,6 +536,8 @@ export const TEMPLATES = [
     id: 'ceremony-arch',
     name: 'Ceremony Arch',
     category: 'Wedding',
+    style: 'botanical',
+    color: 'ivory',
     tagline: 'A draped floral arch for the vows.',
     frame: 'rect',
     titleFont: 'serif',
@@ -543,6 +571,8 @@ export const TEMPLATES = [
     id: 'tiered-cake',
     name: 'Tiered Cake',
     category: 'Wedding',
+    style: 'elegant',
+    color: 'blush',
     tagline: 'Three frosted tiers, roses and a gold heart.',
     frame: 'circle',
     titleFont: 'serif',
@@ -579,6 +609,8 @@ export const TEMPLATES = [
     id: 'olive-terracotta',
     name: 'Olive & Terracotta',
     category: 'Wedding',
+    style: 'botanical',
+    color: 'terracotta',
     tagline: 'Sunlit hills, terracotta arch and olive sprigs.',
     frame: 'blob',
     titleFont: 'serif',
@@ -615,6 +647,8 @@ export const TEMPLATES = [
     id: 'velvet-toast',
     name: 'Velvet Toast',
     category: 'Wedding',
+    style: 'elegant',
+    color: 'dark',
     tagline: 'Deep burgundy velvet and a champagne tower.',
     frame: 'arch',
     titleFont: 'serif',
@@ -647,6 +681,8 @@ export const TEMPLATES = [
     id: 'emerald-candelabra',
     name: 'Emerald Candelabra',
     category: 'Wedding',
+    style: 'elegant',
+    color: 'dark',
     tagline: 'Forest velvet and a glowing brass candelabra.',
     frame: 'arch',
     titleFont: 'serif',
@@ -684,6 +720,8 @@ export const TEMPLATES = [
     id: 'noir-laurel',
     name: 'Noir Laurel',
     category: 'Wedding',
+    style: 'elegant',
+    color: 'dark',
     tagline: 'Espresso velvet with a gold laurel crest.',
     frame: 'circle',
     titleFont: 'serif',
@@ -722,6 +760,8 @@ export const TEMPLATES = [
     id: 'velvet-roses',
     name: 'Velvet Roses',
     category: 'Wedding',
+    style: 'elegant',
+    color: 'dark',
     tagline: 'Wine velvet roses tied in gold ribbon.',
     frame: 'blob',
     titleFont: 'serif',
@@ -755,6 +795,8 @@ export const TEMPLATES = [
     id: 'gala-chandelier',
     name: 'Gala Chandelier',
     category: 'Wedding',
+    style: 'elegant',
+    color: 'dark',
     tagline: 'Plum velvet and a crystal chandelier.',
     frame: 'rect',
     titleFont: 'serif',
@@ -802,6 +844,8 @@ export const TEMPLATES = [
     id: 'duckling',
     name: 'Rubber Duck',
     category: 'Baby shower',
+    style: 'playful',
+    color: 'honey',
     tagline: 'Bath time, bubbles, sunshine yellow.',
     frame: 'circle',
     titleFont: 'display',
@@ -832,6 +876,8 @@ export const TEMPLATES = [
     id: 'bunny-hop',
     name: 'Bunny Hop',
     category: 'Baby shower',
+    style: 'playful',
+    color: 'blush',
     tagline: 'Floppy ears and a garden of blooms.',
     frame: 'arch',
     titleFont: 'display',
@@ -864,6 +910,8 @@ export const TEMPLATES = [
     id: 'little-bear',
     name: 'Little Bear',
     category: 'Baby shower',
+    style: 'playful',
+    color: 'ivory',
     tagline: 'A teddy holding a balloon.',
     frame: 'blob',
     titleFont: 'serif',
@@ -896,6 +944,8 @@ export const TEMPLATES = [
     id: 'pancake-stack',
     name: 'Pancake Stack',
     category: 'Brunch',
+    style: 'cozy',
+    color: 'honey',
     tagline: 'Butter, syrup, fresh berries.',
     frame: 'rect',
     titleFont: 'display',
@@ -929,6 +979,8 @@ export const TEMPLATES = [
     id: 'citrus-morning',
     name: 'Citrus Morning',
     category: 'Brunch',
+    style: 'playful',
+    color: 'honey',
     tagline: 'Lemon and orange slices.',
     frame: 'blob',
     titleFont: 'serif',
@@ -956,6 +1008,8 @@ export const TEMPLATES = [
     id: 'coffee-croissant',
     name: 'Coffee and Croissant',
     category: 'Brunch',
+    style: 'cozy',
+    color: 'ivory',
     tagline: 'A latte heart and a warm pastry.',
     frame: 'arch',
     titleFont: 'display',
@@ -993,6 +1047,8 @@ export const TEMPLATES = [
     id: 'diploma-blue',
     name: 'Diploma Blue',
     category: 'Graduation',
+    style: 'elegant',
+    color: 'blue',
     tagline: 'A scroll, a seal and laurels.',
     frame: 'rect',
     titleFont: 'serif',
@@ -1025,6 +1081,8 @@ export const TEMPLATES = [
     id: 'bright-future',
     name: 'Bright Future',
     category: 'Graduation',
+    style: 'playful',
+    color: 'terracotta',
     tagline: 'Sunrise over green hills.',
     frame: 'arch',
     titleFont: 'display',
@@ -1059,6 +1117,8 @@ export const TEMPLATES = [
     id: 'bookworm',
     name: 'Bookworm',
     category: 'Graduation',
+    style: 'cozy',
+    color: 'sage',
     tagline: 'A stack of books and an apple.',
     frame: 'blob',
     titleFont: 'display',
@@ -1089,6 +1149,8 @@ export const TEMPLATES = [
     id: 'plant-parent',
     name: 'Plant Parent',
     category: 'Housewarming',
+    style: 'botanical',
+    color: 'sage',
     tagline: 'Three pots on a sunny shelf.',
     frame: 'arch',
     titleFont: 'display',
@@ -1124,6 +1186,8 @@ export const TEMPLATES = [
     id: 'new-keys',
     name: 'New Keys',
     category: 'Housewarming',
+    style: 'cozy',
+    color: 'honey',
     tagline: 'A key ring with a heart tag.',
     frame: 'circle',
     titleFont: 'serif',
@@ -1151,6 +1215,8 @@ export const TEMPLATES = [
     id: 'cozy-window',
     name: 'Cozy Window',
     category: 'Housewarming',
+    style: 'cozy',
+    color: 'dark',
     tagline: 'A glowing window and a sleepy cat.',
     frame: 'rect',
     titleFont: 'display',
@@ -1186,6 +1252,8 @@ export const TEMPLATES = [
     id: 'botez-porumbel',
     name: 'Porumbel alb',
     category: 'Botez',
+    style: 'botanical',
+    color: 'blue',
     locales: ['ro'],
     tagline: 'Porumbel alb, ramură de măslin și cer senin.',
     frame: 'arch',
@@ -1221,6 +1289,8 @@ export const TEMPLATES = [
     id: 'botez-ingeras',
     name: 'Nori și stele',
     category: 'Botez',
+    style: 'playful',
+    color: 'honey',
     locales: ['ro'],
     tagline: 'Stele aurii și nori pufoși de botez.',
     frame: 'circle',
@@ -1253,6 +1323,8 @@ export const TEMPLATES = [
     id: 'botez-lumanare',
     name: 'Lumânare cu flori',
     category: 'Botez',
+    style: 'elegant',
+    color: 'blush',
     locales: ['ro'],
     tagline: 'Lumânare de botez cu panglică și trandafiri.',
     frame: 'rect',
@@ -1285,6 +1357,8 @@ export const TEMPLATES = [
     id: 'botez-leagan',
     name: 'Primul zâmbet',
     category: 'Botez',
+    style: 'cozy',
+    color: 'sage',
     locales: ['ro'],
     tagline: 'Leagăn de lemn, flori și steluțe.',
     frame: 'blob',
@@ -1316,6 +1390,8 @@ export const TEMPLATES = [
     id: 'mot-foarfeca',
     name: 'Foarfecă și șuviță',
     category: 'Moț',
+    style: 'playful',
+    color: 'terracotta',
     locales: ['ro'],
     tagline: 'Foarfecă, șuviță de păr și fundă de mătase.',
     frame: 'circle',
@@ -1358,6 +1434,8 @@ export const TEMPLATES = [
     id: 'mot-tava',
     name: 'Tava cu obiecte',
     category: 'Moț',
+    style: 'cozy',
+    color: 'ivory',
     locales: ['ro'],
     tagline: 'Tavă cu carte, stilou, bănuț și lingură de lemn.',
     frame: 'arch',
@@ -1402,6 +1480,8 @@ export const TEMPLATES = [
     id: 'mot-turta',
     name: 'Turta',
     category: 'Moț',
+    style: 'cozy',
+    color: 'terracotta',
     locales: ['ro'],
     tagline: 'Turtă rotundă cu glazură albă și spice de grâu.',
     frame: 'blob',
@@ -1436,6 +1516,8 @@ export const TEMPLATES = [
     id: 'mot-primul-an',
     name: 'Primul an',
     category: 'Moț',
+    style: 'playful',
+    color: 'blue',
     locales: ['ro'],
     tagline: 'Tort cu lumânarea 1 și baloane colorate.',
     frame: 'rect',
@@ -1471,6 +1553,8 @@ export const TEMPLATES = [
     id: 'cununie-verighete',
     name: 'Verighete de aur',
     category: 'Cununie',
+    style: 'elegant',
+    color: 'sage',
     locales: ['ro'],
     tagline: 'Verighete, sigiliu de ceară și eucalipt.',
     frame: 'arch',
@@ -1502,6 +1586,8 @@ export const TEMPLATES = [
     id: 'cununie-sampanie',
     name: 'Toast de cununie',
     category: 'Cununie',
+    style: 'elegant',
+    color: 'honey',
     locales: ['ro'],
     tagline: 'Cupe de șampanie și bule aurii.',
     frame: 'circle',
@@ -1538,6 +1624,8 @@ export const TEMPLATES = [
     id: 'cununie-bujori',
     name: 'Bujori de mai',
     category: 'Cununie',
+    style: 'botanical',
+    color: 'blush',
     locales: ['ro'],
     tagline: 'Bujori roz legați cu panglică.',
     frame: 'blob',
@@ -1567,6 +1655,8 @@ export const TEMPLATES = [
     id: 'cununie-seara',
     name: 'Seară de gală',
     category: 'Cununie',
+    style: 'elegant',
+    color: 'dark',
     locales: ['ro'],
     tagline: 'Arcadă aurie pe fond verde smarald.',
     frame: 'rect',
@@ -1638,18 +1728,67 @@ export const ACCENTS = [
   { hex: '#2F3D35', name: 'Evergreen', light: '#A8D1B8' },
 ];
 
-// The landing hero and the social preview card fan out these three contrasting occasions.
-// css/styles.css positions exactly three .fan children with :nth-child; check-invite.js asserts the count.
+// The text blocks of a card that a host styles in the editor's Design step, and the choices for each style property.
+// A block's style holds any of font, size and color, and a property it leaves out keeps the template's look. The
+// details block is the date, the venue and the address. font names a face of css/fonts.css, size counts steps from the
+// template's size, and color is the template's ink or its accent, whose contrast check-contrast.js checks.
+export const TEXT_BLOCKS = ['eyebrow', 'title', 'hosts', 'details', 'message', 'rsvp'];
+export const TEXT_STYLE = {
+  font: ['serif', 'display', 'script', 'sans'],
+  size: [-2, -1, 1, 2],
+  color: ['ink', 'accent'],
+};
+const FONT_FACES = {
+  serif: 'font-family:var(--font-serif);font-style:italic;font-weight:600',
+  display: 'font-family:var(--font-display);font-style:normal;font-weight:500',
+  script: 'font-family:var(--font-script);font-style:normal;font-weight:600',
+  sans: 'font-family:var(--font-body);font-style:normal;font-weight:700',
+};
+const SIZE_SCALES = { '-2': 0.8, '-1': 0.9, 1: 1.12, 2: 1.25 };
+
+// The style attribute of a block from d.styles, or empty when the block keeps the template's look. css/styles.css
+// multiplies each block's font size by --block-scale.
+function blockStyle(d, block) {
+  const s = d.styles?.[block];
+  if (!s) return '';
+  const rules = [
+    FONT_FACES[s.font],
+    SIZE_SCALES[s.size] && `--block-scale:${SIZE_SCALES[s.size]}`,
+    TEXT_STYLE.color.includes(s.color) && `color:var(--i-${s.color})`,
+  ].filter(Boolean);
+  return rules.length ? ` style="${rules.join(';')}"` : '';
+}
+
+// The template feed filters by these values of each template's style and color, in this order. i18n.js holds their
+// labels, and css/styles.css colors the swatch of each color filter.
+export const TEMPLATE_STYLES = ['playful', 'botanical', 'elegant', 'cozy'];
+export const TEMPLATE_COLORS = ['blush', 'sage', 'blue', 'lilac', 'honey', 'terracotta', 'ivory', 'dark'];
+
+// Whether a template, or a feed card's dataset, passes every filter of the template feed. filters maps occasion, style
+// and color to the template's category, style or color key, or to 'all', which passes every template.
+/**
+ * @param {{ category?: string, style?: string, color?: string }} template
+ * @param {{ occasion: string, style: string, color: string }} filters
+ */
+export const matchesFilters = (template, { occasion, style, color }) =>
+  (occasion === 'all' || template.category === occasion) &&
+  (style === 'all' || template.style === style) &&
+  (color === 'all' || template.color === color);
+
+// The social preview card fans out these three contrasting occasions.
+// scripts/og-card.html positions exactly three cards; check-invite.js asserts the count.
 export const HERO_TEMPLATES = ['birthday', 'wedding', 'baby'];
 export const RO_HERO_TEMPLATES = ['wedding', 'botez-porumbel', 'birthday'];
-
-// The landing banner beside the call to action shows this template.
-export const BANNER_TEMPLATE = 'housewarming';
+// The botanical cards that the home page hero fans out, from back to front, in each language.
+export const HERO_FAN = {
+  en: ['plant-parent', 'blush-roses', 'wedding'],
+  ro: ['botez-porumbel', 'blush-roses', 'wedding'],
+};
 
 // The editor opens this template when a link or draft names none or an unknown one.
 export const DEFAULT_TEMPLATE = 'birthday';
 
-// The landing gallery badges these templates as popular.
+// The template galleries badge these templates as popular.
 export const POPULAR_TEMPLATES = ['birthday', 'wedding'];
 export const RO_POPULAR_TEMPLATES = ['wedding', 'botez-porumbel', 'cununie-verighete', 'birthday'];
 
@@ -1765,11 +1904,7 @@ export function inviteColors(template, accentHex) {
   return { bg: c.bg, ink: c.ink, accent: swatch ? swatch[template.dark ? 'light' : 'hex'] : c.accent, soft: c.soft };
 }
 
-// Photos are JPEG data URLs from the editor, or PNG where the browser cannot encode JPEG.
-// Any other string could break out of the CSS url(), so renderInvite draws the template art instead.
-export const PHOTO_URL = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/]+=*$/;
-
-// d: a record from makeInviteData (js/invite.js), plus an optional photo.
+// d: a record from makeInviteData (js/invite.js). Its styles change the font, size and color of each text block.
 // The card sizes in container units, so it renders inside its .invite-wrap container:
 // a link when href is set, a <span> when inline is set for use inside a <label>, otherwise a <div>.
 // label becomes the container's aria-label. decorative hides a sample thumbnail from screen readers.
@@ -1783,12 +1918,9 @@ export const PHOTO_URL = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/]+=*$/;
  */
 export function renderInvite(template, d, { href, label, inline, decorative, locale } = {}) {
   const c = inviteColors(template, d.accent);
-  const isRo = typeof locale === 'string' && locale.toLowerCase().startsWith('ro');
   const style = `--i-bg:${c.bg};--i-ink:${c.ink};--i-accent:${c.accent};--i-soft:${c.soft}`;
-  const art = PHOTO_URL.test(d.photo)
-    ? `<div class="invite-photo" role="img" aria-label="${UI[isRo ? 'ro' : 'en'].invite.photoAlt}" style="background-image:url('${d.photo}');background-position:50% ${Number(d.photoY)}%"></div>`
-    : template.art;
   const when = formatWhen(d.date, d.time, locale);
+  const details = blockStyle(d, 'details');
   const tag = href ? 'a' : inline ? 'span' : 'div';
   const attrs =
     (href ? ` href="${escapeHtml(href)}"` : '') +
@@ -1797,17 +1929,17 @@ export function renderInvite(template, d, { href, label, inline, decorative, loc
 
   return `<${tag} class="invite-wrap"${attrs}>
     <article class="invite font-${template.titleFont}" style="${style}">
-      <div class="invite-frame frame-${template.frame}">${art}</div>
+      <div class="invite-frame frame-${template.frame}">${template.art}</div>
       <div class="invite-body">
-        ${d.eyebrow ? `<p class="invite-eyebrow">${escapeHtml(d.eyebrow)}</p>` : ''}
-        <h3 class="invite-title">${escapeHtml(d.title)}</h3>
-        ${d.hosts ? `<p class="invite-hosts">${escapeHtml(d.hosts)}</p>` : ''}
+        ${d.eyebrow ? `<p class="invite-eyebrow"${blockStyle(d, 'eyebrow')}>${escapeHtml(d.eyebrow)}</p>` : ''}
+        <h3 class="invite-title"${blockStyle(d, 'title')}>${escapeHtml(d.title)}</h3>
+        ${d.hosts ? `<p class="invite-hosts"${blockStyle(d, 'hosts')}>${escapeHtml(d.hosts)}</p>` : ''}
         <div class="invite-rule" aria-hidden="true"><span></span></div>
-        ${when ? `<p class="invite-when">${escapeHtml(when)}</p>` : ''}
-        ${d.venue ? `<p class="invite-venue">${escapeHtml(d.venue)}</p>` : ''}
-        ${d.address ? `<p class="invite-address">${escapeHtml(d.address)}</p>` : ''}
-        ${d.message ? `<p class="invite-message">${escapeHtml(d.message)}</p>` : ''}
-        ${d.rsvp ? `<p class="invite-rsvp">${escapeHtml(d.rsvp)}</p>` : ''}
+        ${when ? `<p class="invite-when"${details}>${escapeHtml(when)}</p>` : ''}
+        ${d.venue ? `<p class="invite-venue"${details}>${escapeHtml(d.venue)}</p>` : ''}
+        ${d.address ? `<p class="invite-address"${details}>${escapeHtml(d.address)}</p>` : ''}
+        ${d.message ? `<p class="invite-message"${blockStyle(d, 'message')}>${escapeHtml(d.message)}</p>` : ''}
+        ${d.rsvp ? `<p class="invite-rsvp"${blockStyle(d, 'rsvp')}>${escapeHtml(d.rsvp)}</p>` : ''}
       </div>
     </article></${tag}>`;
 }

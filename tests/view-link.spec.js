@@ -1,7 +1,6 @@
 // Checks sharing, clipboard fallback, and the invitation shown by view links in both languages.
 // Run: pnpm test:browser tests/view-link.spec.js
-import { expect, test } from '@playwright/test';
-import { newBrowser, replyStatus } from './browser-setup.js';
+import { editorStep, expect, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
 
 const COPY = {
   en: {
@@ -34,14 +33,18 @@ for (const lang of ['en', 'ro']) {
   test(`in ${lang}, a guest shares the invitation through a read-only view link`, async ({ browser }) => {
     const copy = COPY[lang];
     const options = { permissions: ['clipboard-read', 'clipboard-write'] };
-    const host = await newBrowser(browser, options);
+    const host = await newHost(browser, options);
     await host.page.goto(copy.editor);
+    await editorStep(host.page, 'review');
     await host.page.check('input[name="mode"][value="guestList"]');
+    await editorStep(host.page, 'design');
     await host.page.fill('#title', 'Daria');
+    await editorStep(host.page, 'review');
     await host.page.click('#publish');
-    const manage = host.page.locator('#manageLink');
-    await expect(manage).toHaveValue(/manage\.html#/);
-    await host.page.goto(await manage.inputValue());
+    const manage = host.page.locator('#trackerLink');
+    await expect(manage).toHaveAttribute('href', /manage\.html#/);
+    await host.page.goto(await manage.getAttribute('href'));
+    await host.page.click('#tab-guests');
     await host.page.locator('#partyName').fill('Familia Radu');
     await host.page.getByRole('button', { name: copy.add }).click();
     const row = host.page.locator('#partyList li').filter({ hasText: 'Familia Radu' });

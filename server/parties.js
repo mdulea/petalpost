@@ -11,6 +11,7 @@ import {
   normalizePartySubEvents,
   partyInvite,
   partySubEventIds,
+  questionIds,
   subEventIds,
 } from '../public/js/invite.js';
 import {
@@ -25,18 +26,27 @@ import {
   viewLinkSecret,
 } from '../public/js/rsvp.js';
 import { isSeatingPublished, tableSeats } from '../public/js/seating.js';
+import { countToday, saltedKey } from './accounts.js';
 import { isEnded, projectInvitation, readInvitation, verifyHost } from './invitations.js';
 import { addCount, hash, matches, Refusal } from './routes/shared.js';
 
 export const EVENT_RESPONSES = 200;
+// New open-mode replies to one invitation from one IP address per UTC day. Changes to a reply do not count.
+export const REPLIES_PER_IP_DAY = 20;
 
 // SQL JSONB serialization helpers kept server-side so browser modules carry no Postgres storage formatting.
 const answersOf = (stored) => (stored && Object.keys(stored).length ? { answers: stored } : {});
 const storedAnswers = (reply) => JSON.stringify(reply.answers ?? {});
 const mealsOf = (stored) => (stored && Object.keys(stored).length ? { meals: stored } : {});
 const storedMeals = (reply) => JSON.stringify(reply.meals ?? {});
+const questionAnswersOf = (stored) => (stored && Object.keys(stored).length ? { questionAnswers: stored } : {});
+const storedQuestionAnswers = (reply) => JSON.stringify(reply.questionAnswers ?? {});
 
-const PARTY_REPLY_COLUMNS = 'r.attending, r.party_size, r.answers, r.meals, r.note, r.version as reply_version';
+// The makeReply options of the menu options and the custom questions of d.
+const choiceIds = (d) => ({ menuIds: menuOptionIds(d), questionIds: questionIds(d) });
+
+const PARTY_REPLY_COLUMNS =
+  'r.attending, r.party_size, r.answers, r.meals, r.question_answers, r.note, r.version as reply_version';
 
 // Hydrates a stored response row into its API shape.
 function hydrateReply(
@@ -57,6 +67,7 @@ function hydrateReply(
     partySize: row.party_size,
     ...answersOf(row.answers),
     ...mealsOf(row.meals),
+    ...questionAnswersOf(row.question_answers),
     note: row.note,
     ...(includeVersion ? { version: row[versionKey] } : {}),
     ...(includeTimestamps
@@ -71,16 +82,16 @@ const hydratePartyReply = (row, ids) =>
     ? null
     : hydrateReply(row, { includeVersion: true, versionKey: 'reply_version', subEventIds: ids });
 
-// Verifies a host credential and enforces guest-list mode.
+// Verifies the host and enforces guest-list mode.
 /**
  * @param {any} tx
  * @param {string} eventId
- * @param {string} credential
- * @param {{ lock?: 'update' | 'key share' | false, token?: boolean, modeCode?: string }} [options]
+ * @param {{ id: string }} host
+ * @param {{ lock?: 'update' | 'key share' | false, modeCode?: string }} [options]
  */
-export async function requireGuestListHost(tx, eventId, credential, options = {}) {
-  const { lock = 'update', token = true, modeCode = 'partyMode' } = options;
-  const event = await verifyHost(tx, eventId, credential, { lock, token });
+export async function requireGuestListHost(tx, eventId, host, options = {}) {
+  const { lock = 'update', modeCode = 'partyMode' } = options;
+  const event = await verifyHost(tx, eventId, host, { lock });
   if (modeOf(event.d) !== 'guestList') throw new Refusal(403, modeCode);
   return event;
 }
@@ -115,7 +126,7 @@ async function deriveHashesWithKey(signingKey, partyId, generation = null) {
 }
 
 // Inserts one or more parties with idempotent client-generated ids, importing the HMAC key once per batch.
-export async function insertParties(db, eventId, secret, entries, defaultSeats, lang) {
+export async function insertParties(db, eventId, host, entries, defaultSeats, lang) {
   const parties = new Map();
   for (const entry of entries) {
     const name = typeof entry?.name === 'string' ? entry.name.trim() : '';
@@ -130,7 +141,7 @@ export async function insertParties(db, eventId, secret, entries, defaultSeats, 
   }
 
   return db.transaction(async (tx) => {
-    await requireGuestListHost(tx, eventId, secret, { token: false });
+    const event = await requireGuestListHost(tx, eventId, host);
     const { rows: existing } = await tx.query('select id, event_id from parties where id = any($1::text[])', [
       [...parties.keys()],
     ]);
@@ -142,7 +153,7 @@ export async function insertParties(db, eventId, secret, entries, defaultSeats, 
     const { count } = (await tx.query('select count(*)::int as count from parties where event_id = $1', [eventId]))
       .rows[0];
     if (count + parties.size > PARTY_LIMITS.count) throw new Refusal(429, 'partyLimit');
-    const signingKey = await importPartySigningKey(secret);
+    const signingKey = await importPartySigningKey(event.linkKey);
     const records = await Promise.all(
       [...parties].map(async ([id, name]) => {
         const { secret_hash, view_hash } = await deriveHashesWithKey(signingKey, id);
@@ -163,10 +174,10 @@ export async function insertParties(db, eventId, secret, entries, defaultSeats, 
 
 // Backfills legacy view hashes outside the REPEATABLE READ snapshot transaction so concurrent party edits never
 // trigger serialization failures. Conditional WHERE guards against overwriting concurrent revokes or regenerations.
-async function backfillViewHashes(db, eventId, managementSecret, candidates) {
+async function backfillViewHashes(db, eventId, linkKey, candidates) {
   const active = candidates.filter((party) => !party.revoked);
   if (!active.length) return;
-  const signingKey = await importPartySigningKey(managementSecret);
+  const signingKey = await importPartySigningKey(linkKey);
   const updates = (
     await Promise.all(
       active.map(async (party) => {
@@ -188,14 +199,15 @@ async function backfillViewHashes(db, eventId, managementSecret, candidates) {
 }
 
 // Reads the tracker snapshot in a read-only REPEATABLE READ transaction so concurrently attached replies appear
-// exactly once, then backfills any legacy view hashes outside the snapshot transaction.
-export async function listTrackerResponses(db, eventId, credential) {
-  const { payload, previewCandidates } = await db.transaction(async (tx) => {
+// exactly once, then backfills any legacy view hashes outside the snapshot transaction. Each party carries secret,
+// the personal secret of its current link, or null when the link is revoked.
+export async function listTrackerResponses(db, eventId, host) {
+  const { payload, previewCandidates, linkKey } = await db.transaction(async (tx) => {
     await tx.query('set transaction isolation level repeatable read read only');
-    const event = await verifyHost(tx, eventId, credential, { lock: false });
+    const event = await verifyHost(tx, eventId, host, { lock: false });
     const hasGuestList = modeOf(event.d) === 'guestList';
     const { rows } = await tx.query(
-      `select id, name, attending, party_size, answers, meals, note, created_at, updated_at from responses
+      `select id, name, attending, party_size, answers, meals, question_answers, note, created_at, updated_at from responses
        where event_id = $1${hasGuestList ? ' and party_id is null' : ''} order by created_at, updated_at`,
       [eventId],
     );
@@ -208,28 +220,35 @@ export async function listTrackerResponses(db, eventId, credential) {
     if (hasGuestList) {
       const { rows: partyRows } = await tx.query(
         `select p.id, p.name, p.lang, p.default_seats, p.sub_events, p.revoked, p.link_generation, p.secret_hash,
-                p.view_hash, p.table_id, p.first_opened_at, p.last_opened_at, ${PARTY_REPLY_COLUMNS}
+                p.view_hash, p.table_id, p.first_opened_at, p.last_opened_at, ${PARTY_REPLY_COLUMNS},
+                r.updated_at as reply_updated_at
          from parties p left join responses r on r.party_id = p.id
          where p.event_id = $1 order by p.created_at, p.id`,
         [eventId],
       );
-      if (event.auth === 'secret') candidates = partyRows;
-      parties = partyRows.map((p) => {
-        const subEvents = partySubEventIds(event.d, p.sub_events);
-        return {
-          id: p.id,
-          name: p.name,
-          lang: p.lang,
-          defaultSeats: p.default_seats,
-          revoked: p.revoked,
-          linkGeneration: p.link_generation,
-          firstOpenedAt: p.first_opened_at ? new Date(p.first_opened_at).toISOString() : null,
-          lastOpenedAt: p.last_opened_at ? new Date(p.last_opened_at).toISOString() : null,
-          tableId: p.table_id,
-          subEvents,
-          reply: hydratePartyReply(p, subEvents),
-        };
-      });
+      candidates = partyRows;
+      const signingKey = await importPartySigningKey(event.linkKey);
+      parties = await Promise.all(
+        partyRows.map(async (p) => {
+          const subEvents = partySubEventIds(event.d, p.sub_events);
+          const reply = hydratePartyReply(p, subEvents);
+          return {
+            id: p.id,
+            name: p.name,
+            lang: p.lang,
+            defaultSeats: p.default_seats,
+            revoked: p.revoked,
+            linkGeneration: p.link_generation,
+            firstOpenedAt: p.first_opened_at ? new Date(p.first_opened_at).toISOString() : null,
+            lastOpenedAt: p.last_opened_at ? new Date(p.last_opened_at).toISOString() : null,
+            tableId: p.table_id,
+            subEvents,
+            // The host's tracker orders recent replies by the time of the last change.
+            reply: reply && { ...reply, updatedAt: new Date(p.reply_updated_at).toISOString() },
+            secret: p.revoked ? null : await signPartySecret(signingKey, p.id, 'personal', p.link_generation),
+          };
+        }),
+      );
       const { rows: tableRows } = await tx.query(
         'select id, name, capacity, version from seating_tables where event_id = $1 order by created_at, id',
         [eventId],
@@ -237,9 +256,12 @@ export async function listTrackerResponses(db, eventId, credential) {
       tables = tableSeats(tableRows, parties);
     }
     return {
+      linkKey: event.linkKey,
       payload: {
         ...projectInvitation(event, { includeUpdate: true }),
         version: event.version,
+        isOwner: event.isOwner,
+        ended: event.ended,
         responses,
         totals: tally(responses),
         parties,
@@ -249,20 +271,20 @@ export async function listTrackerResponses(db, eventId, credential) {
     };
   });
 
-  if (previewCandidates.length) await backfillViewHashes(db, eventId, credential, previewCandidates);
+  if (previewCandidates.length) await backfillViewHashes(db, eventId, linkKey, previewCandidates);
   return payload;
 }
 
-export function changePartyLink(db, eventId, partyId, secret, { action, linkGeneration }) {
+export function changePartyLink(db, eventId, partyId, host, { action, linkGeneration }) {
   return db.transaction(async (tx) => {
-    await requireGuestListHost(tx, eventId, secret, { token: false });
+    const event = await requireGuestListHost(tx, eventId, host);
     const party = await requireOwnedParty(tx, eventId, partyId, { columns: 'link_generation' });
     if (party.link_generation !== linkGeneration) throw new Refusal(409, 'partyLinkChanged');
     if (action === 'revoke') {
       await tx.query('update parties set revoked = true where id = $1', [partyId]);
     } else {
       const generation = newId();
-      const signingKey = await importPartySigningKey(secret);
+      const signingKey = await importPartySigningKey(event.linkKey);
       const { secret_hash, view_hash } = await deriveHashesWithKey(signingKey, partyId, generation);
       await tx.query(
         'update parties set revoked = false, link_generation = $2, secret_hash = $3, view_hash = $4 where id = $1',
@@ -272,9 +294,9 @@ export function changePartyLink(db, eventId, partyId, secret, { action, linkGene
   });
 }
 
-export function renameParty(db, eventId, partyId, secret, name) {
+export function renameParty(db, eventId, partyId, host, name) {
   return db.transaction(async (tx) => {
-    await requireGuestListHost(tx, eventId, secret);
+    await requireGuestListHost(tx, eventId, host);
     const result = await tx.query(
       'update parties set name = $3, updated_at = now() where id = $1 and event_id = $2 returning id',
       [partyId, eventId, name],
@@ -283,9 +305,9 @@ export function renameParty(db, eventId, partyId, secret, name) {
   });
 }
 
-export function deleteParty(db, eventId, partyId, secret) {
+export function deleteParty(db, eventId, partyId, host) {
   return db.transaction(async (tx) => {
-    await requireGuestListHost(tx, eventId, secret);
+    await requireGuestListHost(tx, eventId, host);
     await tx.query('delete from parties where id = $1 and event_id = $2', [partyId, eventId]);
   });
 }
@@ -295,7 +317,7 @@ export async function readPartyView(db, eventId, partyId, secret) {
     rows: [party],
   } = await db.query(
     `select p.name, p.view_hash, p.revoked, p.sub_events, e.t, e.d
-     from parties p join events e on e.id = p.event_id where p.id = $1 and p.event_id = $2`,
+     from parties p join events e on e.id = p.event_id where p.id = $1 and p.event_id = $2 and e.ended_at is null`,
     [partyId, eventId],
   );
   if (!party && (await isEnded(db, eventId))) throw new Refusal(410, 'eventEnded');
@@ -311,7 +333,7 @@ export async function readPartyPersonal(db, eventId, partyId, secret, now) {
     `select p.name, p.default_seats, p.sub_events, p.secret_hash, p.revoked, e.t, e.d, ${PARTY_REPLY_COLUMNS},
             t.name as table_name
      from parties p join events e on e.id = p.event_id left join responses r on r.party_id = p.id
-     left join seating_tables t on t.id = p.table_id where p.id = $1 and p.event_id = $2`,
+     left join seating_tables t on t.id = p.table_id where p.id = $1 and p.event_id = $2 and e.ended_at is null`,
     [partyId, eventId],
   );
   if (!party && (await isEnded(db, eventId))) throw new Refusal(410, 'eventEnded');
@@ -347,7 +369,8 @@ async function currentPartyReply(tx, partyId, ids) {
 async function lockPartyForGuestReply(tx, eventId, partyId, secret, now) {
   const {
     rows: [event],
-  } = await tx.query('select d from events where id = $1 for key share', [eventId]);
+  } = await tx.query('select d, ended_at from events where id = $1 for key share', [eventId]);
+  if (event?.ended_at) throw new Refusal(410, 'eventEnded');
   const {
     rows: [party],
   } = await tx.query(
@@ -373,11 +396,12 @@ async function writePartyReply(tx, eventId, partyId, party, reply, expectedVersi
   if (expectedVersion !== party.reply?.version) throw new Refusal(409, 'replyChanged', { reply: party.reply });
   const version = await advancePartyVersion(tx, partyId, party.version);
   await tx.query(
-    `insert into responses (id, event_id, party_id, name, attending, party_size, answers, meals, note, version)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+    `insert into responses (id, event_id, party_id, name, attending, party_size, answers, meals, question_answers,
+       note, version)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
      on conflict (party_id) do update set attending = excluded.attending, party_size = excluded.party_size,
-     answers = excluded.answers, meals = excluded.meals, note = excluded.note, version = excluded.version,
-     updated_at = now()`,
+     answers = excluded.answers, meals = excluded.meals, question_answers = excluded.question_answers,
+     note = excluded.note, version = excluded.version, updated_at = now()`,
     [
       newId(),
       eventId,
@@ -387,6 +411,7 @@ async function writePartyReply(tx, eventId, partyId, party, reply, expectedVersi
       reply.partySize,
       storedAnswers(reply),
       storedMeals(reply),
+      storedQuestionAnswers(reply),
       reply.note,
       version,
     ],
@@ -399,7 +424,11 @@ export function saveGuestPartyReply(db, eventId, partyId, secret, body, now) {
     const party = await lockPartyForGuestReply(tx, eventId, partyId, secret, now);
     const { reply } = makeReply(
       { ...body, name: party.name },
-      { partySizeLimit: PARTY_LIMITS.seats, subEventIds: party.subEventIds, menuIds: menuOptionIds(party.d) },
+      {
+        partySizeLimit: PARTY_LIMITS.seats,
+        subEventIds: party.subEventIds,
+        ...choiceIds(party.d),
+      },
     );
     if (!reply) throw new Refusal(400, 'partyReply');
     const version = await writePartyReply(tx, eventId, partyId, party, reply, body.version);
@@ -418,14 +447,18 @@ export function withdrawGuestPartyReply(db, eventId, partyId, secret, version, n
   });
 }
 
-export function saveHostPartyReply(db, eventId, partyId, secret, body) {
+export function saveHostPartyReply(db, eventId, partyId, host, body) {
   return db.transaction(async (tx) => {
-    const event = await requireGuestListHost(tx, eventId, secret, { token: false });
+    const event = await requireGuestListHost(tx, eventId, host);
     const party = await requireOwnedParty(tx, eventId, partyId, { columns: 'name, version, sub_events' });
     const ids = partySubEventIds(event.d, party.sub_events);
     const { reply } = makeReply(
       { ...body, name: party.name },
-      { partySizeLimit: PARTY_LIMITS.seats, subEventIds: ids, menuIds: menuOptionIds(event.d) },
+      {
+        partySizeLimit: PARTY_LIMITS.seats,
+        subEventIds: ids,
+        ...choiceIds(event.d),
+      },
     );
     if (!reply) throw new Refusal(400, 'partyReply');
     const current = await currentPartyReply(tx, partyId, ids);
@@ -434,15 +467,23 @@ export function saveHostPartyReply(db, eventId, partyId, secret, body) {
   });
 }
 
-export function setPartySeats(db, eventId, partyId, secret, { partySize, meals, version }) {
+export function setPartySeats(db, eventId, partyId, host, { partySize, meals, version }) {
   return db.transaction(async (tx) => {
-    const event = await requireGuestListHost(tx, eventId, secret);
+    const event = await requireGuestListHost(tx, eventId, host);
     if (subEventIds(event.d).length) throw new Refusal(400, 'partySeatsBySubEvent');
     const party = await requireOwnedParty(tx, eventId, partyId, { columns: 'name, version' });
     const current = await currentPartyReply(tx, partyId, []);
     const { reply } = makeReply(
-      { name: party.name, attending: partySize > 0, partySize, meals, note: current?.note ?? '' },
-      { partySizeLimit: PARTY_LIMITS.seats, menuIds: menuOptionIds(event.d) },
+      // The seat editor sends no answers or note, so the reply keeps the stored ones.
+      {
+        name: party.name,
+        attending: partySize > 0,
+        partySize,
+        meals,
+        questionAnswers: current?.questionAnswers,
+        note: current?.note ?? '',
+      },
+      { partySizeLimit: PARTY_LIMITS.seats, ...choiceIds(event.d) },
     );
     if (!reply) throw new Refusal(400, 'partyMeals');
     const nextVersion = await writePartyReply(tx, eventId, partyId, { ...party, reply: current }, reply, version);
@@ -450,9 +491,9 @@ export function setPartySeats(db, eventId, partyId, secret, { partySize, meals, 
   });
 }
 
-export function setPartySubEvents(db, eventId, secret, ids, chosen) {
+export function setPartySubEvents(db, eventId, host, ids, chosen) {
   return db.transaction(async (tx) => {
-    const event = await requireGuestListHost(tx, eventId, secret);
+    const event = await requireGuestListHost(tx, eventId, host);
     const stored = normalizePartySubEvents(event.d, chosen);
     if (!stored) throw new Refusal(400, 'partySubEvents');
     const { rows } = await tx.query(
@@ -474,9 +515,9 @@ export async function assignPartyTable(tx, eventId, partyId, tableId) {
 }
 
 // Attaches an earlier unattached open-mode reply to a party and advances both versions in lockstep.
-export function attachReplyToParty(db, eventId, replyId, partyId, secret) {
+export function attachReplyToParty(db, eventId, replyId, partyId, host) {
   return db.transaction(async (tx) => {
-    await requireGuestListHost(tx, eventId, secret, { token: false });
+    await requireGuestListHost(tx, eventId, host);
     const party = await requireOwnedParty(tx, eventId, partyId, { columns: 'id, version' });
     const reply = (
       await tx.query('select id, party_id from responses where id = $1 and event_id = $2 for update', [
@@ -501,7 +542,7 @@ export function attachReplyToParty(db, eventId, replyId, partyId, secret) {
 async function ownedOpenReply(tx, eventId, id, secret) {
   const reply = (
     await tx.query(
-      'select event_id, secret_hash, name, attending, party_size, answers, meals, note, version from responses where id = $1 and secret_hash is not null for update',
+      'select event_id, secret_hash, name, attending, party_size, answers, meals, question_answers, note, version from responses where id = $1 and secret_hash is not null for update',
       [id],
     )
   ).rows[0];
@@ -520,15 +561,19 @@ export function readOpenReply(db, eventId, replyId, secret) {
   });
 }
 
-export function saveOpenReply(db, eventId, replyId, secret, body) {
+export function saveOpenReply(db, eventId, replyId, secret, body, { ip, now }) {
   return db.transaction(async (tx) => {
     // The event row lock serializes the count and insert below across concurrent replies to one event.
     const event = await readInvitation(tx, eventId, { lock: 'update' });
     if (modeOf(event.d) === 'guestList') throw new Refusal(403, 'guestListReply');
-    const { reply } = makeReply(body, { subEventIds: subEventIds(event.d), menuIds: menuOptionIds(event.d) });
+    const { reply } = makeReply(body, {
+      subEventIds: subEventIds(event.d),
+      ...choiceIds(event.d),
+    });
     if (!reply) throw new Refusal(400, 'reply');
     const answers = storedAnswers(reply);
     const meals = storedMeals(reply);
+    const questionAnswers = storedQuestionAnswers(reply);
     const existing = await ownedOpenReply(tx, eventId, replyId, secret);
     if (existing) {
       if (body.version === undefined) return { status: 200, body: { version: existing.version, created: false } };
@@ -537,7 +582,7 @@ export function saveOpenReply(db, eventId, replyId, secret, body) {
       }
       await tx.query(
         `update responses set name = $2, attending = $3, party_size = $4, note = $5, answers = $6, meals = $7,
-         version = version + 1, updated_at = now() where id = $1`,
+         question_answers = $8, version = version + 1, updated_at = now() where id = $1`,
         // A page loaded before replies had notes sends none, so an update without the field keeps the stored note.
         [
           replyId,
@@ -547,6 +592,7 @@ export function saveOpenReply(db, eventId, replyId, secret, body) {
           body.note === undefined ? existing.note : reply.note,
           answers,
           meals,
+          questionAnswers,
         ],
       );
       return { status: 200, body: { version: existing.version + 1, created: false } };
@@ -555,10 +601,24 @@ export function saveOpenReply(db, eventId, replyId, secret, body) {
     const { count } = (await tx.query('select count(*)::int as count from responses where event_id = $1', [eventId]))
       .rows[0];
     if (count >= EVENT_RESPONSES) throw new Refusal(429, 'eventFull');
+    const key = await saltedKey(tx, now, `reply:${eventId}:${ip}`);
+    if ((await countToday(tx, now, key)) > REPLIES_PER_IP_DAY) throw new Refusal(429, 'replyIpLimit');
     await tx.query(
-      `insert into responses (id, event_id, secret_hash, name, attending, party_size, answers, meals, note)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-      [replyId, eventId, hash(secret), reply.name, reply.attending, reply.partySize, answers, meals, reply.note],
+      `insert into responses (id, event_id, secret_hash, name, attending, party_size, answers, meals, question_answers,
+         note)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [
+        replyId,
+        eventId,
+        hash(secret),
+        reply.name,
+        reply.attending,
+        reply.partySize,
+        answers,
+        meals,
+        questionAnswers,
+        reply.note,
+      ],
     );
     await addCount(tx, 'reply_submit', normalizeLang(body.lang));
     return { status: 201, body: { version: 1, created: true } };

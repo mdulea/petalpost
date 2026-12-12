@@ -1,7 +1,6 @@
 // Covers tracker and guest countdowns, including tracker reminders near an RSVP deadline.
 // Run: pnpm test:browser tests/countdowns.spec.js
-import { expect, test } from '@playwright/test';
-import { newBrowser } from './browser-setup.js';
+import { editorStep, expect, newBrowser, newHost, signIn, test } from './browser-setup.js';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -35,15 +34,20 @@ for (const lang of ['en', 'ro']) {
     browser,
   }) => {
     const copy = COPY[lang];
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     await host.page.goto(copy.editor);
+    await editorStep(host.page, 'review');
     await host.page.check('input[name="mode"][value="guestList"]');
+    await editorStep(host.page, 'design');
     await host.page.fill('#title', 'Daria');
+    await editorStep(host.page, 'details');
     await host.page.fill('#date', '2099-06-20');
+    await editorStep(host.page, 'review');
     await host.page.click('#publish');
-    await expect(host.page.locator('#manageLink')).toHaveValue(/manage\.html#/);
-    const manage = await host.page.locator('#manageLink').inputValue();
+    await expect(host.page.locator('#trackerLink')).toHaveAttribute('href', /manage\.html#/);
+    const manage = await host.page.locator('#trackerLink').getAttribute('href');
     await host.page.goto(manage);
+    await host.page.click('#tab-guests');
     await host.page.locator('#partyName').fill('Familia Radu', { timeout: 5000 });
     await host.page.locator('#partyLang').selectOption(lang);
     await host.page.locator('#addParty button[type="submit"]').click();
@@ -52,12 +56,14 @@ for (const lang of ['en', 'ro']) {
       .filter({ hasText: 'Familia Radu' })
       .locator('input[readonly]')
       .inputValue();
+    await host.page.click('#tab-settings');
     await host.page.locator('#deadlineDate').fill('2099-06-10');
     await host.page.getByRole('button', { name: copy.saveDeadline }).click();
     await expect(host.page.locator('#deadlineStatus')).toHaveText(copy.deadlineSaved);
 
     // Five days before the deadline, at noon in Bucharest, the party has not replied.
     const tracker = await newBrowser(browser, { timezoneId: 'Europe/Bucharest' });
+    await signIn(tracker.page, { email: host.email, signUp: false });
     await tracker.page.clock.install({ time: new Date('2099-06-05T09:00:00Z') });
     await tracker.page.goto(manage);
     const deadline = tracker.page.locator('#deadlineCountdown');

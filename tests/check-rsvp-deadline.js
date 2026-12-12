@@ -1,12 +1,11 @@
 // Checks setting, changing and clearing an RSVP deadline, enforcing it in Europe/Bucharest time for guest replies,
 // changes and withdrawals in English and Romanian, preserving the deadline across editor updates, and allowing the
-// host to edit a party's reply after the deadline while refusing passkey tokens and guest secrets.
+// host to edit a party's reply after the deadline while refusing guest secrets.
 // Run: pnpm exec node --test tests/check-rsvp-deadline.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { newId, partyLinkSecret } from '../public/js/rsvp.js';
 import { guestListEvent, host, party } from './api-setup.js';
-import { authenticator } from './passkey-authenticator.js';
 
 const CLOSED_MESSAGE = {
   en: 'Replies are closed because the RSVP deadline has passed.',
@@ -52,9 +51,9 @@ test('the host can set, change and clear the deadline, and editor updates preser
   assert.equal((await tracker.loadResponses(cred)).data.d.deadline, undefined);
 });
 
-test('invalid deadlines, open-mode invitations and passkey sessions are refused', async () => {
+test('invalid deadlines and open-mode invitations are refused', async () => {
   const clock = { current: new Date('2026-06-10T12:00:00Z') };
-  const { client, cred, tracker, partyId } = await guestListSetup(clock);
+  const { cred, tracker } = await guestListSetup(clock);
 
   for (const bad of ['2026-02-30', 'not-a-date', 12345]) {
     assert.equal((await tracker.setDeadline(cred, bad)).status, 400);
@@ -64,20 +63,6 @@ test('invalid deadlines, open-mode invitations and passkey sessions are refused'
   const openCred = host();
   assert.equal((await tracker.publish(openCred, party)).status, 201);
   assert.equal((await tracker.setDeadline(openCred, '2026-06-15')).status, 403);
-
-  // Passkey sessions cannot change the deadline or edit a party's reply.
-  const key = authenticator();
-  const reg = (await tracker.passkeyChallenge(cred)).data;
-  assert.equal((await tracker.savePasskey(cred, key.register(reg.challenge))).status, 201);
-  const other = client(newId());
-  const ch = (await other.signInChallenge()).data;
-  const signedIn = await other.signIn(key.signIn(ch.challenge));
-  const tokenCred = { id: cred.id, secret: signedIn.data.token };
-  assert.equal((await other.setDeadline(tokenCred, '2026-06-15')).status, 403);
-  assert.equal(
-    (await other.saveHostPartyReply(tokenCred, partyId, { attending: true, partySize: 2, note: '' })).status,
-    403,
-  );
 });
 
 for (const lang of ['en', 'ro']) {
@@ -133,7 +118,7 @@ for (const lang of ['en', 'ro']) {
           version: personal.version,
         })
       ).status,
-      403,
+      401,
     );
 
     // Host can still edit an existing reply and record a new reply after the deadline.

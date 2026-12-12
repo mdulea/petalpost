@@ -475,6 +475,31 @@ for (const file of ['manage.html', 'ro/manage.html']) {
   });
 }
 
+// tabs.js opens a tab by showing the panel its aria-controls names, so each tab controls a panel labelled by the tab,
+// and every tracker section sits in one of those panels. The tabs inside a panel, such as those of Add guests on the
+// Guests tab, are not tracker tabs.
+for (const file of ['manage.html', 'ro/manage.html']) {
+  test(`${file} puts every tracker section in the panel of a tab`, () => {
+    const body = read(file).match(/id="manageContent"[\s\S]*<\/main>/)[0];
+    const list = body.match(/id="trackerTabs"[\s\S]*?<\/div>/)[0];
+    const tabs = [...list.matchAll(/<button\b[^>]*role="tab"[^>]*>/g)].map(([tag]) => ({
+      id: tag.match(/\bid="([^"]+)"/)[1],
+      panel: tag.match(/aria-controls="([^"]+)"/)[1],
+    }));
+    assert.deepEqual(
+      tabs.map(({ id }) => id),
+      ['tab-overview', 'tab-guests', 'tab-seating', 'tab-messages', 'tab-wishes', 'tab-settings'],
+    );
+    const panels = body.split(/(?=<div class="tab-panel\b[^>]*role="tabpanel")/).slice(1);
+    assert.deepEqual(
+      panels.map((panel) => [panel.match(/\bid="([^"]+)"/)[1], panel.match(/aria-labelledby="([^"]+)"/)[1]]),
+      tabs.map(({ id, panel }) => [panel, id]),
+    );
+    const before = body.split(/<div\b[^>]*role="tabpanel"/)[0];
+    assert.doesNotMatch(before, /<section\b/);
+  });
+}
+
 // editor.js writes every invite field to the form control of the same name; it generates the accent swatches into
 // #swatches.
 for (const file of ['editor.html', 'ro/editor.html']) {
@@ -544,21 +569,22 @@ test('every page starts with a skip link to its main element', () => {
   assert.deepEqual(missing, []);
 });
 
-// The hero keeps today's pick and the occasion chips without a statistics widget, and the steps lead with their CSS
-// numerals instead of icon tiles.
-test('index.html and ro/index.html show no hero statistics and no step icon tiles', () => {
-  for (const file of ['index.html', 'ro/index.html']) {
+// The home page is the hero of desktop screen 01 alone: the fanned cards without a statistics widget, and links to the
+// occasions directory and how Petalpost works in place of the template gallery and the steps.
+test('index.html and ro/index.html show the hero alone, without statistics, gallery or steps', () => {
+  for (const [file, occasions] of [
+    ['index.html', '/occasions.html'],
+    ['ro/index.html', '/ro/ocazii.html'],
+  ]) {
     const index = read(file);
-    const hero = index.slice(index.indexOf('<aside class="hero-side"'), index.indexOf('</aside>'));
-    assert.match(hero, /id="todaysPick"/, file);
-    assert.match(hero, /class="chips"/, file);
-    assert.doesNotMatch(hero, /class="stat|id="templateCount"|id="accentCount"/, file);
-    const steps = index.slice(
-      index.indexOf('<ol class="steps"'),
-      index.indexOf('</ol>', index.indexOf('<ol class="steps"')),
-    );
-    assert.equal((steps.match(/<li class="step">/g) ?? []).length, 3, file);
-    assert.doesNotMatch(steps, /feature-icon|<svg/, file);
+    const main = index.slice(index.indexOf('<main'), index.indexOf('</main>'));
+    assert.match(main, /id="heroFan"/, file);
+    for (const id of ['fanPrev', 'fanNext']) assert.match(main, new RegExp('id="' + id + '" aria-label="[^"]+"'), file);
+    assert.match(main, /id="fanCurrent" aria-live="polite"/, file);
+    assert.match(main, new RegExp(`class="btn btn-primary" href="${occasions}"`), file);
+    assert.doesNotMatch(main, /class="stats?[" ]|id="templateCount"|id="accentCount"/, file);
+    assert.doesNotMatch(main, /id="gallery"|class="steps"|id="carousel"/, file);
+    assert.equal((main.match(/<section\b/g) ?? []).length, 1, file);
   }
 });
 
@@ -698,10 +724,30 @@ test('the local server serves /e/{id} with dynamic OG metadata for published eve
   assert.equal(missing.headers.get('cache-control'), 'no-store');
   assert.match(await missing.text(), /<meta name="robots" content="noindex, nofollow" \/>/);
 
+  // A host signs up, confirms the address through the link that the outbox recorded, and signs in.
+  const origin = new URL(await localUrl()).origin;
+  const post = (path, body, headers = {}) =>
+    fetch(new URL(path, origin), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin, ...headers },
+      body: JSON.stringify(body),
+    });
+  const account = { email: 'host@example.test', password: 'lilac envelope 42' };
+  assert.equal((await post('/api/account/sign-up', account)).status, 202);
+  const { messages } = await (await fetch(new URL('/api/outbox', origin))).json();
+  const token = messages.findLast((m) => m.to === account.email).text.match(/#token=(\S+)/)[1];
+  assert.equal((await post('/api/account/verify', { token })).status, 200);
+  const cookie = (await post('/api/account/sign-in', account)).headers.get('set-cookie').split(';')[0];
+
   const id = 'B'.repeat(22);
-  const put = await fetch(new URL(`/api/events/${id}`, await localUrl()), {
+  const put = await fetch(new URL(`/api/events/${id}`, origin), {
     method: 'PUT',
-    headers: { authorization: `Bearer ${'s'.repeat(43)}`, 'content-type': 'application/json' },
+    headers: {
+      authorization: `Bearer ${'s'.repeat(43)}`,
+      'content-type': 'application/json',
+      origin,
+      cookie,
+    },
     body: JSON.stringify({
       t: 'birthday',
       d: {
@@ -739,7 +785,8 @@ const built = readdirSync(outDir, { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile())
   .map((entry) => relative(outDir, join(entry.parentPath, entry.name)).split(sep).join('/'));
 
-// The same-origin paths a built file loads or links to, resolved against the file's own path.
+// The same-origin paths a built file loads or links to, resolved against the file's own path. An /api/ path, such as
+// the account export link, is the function's and not a file of the build.
 const references = (file) => {
   const text = readFileSync(join(outDir, file), 'utf8');
   const urls = file.endsWith('.html')
@@ -751,7 +798,7 @@ const references = (file) => {
       ? [...text.matchAll(/url\(([^)'"]+)\)/g)].map(([, url]) => url)
       : [...text.matchAll(/^import (?:[^'"]+ from )?'([^']+)'/gm)].map(([, url]) => url);
   return urls
-    .filter((url) => !/^[a-z]+:/.test(url) && !url.startsWith('#') && !url.startsWith('/_vercel/'))
+    .filter((url) => !/^[a-z]+:/.test(url) && !url.startsWith('#') && !/^\/(_vercel|api)\//.test(url))
     .map((url) => new URL(url, `http://site/${file}`).pathname.slice(1))
     .map((path) => (!path || path.endsWith('/') ? `${path}index.html` : path));
 };
@@ -801,6 +848,23 @@ test('the build contains no package file, server code, migration, tooling, docum
     /^(package\.json|pnpm-[\w-]+\.yaml|node_modules\/.*|(server|migrations|api|scripts|docs)\/.*|(.*\/)?\..*|.*\.d\.ts|.*\.md)$/;
   assert.deepEqual(
     built.filter((file) => nonSite.test(file)),
+    [],
+  );
+});
+
+// A font stack in css/styles.css whose first family has no @font-face falls back to the next family without an error,
+// and so does an @font-face whose file is missing.
+test('the first family of every css/styles.css font stack is self-hosted, and every font file exists', () => {
+  const fonts = read('css/fonts.css');
+  const declared = new Set([...fonts.matchAll(/font-family: '([^']+)'/g)].map(([, family]) => family));
+  const stacks = [...read('css/styles.css').matchAll(/--font-[a-z]+:\s*'([^']+)'/g)].map(([, family]) => family);
+  assert.deepEqual(
+    stacks.filter((family) => !declared.has(family)),
+    [],
+  );
+  const files = [...fonts.matchAll(/url\(\.\.\/fonts\/([^)]+)\)/g)].map(([, file]) => `fonts/${file}`);
+  assert.deepEqual(
+    files.filter((file) => !existsSync(new URL(`../public/${file}`, import.meta.url))),
     [],
   );
 });

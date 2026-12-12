@@ -4,7 +4,7 @@
 // Run: pnpm shot --sample <invitation|confirmation|tracker> [<selector>] <file>
 import { resolve } from 'node:path';
 import { chromium } from '@playwright/test';
-import { openGuest, openTracker, publish, reply } from '../tests/browser-setup.js';
+import { openGuest, openTracker, publish, reply, signIn } from '../tests/browser-setup.js';
 import { startServer } from './server.js';
 
 const SAMPLES = ['invitation', 'confirmation', 'tracker'];
@@ -31,6 +31,7 @@ if (!sample && new URL(target, 'http://localhost/').origin !== 'http://localhost
 
 // Opens the requested state. Guests use a separate browser context from the host who published the invitation.
 async function openSample(browser, page, options) {
+  await signIn(page, { baseURL: options.baseURL });
   const { invitation, manage } = await publish(page, 'Alex turns 30');
   if (target === 'tracker') {
     await openTracker(page, manage);
@@ -38,6 +39,7 @@ async function openSample(browser, page, options) {
   }
   const guest = await browser.newPage(options);
   await openGuest(guest, invitation, 'openReply');
+  await guest.locator('.opening-skip').click();
   if (target === 'confirmation') await reply(guest, { name: 'Sam' });
   return guest;
 }

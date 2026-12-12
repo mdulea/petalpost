@@ -1,8 +1,7 @@
 // Covers sub-event assignment in the tracker and restricted views and replies for parties.
 // Run: pnpm test:browser tests/party-sub-events.spec.js
-import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
-import { newBrowser, replyStatus } from './browser-setup.js';
+import { editorStep, expect, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding' },
@@ -14,6 +13,7 @@ const church = { name: 'Church', date: '2027-06-12', time: '14:00', venue: 'St. 
 
 // Adds a sub-event and fills the fields of its name, date, time and venue.
 async function addSubEvent(page, { name, date, time, venue }) {
+  await editorStep(page, 'rsvp');
   await page.click('#addSubEvent');
   const item = page.locator('#subEvents > li').last();
   await item.locator('[data-field="name"]').fill(name);
@@ -30,14 +30,17 @@ for (const { lang, editor } of LANGS) {
   test(`in ${lang}, the host invites parties to some sub-events and their links show only those`, async ({
     browser,
   }) => {
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     await host.page.goto(editor);
     await addSubEvent(host.page, civil);
     await addSubEvent(host.page, church);
+    await editorStep(host.page, 'review');
     await host.page.check('input[name="mode"][value="guestList"]');
+    await editorStep(host.page, 'review');
     await host.page.click('#publish');
-    await expect(host.page.locator('#manageLink')).toHaveValue(/manage\.html#/);
-    await host.page.goto(await host.page.locator('#manageLink').inputValue());
+    await expect(host.page.locator('#trackerLink')).toHaveAttribute('href', /manage\.html#/);
+    await host.page.goto(await host.page.locator('#trackerLink').getAttribute('href'));
+    await host.page.click('#tab-guests');
     await host.page.locator('#partyName').fill('Familia Radu\nIon Pop');
     await host.page.locator('#partyLang').selectOption(lang);
     await host.page.locator('#addParty button[type="submit"]').click();
@@ -67,6 +70,12 @@ for (const { lang, editor } of LANGS) {
     await expect(ionChoice.getByLabel('Civil')).not.toBeChecked();
     await expect(raduChoice.getByLabel('Church')).not.toBeChecked();
     await expect(partyTotals).toHaveText([totals('Civil', { pending: 1 }), totals('Church', { pending: 1 })]);
+    await expect(radu.locator('.party-chips li')).toHaveText(['Civil']);
+    await host.page.locator('#partySubEvent').selectOption({ label: 'Church' });
+    await expect(host.page.locator('#partyList > li').filter({ visible: true }).locator('strong')).toHaveText([
+      'Ion Pop',
+    ]);
+    await host.page.locator('#partySubEvent').selectOption('all');
 
     const personal = await radu.locator('input[readonly]').first().inputValue();
     const [previewPage] = await Promise.all([

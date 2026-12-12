@@ -8,22 +8,94 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/css/fonts.css" />
     <link rel="stylesheet" href="/css/styles.css" />
+    <script src="/vendor/html-to-image.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Sari la conținut</a>
+    <!-- generated:header -->
     <header class="site-header">
-      <a class="brand" href="/ro/" aria-label="Petalpost acasă">
-        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
-          <rect x="4" y="10" width="32" height="22" rx="4" fill="#F9E6E2" stroke="#A9524C" stroke-width="2" />
-          <path d="M5 12l15 11 15-11" fill="none" stroke="#A9524C" stroke-width="2" stroke-linejoin="round" />
-          <path d="M20 19c-1.6-2.4-5-1.4-5 1.2 0 2.4 5 5.3 5 5.3s5-2.9 5-5.3c0-2.6-3.4-3.6-5-1.2z" fill="#7C9A74" />
-        </svg>
-        Petalpost
-      </a>
-      <nav class="nav" aria-label="Limbă">
-        <a class="pill pill-lang" href="/manage.html" hreflang="en" lang="en" aria-label="English">EN</a>
-      </nav>
+      <div class="header-bar">
+        <a class="brand" href="/ro/" aria-label="Petalpost acasă"
+          ><svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+            <rect x="3.5" y="9" width="33" height="23" rx="4" fill="#FBEFE7" stroke="#A9524C" stroke-width="2" />
+            <path
+              d="M5 11.5l15 10.5 15-10.5"
+              fill="none"
+              stroke="#A9524C"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <path d="M20 17.2c3.6 1.6 4.6 5.6 0 9.6-4.6-4-3.6-8 0-9.6z" fill="#5B7A52" />
+            <path d="M20 19.4v6" stroke="#FBEFE7" stroke-width="1.1" stroke-linecap="round" /></svg
+          ><span class="brand-name">Petalpost</span></a
+        >
+        <nav class="nav" aria-label="Navigare principală">
+          <a class="nav-link" href="/ro/ocazii.html">Ocazii</a
+          ><a class="nav-link" href="/ro/text-invitatii.html">Ghiduri</a
+          ><a class="nav-link" href="/ro/despre.html#cum-functioneaza">Cum funcționează</a>
+        </nav>
+        <div class="header-actions">
+          <a class="pill pill-lang" href="/manage.html" hreflang="en" lang="en" aria-label="English">EN</a>
+          <a class="pill pill-account" href="/ro/autentificare.html" data-account-sign-in
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21a8 8 0 0 1 16 0" /></svg
+            ><span class="account-label">Conectare</span></a
+          >
+          <details class="account-menu" data-account-menu hidden>
+            <summary class="pill pill-account">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21a8 8 0 0 1 16 0" /></svg
+              ><span class="account-label">Cont</span>
+            </summary>
+            <div class="account-panel">
+              <p class="account-email" data-account-email></p>
+              <a class="account-link" href="/ro/invitatiile-mele.html">Invitațiile mele</a>
+              <a class="account-link" href="/ro/setari-cont.html">Setările contului</a>
+              <button class="btn btn-small btn-ghost" type="button" data-account-sign-out>Deconectare</button>
+            </div>
+          </details>
+          <a class="pill pill-cta" href="/ro/editor.html"
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg
+            ><span class="cta-label">Creează invitația</span></a
+          >
+        </div>
+      </div>
     </header>
+    <dialog class="lang-sheet" id="langSheet" aria-labelledby="langSheetTitle">
+      <form class="lang-sheet-form" method="dialog">
+        <span class="lang-sheet-handle" aria-hidden="true"></span>
+        <button class="lang-sheet-close" type="submit" value="cancel" aria-label="Închide">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+        <h2 class="lang-sheet-title" id="langSheetTitle">Alege limba</h2>
+        <p class="lang-sheet-lead">Petalpost este în engleză și română.</p>
+        <fieldset class="lang-options">
+          <legend class="visually-hidden">Alege limba</legend>
+
+          <label class="lang-option" lang="en">
+            <input type="radio" name="language" value="/manage.html" />
+            <span class="lang-code" aria-hidden="true">EN</span>
+            <span class="lang-name">English</span>
+          </label>
+          <label class="lang-option" lang="ro">
+            <input type="radio" name="language" value="" checked />
+            <span class="lang-code" aria-hidden="true">RO</span>
+            <span class="lang-name">Română</span>
+          </label>
+        </fieldset>
+        <div class="lang-sheet-actions">
+          <button class="btn btn-ghost" type="submit" value="cancel">Renunță</button>
+          <button class="btn btn-primary" type="submit" value="apply">Aplică</button>
+        </div>
+      </form>
+    </dialog>
+    <script type="module" src="/js/site-header.js"></script>
+    <!-- /generated:header -->
 
     <main class="manage" id="main">
       <div class="manage-head">
@@ -31,18 +103,151 @@
         <p class="status" id="manageStatus" role="status"></p>
       </div>
 
-      <div class="manage-body" id="manageContent" hidden>
-        <div class="preview-stage">
-          <div class="preview-card" id="managePreview"></div>
+      <div id="coHostAcceptance" hidden>
+        <button class="btn btn-primary" type="button" id="acceptCoHostInvite">Acceptă invitația de coorganizare</button>
+      </div>
+      <div id="manageContent" hidden>
+        <div class="tracker-tabs" id="trackerTabs" role="tablist" aria-label="Secțiunile invitației">
+          <button
+            class="tracker-tab"
+            type="button"
+            role="tab"
+            id="tab-overview"
+            data-tab="overview"
+            aria-controls="panel-overview"
+            aria-selected="true"
+            tabindex="0"
+          >
+            Prezentare
+          </button>
+          <button
+            class="tracker-tab"
+            type="button"
+            role="tab"
+            id="tab-guests"
+            data-tab="guests"
+            aria-controls="panel-guests"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            Invitați
+          </button>
+          <button
+            class="tracker-tab"
+            type="button"
+            role="tab"
+            id="tab-seating"
+            data-tab="seating"
+            aria-controls="panel-seating"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            Mese
+          </button>
+          <button
+            class="tracker-tab"
+            type="button"
+            role="tab"
+            id="tab-messages"
+            data-tab="messages"
+            aria-controls="panel-messages"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            Mesaje
+          </button>
+          <button
+            class="tracker-tab"
+            type="button"
+            role="tab"
+            id="tab-wishes"
+            data-tab="wishes"
+            aria-controls="panel-wishes"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            Urări
+          </button>
+          <button
+            class="tracker-tab"
+            type="button"
+            role="tab"
+            id="tab-settings"
+            data-tab="settings"
+            aria-controls="panel-settings"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            Setări
+          </button>
         </div>
 
-        <div>
-          <section class="panel" id="countdowns" aria-labelledby="h-countdowns" hidden>
-            <h2 id="h-countdowns">Urmează</h2>
-            <p class="hint" id="deadlineCountdown" hidden></p>
-            <p class="hint" id="deletionCountdown" hidden></p>
+        <div class="tab-panel overview-body" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+          <div class="dashboard-head">
+            <p class="dashboard-sub">Panoul gazdei</p>
+            <div class="reply-actions quick-actions">
+              <button class="btn btn-primary btn-small" type="button" id="quickShare">
+                <svg class="icon"><use href="#i-link" /></svg>Distribuie linkul invitației
+              </button>
+              <button class="btn btn-primary btn-small" type="button" id="quickUpdate" hidden>
+                <svg class="icon"><use href="#i-send" /></svg>Scrie un mesaj
+              </button>
+              <button class="btn btn-ghost btn-small" type="button" id="quickReminders" hidden>
+                <svg class="icon"><use href="#i-send" /></svg>Trimite mementouri
+              </button>
+              <button class="btn btn-ghost btn-small" type="button" id="quickPng">
+                <svg class="icon"><use href="#i-download" /></svg>Descarcă PNG
+              </button>
+              <a class="btn btn-ghost btn-small" href="#" id="quickEdit"
+                ><svg class="icon"><use href="#i-pen" /></svg>Editează invitația</a
+              >
+            </div>
+          </div>
+
+          <section class="overview" id="overview" aria-labelledby="h-overview">
+            <h2 class="visually-hidden" id="h-overview">Rezumatul răspunsurilor</h2>
+            <ul class="overview-totals" id="overviewTotals"></ul>
           </section>
 
+          <div class="dashboard-grid">
+            <section class="panel breakdown" aria-labelledby="h-breakdown">
+              <h2 id="h-breakdown">Situația confirmărilor</h2>
+              <div class="breakdown-body">
+                <div class="overview-ring">
+                  <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+                    <circle class="ring-track" cx="60" cy="60" r="44" />
+                    <g id="ringSegments"></g>
+                  </svg>
+                  <p class="ring-center" id="ringCenter">
+                    <strong id="ringPercent"></strong><span id="ringLabel"></span>
+                  </p>
+                </div>
+                <ul class="breakdown-legend" id="breakdownLegend"></ul>
+              </div>
+            </section>
+
+            <section class="panel recent" aria-labelledby="h-recent-replies">
+              <h2 id="h-recent-replies">Răspunsuri recente</h2>
+              <ul class="recent-list" id="recentReplies" aria-labelledby="h-recent-replies"></ul>
+              <p class="hint" id="noRecentReplies" hidden>Încă nu există răspunsuri.</p>
+            </section>
+
+            <section class="panel" id="countdowns" aria-labelledby="h-countdowns" hidden>
+              <h2 id="h-countdowns">Urmează</h2>
+              <p class="hint" id="deadlineCountdown" hidden></p>
+              <p class="hint" id="deletionCountdown" hidden></p>
+            </section>
+
+            <section class="panel dashboard-card" aria-labelledby="h-your-invitation">
+              <h2 id="h-your-invitation">Invitația ta</h2>
+              <div class="preview-stage">
+                <div class="preview-card" id="managePreview"></div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panel-guests" role="tabpanel" aria-labelledby="tab-guests" hidden>
           <section class="panel" id="replies" aria-labelledby="h-replies">
             <h2 id="h-replies">
               <svg class="icon"><use href="#i-send" /></svg>Confirmări
@@ -60,65 +265,160 @@
             </div>
           </section>
 
-          <section class="panel" id="switchMode" aria-labelledby="h-switch-mode" hidden>
-            <h2 id="h-switch-mode">
-              <svg class="icon"><use href="#i-heart" /></svg>Lista de invitați
-            </h2>
-            <p class="hint">
-              Treci la modul listă de invitați ca să oferi fiecărui grup un link personal. Linkul invitației și
-              răspunsurile anterioare rămân, iar linkul public nu mai primește răspunsuri noi.
-            </p>
-            <button class="btn btn-ghost btn-small" type="button" id="switchToGuestList">
-              Treci la modul listă de invitați
-            </button>
-            <p class="status" role="status" id="switchModeStatus"></p>
-          </section>
+          <section class="panel guests" id="guestList" aria-labelledby="h-guest-list" hidden>
+            <div class="guests-head">
+              <h2 id="h-guest-list">
+                <svg class="icon"><use href="#i-heart" /></svg>Lista de invitați
+              </h2>
+              <ul class="totals" id="partyTotals"></ul>
+            </div>
 
-          <section class="panel" id="guestList" aria-labelledby="h-guest-list" hidden>
-            <h2 id="h-guest-list">
-              <svg class="icon"><use href="#i-heart" /></svg>Lista de invitați
-            </h2>
-            <form id="addParty">
-              <div class="field">
-                <label for="partyName">Numele grupurilor, unul pe fiecare rând</label>
-                <textarea class="input" id="partyName" name="name" rows="3" required></textarea>
+            <div class="add-guests">
+              <div class="add-guests-tabs" id="addGuestsTabs" role="tablist" aria-label="Adaugă invitați">
+                <button
+                  class="tracker-tab"
+                  type="button"
+                  role="tab"
+                  id="tab-type-names"
+                  aria-controls="typeNames"
+                  aria-selected="true"
+                >
+                  Scrie numele
+                </button>
+                <button
+                  class="tracker-tab"
+                  type="button"
+                  role="tab"
+                  id="tab-import-csv"
+                  aria-controls="importCsv"
+                  aria-selected="false"
+                  tabindex="-1"
+                >
+                  Importă un fișier CSV
+                </button>
               </div>
-              <div class="field">
-                <label for="defaultSeats">Număr implicit de locuri</label>
-                <input class="input" id="defaultSeats" name="defaultSeats" type="number" min="1" value="1" required />
+              <div id="typeNames" role="tabpanel" aria-labelledby="tab-type-names">
+                <form id="addParty">
+                  <div class="field">
+                    <label for="partyName">Numele grupurilor, unul pe fiecare rând</label>
+                    <textarea class="input" id="partyName" name="name" rows="3" required></textarea>
+                  </div>
+                  <div class="field">
+                    <label for="defaultSeats">Număr implicit de locuri</label>
+                    <input
+                      class="input"
+                      id="defaultSeats"
+                      name="defaultSeats"
+                      type="number"
+                      min="1"
+                      value="1"
+                      required
+                    />
+                  </div>
+                  <div class="field">
+                    <label for="partyLang">Limbă</label>
+                    <select class="input" id="partyLang" name="lang">
+                      <option value="ro" selected>Română</option>
+                      <option value="en">Engleză</option>
+                    </select>
+                  </div>
+                  <button class="btn btn-primary btn-small" type="submit">Adaugă pe lista de invitați</button>
+                </form>
               </div>
-              <div class="field">
-                <label for="partyLang">Limbă</label>
-                <select class="input" id="partyLang" name="lang">
-                  <option value="ro" selected>Română</option>
-                  <option value="en">Engleză</option>
-                </select>
+              <div id="importCsv" role="tabpanel" aria-labelledby="tab-import-csv" hidden>
+                <label class="drop-zone" id="importDrop">
+                  <svg class="icon"><use href="#i-upload" /></svg>
+                  <span><strong>Trage aici un fișier CSV</strong> sau alege unul</span>
+                  <span class="hint">Fișierul rămâne în acest browser până îl imporți.</span>
+                  <input class="visually-hidden" id="importFile" type="file" accept=".csv,.txt,text/csv,text/plain" />
+                </label>
+                <div class="import-preview" id="importPreview" hidden>
+                  <label class="check-line">
+                    <input type="checkbox" id="importHeader" checked />Primul rând conține numele coloanelor
+                  </label>
+                  <div class="import-columns">
+                    <div class="field">
+                      <label for="importName">Coloana cu numele</label>
+                      <select class="input" id="importName"></select>
+                    </div>
+                    <div class="field">
+                      <label for="importSeats">Coloana cu locurile</label>
+                      <select class="input" id="importSeats"></select>
+                    </div>
+                    <div class="field">
+                      <label for="importLang">Coloana cu limba</label>
+                      <select class="input" id="importLang"></select>
+                    </div>
+                  </div>
+                  <p class="hint">
+                    O celulă de locuri goală sau lipsă înseamnă 1 loc. O celulă de limbă goală sau lipsă înseamnă
+                    română.
+                  </p>
+                  <div class="import-table-wrap">
+                    <table class="import-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">Rând</th>
+                          <th scope="col">Nume</th>
+                          <th scope="col">Locuri</th>
+                          <th scope="col">Limbă</th>
+                        </tr>
+                      </thead>
+                      <tbody id="importRows"></tbody>
+                    </table>
+                  </div>
+                  <p class="hint" id="importSummary"></p>
+                  <div class="reply-actions">
+                    <button class="btn btn-primary btn-small" type="button" id="importSubmit">Importă</button>
+                    <button class="btn btn-ghost btn-small" type="button" id="importCancel">Anulează</button>
+                  </div>
+                </div>
               </div>
-              <button class="btn btn-primary btn-small" type="submit">Adaugă pe lista de invitați</button>
-            </form>
-            <p class="hint" id="partyManagementLinkRequired" hidden>
-              Deschide linkul de administrare ca să adaugi grupuri sau să gestionezi linkurile personale.
-            </p>
+            </div>
             <p class="status" role="status" id="partyStatus"></p>
-            <ul class="totals" id="partyTotals"></ul>
             <div id="unattachedReplies" hidden>
               <h3 id="h-unattached-replies">Răspunsuri fără link personal</h3>
               <ul class="reply-list" id="unattachedList"></ul>
             </div>
-            <div class="field">
-              <label for="partySearch">Caută după nume</label>
-              <input class="input" id="partySearch" type="search" />
+            <div class="guests-tools">
+              <div class="field">
+                <label for="partySearch">Caută după nume</label>
+                <input class="input" id="partySearch" type="search" />
+              </div>
+              <div class="field" id="partySubEventField" hidden>
+                <label for="partySubEvent">Invitați la</label>
+                <select class="input" id="partySubEvent">
+                  <option value="all">Toate momentele</option>
+                </select>
+              </div>
             </div>
-            <div class="field">
-              <label for="partyFilter">Starea grupului</label>
-              <select class="input" id="partyFilter">
-                <option value="all">Toate grupurile</option>
-                <option value="replied">A răspuns</option>
-                <option value="pending">Fără răspuns</option>
-                <option value="notOpened">Nedeschis</option>
-                <option value="opened">Deschis</option>
-              </select>
-            </div>
+            <fieldset class="guest-filters" id="partyFilter">
+              <legend class="visually-hidden">Starea grupului</legend>
+              <label class="filter-chip">
+                <input class="visually-hidden" type="radio" name="partyFilter" value="all" checked />Toate
+                <span class="chip-count" data-count="all"></span>
+              </label>
+              <label class="filter-chip">
+                <input class="visually-hidden" type="radio" name="partyFilter" value="attending" />Participă
+                <span class="chip-count" data-count="attending"></span>
+              </label>
+              <label class="filter-chip">
+                <input class="visually-hidden" type="radio" name="partyFilter" value="declined" />Au refuzat
+                <span class="chip-count" data-count="declined"></span>
+              </label>
+              <label class="filter-chip">
+                <input class="visually-hidden" type="radio" name="partyFilter" value="pending" />Fără răspuns
+                <span class="chip-count" data-count="pending"></span>
+              </label>
+              <label class="filter-chip">
+                <input class="visually-hidden" type="radio" name="partyFilter" value="notOpened" />Nedeschis
+                <span class="chip-count" data-count="notOpened"></span>
+              </label>
+              <label class="filter-chip">
+                <input class="visually-hidden" type="radio" name="partyFilter" value="opened" />Deschis
+                <span class="chip-count" data-count="opened"></span>
+              </label>
+            </fieldset>
             <div class="reply-actions">
               <button class="btn btn-ghost btn-small" id="refreshParties" type="button">Reîncarcă</button>
               <button class="btn btn-ghost btn-small" id="downloadGuestList" type="button">
@@ -128,44 +428,18 @@
             <div id="bulkSubEvents" hidden></div>
             <p class="hint" id="noParties">Încă nu există invitați pe listă.</p>
             <p class="hint" id="noMatchingParties" hidden>Niciun grup nu corespunde căutării.</p>
-            <ul class="reply-list" id="partyList"></ul>
+            <ul class="reply-list party-list" id="partyList"></ul>
           </section>
+        </div>
 
-          <section class="panel" id="reminders" aria-labelledby="h-reminders" hidden>
-            <h2 id="h-reminders">Mementouri</h2>
-            <ul class="totals" id="reminderCount"></ul>
-            <p class="hint" id="reminderManagementLinkRequired" hidden>
-              Deschide linkul de administrare ca să trimiți mementouri.
-            </p>
-            <ul class="reply-list" id="reminderList"></ul>
-          </section>
-
-          <section class="panel" id="rsvpDeadline" aria-labelledby="h-deadline" hidden>
-            <h2 id="h-deadline">Termen de confirmare</h2>
-            <p class="hint" id="deadlineSummary">
-              Nu este setat niciun termen de confirmare. Confirmările rămân deschise până la încheierea invitației.
-            </p>
-            <form id="deadlineForm">
-              <div class="field">
-                <label for="deadlineDate">Închide confirmările după această dată</label>
-                <input class="input" id="deadlineDate" name="deadline" type="date" />
-                <span class="hint">Verificat la 23:59, ora Europe/Bucharest.</span>
-              </div>
-              <div class="reply-actions">
-                <button class="btn btn-primary btn-small" type="submit">Salvează termenul</button>
-                <button class="btn btn-ghost btn-small" type="button" id="clearDeadline" hidden>Șterge termenul</button>
-              </div>
-            </form>
-            <p class="hint" id="deadlineManagementLinkRequired" hidden>
-              Deschide linkul de administrare ca să modifici termenul de confirmare.
-            </p>
-            <p class="status" role="status" id="deadlineStatus"></p>
-          </section>
-
+        <div class="tab-panel" id="panel-seating" role="tabpanel" aria-labelledby="tab-seating" hidden>
           <section class="panel" id="seatingPlan" aria-labelledby="h-seating-plan" hidden>
             <h2 id="h-seating-plan">Planul meselor</h2>
             <ul class="reply-list" id="seatingTables"></ul>
             <div id="addTable"></div>
+            <h3 id="h-seating-parties">Grupuri</h3>
+            <p class="hint" id="seatingUnassigned"></p>
+            <ul class="reply-list" id="seatingParties" aria-labelledby="h-seating-parties"></ul>
             <p class="hint" id="seatingSummary">Invitații nu își văd încă masa.</p>
             <p class="status" role="status" id="seatingStatus"></p>
             <div class="reply-actions">
@@ -173,7 +447,9 @@
               <button class="btn btn-ghost btn-small" id="printSeating" type="button">Tipărește planul meselor</button>
             </div>
           </section>
+        </div>
 
+        <div class="tab-panel" id="panel-messages" role="tabpanel" aria-labelledby="tab-messages" hidden>
           <section class="panel" id="partyUpdate" aria-labelledby="h-party-update" hidden>
             <h2 id="h-party-update">
               <svg class="icon"><use href="#i-send" /></svg>Mesaj pentru toate grupurile
@@ -190,10 +466,31 @@
               </div>
             </form>
             <p class="status" role="status" id="updateStatus"></p>
-            <p class="hint" id="updateQueueLinkRequired" hidden>
-              Deschide linkul de administrare ca să trimiți mesajul fiecărui grup pe WhatsApp.
-            </p>
+            <fieldset class="audiences" id="audiences" hidden>
+              <legend>Trimite mesajul pe WhatsApp către</legend>
+              <div class="chips">
+                <label class="audience"
+                  ><input type="radio" name="audience" value="everyone" checked />Toate grupurile
+                  <span class="audience-count" data-audience-count="everyone"></span
+                ></label>
+                <label class="audience"
+                  ><input type="radio" name="audience" value="attending" />Participă
+                  <span class="audience-count" data-audience-count="attending"></span
+                ></label>
+                <label class="audience"
+                  ><input type="radio" name="audience" value="noReply" />Fără răspuns
+                  <span class="audience-count" data-audience-count="noReply"></span
+                ></label>
+              </div>
+            </fieldset>
             <ul class="reply-list" id="updateQueue"></ul>
+            <p class="hint" id="noAudienceParties" hidden>Niciun grup nu se potrivește.</p>
+          </section>
+
+          <section class="panel" id="reminders" aria-labelledby="h-reminders" hidden>
+            <h2 id="h-reminders" tabindex="-1">Mementouri</h2>
+            <ul class="totals" id="reminderCount"></ul>
+            <ul class="reply-list" id="reminderList"></ul>
           </section>
 
           <section class="panel" id="invitationLink" aria-labelledby="h-share">
@@ -214,49 +511,107 @@
               Acest link arată invitația fără formularul de confirmare. Invitații confirmă doar prin linkurile
               personale.
             </p>
-            <div class="reply-actions">
-              <button class="btn btn-ghost btn-small" type="button" data-share-management disabled>
-                Trimite-mi linkul
-              </button>
-              <button class="btn btn-ghost btn-small" type="button" data-share-management disabled>
-                Distribuie unui coorganizator
-              </button>
+          </section>
+        </div>
+
+        <div class="tab-panel" id="panel-wishes" role="tabpanel" aria-labelledby="tab-wishes" hidden>
+          <section class="panel wishes" id="trackerWishes" aria-labelledby="h-tracker-wishes">
+            <h2 id="h-tracker-wishes">Copacul urărilor</h2>
+            <label class="wish-visibility" for="wishVisibility">
+              <input type="checkbox" id="wishVisibility" disabled />
+              Arată copacul invitaților
+            </label>
+            <p class="status" id="hostWishStatus" role="status"></p>
+            <div class="wish-display" hidden>
+              <div class="wish-tree"></div>
+              <p class="wish-empty hint"></p>
+              <ul class="wish-list"></ul>
             </div>
-            <p class="hint" id="managementShareHint" hidden>
-              Deschide linkul complet de administrare ca să ți-l trimiți sau să-l distribui unui coorganizator.
-            </p>
-            <p class="warning" id="managementShareWarning">
-              Păstrează privat linkul acestei pagini. Oricine îl are poate vedea confirmările și șterge invitația.
-              Petalpost nu poate recupera un link de administrare pierdut.
-            </p>
           </section>
+        </div>
 
-          <section class="panel" id="passkeyPanel" aria-labelledby="h-passkey" hidden>
-            <h2 id="h-passkey">
-              <svg class="icon"><use href="#i-key" /></svg>Chei de acces
-            </h2>
-            <ul class="reply-list" id="passkeyList" hidden></ul>
-            <p class="hint" id="passkeyHelp">
-              Salvează o cheie de acces cu Face ID, amprenta sau Windows Hello. Pe alt dispozitiv cu același cont Apple,
-              Google sau Microsoft, „Găsește invitațiile mele” de pe pagina principală deschide această pagină cu ea.
-            </p>
-            <button class="btn btn-ghost btn-small" type="button" id="savePasskey">
-              <svg class="icon"><use href="#i-key" /></svg>Salvează o cheie de acces
-            </button>
-            <p class="status" id="passkeyStatus" role="status"></p>
-          </section>
+        <div class="tab-panel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+          <h2 class="tracker-settings-heading">Setări și permisiuni</h2>
+          <div class="tracker-settings-layout">
+            <nav class="tracker-settings-nav" id="settingsNav" aria-label="Secțiunile setărilor"></nav>
+            <div class="tracker-settings-cards">
+              <section class="panel" id="switchMode" aria-labelledby="h-switch-mode" hidden>
+                <h3 id="h-switch-mode">
+                  <svg class="icon"><use href="#i-heart" /></svg>Mod de răspuns
+                </h3>
+                <p class="hint" id="modeSummary"></p>
+                <button class="btn btn-ghost btn-small" type="button" id="switchToGuestList">
+                  Treci la modul listă de invitați
+                </button>
+                <button class="btn btn-ghost btn-small" type="button" id="switchToOpen" hidden>
+                  Treci la modul deschis
+                </button>
+                <p class="status" role="status" id="switchModeStatus"></p>
+              </section>
 
-          <section class="panel" id="deleteInvitation" aria-labelledby="h-delete">
-            <h2 id="h-delete">
-              <svg class="icon"><use href="#i-trash" /></svg>Ștergere
-            </h2>
-            <p class="hint">
-              Ștergerea elimină invitația și toate răspunsurile de pe Petalpost. Invitații nu o vor mai putea deschide.
-            </p>
-            <button class="btn btn-rose btn-small" type="button" id="deleteEvent">
-              <svg class="icon"><use href="#i-trash" /></svg>Șterge invitația
-            </button>
-          </section>
+              <section class="panel" id="rsvpDeadline" aria-labelledby="h-deadline" hidden>
+                <h3 id="h-deadline">Termen de confirmare</h3>
+                <p class="hint" id="deadlineSummary">
+                  Nu este setat niciun termen de confirmare. Confirmările rămân deschise până la încheierea invitației.
+                </p>
+                <form id="deadlineForm">
+                  <div class="field">
+                    <label for="deadlineDate">Închide confirmările după această dată</label>
+                    <input class="input" id="deadlineDate" name="deadline" type="date" />
+                    <span class="hint">Verificat la 23:59, ora Europe/Bucharest.</span>
+                  </div>
+                  <div class="reply-actions">
+                    <button class="btn btn-primary btn-small" type="submit">Salvează termenul</button>
+                    <button class="btn btn-ghost btn-small" type="button" id="clearDeadline" hidden>
+                      Șterge termenul
+                    </button>
+                  </div>
+                </form>
+                <p class="status" role="status" id="deadlineStatus"></p>
+              </section>
+
+              <section class="panel" id="coHosts" aria-labelledby="h-co-hosts" hidden>
+                <h3 id="h-co-hosts">Coorganizatori</h3>
+                <p class="hint">Coorganizatorii pot edita invitația, gestiona răspunsurile și trimite actualizări.</p>
+                <ul class="co-host-list" id="coHostMembers" hidden></ul>
+                <button class="btn btn-primary btn-small" type="button" id="createCoHostInvite">
+                  Creează un link de coorganizare
+                </button>
+                <p class="hint">Fiecare link poate fi folosit o singură dată și expiră după 7 zile.</p>
+                <div class="field" id="coHostShare" hidden>
+                  <label for="coHostLink">Link de coorganizare</label>
+                  <div class="reply-actions">
+                    <input class="input" type="text" id="coHostLink" readonly />
+                    <button class="btn btn-ghost btn-small" type="button" id="copyCoHostLink">Copiază linkul</button>
+                  </div>
+                </div>
+                <ul class="co-host-list" id="coHostInvites" hidden></ul>
+                <p class="status" role="status" id="coHostStatus"></p>
+              </section>
+
+              <section class="panel" id="endInvitation" aria-labelledby="h-end-invitation" hidden>
+                <h3 id="h-end-invitation">Încheie invitația</h3>
+                <p class="hint" id="endInvitationHint">
+                  Invitații pierd accesul la invitație. Poți vedea în continuare răspunsurile în pagina de organizare.
+                </p>
+                <button class="btn btn-rose btn-small" type="button" id="endEvent">Încheie invitația</button>
+                <p class="status" role="status" id="endInvitationStatus"></p>
+              </section>
+
+              <section class="panel" id="deleteInvitation" aria-labelledby="h-delete" hidden>
+                <h3 id="h-delete">
+                  <svg class="icon"><use href="#i-trash" /></svg>Ștergere
+                </h3>
+                <p class="hint">
+                  Ștergerea elimină invitația și toate răspunsurile de pe Petalpost. Invitații nu o vor mai putea
+                  deschide.
+                </p>
+                <button class="btn btn-rose btn-small" type="button" id="deleteEvent">
+                  <svg class="icon"><use href="#i-trash" /></svg>Șterge invitația
+                </button>
+              </section>
+            </div>
+          </div>
         </div>
       </div>
     </main>
@@ -275,6 +630,7 @@
           ><a href="/ro/invitatii-absolvire.html">Invitații de absolvire</a
           ><a href="/ro/invitatii-baby-shower.html">Invitații de baby shower</a
           ><a href="/ro/invitatii-brunch.html">Invitații de brunch</a>
+          <a href="/ro/modele.html">Toate modelele</a>
         </div>
         <div class="footer-group">
           <p class="footer-title">Ghiduri</p>
@@ -287,6 +643,7 @@
           <a href="/ro/">Acasă</a>
           <a href="/ro/editor.html">Creează invitație</a>
           <a href="/ro/despre.html">Despre</a>
+          <a href="/ro/ajutor.html">Ajutor</a>
           <a href="/ro/confidentialitate.html">Confidențialitate</a>
           <a href="/ro/termeni.html">Termeni</a>
           <a href="mailto:contact@petalpost.ro">Contact</a>

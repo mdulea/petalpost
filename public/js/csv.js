@@ -41,6 +41,12 @@ const answerCells = (labels, reply, copy, invited = null) =>
 const mealColumns = (menu, lang) => menu.map(({ name }) => UI[normalizeLang(lang)].menu.csvCount(name));
 const mealCells = (menu, reply) => menu.map(({ id }) => (reply?.meals ? String(reply.meals[id] ?? 0) : ''));
 
+// One column for each custom question of questions, from questionLabels in invite.js, headed by the question and
+// holding the reply's answer. The cell is empty for a missing reply and for a reply without an answer to it, such as
+// one saved before the host added the question. The totals row leaves these columns empty.
+const questionColumns = (questions) => questions.map(({ name }) => name);
+const questionCells = (questions, reply) => questions.map(({ id }) => reply?.questionAnswers?.[id] ?? '');
+
 // The totals row of a file with sub-events or menu options, with width cells: the total label first, under the
 // column pair of each sub-event the number of yes answers and the people attending from index on, and under the
 // column of each menu option the meals of that option right after them. Without either the file has no totals row.
@@ -74,8 +80,9 @@ function csv(rows, separator) {
 // responses are the management data's replies [{name, attending, partySize, answers, note, createdAt, updatedAt}].
 // The file has a header row and one row per reply, and rows end in CRLF. The separator is the one Excel expects for
 // the page language. "Changed" is empty for a reply that never changed. The answer columns of the sub-events of labels
-// follow the party size, then the meal columns of the menu options of menu, and a totals row of both ends the file.
-export function repliesCsv(responses, lang, labels = [], menu = []) {
+// follow the party size, then the meal columns of the menu options of menu, then the answer columns of the custom
+// questions of questions, and a totals row of the sub-events and the meals ends the file.
+export function repliesCsv(responses, lang, labels = [], menu = [], questions = []) {
   const copy = UI[normalizeLang(lang)].csv;
   const rows = responses.map((r) => [
     r.name,
@@ -83,12 +90,21 @@ export function repliesCsv(responses, lang, labels = [], menu = []) {
     String(r.partySize),
     ...answerCells(labels, r, copy),
     ...mealCells(menu, r),
+    ...questionCells(questions, r),
     r.note,
     dateTime(r.createdAt),
     r.updatedAt === r.createdAt ? '' : dateTime(r.updatedAt),
   ]);
   const [name, attending, partySize, ...rest] = copy.columns;
-  const header = [name, attending, partySize, ...answerColumns(labels, lang), ...mealColumns(menu, lang), ...rest];
+  const header = [
+    name,
+    attending,
+    partySize,
+    ...answerColumns(labels, lang),
+    ...mealColumns(menu, lang),
+    ...questionColumns(questions),
+    ...rest,
+  ];
   const totals = totalsRow(labels, menu, responses, lang, header.length, 3);
   return csv([header, ...rows, ...totals], copy.separator);
 }
@@ -98,9 +114,9 @@ export const repliesCsvName = (lang, now) => `${UI[normalizeLang(lang)].csv.file
 
 // Exports every party in the management read. Seats come from the reply or the party's default before a reply. The
 // answer columns of the sub-events of labels follow the attending column, then the meal columns of the menu options
-// of menu, and a totals row of both over the replies ends the file. A party with subEvents gets answers
-// only to those sub-events.
-export function guestListCsv(parties, lang, labels = [], menu = []) {
+// of menu, then the answer columns of the custom questions of questions, and a totals row of the sub-events and the
+// meals over the replies ends the file. A party with subEvents gets answers only to those sub-events.
+export function guestListCsv(parties, lang, labels = [], menu = [], questions = []) {
   const { csv: copy, guestList } = UI[normalizeLang(lang)];
   const rows = parties.map(({ name, defaultSeats, reply, subEvents }) => [
     name,
@@ -109,10 +125,17 @@ export function guestListCsv(parties, lang, labels = [], menu = []) {
     reply ? (reply.attending ? copy.yes : copy.no) : '',
     ...answerCells(labels, reply, copy, subEvents),
     ...mealCells(menu, reply),
+    ...questionCells(questions, reply),
     reply?.note ?? '',
   ]);
   const columns = guestList.csvColumns;
-  const header = [...columns.slice(0, -1), ...answerColumns(labels, lang), ...mealColumns(menu, lang), columns.at(-1)];
+  const header = [
+    ...columns.slice(0, -1),
+    ...answerColumns(labels, lang),
+    ...mealColumns(menu, lang),
+    ...questionColumns(questions),
+    columns.at(-1),
+  ];
   const replies = parties.map(({ reply }) => reply).filter(Boolean);
   const totals = totalsRow(labels, menu, replies, lang, header.length, columns.length - 1);
   return csv([header, ...rows, ...totals], copy.separator);

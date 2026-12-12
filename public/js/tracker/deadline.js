@@ -3,13 +3,10 @@ import { isDeadlinePassed } from '../countdown.js';
 import { UI } from '../i18n.js';
 import { formatDate } from '../templates.js';
 
-function init({ client, cred, lang, signedIn, runAction }) {
+function init({ client, cred, lang, runAction }) {
   const form = /** @type {HTMLFormElement} */ (document.getElementById('deadlineForm'));
   const clear = /** @type {HTMLButtonElement} */ (document.getElementById('clearDeadline'));
   const status = document.getElementById('deadlineStatus');
-  form.hidden = signedIn;
-  document.getElementById('deadlineManagementLinkRequired').hidden = !signedIn;
-  if (signedIn) return;
   const input = /** @type {HTMLInputElement} */ (document.getElementById('deadlineDate'));
   const words = UI[lang].deadline;
 
@@ -33,7 +30,7 @@ function init({ client, cred, lang, signedIn, runAction }) {
   clear.addEventListener('click', () => save(null));
 }
 
-function show({ d }, { lang, locale, signedIn }) {
+function show({ d }, { lang, locale }) {
   const words = UI[lang].deadline;
   const summary = document.getElementById('deadlineSummary');
   const deadline = d?.deadline ?? '';
@@ -43,7 +40,6 @@ function show({ d }, { lang, locale, signedIn }) {
     const formatted = formatDate(deadline, locale);
     summary.textContent = isDeadlinePassed(deadline) ? words.closed(formatted) : words.open(formatted);
   }
-  if (signedIn) return;
   /** @type {HTMLInputElement} */ (document.getElementById('deadlineDate')).value = deadline;
   document.getElementById('clearDeadline').hidden = !deadline;
 }

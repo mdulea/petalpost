@@ -39,15 +39,45 @@ _Avoid_ `private mode` and `invite-only mode`.
 A reusable invitation design with starting wording.
 _Avoid_ `occasion` for the design itself.
 
+**Envelope style**
+
+The envelope color, liner pattern, seal color, seal emblem and seal initials of an invitation. Each template has a default for each property but the seal initials, which only the host types, up to 3 characters, and each property the host chooses in the editor's Envelope step replaces the template's. The invitation stores only the host's choices, so a template change keeps them and gives the other properties the new template's defaults.
+_Avoid_ `envelope design` and `envelope theme`.
+
+**Registry link**
+
+A link from the host to one of their gift registries or wish lists, with a title, an https address and an optional note of up to 140 characters. An invitation has at most 10. Guests see each one as a card under the invitation and open it in a new tab. Petalpost shows no amounts, progress or payments for it.
+_Avoid_ `gift link`, `fund` and `wishlist` for this concept, and `wish`, which names a guest's greeting.
+
+**Wish**
+
+A named greeting from a guest to the hosts of an invitation.
+_Avoid_ `note`, which belongs to a reply.
+
+**Wishes tree**
+
+The invitation's illustrated collection of wishes. Each wish is a leaf on the tree.
+_Avoid_ `guestbook`, which does not describe the tree.
+
+**Template feed**
+
+The page that lists every template of its language and filters them by occasion, style and color.
+_Avoid_ `gallery`, which names the template list on the home page and the occasion pages.
+
 ### People and replies
 
 **Host**
 
 The person who prepares an invitation or manages its published copy and replies.
 
+**Account**
+
+A host signs in to an account with an email address and a password. The host must confirm the email address before publishing. Guests can reply without an account.
+_Avoid_ `user`, `profile` and `login` for this concept.
+
 **Co-host**
 
-A second host who received the management link from the host and saves their own passkey for the same invitation.
+A host who accepts an invite to manage someone else's invitation from their own account. The owner controls co-host access and can delete the invitation.
 
 **Guest**
 
@@ -60,8 +90,8 @@ _Avoid_ `household`, `family` and `invitee` for this concept, and `guest` for th
 
 **Reply**
 
-A submitted RSVP for one published invitation. It records the name given by the guest, whether the party will attend, how many people will attend, and an optional note. The name is a label, so two replies with the same name are still two replies.
-In the open mode, any guest with the invitation link can add a reply. In the guest-list mode, a reply belongs to one party, and each party has at most one reply. In both modes, a reply to an invitation with sub-events answers each sub-event of its party with yes or no and a party size, and a reply saved before the host added a sub-event has no answer to it. In both modes, an attending reply to an invitation with menu options gives a count for each menu option, and a declining reply gives none. The host can also set or change a party's reply seats in the tracker at any time, and the guest sees the change on the party's personal link. Replies added before the host switched the invitation to the guest-list mode belong to no party until the host attaches each one to a party.
+A submitted RSVP for one published invitation. It records the name given by the guest, whether the party will attend, how many people will attend, any answers to custom questions, and an optional note. The name is a label, so two replies with the same name are still two replies.
+In the open mode, any guest with the invitation link can add a reply. In the guest-list mode, a reply belongs to one party, and each party has at most one reply. In both modes, a reply to an invitation with sub-events answers each sub-event of its party with yes or no and a party size, and a reply saved before the host added a sub-event has no answer to it. In both modes, an attending reply to an invitation with menu options gives a count for each menu option, and a declining reply gives none. In both modes, a reply may answer each custom question of the invitation. The host can also set or change a party's reply seats in the tracker at any time, and the guest sees the change on the party's personal link. Replies added before the host switched the invitation to the guest-list mode belong to no party until the host attaches each one to a party.
 A reply answers the published invitation as it is at any time, so it stays valid when the host changes the invitation's details.
 _Avoid_ `response` when naming this concept in the domain model.
 
@@ -69,6 +99,16 @@ _Avoid_ `response` when naming this concept in the domain model.
 
 Optional free text of up to 300 characters that a guest adds to a reply for the host, such as a dietary need or a message. A reply has at most one note, and an empty note means the guest wrote none. The note belongs to the reply, so the guest changes it through the reply edit link or the personal link, the host can edit it in the tracker in the guest-list mode, and withdrawing the reply removes it.
 _Avoid_ `comment`, and `note` for the invitation's own short text, which the editor labels Short note and the domain model calls the message.
+
+**Custom question**
+
+A question of up to 100 characters that the host writes for the guests of one invitation, such as a song request. An invitation has at most 3. A guest may answer each one in a reply with up to 100 characters, and a reply saved before the host added a question has no answer to it.
+_Avoid_ `survey`, `field` and `prompt`, and `answer` alone, which names a reply's yes or no to a sub-event.
+
+**Confirmation pass**
+
+An image of a saved reply that the guest downloads after replying, through the reply form of the invitation link or the personal link. It shows the event, the guest's name, the answer to each sub-event or else whether the party attends, and for an attending reply the seats and the menu option counts. The guest's browser makes it, so Petalpost stores no copy, and it has no QR code.
+_Avoid_ `ticket` and `receipt`.
 
 **RSVP deadline**
 
@@ -108,22 +148,22 @@ A missing invitation, a storage error, or an unknown template shows the generic 
 
 **Management link**
 
-The private link that opens the tracker of a published invitation. It gives its holder access to the replies and lets them delete the invitation.
-
-**Passkey**
-
-A credential that a host or co-host saves on their device for one published invitation, unlocked with Face ID, a fingerprint or Windows Hello. Signing in opens the tracker for a limited time, Saving and removing passkeys, sharing the management link and some other actions need the management link.
-_Avoid_ `account`, `login` and `password` for this concept.
+The private link of an invitation published before accounts, which opened its tracker. It is no host credential. Opened by a signed-in host with a confirmed email address, it adds its invitation to that host's account once, if the invitation has no owner. After that it opens nothing for any other account, and the owner's tracker opens from My invitations.
 
 **Tracker**
 
-The host's page for one published invitation, opened through the management link. It lists the replies, and in the guest-list mode it lists every party with its personal link, status, seats and reply, shows the reminder queue, lets the host set an optional RSVP deadline, lets the host edit a party's reply, and lets the host arrange and publish the seating plan.
+The host's page for one published invitation. The owner and co-hosts open it from My invitations with their own accounts. It lists the replies, and in the guest-list mode it lists every party with its personal link, status, seats and reply, shows the reminder queue, lets the host set an optional RSVP deadline, lets the host edit a party's reply, and lets the host arrange and publish the seating plan.
 _Avoid_ `dashboard`, `admin page` and `management page`.
 
 **Update**
 
 The latest message the host writes in the tracker of a guest-list invitation for every party, such as "The party starts at 19:00". Every personal link and view link shows it at the top. An invitation has at most one update. The code calls it `updateNotice`.
 _Avoid_ `note`, which is a guest's reply text, and `announcement`.
+
+**Audience**
+
+The group of guest-list parties that the host sends the update to on WhatsApp from the tracker: every party, the parties whose reply accepts, or the parties without a reply. Each message carries the party's personal link, so a party whose personal link is revoked is in no audience. Choosing an audience changes who gets a WhatsApp message, not which links show the update.
+_Avoid_ `recipients` and `segment`.
 
 **Personal link**
 
@@ -142,7 +182,7 @@ _Avoid_ `nudge` and `follow-up`.
 
 **My invitations**
 
-The list on the home pages of the published invitations whose management link this browser opened, with each one's title, date and management link. It stays in the browser's local storage. An invitation that was deleted or expired stays listed as ended until the host removes it.
+The page in the account menu that lists the host's drafts and published invitations they own or co-host. The event date determines whether a published invitation appears under Upcoming or Past.
 
 **Reply edit link**
 

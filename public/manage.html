@@ -8,22 +8,94 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="css/fonts.css" />
     <link rel="stylesheet" href="css/styles.css" />
+    <script src="/vendor/html-to-image.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
+    <!-- generated:header -->
     <header class="site-header">
-      <a class="brand" href="/" aria-label="Petalpost home">
-        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
-          <rect x="4" y="10" width="32" height="22" rx="4" fill="#F9E6E2" stroke="#A9524C" stroke-width="2" />
-          <path d="M5 12l15 11 15-11" fill="none" stroke="#A9524C" stroke-width="2" stroke-linejoin="round" />
-          <path d="M20 19c-1.6-2.4-5-1.4-5 1.2 0 2.4 5 5.3 5 5.3s5-2.9 5-5.3c0-2.6-3.4-3.6-5-1.2z" fill="#7C9A74" />
-        </svg>
-        Petalpost
-      </a>
-      <nav class="nav" aria-label="Language">
-        <a class="pill pill-lang" href="/ro/manage.html" hreflang="ro" lang="ro" aria-label="Română">RO</a>
-      </nav>
+      <div class="header-bar">
+        <a class="brand" href="/" aria-label="Petalpost home"
+          ><svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+            <rect x="3.5" y="9" width="33" height="23" rx="4" fill="#FBEFE7" stroke="#A9524C" stroke-width="2" />
+            <path
+              d="M5 11.5l15 10.5 15-10.5"
+              fill="none"
+              stroke="#A9524C"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <path d="M20 17.2c3.6 1.6 4.6 5.6 0 9.6-4.6-4-3.6-8 0-9.6z" fill="#5B7A52" />
+            <path d="M20 19.4v6" stroke="#FBEFE7" stroke-width="1.1" stroke-linecap="round" /></svg
+          ><span class="brand-name">Petalpost</span></a
+        >
+        <nav class="nav" aria-label="Main">
+          <a class="nav-link" href="/occasions.html">Occasions</a
+          ><a class="nav-link" href="/invitation-wording.html">Guides</a
+          ><a class="nav-link" href="/about.html#how-it-works">How it works</a>
+        </nav>
+        <div class="header-actions">
+          <a class="pill pill-lang" href="/ro/manage.html" hreflang="ro" lang="ro" aria-label="Română">RO</a>
+          <a class="pill pill-account" href="/sign-in.html" data-account-sign-in
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21a8 8 0 0 1 16 0" /></svg
+            ><span class="account-label">Sign in</span></a
+          >
+          <details class="account-menu" data-account-menu hidden>
+            <summary class="pill pill-account">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21a8 8 0 0 1 16 0" /></svg
+              ><span class="account-label">Account</span>
+            </summary>
+            <div class="account-panel">
+              <p class="account-email" data-account-email></p>
+              <a class="account-link" href="/my-invitations.html">My invitations</a>
+              <a class="account-link" href="/account-settings.html">Account settings</a>
+              <button class="btn btn-small btn-ghost" type="button" data-account-sign-out>Sign out</button>
+            </div>
+          </details>
+          <a class="pill pill-cta" href="/editor.html"
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg
+            ><span class="cta-label">Make your own</span></a
+          >
+        </div>
+      </div>
     </header>
+    <dialog class="lang-sheet" id="langSheet" aria-labelledby="langSheetTitle">
+      <form class="lang-sheet-form" method="dialog">
+        <span class="lang-sheet-handle" aria-hidden="true"></span>
+        <button class="lang-sheet-close" type="submit" value="cancel" aria-label="Close">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+        <h2 class="lang-sheet-title" id="langSheetTitle">Choose a language</h2>
+        <p class="lang-sheet-lead">Petalpost is in English and Romanian.</p>
+        <fieldset class="lang-options">
+          <legend class="visually-hidden">Choose a language</legend>
+
+          <label class="lang-option" lang="en">
+            <input type="radio" name="language" value="" checked />
+            <span class="lang-code" aria-hidden="true">EN</span>
+            <span class="lang-name">English</span>
+          </label>
+          <label class="lang-option" lang="ro">
+            <input type="radio" name="language" value="/ro/manage.html" />
+            <span class="lang-code" aria-hidden="true">RO</span>
+            <span class="lang-name">Română</span>
+          </label>
+        </fieldset>
+        <div class="lang-sheet-actions">
+          <button class="btn btn-ghost" type="submit" value="cancel">Cancel</button>
+          <button class="btn btn-primary" type="submit" value="apply">Apply</button>
+        </div>
+      </form>
+    </dialog>
+    <script type="module" src="/js/site-header.js"></script>
+    <!-- /generated:header -->
 
     <main class="manage" id="main">
       <div class="manage-head">
@@ -31,18 +103,151 @@
         <p class="status" id="manageStatus" role="status"></p>
       </div>
 
-      <div class="manage-body" id="manageContent" hidden>
-        <div class="preview-stage">
-          <div class="preview-card" id="managePreview"></div>
+      <div id="coHostAcceptance" hidden>
+        <button class="btn btn-primary" type="button" id="acceptCoHostInvite">Accept co-host invite</button>
+      </div>
+      <div id="manageContent" hidden>
+        <div class="tracker-tabs" id="trackerTabs" role="tablist" aria-label="Tracker sections">
+          <button
+            class="tracker-tab"
+            type="button"
+            role="tab"
+            id="tab-overview"
+            data-tab="overview"
+            aria-controls="panel-overview"
+            aria-selected="true"
+            tabindex="0"
+          >
+            Overview
+          </button>
+          <button
+            class="tracker-tab"
+            type="button"
+            role="tab"
+            id="tab-guests"
+            data-tab="guests"
+            aria-controls="panel-guests"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            Guests
+          </button>
+          <button
+            class="tracker-tab"
+            type="button"
+            role="tab"
+            id="tab-seating"
+            data-tab="seating"
+            aria-controls="panel-seating"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            Seating
+          </button>
+          <button
+            class="tracker-tab"
+            type="button"
+            role="tab"
+            id="tab-messages"
+            data-tab="messages"
+            aria-controls="panel-messages"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            Messages
+          </button>
+          <button
+            class="tracker-tab"
+            type="button"
+            role="tab"
+            id="tab-wishes"
+            data-tab="wishes"
+            aria-controls="panel-wishes"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            Wishes
+          </button>
+          <button
+            class="tracker-tab"
+            type="button"
+            role="tab"
+            id="tab-settings"
+            data-tab="settings"
+            aria-controls="panel-settings"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            Settings
+          </button>
         </div>
 
-        <div>
-          <section class="panel" id="countdowns" aria-labelledby="h-countdowns" hidden>
-            <h2 id="h-countdowns">Coming up</h2>
-            <p class="hint" id="deadlineCountdown" hidden></p>
-            <p class="hint" id="deletionCountdown" hidden></p>
+        <div class="tab-panel overview-body" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+          <div class="dashboard-head">
+            <p class="dashboard-sub">Host overview</p>
+            <div class="reply-actions quick-actions">
+              <button class="btn btn-primary btn-small" type="button" id="quickShare">
+                <svg class="icon"><use href="#i-link" /></svg>Share invitation link
+              </button>
+              <button class="btn btn-primary btn-small" type="button" id="quickUpdate" hidden>
+                <svg class="icon"><use href="#i-send" /></svg>Write an update
+              </button>
+              <button class="btn btn-ghost btn-small" type="button" id="quickReminders" hidden>
+                <svg class="icon"><use href="#i-send" /></svg>Send reminders
+              </button>
+              <button class="btn btn-ghost btn-small" type="button" id="quickPng">
+                <svg class="icon"><use href="#i-download" /></svg>Download PNG
+              </button>
+              <a class="btn btn-ghost btn-small" href="#" id="quickEdit"
+                ><svg class="icon"><use href="#i-pen" /></svg>Edit invitation</a
+              >
+            </div>
+          </div>
+
+          <section class="overview" id="overview" aria-labelledby="h-overview">
+            <h2 class="visually-hidden" id="h-overview">Reply summary</h2>
+            <ul class="overview-totals" id="overviewTotals"></ul>
           </section>
 
+          <div class="dashboard-grid">
+            <section class="panel breakdown" aria-labelledby="h-breakdown">
+              <h2 id="h-breakdown">RSVP breakdown</h2>
+              <div class="breakdown-body">
+                <div class="overview-ring">
+                  <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+                    <circle class="ring-track" cx="60" cy="60" r="44" />
+                    <g id="ringSegments"></g>
+                  </svg>
+                  <p class="ring-center" id="ringCenter">
+                    <strong id="ringPercent"></strong><span id="ringLabel"></span>
+                  </p>
+                </div>
+                <ul class="breakdown-legend" id="breakdownLegend"></ul>
+              </div>
+            </section>
+
+            <section class="panel recent" aria-labelledby="h-recent-replies">
+              <h2 id="h-recent-replies">Recent responses</h2>
+              <ul class="recent-list" id="recentReplies" aria-labelledby="h-recent-replies"></ul>
+              <p class="hint" id="noRecentReplies" hidden>No replies yet.</p>
+            </section>
+
+            <section class="panel" id="countdowns" aria-labelledby="h-countdowns" hidden>
+              <h2 id="h-countdowns">Coming up</h2>
+              <p class="hint" id="deadlineCountdown" hidden></p>
+              <p class="hint" id="deletionCountdown" hidden></p>
+            </section>
+
+            <section class="panel dashboard-card" aria-labelledby="h-your-invitation">
+              <h2 id="h-your-invitation">Your invitation</h2>
+              <div class="preview-stage">
+                <div class="preview-card" id="managePreview"></div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panel-guests" role="tabpanel" aria-labelledby="tab-guests" hidden>
           <section class="panel" id="replies" aria-labelledby="h-replies">
             <h2 id="h-replies">
               <svg class="icon"><use href="#i-send" /></svg>Replies
@@ -60,65 +265,159 @@
             </div>
           </section>
 
-          <section class="panel" id="switchMode" aria-labelledby="h-switch-mode" hidden>
-            <h2 id="h-switch-mode">
-              <svg class="icon"><use href="#i-heart" /></svg>Guest list
-            </h2>
-            <p class="hint">
-              Switch to the guest-list mode to give each party a personal link. Your invitation link and earlier replies
-              stay, and the public link stops taking new replies.
-            </p>
-            <button class="btn btn-ghost btn-small" type="button" id="switchToGuestList">
-              Switch to guest-list mode
-            </button>
-            <p class="status" role="status" id="switchModeStatus"></p>
-          </section>
+          <section class="panel guests" id="guestList" aria-labelledby="h-guest-list" hidden>
+            <div class="guests-head">
+              <h2 id="h-guest-list">
+                <svg class="icon"><use href="#i-heart" /></svg>Guest list
+              </h2>
+              <ul class="totals" id="partyTotals"></ul>
+            </div>
 
-          <section class="panel" id="guestList" aria-labelledby="h-guest-list" hidden>
-            <h2 id="h-guest-list">
-              <svg class="icon"><use href="#i-heart" /></svg>Guest list
-            </h2>
-            <form id="addParty">
-              <div class="field">
-                <label for="partyName">Party names, one per line</label>
-                <textarea class="input" id="partyName" name="name" rows="3" required></textarea>
+            <div class="add-guests">
+              <div class="add-guests-tabs" id="addGuestsTabs" role="tablist" aria-label="Add guests">
+                <button
+                  class="tracker-tab"
+                  type="button"
+                  role="tab"
+                  id="tab-type-names"
+                  aria-controls="typeNames"
+                  aria-selected="true"
+                >
+                  Type names
+                </button>
+                <button
+                  class="tracker-tab"
+                  type="button"
+                  role="tab"
+                  id="tab-import-csv"
+                  aria-controls="importCsv"
+                  aria-selected="false"
+                  tabindex="-1"
+                >
+                  Import a CSV file
+                </button>
               </div>
-              <div class="field">
-                <label for="defaultSeats">Default seats</label>
-                <input class="input" id="defaultSeats" name="defaultSeats" type="number" min="1" value="1" required />
+              <div id="typeNames" role="tabpanel" aria-labelledby="tab-type-names">
+                <form id="addParty">
+                  <div class="field">
+                    <label for="partyName">Party names, one per line</label>
+                    <textarea class="input" id="partyName" name="name" rows="3" required></textarea>
+                  </div>
+                  <div class="field">
+                    <label for="defaultSeats">Default seats</label>
+                    <input
+                      class="input"
+                      id="defaultSeats"
+                      name="defaultSeats"
+                      type="number"
+                      min="1"
+                      value="1"
+                      required
+                    />
+                  </div>
+                  <div class="field">
+                    <label for="partyLang">Language</label>
+                    <select class="input" id="partyLang" name="lang">
+                      <option value="en" selected>English</option>
+                      <option value="ro">Romanian</option>
+                    </select>
+                  </div>
+                  <button class="btn btn-primary btn-small" type="submit">Add to guest list</button>
+                </form>
               </div>
-              <div class="field">
-                <label for="partyLang">Language</label>
-                <select class="input" id="partyLang" name="lang">
-                  <option value="en" selected>English</option>
-                  <option value="ro">Romanian</option>
-                </select>
+              <div id="importCsv" role="tabpanel" aria-labelledby="tab-import-csv" hidden>
+                <label class="drop-zone" id="importDrop">
+                  <svg class="icon"><use href="#i-upload" /></svg>
+                  <span><strong>Drop a CSV file here</strong> or choose one</span>
+                  <span class="hint">The file stays in this browser until you import it.</span>
+                  <input class="visually-hidden" id="importFile" type="file" accept=".csv,.txt,text/csv,text/plain" />
+                </label>
+                <div class="import-preview" id="importPreview" hidden>
+                  <label class="check-line">
+                    <input type="checkbox" id="importHeader" checked />The first row holds column names
+                  </label>
+                  <div class="import-columns">
+                    <div class="field">
+                      <label for="importName">Name column</label>
+                      <select class="input" id="importName"></select>
+                    </div>
+                    <div class="field">
+                      <label for="importSeats">Default seats column</label>
+                      <select class="input" id="importSeats"></select>
+                    </div>
+                    <div class="field">
+                      <label for="importLang">Language column</label>
+                      <select class="input" id="importLang"></select>
+                    </div>
+                  </div>
+                  <p class="hint">
+                    An empty or missing seats cell gives 1 seat. An empty or missing language cell gives English.
+                  </p>
+                  <div class="import-table-wrap">
+                    <table class="import-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">Row</th>
+                          <th scope="col">Name</th>
+                          <th scope="col">Seats</th>
+                          <th scope="col">Language</th>
+                        </tr>
+                      </thead>
+                      <tbody id="importRows"></tbody>
+                    </table>
+                  </div>
+                  <p class="hint" id="importSummary"></p>
+                  <div class="reply-actions">
+                    <button class="btn btn-primary btn-small" type="button" id="importSubmit">Import</button>
+                    <button class="btn btn-ghost btn-small" type="button" id="importCancel">Cancel</button>
+                  </div>
+                </div>
               </div>
-              <button class="btn btn-primary btn-small" type="submit">Add to guest list</button>
-            </form>
-            <p class="hint" id="partyManagementLinkRequired" hidden>
-              Open the management link to add parties or manage personal links.
-            </p>
+            </div>
             <p class="status" role="status" id="partyStatus"></p>
-            <ul class="totals" id="partyTotals"></ul>
             <div id="unattachedReplies" hidden>
               <h3 id="h-unattached-replies">Replies without a personal link</h3>
               <ul class="reply-list" id="unattachedList"></ul>
             </div>
-            <div class="field">
-              <label for="partySearch">Search by name</label>
-              <input class="input" id="partySearch" type="search" />
+            <div class="guests-tools">
+              <div class="field">
+                <label for="partySearch">Search by name</label>
+                <input class="input" id="partySearch" type="search" />
+              </div>
+              <div class="field" id="partySubEventField" hidden>
+                <label for="partySubEvent">Invited to</label>
+                <select class="input" id="partySubEvent">
+                  <option value="all">Every part</option>
+                </select>
+              </div>
             </div>
-            <div class="field">
-              <label for="partyFilter">Party status</label>
-              <select class="input" id="partyFilter">
-                <option value="all">All parties</option>
-                <option value="replied">Replied</option>
-                <option value="pending">No reply yet</option>
-                <option value="notOpened">Not opened</option>
-                <option value="opened">Opened</option>
-              </select>
-            </div>
+            <fieldset class="guest-filters" id="partyFilter">
+              <legend class="visually-hidden">Party status</legend>
+              <label class="filter-chip">
+                <input class="visually-hidden" type="radio" name="partyFilter" value="all" checked />All
+                <span class="chip-count" data-count="all"></span>
+              </label>
+              <label class="filter-chip">
+                <input class="visually-hidden" type="radio" name="partyFilter" value="attending" />Attending
+                <span class="chip-count" data-count="attending"></span>
+              </label>
+              <label class="filter-chip">
+                <input class="visually-hidden" type="radio" name="partyFilter" value="declined" />Declined
+                <span class="chip-count" data-count="declined"></span>
+              </label>
+              <label class="filter-chip">
+                <input class="visually-hidden" type="radio" name="partyFilter" value="pending" />No reply yet
+                <span class="chip-count" data-count="pending"></span>
+              </label>
+              <label class="filter-chip">
+                <input class="visually-hidden" type="radio" name="partyFilter" value="notOpened" />Not opened
+                <span class="chip-count" data-count="notOpened"></span>
+              </label>
+              <label class="filter-chip">
+                <input class="visually-hidden" type="radio" name="partyFilter" value="opened" />Opened
+                <span class="chip-count" data-count="opened"></span>
+              </label>
+            </fieldset>
             <div class="reply-actions">
               <button class="btn btn-ghost btn-small" id="refreshParties" type="button">Refresh</button>
               <button class="btn btn-ghost btn-small" id="downloadGuestList" type="button">
@@ -128,42 +427,18 @@
             <div id="bulkSubEvents" hidden></div>
             <p class="hint" id="noParties">No parties on the guest list yet.</p>
             <p class="hint" id="noMatchingParties" hidden>No parties match.</p>
-            <ul class="reply-list" id="partyList"></ul>
+            <ul class="reply-list party-list" id="partyList"></ul>
           </section>
+        </div>
 
-          <section class="panel" id="reminders" aria-labelledby="h-reminders" hidden>
-            <h2 id="h-reminders">Reminder queue</h2>
-            <ul class="totals" id="reminderCount"></ul>
-            <p class="hint" id="reminderManagementLinkRequired" hidden>Open the management link to send reminders.</p>
-            <ul class="reply-list" id="reminderList"></ul>
-          </section>
-
-          <section class="panel" id="rsvpDeadline" aria-labelledby="h-deadline" hidden>
-            <h2 id="h-deadline">RSVP deadline</h2>
-            <p class="hint" id="deadlineSummary">
-              No RSVP deadline is set. Replies stay open until the invitation ends.
-            </p>
-            <form id="deadlineForm">
-              <div class="field">
-                <label for="deadlineDate">Close replies after this date</label>
-                <input class="input" id="deadlineDate" name="deadline" type="date" />
-                <span class="hint">Checked at 23:59 Europe/Bucharest time.</span>
-              </div>
-              <div class="reply-actions">
-                <button class="btn btn-primary btn-small" type="submit">Save deadline</button>
-                <button class="btn btn-ghost btn-small" type="button" id="clearDeadline" hidden>Clear deadline</button>
-              </div>
-            </form>
-            <p class="hint" id="deadlineManagementLinkRequired" hidden>
-              Open the management link to change the RSVP deadline.
-            </p>
-            <p class="status" role="status" id="deadlineStatus"></p>
-          </section>
-
+        <div class="tab-panel" id="panel-seating" role="tabpanel" aria-labelledby="tab-seating" hidden>
           <section class="panel" id="seatingPlan" aria-labelledby="h-seating-plan" hidden>
             <h2 id="h-seating-plan">Seating plan</h2>
             <ul class="reply-list" id="seatingTables"></ul>
             <div id="addTable"></div>
+            <h3 id="h-seating-parties">Parties</h3>
+            <p class="hint" id="seatingUnassigned"></p>
+            <ul class="reply-list" id="seatingParties" aria-labelledby="h-seating-parties"></ul>
             <p class="hint" id="seatingSummary">Guests do not see their table yet.</p>
             <p class="status" role="status" id="seatingStatus"></p>
             <div class="reply-actions">
@@ -171,7 +446,9 @@
               <button class="btn btn-ghost btn-small" id="printSeating" type="button">Print seating plan</button>
             </div>
           </section>
+        </div>
 
+        <div class="tab-panel" id="panel-messages" role="tabpanel" aria-labelledby="tab-messages" hidden>
           <section class="panel" id="partyUpdate" aria-labelledby="h-party-update" hidden>
             <h2 id="h-party-update">
               <svg class="icon"><use href="#i-send" /></svg>Update for every party
@@ -188,10 +465,31 @@
               </div>
             </form>
             <p class="status" role="status" id="updateStatus"></p>
-            <p class="hint" id="updateQueueLinkRequired" hidden>
-              Open the management link to send the update to each party on WhatsApp.
-            </p>
+            <fieldset class="audiences" id="audiences" hidden>
+              <legend>Send the update on WhatsApp to</legend>
+              <div class="chips">
+                <label class="audience"
+                  ><input type="radio" name="audience" value="everyone" checked />Everyone
+                  <span class="audience-count" data-audience-count="everyone"></span
+                ></label>
+                <label class="audience"
+                  ><input type="radio" name="audience" value="attending" />Attending
+                  <span class="audience-count" data-audience-count="attending"></span
+                ></label>
+                <label class="audience"
+                  ><input type="radio" name="audience" value="noReply" />No reply
+                  <span class="audience-count" data-audience-count="noReply"></span
+                ></label>
+              </div>
+            </fieldset>
             <ul class="reply-list" id="updateQueue"></ul>
+            <p class="hint" id="noAudienceParties" hidden>No parties in this group.</p>
+          </section>
+
+          <section class="panel" id="reminders" aria-labelledby="h-reminders" hidden>
+            <h2 id="h-reminders" tabindex="-1">Reminder queue</h2>
+            <ul class="totals" id="reminderCount"></ul>
+            <ul class="reply-list" id="reminderList"></ul>
           </section>
 
           <section class="panel" id="invitationLink" aria-labelledby="h-share">
@@ -211,49 +509,106 @@
             <p class="hint" id="eventLinkNoReplies" hidden>
               This link shows the invitation without a reply form. Guests reply only through their personal links.
             </p>
-            <div class="reply-actions">
-              <button class="btn btn-ghost btn-small" type="button" data-share-management disabled>
-                Send the link to myself
-              </button>
-              <button class="btn btn-ghost btn-small" type="button" data-share-management disabled>
-                Share with a co-host
-              </button>
+          </section>
+        </div>
+
+        <div class="tab-panel" id="panel-wishes" role="tabpanel" aria-labelledby="tab-wishes" hidden>
+          <section class="panel wishes" id="trackerWishes" aria-labelledby="h-tracker-wishes">
+            <h2 id="h-tracker-wishes">Wishes tree</h2>
+            <label class="wish-visibility" for="wishVisibility">
+              <input type="checkbox" id="wishVisibility" disabled />
+              Show the tree to guests
+            </label>
+            <p class="status" id="hostWishStatus" role="status"></p>
+            <div class="wish-display" hidden>
+              <div class="wish-tree"></div>
+              <p class="wish-empty hint"></p>
+              <ul class="wish-list"></ul>
             </div>
-            <p class="hint" id="managementShareHint" hidden>
-              Open the full management link to send it to yourself or share it with a co-host.
-            </p>
-            <p class="warning" id="managementShareWarning">
-              Keep this page's link private. Anyone with it can see the replies and delete the invitation. Petalpost
-              cannot recover a lost management link.
-            </p>
           </section>
+        </div>
 
-          <section class="panel" id="passkeyPanel" aria-labelledby="h-passkey" hidden>
-            <h2 id="h-passkey">
-              <svg class="icon"><use href="#i-key" /></svg>Passkeys
-            </h2>
-            <ul class="reply-list" id="passkeyList" hidden></ul>
-            <p class="hint" id="passkeyHelp">
-              Save a passkey with Face ID, a fingerprint or Windows Hello. On another device with the same Apple, Google
-              or Microsoft account, "Find my invitations" on the home page opens this page with it.
-            </p>
-            <button class="btn btn-ghost btn-small" type="button" id="savePasskey">
-              <svg class="icon"><use href="#i-key" /></svg>Save a passkey
-            </button>
-            <p class="status" id="passkeyStatus" role="status"></p>
-          </section>
+        <div class="tab-panel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+          <h2 class="tracker-settings-heading">Settings &amp; permissions</h2>
+          <div class="tracker-settings-layout">
+            <nav class="tracker-settings-nav" id="settingsNav" aria-label="Settings sections"></nav>
+            <div class="tracker-settings-cards">
+              <section class="panel" id="switchMode" aria-labelledby="h-switch-mode" hidden>
+                <h3 id="h-switch-mode">
+                  <svg class="icon"><use href="#i-heart" /></svg>Reply mode
+                </h3>
+                <p class="hint" id="modeSummary"></p>
+                <button class="btn btn-ghost btn-small" type="button" id="switchToGuestList">
+                  Switch to guest-list mode
+                </button>
+                <button class="btn btn-ghost btn-small" type="button" id="switchToOpen" hidden>
+                  Switch to open mode
+                </button>
+                <p class="status" role="status" id="switchModeStatus"></p>
+              </section>
 
-          <section class="panel" id="deleteInvitation" aria-labelledby="h-delete">
-            <h2 id="h-delete">
-              <svg class="icon"><use href="#i-trash" /></svg>Delete
-            </h2>
-            <p class="hint">
-              Deleting removes the invitation and every reply from Petalpost. Guests can no longer open it.
-            </p>
-            <button class="btn btn-rose btn-small" type="button" id="deleteEvent">
-              <svg class="icon"><use href="#i-trash" /></svg>Delete the invitation
-            </button>
-          </section>
+              <section class="panel" id="rsvpDeadline" aria-labelledby="h-deadline" hidden>
+                <h3 id="h-deadline">RSVP deadline</h3>
+                <p class="hint" id="deadlineSummary">
+                  No RSVP deadline is set. Replies stay open until the invitation ends.
+                </p>
+                <form id="deadlineForm">
+                  <div class="field">
+                    <label for="deadlineDate">Close replies after this date</label>
+                    <input class="input" id="deadlineDate" name="deadline" type="date" />
+                    <span class="hint">Checked at 23:59 Europe/Bucharest time.</span>
+                  </div>
+                  <div class="reply-actions">
+                    <button class="btn btn-primary btn-small" type="submit">Save deadline</button>
+                    <button class="btn btn-ghost btn-small" type="button" id="clearDeadline" hidden>
+                      Clear deadline
+                    </button>
+                  </div>
+                </form>
+                <p class="status" role="status" id="deadlineStatus"></p>
+              </section>
+
+              <section class="panel" id="coHosts" aria-labelledby="h-co-hosts" hidden>
+                <h3 id="h-co-hosts">Co-hosts</h3>
+                <p class="hint">Co-hosts can edit the invitation, manage replies and send updates.</p>
+                <ul class="co-host-list" id="coHostMembers" hidden></ul>
+                <button class="btn btn-primary btn-small" type="button" id="createCoHostInvite">
+                  Create co-host link
+                </button>
+                <p class="hint">Each link works once and expires after 7 days.</p>
+                <div class="field" id="coHostShare" hidden>
+                  <label for="coHostLink">Co-host invite link</label>
+                  <div class="reply-actions">
+                    <input class="input" type="text" id="coHostLink" readonly />
+                    <button class="btn btn-ghost btn-small" type="button" id="copyCoHostLink">Copy link</button>
+                  </div>
+                </div>
+                <ul class="co-host-list" id="coHostInvites" hidden></ul>
+                <p class="status" role="status" id="coHostStatus"></p>
+              </section>
+
+              <section class="panel" id="endInvitation" aria-labelledby="h-end-invitation" hidden>
+                <h3 id="h-end-invitation">End invitation</h3>
+                <p class="hint" id="endInvitationHint">
+                  Guests lose access to the invitation. You can still see their replies in the tracker.
+                </p>
+                <button class="btn btn-rose btn-small" type="button" id="endEvent">End invitation</button>
+                <p class="status" role="status" id="endInvitationStatus"></p>
+              </section>
+
+              <section class="panel" id="deleteInvitation" aria-labelledby="h-delete" hidden>
+                <h3 id="h-delete">
+                  <svg class="icon"><use href="#i-trash" /></svg>Delete
+                </h3>
+                <p class="hint">
+                  Deleting removes the invitation and every reply from Petalpost. Guests can no longer open it.
+                </p>
+                <button class="btn btn-rose btn-small" type="button" id="deleteEvent">
+                  <svg class="icon"><use href="#i-trash" /></svg>Delete the invitation
+                </button>
+              </section>
+            </div>
+          </div>
         </div>
       </div>
     </main>
@@ -270,6 +625,7 @@
           ><a href="/brunch-invitations.html">Brunch invitations</a
           ><a href="/graduation-invitations.html">Graduation invitations</a
           ><a href="/housewarming-invitations.html">Housewarming invitations</a>
+          <a href="/templates.html">All templates</a>
         </div>
         <div class="footer-group">
           <p class="footer-title">Guides</p>
@@ -281,6 +637,7 @@
           <a href="/">Home</a>
           <a href="/editor.html">Make an invite</a>
           <a href="/about.html">About</a>
+          <a href="/help.html">Help</a>
           <a href="/privacy.html">Privacy</a>
           <a href="/terms.html">Terms</a>
           <a href="mailto:contact@petalpost.ro">Contact</a>

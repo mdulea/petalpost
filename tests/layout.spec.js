@@ -2,7 +2,7 @@
 // WebKit emulates an iPhone, so it skips viewports that no iPhone or iPad has.
 // Run: pnpm test:browser
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { editorStep, expect, newBrowser, openGuest, openTracker, publish, signIn, test } from './browser-setup.js';
 
 const CSS = readFileSync(new URL('../public/css/styles.css', import.meta.url), 'utf8');
 const BREAKPOINTS = [...CSS.matchAll(/\((max|min)-width:\s*(\d+)px\)/g)].flatMap(([, side, px]) =>
@@ -123,13 +123,24 @@ async function checkAllViewports(page, isMobile) {
   expect(failures).toEqual([]);
 }
 
-test('the editor keeps its grid at every viewport', async ({ page, isMobile }) => {
+test('the editor keeps its grid at every viewport on every step', async ({ page, isMobile }) => {
   await page.goto('editor.html?t=birthday');
+  await page.selectOption('#styleBlock', 'title');
+  await page.selectOption('#styleSize', '2');
+  await checkAllViewports(page, isMobile);
+  await editorStep(page, 'details');
   await page.fill('#date', '2026-12-12');
   await page.fill('#time', '14:00');
+  await page.click('#addRegistryLink');
+  await checkAllViewports(page, isMobile);
+  await editorStep(page, 'rsvp');
+  await page.click('#addSubEvent');
+  await page.click('#addMenuOption');
+  await page.click('#addQuestion');
+  await checkAllViewports(page, isMobile);
+  await editorStep(page, 'review');
   await checkAllViewports(page, isMobile);
 });
-
 // Tabs from the page top through the form at each narrow viewport, where the Preview button floats. One test for each
 // viewport, so the viewports spread across workers and CI shards.
 for (const viewport of VIEWPORTS.filter(({ width }) => width <= 960)) {
@@ -172,171 +183,6 @@ for (const viewport of VIEWPORTS.filter(({ width }) => width <= 960)) {
   });
 }
 
-// The Create invite bar on both landing pages, which shows below 640px.
-const STICKY_PAGES = [
-  { path: '/', href: 'editor.html', label: 'Create invite' },
-  { path: '/ro/', href: '/ro/editor.html', label: 'Creează invitație' },
-];
-// The narrow viewports of the project, and the first wide one: 640px, where the bar stops showing, or in WebKit the
-// iPad mini at 744px, the narrowest device of 640px or more.
-const stickyWidths = (isMobile) => [
-  ...viewportsFor(isMobile).filter(({ width }) => width < 640),
-  { width: isMobile ? 744 : 640, height: 900 },
-];
-
-// Scrolls the landing page to the place, waits for the Create invite bar to finish sliding, and returns whether it
-// shows: visible and inside the viewport.
-async function stickyShownAt(page, place) {
-  return page.evaluate(async (place) => {
-    const target = {
-      top: 0,
-      hero: document.querySelector('.hero .btn-primary').getBoundingClientRect().bottom + scrollY + 1,
-      gallery: document.getElementById('templates').offsetTop,
-      bottom: document.documentElement.scrollHeight,
-    }[place];
-    scrollTo({ top: target, behavior: 'instant' });
-    const bar = document.getElementById('stickyCta');
-    // The page's intersection observer runs some frames after the scroll, more of them on a slow runner, so this
-    // waits up to 60 frames for data-shown to match the geometry. An observer that never updates fails below.
-    const onScreen = (el) => {
-      const rect = el.getBoundingClientRect();
-      return rect.bottom >= 0 && rect.top <= innerHeight;
-    };
-    const shown = ![document.querySelector('.hero .btn-primary'), document.querySelector('.site-footer')].some(
-      onScreen,
-    );
-    for (let frame = 0; frame < 60 && bar.hasAttribute('data-shown') !== shown; frame++) {
-      await new Promise(requestAnimationFrame);
-    }
-    // When the observer flips data-shown during a slide, the browser cancels that transition, and its finished
-    // promise rejects with an AbortError. This waits until no transition runs, whether it ended or was cancelled.
-    while (bar.getAnimations().length) await Promise.allSettled(bar.getAnimations().map((a) => a.finished));
-    const rect = bar.getBoundingClientRect();
-    return getComputedStyle(bar).visibility === 'visible' && rect.height > 0 && rect.top < innerHeight;
-  }, place);
-}
-
-test('the Create invite bar shows below 640px between the hero button and the footer and links to the editor', async ({
-  page,
-  isMobile,
-}) => {
-  test.slow();
-  const failures = [];
-  for (const { path, href, label } of STICKY_PAGES) {
-    await page.goto(path);
-    const link = page.locator('#stickyCta a');
-    await expect(link).toHaveAttribute('href', href);
-    await expect(link).toHaveText(label);
-    for (const viewport of stickyWidths(isMobile)) {
-      await page.setViewportSize(viewport);
-      const narrow = viewport.width < 640;
-      const at = `${path} ${viewport.width}x${viewport.height}`;
-      if (await stickyShownAt(page, 'top')) failures.push(`${at}: shows beside the hero button`);
-      if ((await stickyShownAt(page, 'hero')) !== narrow) failures.push(`${at}: past the hero button`);
-      if ((await stickyShownAt(page, 'gallery')) !== narrow) failures.push(`${at}: at the gallery`);
-      if (await stickyShownAt(page, 'bottom')) failures.push(`${at}: shows beside the footer`);
-    }
-  }
-  expect(failures).toEqual([]);
-});
-
-// No test browser has a notch or home indicator, so env() is 0 there; this reads the declared padding instead.
-test('the Create invite bar pads for the safe-area insets', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 900 });
-  await page.goto('/');
-  const padding = await page.evaluate(() => {
-    const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]);
-    const narrow = /** @type {CSSMediaRule} */ (
-      rules.find((rule) => rule instanceof CSSMediaRule && rule.conditionText === '(max-width: 639px)')
-    );
-    const bar = [...narrow.cssRules].find(
-      (rule) => rule instanceof CSSStyleRule && rule.selectorText === '.sticky-cta',
-    );
-    const style = /** @type {CSSStyleRule} */ (bar).style;
-    return [style.paddingLeft, style.paddingRight, style.paddingBottom];
-  });
-  expect(padding[0]).toContain('env(safe-area-inset-left)');
-  expect(padding[1]).toContain('env(safe-area-inset-right)');
-  expect(padding[2]).toContain('env(safe-area-inset-bottom)');
-});
-
-test('the Create invite bar slides in, and appears without motion under reduced motion', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 900 });
-  // Scrolls past the hero button and returns how many animations the bar has once it gets data-shown.
-  const slides = () =>
-    page.evaluate(
-      () =>
-        new Promise((done) => {
-          const bar = document.getElementById('stickyCta');
-          new MutationObserver(() => done(bar.getAnimations().length)).observe(bar, { attributes: true });
-          scrollTo({ top: document.getElementById('templates').offsetTop, behavior: 'instant' });
-        }),
-    );
-  await page.goto('/');
-  expect(await slides()).toBeGreaterThan(0);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
-  expect(await slides()).toBe(0);
-  await expect(page.locator('#stickyCta')).toBeVisible();
-});
-
-// Tabs from the page top to the footer at narrow viewports, where the Create invite bar shows. Playwright's WebKit
-// moves focus to links neither with Tab nor with Option+Tab, as Safari does by default, so there the test focuses the
-// next link or button in document order from script after a Shift press, which keeps focus keyboard-driven, and
-// focus() scrolls it into view as Tab does. One test for each page and viewport, so they spread across workers and CI
-// shards.
-for (const { path } of STICKY_PAGES) {
-  for (const viewport of [320, 390, 639].map((width) => ({ width, height: 900 }))) {
-    const at = `${path} ${viewport.width}x${viewport.height}`;
-    // A group of one test, so the skip below applies to that test only.
-    test.describe(() => {
-      test.skip(({ isMobile }) => isMobile && !onDevice(viewport), NOT_A_DEVICE);
-
-      test(`the Create invite bar never covers the focused control on ${at}`, async ({ page, browserName }) => {
-        // Each focus step waits for the scroll to settle. A test takes about 15 seconds in Chromium and 22 seconds in
-        // WebKit on a 12-core developer machine.
-        test.setTimeout(120000);
-        const failures = [];
-        await page.setViewportSize(viewport);
-        await page.goto(path);
-        let state = 'inside';
-        for (let step = 0; step < 300 && state !== 'footer'; step += 1) {
-          await page.keyboard.press(browserName === 'webkit' ? 'Shift' : 'Tab');
-          state = await page.evaluate(async (scripted) => {
-            if (scripted) {
-              const order = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('a[href], button')]).filter(
-                (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden',
-              );
-              order[order.indexOf(/** @type {HTMLElement} */ (document.activeElement)) + 1]?.focus();
-            }
-            // The focus scroll is smooth in WebKit, so this waits for three frames without scrolling, which covers
-            // the observer and the page's scroll above the bar.
-            for (let still = 0, y = NaN; still < 3; y = scrollY) {
-              await new Promise(requestAnimationFrame);
-              still = scrollY === y ? still + 1 : 0;
-            }
-            const bar = document.getElementById('stickyCta');
-            // A cancelled slide rejects finished, as in stickyShownAt.
-            while (bar.getAnimations().length) await Promise.allSettled(bar.getAnimations().map((a) => a.finished));
-            const focused = document.activeElement;
-            if (focused.closest('.site-footer')) return 'footer';
-            if (focused === document.body || bar.contains(focused)) return 'inside';
-            if (getComputedStyle(bar).visibility !== 'visible') return 'inside';
-            const a = focused.getBoundingClientRect();
-            const b = bar.getBoundingClientRect();
-            const covered = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-            const label = `${focused.tagName} ${focused.textContent.replace(/\s+/g, ' ').trim().slice(0, 40)}`;
-            return covered ? `${label} is under the bar` : 'inside';
-          }, browserName === 'webkit');
-          if (state.endsWith('under the bar')) failures.push(state);
-        }
-        if (state !== 'footer') failures.push('focus never reached the footer');
-        expect(failures).toEqual([]);
-      });
-    });
-  }
-}
-
 test('the landing page, the guest view, the privacy page and the terms page fit every viewport', async ({
   page,
   isMobile,
@@ -357,15 +203,87 @@ test('the sample guest invitation fits every viewport', async ({ page, isMobile 
   await checkAllViewports(page, isMobile);
 });
 
-// One occasion page stands for all six, which scripts/pages.js builds from the same markup.
-test('the About page, both guides and an occasion page fit every viewport', async ({ page, isMobile }) => {
+test('the English and Romanian template feeds and template previews fit every viewport', async ({ page, isMobile }) => {
   for (const path of [
-    'about.html',
-    'invitation-wording.html',
-    'when-to-send-invitations.html',
-    'wedding-invitations.html',
+    'templates.html',
+    '/ro/modele.html',
+    'template.html?t=wedding',
+    '/ro/model.html?t=mot-foarfeca',
   ]) {
     await page.goto(path);
+    await checkAllViewports(page, isMobile);
+  }
+});
+
+test('the About, Help and ended pages and both guides fit every viewport', async ({ page, isMobile }) => {
+  for (const path of [
+    'about.html',
+    'help.html',
+    'ro/ajutor.html',
+    'invitation-ended.html',
+    'invitation-wording.html',
+    'when-to-send-invitations.html',
+  ]) {
+    await page.goto(path);
+    await checkAllViewports(page, isMobile);
+  }
+});
+
+test('both directories and the six occasion suites fit every viewport', async ({ page, isMobile }) => {
+  for (const path of [
+    'occasions.html',
+    'ro/ocazii.html',
+    'wedding-invitations.html',
+    'birthday-invitations.html',
+    'baby-shower-invitations.html',
+    'brunch-invitations.html',
+    'graduation-invitations.html',
+    'housewarming-invitations.html',
+  ]) {
+    await page.goto(path);
+    await checkAllViewports(page, isMobile);
+  }
+});
+
+test('the account pages fit every viewport', async ({ page, isMobile }) => {
+  for (const path of [
+    'sign-up.html',
+    'sign-in.html',
+    'verify-email.html',
+    'ro/creare-cont.html',
+    'reset-password.html',
+    'ro/resetare-parola.html',
+  ]) {
+    await page.goto(path);
+    await checkAllViewports(page, isMobile);
+  }
+});
+
+test('the privacy and terms pages fit every viewport in both languages', async ({ page, isMobile }) => {
+  for (const path of ['privacy.html', 'terms.html', 'ro/confidentialitate.html', 'ro/termeni.html']) {
+    await page.goto(path);
+    await checkAllViewports(page, isMobile);
+  }
+});
+
+test('the account settings page fits every viewport in English and Romanian', async ({ page, isMobile }) => {
+  await signIn(page, { email: `host-with-a-long-address-${Date.now()}@example.test` });
+  for (const path of ['account-settings.html', 'ro/setari-cont.html']) {
+    await page.goto(path);
+    await expect(page.locator('#settingsCards')).toBeVisible();
+    await checkAllViewports(page, isMobile);
+  }
+});
+
+test('My invitations with a published invitation fits every viewport in English and Romanian', async ({
+  page,
+  isMobile,
+}) => {
+  await signIn(page);
+  await publish(page, 'Zoe turns 30 and the whole street is invited to the garden party');
+  for (const path of ['my-invitations.html', 'ro/invitatiile-mele.html']) {
+    await page.goto(path);
+    await expect(page.locator('#myInvitationsList .feed-card')).toHaveCount(1);
     await checkAllViewports(page, isMobile);
   }
 });
@@ -392,18 +310,25 @@ test('the editor after publishing, the invitation with a saved reply and the man
   browser,
   isMobile,
 }) => {
+  await signIn(page);
   await page.goto('editor.html?t=birthday');
+  await editorStep(page, 'details');
+  await page.click('#addRegistryLink');
+  await page.fill('#registry0-title', 'A registry title long enough to wrap on a phone screen');
+  await page.fill('#registry0-url', 'https://shop.example/list');
+  await editorStep(page, 'review');
   await page.click('#publish');
   await expect(page.locator('#published')).toBeVisible();
-  const manage = await page.locator('#manageLink').inputValue();
+  const manage = await page.locator('#trackerLink').getAttribute('href');
   await checkAllViewports(page, isMobile);
-  const guest = await (await browser.newContext()).newPage();
-  await guest.goto(await page.locator('#eventLink').inputValue());
+  const { page: guest } = await newBrowser(browser);
+  await openGuest(guest, await page.locator('#eventLink').inputValue(), 'openReply');
   await guest.fill('#guestName', 'Sam');
   await guest.click('#sendReply');
   await expect(guest.locator('#replySaved')).toBeVisible();
+  await expect(guest.locator('#registry')).toBeVisible();
   await checkAllViewports(guest, isMobile);
-  await page.goto(manage);
+  await openTracker(page, manage);
   await expect(page.locator('#responseList li')).toHaveCount(1);
   await checkAllViewports(page, isMobile);
 });

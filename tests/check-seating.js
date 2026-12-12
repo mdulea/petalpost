@@ -55,7 +55,7 @@ test('table seats count accepting replies and show how many seats are free or ov
 });
 
 test('the tracker reads the seating plan as parties reply, the host resizes a table, and the table is removed', async () => {
-  const { client, raw } = await setup();
+  const { client, raw, hostCookie } = await setup();
   const tracker = client();
   const cred = host();
   const other = host();
@@ -68,7 +68,7 @@ test('the tracker reads the seating plan as parties reply, the host resizes a ta
   const table = (invitation) => `/api/events/${invitation.id}/tables/${tableId}`;
   const assignment = (invitation, id = partyId) => `/api/events/${invitation.id}/parties/${id}/table`;
   const request = (invitation, path, method, body) =>
-    raw(path, { method, headers: { authorization: `Bearer ${invitation.secret}` }, body: JSON.stringify(body) });
+    raw(path, { method, headers: { cookie: hostCookie }, body: JSON.stringify(body) });
   const read = async () => (await tracker.loadResponses(cred)).data;
 
   assert.equal((await request(cred, table(cred), 'PUT', { name: '  7  ', capacity: 2 })).status, 201);
@@ -101,7 +101,7 @@ test('the tracker reads the seating plan as parties reply, the host resizes a ta
 });
 
 test('a published plan shows each party its table on the personal link only, and unpublishing hides it', async () => {
-  const { client, raw } = await setup();
+  const { client, raw, hostCookie } = await setup();
   const tracker = client();
   const guest = client(newId());
   const cred = host();
@@ -111,7 +111,7 @@ test('a published plan shows each party its table on the personal link only, and
   const tableId = newId();
   const seated = newId();
   const unseated = newId();
-  const auth = { authorization: `Bearer ${cred.secret}` };
+  const auth = { cookie: hostCookie };
   await raw(`/api/events/${cred.id}/tables/${tableId}`, {
     method: 'PUT',
     headers: auth,
@@ -131,7 +131,7 @@ test('a published plan shows each party its table on the personal link only, and
   assert.equal((await tracker.loadResponses(cred)).data.d.seatingPublished, undefined);
   assert.equal((await tracker.setSeatingPublished(cred, 'yes')).status, 400);
   assert.equal((await tracker.setSeatingPublished(open, true)).status, 403);
-  assert.equal((await guest.setSeatingPublished({ ...cred, secret: open.secret }, true)).status, 403);
+  assert.equal((await guest.setSeatingPublished({ ...cred, secret: open.secret }, true)).status, 401);
   const published = await tracker.setSeatingPublished(cred, true);
   assert.deepEqual([published.status, published.data], [200, { published: true }]);
   assert.equal(await tableOf(seated), 'Window');

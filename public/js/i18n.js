@@ -22,6 +22,9 @@ export const localeOf = (lang) => (normalizeLang(lang) === 'ro' ? 'ro-RO' : 'en-
 // guide: true marks the hand-written guides.
 export const ROUTE_PAIRS = [
   { key: 'home', en: 'index.html', ro: 'ro/index.html', indexed: true },
+  { key: 'occasions', en: 'occasions.html', ro: 'ro/ocazii.html', indexed: true },
+  { key: 'templates', en: 'templates.html', ro: 'ro/modele.html', indexed: true },
+  { key: 'template', en: 'template.html', ro: 'ro/model.html', indexed: false },
   { key: 'editor', en: 'editor.html', ro: 'ro/editor.html', indexed: true },
   { key: 'manage', en: 'manage.html', ro: 'ro/manage.html', indexed: false },
   { key: 'birthday', en: 'birthday-invitations.html', ro: 'ro/invitatii-zi-de-nastere.html', indexed: true },
@@ -43,8 +46,16 @@ export const ROUTE_PAIRS = [
   },
   { key: 'digital-or-printed', en: null, ro: 'ro/invitatii-digitale-sau-tiparite.html', indexed: true, guide: true },
   { key: 'about', en: 'about.html', ro: 'ro/despre.html', indexed: true },
+  { key: 'help', en: 'help.html', ro: 'ro/ajutor.html', indexed: true },
+  { key: 'ended', en: 'invitation-ended.html', ro: 'ro/invitatie-incheiata.html', indexed: false },
   { key: 'privacy', en: 'privacy.html', ro: 'ro/confidentialitate.html', indexed: true },
   { key: 'terms', en: 'terms.html', ro: 'ro/termeni.html', indexed: true },
+  { key: 'sign-in', en: 'sign-in.html', ro: 'ro/autentificare.html', indexed: false },
+  { key: 'sign-up', en: 'sign-up.html', ro: 'ro/creare-cont.html', indexed: false },
+  { key: 'verify-email', en: 'verify-email.html', ro: 'ro/confirmare-email.html', indexed: false },
+  { key: 'my-invitations', en: 'my-invitations.html', ro: 'ro/invitatiile-mele.html', indexed: false },
+  { key: 'reset-password', en: 'reset-password.html', ro: 'ro/resetare-parola.html', indexed: false },
+  { key: 'account-settings', en: 'account-settings.html', ro: 'ro/setari-cont.html', indexed: false },
 ];
 
 /** @param {string} file */
@@ -53,6 +64,13 @@ export const canonicalPath = (file) => {
   if (file.endsWith('/index.html')) return `/${file.slice(0, -'index.html'.length)}`;
   return `/${file}`;
 };
+
+// The path of the page of route key in lang.
+/**
+ * @param {string} key
+ * @param {'en' | 'ro'} lang
+ */
+export const pagePath = (key, lang) => canonicalPath(ROUTE_PAIRS.find((r) => r.key === key)[lang]);
 
 /** @param {string} file */
 export const fileLang = (file) => (file.startsWith('ro/') ? 'ro' : 'en');
@@ -129,6 +147,35 @@ export const CATEGORY_LABELS = {
  */
 export const categoryLabel = (category, lang = 'en') => CATEGORY_LABELS[normalizeLang(lang)][category] ?? category;
 
+// Labels of the template styles and colors in templates.js, which the template feed filters by.
+export const STYLE_LABELS = {
+  en: { playful: 'Playful', botanical: 'Botanical', elegant: 'Elegant', cozy: 'Cozy' },
+  ro: { playful: 'Jucăuș', botanical: 'Botanic', elegant: 'Elegant', cozy: 'Primitor' },
+};
+
+export const COLOR_LABELS = {
+  en: {
+    blush: 'Blush',
+    sage: 'Sage',
+    blue: 'Blue',
+    lilac: 'Lilac',
+    honey: 'Honey',
+    terracotta: 'Terracotta',
+    ivory: 'Ivory',
+    dark: 'Dark',
+  },
+  ro: {
+    blush: 'Roz pudrat',
+    sage: 'Verde salvie',
+    blue: 'Albastru',
+    lilac: 'Lila',
+    honey: 'Miere',
+    terracotta: 'Teracotă',
+    ivory: 'Ivoriu',
+    dark: 'Închis',
+  },
+};
+
 export const ACCENT_LABELS = {
   en: {
     '#A44E47': 'Rose',
@@ -154,26 +201,76 @@ export const ACCENT_LABELS = {
  */
 export const accentLabel = (hex, lang = 'en') => ACCENT_LABELS[normalizeLang(lang)][hex] ?? hex;
 
+// Labels of the envelope style choices in envelope.js, by property.
+export const ENVELOPE_LABELS = {
+  en: {
+    color: {
+      cream: 'Cream',
+      ochre: 'Ochre',
+      sage: 'Sage',
+      rose: 'Rose',
+      blue: 'Blue',
+      lilac: 'Lilac',
+      forest: 'Forest green',
+    },
+    liner: { botanical: 'Leaves', floral: 'Flowers', dots: 'Dots', stripes: 'Stripes', plain: 'Plain' },
+    seal: { gold: 'Gold', sage: 'Sage', burgundy: 'Burgundy', bronze: 'Bronze', rose: 'Rose' },
+    emblem: {
+      leaf: 'Leaf',
+      flower: 'Flower',
+      laurel: 'Laurel',
+      rings: 'Rings',
+      heart: 'Heart',
+      star: 'Star',
+      initial: 'Initials',
+    },
+  },
+  ro: {
+    color: {
+      cream: 'Crem',
+      ochre: 'Ocru',
+      sage: 'Salvie',
+      rose: 'Roz',
+      blue: 'Albastru',
+      lilac: 'Lila',
+      forest: 'Verde brad',
+    },
+    liner: { botanical: 'Frunze', floral: 'Flori', dots: 'Buline', stripes: 'Dungi', plain: 'Simplu' },
+    seal: { gold: 'Auriu', sage: 'Salvie', burgundy: 'Vișiniu', bronze: 'Bronz', rose: 'Roz' },
+    emblem: {
+      leaf: 'Frunză',
+      flower: 'Floare',
+      laurel: 'Lauri',
+      rings: 'Verighete',
+      heart: 'Inimă',
+      star: 'Stea',
+      initial: 'Inițiale',
+    },
+  },
+};
+
 // Strings that scripts write into pages, one group per feature in each language. Both languages have the same keys.
 export const UI = {
   en: {
-    landing: {
+    templateFeed: {
+      filters: 'Filters',
       all: 'All',
-      useTemplate: (name) => `Use the ${name} template`,
-      untitled: 'Your invitation',
-      ended: 'Ended',
-      remove: 'Remove',
-      removeLabel: (title) => `Remove ${title} from My invitations`,
+      occasion: 'Occasion',
+      style: 'Style',
+      color: 'Color',
+      count: (n) => `Showing ${n} template${n === 1 ? '' : 's'}`,
+      none: 'No template matches these filters.',
+      clear: 'Show all templates',
+    },
+    help: {
+      count: (n) => `${n} answer${n === 1 ? '' : 's'}`,
+      none: 'No answer matches your search. Write to us and we will help.',
     },
     editor: {
+      envelopePreview: ({ color, liner, seal, emblem }) =>
+        `Envelope: ${color}. Liner: ${liner}. Seal: ${seal}, ${emblem}.`,
       defaultSwatch: 'Template default',
       charsLeft: (n) => `${n} left`,
-      chooseImage: 'Choose an image file, such as JPG, PNG or HEIC exported to JPG.',
-      imageRefused: 'That image could not be read. Try a JPG or PNG.',
-      photoAdded:
-        'Photo added. It stays in this browser, so the invitation link shows the illustration. To send the photo, download the PNG.',
-      photoTooLarge:
-        'Photo added, but it is too large to keep after a reload. The invitation link shows the illustration, so download the PNG to send the photo.',
       resetConfirm: 'Replace all your text with the template sample?',
       resetDone: 'Text reset to the template sample.',
       copyPrompt: 'Copy this link:',
@@ -182,18 +279,29 @@ export const UI = {
       downloaded: 'Invite downloaded.',
       inviteShared: 'Invite shared.',
       downloadFailed: 'The download failed. Try again, or take a screenshot of the preview.',
-      noDate: 'This invite has no valid date yet.',
       guestListDate: 'Add an event date before publishing a guest-list invitation.',
       publish: 'Publish',
       publishChanges: 'Publish changes',
       publishing: 'Publishing.',
       publishedHeading: 'Invitation published',
       changesPublishedHeading: 'Changes published',
-      storageRefused: 'This browser cannot keep the invitation, so save the management link now.',
+      storageRefused:
+        'This browser cannot keep the invitation. After a reload, Publish makes a new invitation, and this one stays in My invitations.',
       deletedOnServer: 'This invitation was deleted with its replies. Publish again to make a new invitation link.',
       eventLinkCopied: 'Invitation link copied. Paste it into a message to your guests.',
       eventLinkShared: 'Invitation link shared.',
-      manageLinkCopied: 'Management link copied. Keep it somewhere private.',
+      // The studio toolbar, the text blocks list and the envelope view, from desktop screens 08 and 11.
+      saving: 'Saving',
+      saved: 'Saved',
+      zoom: (percent) => `${percent}%`,
+      blocks: {
+        eyebrow: 'Opening line',
+        title: 'Event name',
+        hosts: 'Hosted by',
+        details: 'Date, venue and address',
+        message: 'Short note',
+        rsvp: 'How to reply',
+      },
     },
     // The guest view of a published invitation and its reply form.
     guest: {
@@ -226,6 +334,50 @@ export const UI = {
       replyLinkUnavailable:
         'This link no longer works. Use the personal link the host sent you to view or change your reply.',
     },
+    // The confirmation pass that a guest downloads after replying, in pass.js.
+    pass: {
+      heading: 'Your confirmation pass',
+      hint: 'Keep a picture of your reply with your answers and seats.',
+      guest: 'Guest',
+      reply: 'Reply',
+      attending: 'Attending',
+      declined: 'Not attending',
+      seats: (n) => `Seats: ${n}`,
+      download: 'Download the pass',
+      preparing: 'Preparing the pass.',
+      downloaded: 'Pass downloaded.',
+      failed: 'The download failed. Try again, or take a screenshot of the pass.',
+    },
+    // The wishes form and the tracker's visibility and moderation controls.
+    wishes: {
+      sent: 'Your wish was sent.',
+      empty: 'No wishes yet.',
+      hide: 'Hide wish',
+      show: 'Show wish',
+      hideFrom: (name) => `Hide wish from ${name}`,
+      showFrom: (name) => `Show wish from ${name}`,
+      shared: 'The tree is visible to guests.',
+      private: 'The tree is visible only to hosts.',
+      storage: 'Allow site storage in your browser to send a wish.',
+    },
+    // The registry links in the editor's Details step and on the guest page.
+    registry: {
+      link: (n) => ({ name: `Registry link ${n}`, remove: 'Remove', removeLabel: `Remove registry link ${n}` }),
+      title: 'Title',
+      url: 'Address',
+      note: 'Note (optional)',
+      invalid: 'Give each registry link an address that starts with https://, or remove the link.',
+      heading: 'Gift registry',
+      open: 'Open the registry',
+      openLabel: (title) => `Open ${title} in a new tab`,
+    },
+    // The labels of the sealed envelope on the guest page, in opening.js.
+    opening: {
+      open: 'Open the invitation',
+      skip: 'Skip the animation',
+      tap: 'Tap to open the envelope',
+      next: 'Tap to continue',
+    },
     personal: {
       greeting: (name) => `Hello, ${name}!`,
       reminder: 'Please let us know if you can come.',
@@ -255,6 +407,8 @@ export const UI = {
       removeConfirm: 'Remove this table? Its parties will be unassigned.',
       picker: 'Move to table',
       unassigned: 'Unassigned',
+      unassignedCount: (n) =>
+        n === 0 ? 'Every party has a table.' : `${n} ${n === 1 ? 'party has' : 'parties have'} no table yet.`,
       move: 'Move party',
       seats: (filled, free) => `${filled} filled, ${free} free`,
       over: (seats) => `Over capacity by ${seats}`,
@@ -318,12 +472,33 @@ export const UI = {
       no: 'No',
       seats: 'People attending',
       note: 'Note',
+      openCurrent: 'Anyone with the invitation link can reply.',
+      guestListCurrent: 'Only guests with a personal link can reply.',
+      switchToOpenConfirm: 'Switch to open mode? Anyone with the invitation link will be able to reply.',
       switchConfirm:
         'Switch this invitation to the guest-list mode? Your invitation link and earlier replies stay, and the public link stops taking new replies.',
       attachTo: 'Attach to party',
       attach: 'Attach',
       attached: 'Reply attached to party.',
       noPartyToAttach: 'Add a party without a reply to attach this reply.',
+    },
+    // The guest-list CSV import of the Guests tab. An error names the problem in one row of the file.
+    guestImport: {
+      tooBig: 'Choose a CSV file of up to 1 MB.',
+      unreadable: 'This file cannot be read. Choose a CSV file.',
+      empty: 'The file has no parties.',
+      column: (n) => `Column ${n}`,
+      notInFile: 'Not in the file',
+      errors: {
+        name: (max) => `Enter a name of up to ${max} characters.`,
+        seats: (max) => `Enter seats from 1 to ${max}.`,
+        lang: 'Enter English or Romanian.',
+      },
+      ready: (n) => `${n} ${n === 1 ? 'party is' : 'parties are'} ready to import.`,
+      skipped: (n) => `${n} ${n === 1 ? 'row has an error and is skipped' : 'rows have errors and are skipped'}.`,
+      submit: (n) => `Import ${n} ${n === 1 ? 'party' : 'parties'}`,
+      added: (n) => `${n} ${n === 1 ? 'party' : 'parties'} added to the guest list.`,
+      retry: 'Import again to add the rest. A party already added is not added twice.',
     },
     deadline: {
       none: 'No RSVP deadline is set. Replies stay open until the invitation ends.',
@@ -347,6 +522,33 @@ export const UI = {
       deletion: (left) => `The guest list and its replies are deleted in ${enLeft(left)}.`,
       deletionDue: 'The guest list and its replies are deleted within a day.',
       download: 'Download the guest-list CSV to keep a copy.',
+    },
+    // The progress ring of the tracker's Overview tab: part of whole parties replied, or part of whole replies said
+    // yes.
+    // The Overview tab of the tracker, from desktop screen 13: the stat cards, the breakdown and the recent replies.
+    overview: {
+      attending: 'Attending',
+      declined: 'Declined',
+      pending: 'Pending',
+      repliesTitle: 'Replies',
+      guests: 'Guests',
+      seats: 'Seats',
+      parties: 'Parties',
+      noReply: 'No reply',
+      replies: 'Replies',
+      received: 'Received',
+      daysLeft: (n) => (n === 1 ? 'Day left' : 'Days left'),
+      hoursLeft: (n) => (n === 1 ? 'Hour left' : 'Hours left'),
+      untilEvent: 'Until the event',
+      noDate: 'No date set',
+      eventPassed: 'The event has passed',
+      totalInvited: 'Parties invited',
+      totalReplies: 'Replies',
+      legendAttending: (n) => `Attending (${n})`,
+      legendDeclined: (n) => `Declined (${n})`,
+      legendPending: (n) => `Pending (${n})`,
+      answerYes: 'Attending',
+      answerNo: 'Declined',
     },
     // The editor fields and buttons of sub-event n, counted from 1.
     subEvents: {
@@ -408,8 +610,13 @@ export const UI = {
       missing: (n) => `${n} attending ${n === 1 ? 'reply' : 'replies'} without menu counts`,
       csvCount: (name) => `${name}: meals`,
     },
-    invite: {
-      photoAlt: 'Event photo',
+    // The custom questions in the editor, and a reply's answers to them in the reply forms and the tracker. A question
+    // appears as its text, or as question n, counted from 1, when it has none.
+    questions: {
+      untitled: (n) => `Question ${n}`,
+      question: (n) => ({ name: `Question ${n}`, remove: 'Remove', removeLabel: `Remove question ${n}` }),
+      hint: 'Optional.',
+      error: (limit) => `Use at most ${limit} characters in each answer.`,
     },
     manage: {
       defaultHeading: 'Your invitation',
@@ -432,25 +639,60 @@ export const UI = {
       endedHeading: 'This invitation has ended',
       loadFailedHeading: 'The invitation could not be loaded',
       eventLinkCopied: 'Invitation link copied. Paste it into a message to your guests.',
-      managementLinkCopied: 'Management link copied. Paste it into a private message.',
       copyPrompt: 'Copy this link:',
       deleteConfirm: 'Delete this invitation and all its replies? This cannot be undone.',
       deletedHeading: 'Invitation deleted',
       deletedMessage: 'The invitation and all its replies are deleted from Petalpost.',
       incompleteHeading: 'This management link is incomplete',
       incompleteMessage: 'This management link is incomplete. Open the whole link from where you saved it.',
+      claiming: 'Adding the invitation to your account.',
+      claimFailedHeading: 'This management link does not work',
     },
-    passkey: {
-      saved:
-        'Passkey saved. On another device with the same Apple, Google or Microsoft account, use "Find my invitations" on the home page.',
-      cancelled: 'The passkey request was cancelled or timed out.',
-      failed: 'This browser could not use a passkey. Try another browser or device.',
-      opening: 'Opening your invitation.',
-      savedOn: (date) => `Saved ${date}`,
+    coHosts: {
+      acceptHeading: 'Co-host invite',
+      acceptAs: (email) => `Accept this invite as ${email}.`,
       remove: 'Remove',
-      removeLabel: (number) => `Remove passkey ${number}`,
-      removeConfirm: 'Remove this passkey? It will no longer open this invitation.',
-      removed: 'Passkey removed.',
+      removeMember: (email) => `Remove ${email}`,
+      revoke: 'Revoke link',
+      pending: (date) => `Link expires on ${date}`,
+      copied: 'Link copied.',
+      copyManually: 'Select and copy the link.',
+    },
+    endInvitation: {
+      description: 'Guests lose access to the invitation. You can still see their replies in the tracker.',
+      confirm: 'End this invitation? Guests will lose access.',
+      ended: 'The invitation has ended.',
+    },
+    myInvitations: {
+      loading: 'Loading your invitations.',
+      untitled: 'Untitled invitation',
+      noUpcoming: 'You have no upcoming invitations. Make one in the editor and publish it.',
+      noPast: 'You have no past invitations.',
+      noDrafts: 'You have no drafts. While you are signed in, the editor saves every change here.',
+      draft: 'Draft',
+      changes: 'Unpublished changes',
+      deleteDraft: (title) => `Delete the draft ${title}`,
+      deleteDraftConfirm: 'Delete this draft? This cannot be undone.',
+      deleteChangesConfirm: 'Delete these unpublished changes? The published invitation stays as it is.',
+      draftDeleted: 'The draft is deleted.',
+    },
+    account: {
+      sent: (email) => `We sent an email to ${email}. Open the link in it to continue.`,
+      signedIn: 'You are signed in.',
+      wait: (seconds) => `Too many failed sign-ins. Try again in ${seconds} seconds.`,
+      confirming: 'Confirming your email address.',
+      confirmed: 'Your email address is confirmed.',
+      unconfirmed: (email) =>
+        `Open the link in the email we sent to ${email}. The link works for 1 hour. If it has expired, send a new one.`,
+      resent: (email) => `We sent a new link to ${email}. It works for 1 hour.`,
+      resetSent: (email) => `If ${email} has a Petalpost account, we sent a link to it. The link works for 1 hour.`,
+      newPassword: 'Choose a new password of at least 10 characters.',
+      passwordReset: 'Your password is changed. Sign in with the new password.',
+      loading: 'Loading your account.',
+      emailSent: (email) =>
+        `We sent a link to ${email}. Your address changes when you open it. The link works for 1 hour.`,
+      passwordChanged: 'Your password is changed. Every other device is signed out.',
+      deleteConfirm: 'Delete the account with all its invitations and their replies?',
     },
     // Excel in English uses a comma between values.
     csv: {
@@ -482,23 +724,25 @@ export const UI = {
     },
   },
   ro: {
-    landing: {
+    templateFeed: {
+      filters: 'Filtre',
       all: 'Toate',
-      useTemplate: (name) => `Folosește modelul ${name}`,
-      untitled: 'Invitația ta',
-      ended: 'Încheiată',
-      remove: 'Elimină',
-      removeLabel: (title) => `Elimină ${title} din Invitațiile mele`,
+      occasion: 'Ocazie',
+      style: 'Stil',
+      color: 'Culoare',
+      count: (n) => `Se afișează ${roCount(n, ['un model', 'modele'])}`,
+      none: 'Niciun model nu se potrivește acestor filtre.',
+      clear: 'Arată toate modelele',
+    },
+    help: {
+      count: (n) => roCount(n, ['un răspuns', 'răspunsuri']),
+      none: 'Niciun răspuns nu se potrivește căutării. Scrie-ne și te ajutăm.',
     },
     editor: {
+      envelopePreview: ({ color, liner, seal, emblem }) =>
+        `Plic: ${color}. Căptușeală: ${liner}. Sigiliu: ${seal}, ${emblem}.`,
       defaultSwatch: 'Culoarea modelului',
       charsLeft: (n) => (n === 1 ? 'Mai rămâne 1' : `Mai rămân ${n}`),
-      chooseImage: 'Alege un fișier imagine, precum JPG, PNG sau HEIC exportat ca JPG.',
-      imageRefused: 'Imaginea nu a putut fi citită. Încearcă un fișier JPG sau PNG.',
-      photoAdded:
-        'Fotografia a fost adăugată. Rămâne în acest browser, așa că linkul invitației arată ilustrația. Pentru a trimite fotografia, descarcă PNG.',
-      photoTooLarge:
-        'Fotografia a fost adăugată, dar este prea mare pentru a fi păstrată după reîncărcare. Linkul invitației arată ilustrația, așa că descarcă PNG pentru a trimite fotografia.',
       resetConfirm: 'Înlocuiești tot textul cu exemplul modelului?',
       resetDone: 'Textul a fost resetat la exemplul modelului.',
       copyPrompt: 'Copiază acest link:',
@@ -507,18 +751,29 @@ export const UI = {
       downloaded: 'Invitația a fost descărcată.',
       inviteShared: 'Invitația a fost distribuită.',
       downloadFailed: 'Descărcarea a eșuat. Încearcă din nou sau fă o captură de ecran.',
-      noDate: 'Această invitație nu are încă o dată validă.',
       guestListDate: 'Adaugă data evenimentului înainte de a publica o invitație cu listă de invitați.',
       publish: 'Publică',
       publishChanges: 'Publică modificările',
       publishing: 'Se publică.',
       publishedHeading: 'Invitație publicată',
       changesPublishedHeading: 'Modificări publicate',
-      storageRefused: 'Acest browser nu poate păstra invitația, așa că salvează linkul de administrare acum.',
+      storageRefused:
+        'Acest browser nu poate păstra invitația. După o reîncărcare, Publică face o invitație nouă, iar aceasta rămâne în Invitațiile mele.',
       deletedOnServer: 'Această invitație a fost ștearsă împreună cu răspunsurile. Publică din nou pentru un link nou.',
       eventLinkCopied: 'Linkul invitației a fost copiat. Trimite-l într-un mesaj invitaților.',
       eventLinkShared: 'Linkul invitației a fost distribuit.',
-      manageLinkCopied: 'Linkul de administrare a fost copiat. Păstrează-l într-un loc privat.',
+      // The studio toolbar, the text blocks list and the envelope view, from desktop screens 08 and 11.
+      saving: 'Se salvează',
+      saved: 'Salvat',
+      zoom: (percent) => `${percent}%`,
+      blocks: {
+        eyebrow: 'Rândul de deschidere',
+        title: 'Numele evenimentului',
+        hosts: 'Gazdele',
+        details: 'Data, locul și adresa',
+        message: 'Nota scurtă',
+        rsvp: 'Cum se răspunde',
+      },
     },
     // The guest view of a published invitation and its reply form.
     guest: {
@@ -552,6 +807,47 @@ export const UI = {
       replyLinkUnavailable:
         'Acest link nu mai funcționează. Folosește linkul personal trimis de gazdă pentru a vedea sau modifica răspunsul.',
     },
+    // The labels of the sealed envelope on the guest page, in opening.js.
+    pass: {
+      heading: 'Confirmarea ta',
+      hint: 'Păstrează o imagine a răspunsului tău, cu răspunsurile și locurile.',
+      guest: 'Invitat',
+      reply: 'Răspuns',
+      attending: 'Particip',
+      declined: 'Nu particip',
+      seats: (n) => `Locuri: ${n}`,
+      download: 'Descarcă confirmarea',
+      preparing: 'Se pregătește confirmarea.',
+      downloaded: 'Confirmare descărcată.',
+      failed: 'Descărcarea a eșuat. Încearcă din nou sau fă o captură de ecran a confirmării.',
+    },
+    wishes: {
+      sent: 'Urarea ta a fost trimisă.',
+      empty: 'Încă nu sunt urări.',
+      hide: 'Ascunde urarea',
+      show: 'Arată urarea',
+      hideFrom: (name) => `Ascunde urarea de la ${name}`,
+      showFrom: (name) => `Arată urarea de la ${name}`,
+      shared: 'Invitații pot vedea copacul.',
+      private: 'Doar gazdele pot vedea copacul.',
+      storage: 'Permite stocarea locală în browser pentru a trimite o urare.',
+    },
+    registry: {
+      link: (n) => ({ name: `Lista de cadouri ${n}`, remove: 'Șterge', removeLabel: `Șterge lista de cadouri ${n}` }),
+      title: 'Titlu',
+      url: 'Adresă',
+      note: 'Notă (opțional)',
+      invalid: 'Dă fiecărei liste de cadouri o adresă care începe cu https:// sau șterge lista.',
+      heading: 'Lista de cadouri',
+      open: 'Deschide lista',
+      openLabel: (title) => `Deschide ${title} într-o filă nouă`,
+    },
+    opening: {
+      open: 'Deschide invitația',
+      skip: 'Sari peste animație',
+      tap: 'Atinge pentru a deschide plicul',
+      next: 'Atinge pentru a continua',
+    },
     personal: {
       greeting: (name) => `Bună, ${name}!`,
       reminder: 'Te rugăm să ne spui dacă poți veni.',
@@ -581,6 +877,12 @@ export const UI = {
       removeConfirm: 'Elimini masa? Grupurile de la această masă vor rămâne fără masă.',
       picker: 'Mută la masă',
       unassigned: 'Fără masă',
+      unassignedCount: (n) =>
+        n === 0
+          ? 'Fiecare grup are o masă.'
+          : n === 1
+            ? 'Un grup nu are încă masă.'
+            : `${roCount(n, ['grup', 'grupuri'])} nu au încă masă.`,
       move: 'Mută grupul',
       seats: (filled, free) => `${filled} locuri ocupate, ${free} libere`,
       over: (seats) => `Peste capacitate cu ${roCount(seats, ['1 loc', 'locuri'])}`,
@@ -645,12 +947,32 @@ export const UI = {
       no: 'Nu',
       seats: 'Număr de persoane',
       note: 'Notă',
+      openCurrent: 'Oricine are linkul invitației poate răspunde.',
+      guestListCurrent: 'Doar invitații cu un link personal pot răspunde.',
+      switchToOpenConfirm: 'Treci la modul deschis? Oricine are linkul invitației va putea răspunde.',
       switchConfirm:
         'Treci această invitație la modul listă de invitați? Linkul invitației și răspunsurile anterioare rămân, iar linkul public nu va mai primi răspunsuri noi.',
       attachTo: 'Asociază unui grup',
       attach: 'Asociază',
       attached: 'Răspunsul a fost asociat grupului.',
       noPartyToAttach: 'Adaugă un grup fără răspuns ca să asociezi acest răspuns.',
+    },
+    guestImport: {
+      tooBig: 'Alege un fișier CSV de cel mult 1 MB.',
+      unreadable: 'Fișierul nu poate fi citit. Alege un fișier CSV.',
+      empty: 'Fișierul nu are niciun grup.',
+      column: (n) => `Coloana ${n}`,
+      notInFile: 'Nu există în fișier',
+      errors: {
+        name: (max) => `Introdu un nume de cel mult ${max} de caractere.`,
+        seats: (max) => `Introdu între 1 și ${max} de locuri.`,
+        lang: 'Introdu engleză sau română.',
+      },
+      ready: (n) => `${roCount(n, ['Un grup este pregătit', 'grupuri sunt pregătite'])} pentru import.`,
+      skipped: (n) => `${roCount(n, ['Un rând are o eroare și este omis', 'rânduri au erori și sunt omise'])}.`,
+      submit: (n) => `Importă ${roCount(n, ['un grup', 'grupuri'])}`,
+      added: (n) => `${roCount(n, ['Un grup a fost adăugat', 'grupuri au fost adăugate'])} pe lista de invitați.`,
+      retry: 'Importă din nou ca să adaugi restul. Un grup deja adăugat nu se adaugă a doua oară.',
     },
     deadline: {
       none: 'Nu este setat niciun termen de confirmare. Confirmările rămân deschise până la încheierea invitației.',
@@ -674,6 +996,33 @@ export const UI = {
       deletion: (left) => `Lista de invitați și răspunsurile ei se șterg peste ${roLeft(left)}.`,
       deletionDue: 'Lista de invitați și răspunsurile ei se șterg în cel mult o zi.',
       download: 'Descarcă lista de invitați în format CSV ca să păstrezi o copie.',
+    },
+    // The progress ring of the tracker's Overview tab: part of whole parties replied, or part of whole replies said
+    // yes.
+    // The Overview tab of the tracker, from desktop screen 13: the stat cards, the breakdown and the recent replies.
+    overview: {
+      attending: 'Participă',
+      declined: 'Au refuzat',
+      pending: 'În așteptare',
+      repliesTitle: 'Răspunsuri',
+      guests: 'Invitați',
+      seats: 'Locuri',
+      parties: 'Grupuri',
+      noReply: 'Fără răspuns',
+      replies: 'Răspunsuri',
+      received: 'Primite',
+      daysLeft: (n) => (n === 1 ? 'Zi rămasă' : 'Zile rămase'),
+      hoursLeft: (n) => (n === 1 ? 'Oră rămasă' : 'Ore rămase'),
+      untilEvent: 'Până la eveniment',
+      noDate: 'Fără dată',
+      eventPassed: 'Evenimentul a trecut',
+      totalInvited: 'Grupuri invitate',
+      totalReplies: 'Răspunsuri',
+      legendAttending: (n) => `Participă (${n})`,
+      legendDeclined: (n) => `Au refuzat (${n})`,
+      legendPending: (n) => `În așteptare (${n})`,
+      answerYes: 'Participă',
+      answerNo: 'A refuzat',
     },
     // The editor fields and buttons of sub-event n, counted from 1.
     subEvents: {
@@ -739,8 +1088,13 @@ export const UI = {
       missing: (n) => `${roCount(n, ['un răspuns', 'răspunsuri'])} cu participare fără meniu`,
       csvCount: (name) => `${name}: meniuri`,
     },
-    invite: {
-      photoAlt: 'Fotografia evenimentului',
+    // The custom questions in the editor, and a reply's answers to them in the reply forms and the tracker. A question
+    // appears as its text, or as question n, counted from 1, when it has none.
+    questions: {
+      untitled: (n) => `Întrebarea ${n}`,
+      question: (n) => ({ name: `Întrebarea ${n}`, remove: 'Șterge', removeLabel: `Șterge întrebarea ${n}` }),
+      hint: 'Opțional.',
+      error: (limit) => `Folosește cel mult ${limit} de caractere în fiecare răspuns.`,
     },
     manage: {
       defaultHeading: 'Invitația ta',
@@ -763,25 +1117,62 @@ export const UI = {
       endedHeading: 'Această invitație s-a încheiat',
       loadFailedHeading: 'Invitația nu a putut fi încărcată',
       eventLinkCopied: 'Linkul invitației a fost copiat. Trimite-l într-un mesaj invitaților.',
-      managementLinkCopied: 'Linkul de administrare a fost copiat. Trimite-l într-un mesaj privat.',
       copyPrompt: 'Copiază acest link:',
       deleteConfirm: 'Ștergi această invitație și toate răspunsurile ei? Acțiunea nu poate fi anulată.',
       deletedHeading: 'Invitație ștearsă',
       deletedMessage: 'Invitația și toate răspunsurile au fost șterse de pe Petalpost.',
       incompleteHeading: 'Acest link de administrare este incomplet',
       incompleteMessage: 'Acest link de administrare este incomplet. Deschide linkul întreg de unde l-ai salvat.',
+      claiming: 'Se adaugă invitația în contul tău.',
+      claimFailedHeading: 'Acest link de administrare nu funcționează',
     },
-    passkey: {
-      saved:
-        'Cheia de acces a fost salvată. Pe alt dispozitiv cu același cont Apple, Google sau Microsoft, folosește „Găsește invitațiile mele” de pe pagina principală.',
-      cancelled: 'Cererea pentru cheia de acces a fost anulată sau a expirat.',
-      failed: 'Acest browser nu a putut folosi o cheie de acces. Încearcă alt browser sau alt dispozitiv.',
-      opening: 'Se deschide invitația.',
-      savedOn: (date) => `Salvată pe ${date}`,
+    coHosts: {
+      acceptHeading: 'Invitație de coorganizare',
+      acceptAs: (email) => `Accepți invitația cu adresa ${email}.`,
       remove: 'Elimină',
-      removeLabel: (number) => `Elimină cheia de acces ${number}`,
-      removeConfirm: 'Elimini această cheie de acces? Ea nu va mai deschide invitația.',
-      removed: 'Cheia de acces a fost eliminată.',
+      removeMember: (email) => `Elimină ${email}`,
+      revoke: 'Retrage linkul',
+      pending: (date) => `Linkul expiră la ${date}`,
+      copied: 'Link copiat.',
+      copyManually: 'Selectează și copiază linkul.',
+    },
+    endInvitation: {
+      description:
+        'Invitații pierd accesul la invitație. Poți vedea în continuare răspunsurile în pagina de organizare.',
+      confirm: 'Închei această invitație? Invitații vor pierde accesul.',
+      ended: 'Invitația s-a încheiat.',
+    },
+    myInvitations: {
+      loading: 'Se încarcă invitațiile.',
+      untitled: 'Invitație fără titlu',
+      noUpcoming: 'Nu ai invitații care urmează. Creează una în editor și publică-o.',
+      noPast: 'Nu ai invitații trecute.',
+      noDrafts: 'Nu ai ciorne. Cât ești conectat, editorul salvează aici fiecare modificare.',
+      draft: 'Ciornă',
+      changes: 'Modificări nepublicate',
+      deleteDraft: (title) => `Șterge ciorna ${title}`,
+      deleteDraftConfirm: 'Ștergi această ciornă? Acțiunea nu poate fi anulată.',
+      deleteChangesConfirm: 'Ștergi aceste modificări nepublicate? Invitația publicată rămâne neschimbată.',
+      draftDeleted: 'Ciorna a fost ștearsă.',
+    },
+    account: {
+      sent: (email) => `Am trimis un email la ${email}. Deschide linkul din el ca să continui.`,
+      signedIn: 'Te-ai conectat.',
+      wait: (seconds) => `Prea multe încercări greșite. Încearcă din nou peste ${seconds} secunde.`,
+      confirming: 'Confirmăm adresa de email.',
+      confirmed: 'Adresa de email este confirmată.',
+      unconfirmed: (email) =>
+        `Deschide linkul din emailul trimis la ${email}. Linkul funcționează o oră. Dacă a expirat, trimite unul nou.`,
+      resent: (email) => `Am trimis un link nou la ${email}. Funcționează o oră.`,
+      resetSent: (email) =>
+        `Dacă ${email} are un cont Petalpost, am trimis un link la această adresă. Linkul funcționează o oră.`,
+      newPassword: 'Alege o parolă nouă de cel puțin 10 caractere.',
+      passwordReset: 'Parola a fost schimbată. Conectează-te cu parola nouă.',
+      loading: 'Se încarcă contul.',
+      emailSent: (email) =>
+        `Am trimis un link la ${email}. Adresa se schimbă când îl deschizi. Linkul funcționează o oră.`,
+      passwordChanged: 'Parola a fost schimbată. Celelalte dispozitive au fost deconectate.',
+      deleteConfirm: 'Ștergi contul cu toate invitațiile și răspunsurile lor?',
     },
     // Excel in Romanian uses the comma as the decimal mark and a semicolon between values.
     csv: {
@@ -818,9 +1209,12 @@ export const UI = {
  * Localized API error strings for server/api.js.
  * @param {string} lang
  * @param {{
- *   replyNameLimit: number, partySizeLimit: number, replyNoteLimit: number, dailyEvents: number,
- *   eventResponses: number, eventPasskeys: number, partyNameLimit: number, partySeatsLimit: number,
- *   eventParties: number, updateNoticeLimit: number
+ *   replyNameLimit: number, partySizeLimit: number, replyNoteLimit: number, replyAnswerLimit: number,
+ *   dailyEvents: number,
+ *   eventResponses: number, partyNameLimit: number, partySeatsLimit: number,
+ *   eventParties: number, updateNoticeLimit: number, passwordMin: number, passwordMax: number,
+ *   signUpsPerDay: number, draftsLimit: number,
+ *   wishes: {name: number, text: number, perBrowser: number}
  * }} limits
  */
 export function apiMessages(
@@ -829,13 +1223,18 @@ export function apiMessages(
     replyNameLimit,
     partySizeLimit,
     replyNoteLimit,
+    replyAnswerLimit,
     dailyEvents,
     eventResponses,
-    eventPasskeys,
     partyNameLimit,
     partySeatsLimit,
     eventParties,
     updateNoticeLimit,
+    passwordMin,
+    passwordMax,
+    signUpsPerDay,
+    draftsLimit,
+    wishes,
   },
 ) {
   if (normalizeLang(lang) === 'ro') {
@@ -850,26 +1249,34 @@ export function apiMessages(
       version: 'Versiunea trebuie să fie un număr întreg pozitiv.',
       invite: 'Invitația conține câmpuri lipsă, prea lungi sau nepermise.',
       guestListDate: UI.ro.editor.guestListDate,
-      reply: `Introdu un nume de cel mult ${replyNameLimit} de caractere, un răspuns și un număr de persoane între 1 și ${partySizeLimit} dacă participi. Nota poate avea cel mult ${replyNoteLimit} de caractere. O invitație cu momente are nevoie de un răspuns pentru fiecare moment. O invitație cu meniu are nevoie de numărul de persoane pentru fiecare fel de meniu, cu un total egal cu numărul de persoane.`,
+      reply: `Introdu un nume de cel mult ${replyNameLimit} de caractere, un răspuns și un număr de persoane între 1 și ${partySizeLimit} dacă participi. Nota poate avea cel mult ${replyNoteLimit} de caractere. O invitație cu momente are nevoie de un răspuns pentru fiecare moment. O invitație cu meniu are nevoie de numărul de persoane pentru fiecare fel de meniu, cu un total egal cu numărul de persoane. Un răspuns la o întrebare a gazdei poate avea cel mult ${replyAnswerLimit} de caractere.`,
       eventMissing: 'Această invitație nu există. Este posibil să fi fost ștearsă.',
       eventEnded: 'Această invitație s-a încheiat.',
       replyMissing: 'Acest răspuns nu există. Este posibil să fi fost retras sau șters împreună cu invitația.',
+      wishMissing: 'Această urare nu mai este disponibilă.',
+      wishInvalid: `Introdu un nume de cel mult ${wishes.name} de caractere și o urare de cel mult ${wishes.text} de caractere.`,
+      wishBrowserLimit: `Ai trimis deja ${wishes.perBrowser} urări din acest browser pentru invitație.`,
+      wishIpLimit: 'Această conexiune a trimis prea multe urări astăzi. Încearcă din nou mâine.',
+      replyIpLimit:
+        'Această conexiune a trimis prea multe răspunsuri la această invitație astăzi. Încearcă din nou mâine.',
+      wishChanged: 'Această urare a fost deja trimisă. Încearcă din nou pentru a trimite alta.',
+      verifyCoHost: 'Confirmă adresa de e-mail ca să accepți invitația de coorganizare.',
+      coHostInviteMissing: 'Linkul de coorganizare a expirat, a fost folosit sau a fost retras.',
+      coHostAlreadyOwner: 'Această invitație îți aparține deja.',
       eventForbidden: 'Acest link nu oferă acces la această invitație.',
       replyForbidden: 'Acest link nu oferă acces la acest răspuns.',
       eventChanged:
         'Această invitație a fost modificată în alt browser de la ultima publicare. O nouă publicare înlocuiește acele modificări.',
       replyChanged: 'Acest răspuns a fost modificat în alt browser. Este afișat cel mai recent răspuns.',
-      dailyEvents: `Această conexiune a publicat deja ${dailyEvents} invitații azi. Încearcă din nou mâine.`,
+      dailyEvents: `Ai publicat deja ${dailyEvents} invitații azi. Încearcă din nou mâine.`,
+      verifyFirst: 'Confirmă adresa de email înainte să publici prima invitație.',
+      verifyClaim: 'Confirmă adresa de email înainte să adaugi această invitație în contul tău.',
+      claimOwned:
+        'Acest link de administrare nu mai funcționează, deoarece invitația aparține unui cont. Conectează-te cu acel cont ca să o deschizi.',
       eventFull: `Această invitație are deja ${eventResponses} răspunsuri, limita maximă acceptată.`,
       guestListReply: 'Această invitație primește confirmări doar prin linkurile personale trimise de gazdă.',
       replyLinkUnavailable: UI.ro.guest.replyLinkUnavailable,
       modeHasParties: 'Nu poți reveni la modul deschis după ce ai adăugat grupuri pe lista de invitați.',
-      signInExpired:
-        'Conectarea cu cheia de acces a expirat. Apasă din nou „Găsește invitațiile mele” pe pagina principală.',
-      passkey: 'Cheia de acces nu a putut fi verificată. Încearcă din nou.',
-      passkeyMissing:
-        'Această cheie de acces nu mai deschide nicio invitație. Este posibil ca invitația să fi fost ștearsă.',
-      eventPasskeys: `Această invitație are deja ${eventPasskeys} chei de acces, limita maximă acceptată.`,
       party: `Introdu un nume de 1 până la ${partyNameLimit} de caractere și alege între 1 și ${partySeatsLimit} de locuri.`,
       partyName: UI.ro.guestList.renameInvalid(partyNameLimit),
       partyMissing: 'Grupul nu mai există pe lista de invitați.',
@@ -882,7 +1289,7 @@ export function apiMessages(
       replyAttached: 'Acest răspuns este deja asociat unui alt grup.',
       personalLink: UI.ro.personal.unavailable,
       partyLinkChanged: 'Linkul personal s-a schimbat. Verifică linkul actual.',
-      partyReply: `Alege un răspuns și între 1 și ${partySeatsLimit} de locuri dacă participi. Nota poate avea cel mult ${replyNoteLimit} de caractere. O invitație cu momente are nevoie de un răspuns pentru fiecare moment. O invitație cu meniu are nevoie de numărul de persoane pentru fiecare fel de meniu, cu un total egal cu numărul de locuri.`,
+      partyReply: `Alege un răspuns și între 1 și ${partySeatsLimit} de locuri dacă participi. Nota poate avea cel mult ${replyNoteLimit} de caractere. O invitație cu momente are nevoie de un răspuns pentru fiecare moment. O invitație cu meniu are nevoie de numărul de persoane pentru fiecare fel de meniu, cu un total egal cu numărul de locuri. Un răspuns la o întrebare a gazdei poate avea cel mult ${replyAnswerLimit} de caractere.`,
       partySeats: `Introdu un număr de locuri între 0 și ${partySeatsLimit}.`,
       partyMeals: 'Introdu numărul de persoane pentru fiecare fel de meniu, cu un total egal cu numărul de locuri.',
       partySeatsBySubEvent: UI.ro.subEventReplies.seatsBySubEvent,
@@ -894,6 +1301,23 @@ export function apiMessages(
       tableMode: 'Mesele sunt disponibile doar pentru invitațiile cu listă de invitați.',
       tableMissing: 'Masa nu mai este disponibilă.',
       tableChanged: 'Masa a fost modificată. Verifică detaliile actuale.',
+      origin: 'Această cerere nu vine de pe o pagină Petalpost. Reîncarcă pagina și încearcă din nou.',
+      email: 'Introdu o adresă de email validă.',
+      passwordLength: `Alege o parolă de ${passwordMin} până la ${passwordMax} de caractere.`,
+      commonPassword: 'Această parolă este printre cele mai folosite. Alege alta.',
+      signUpLimit: `Această conexiune a creat deja ${signUpsPerDay} conturi azi. Încearcă din nou mâine.`,
+      signIn: 'Adresa de email sau parola nu este corectă.',
+      signInWait: 'Prea multe încercări greșite. Așteaptă puțin și încearcă din nou.',
+      signedOut: 'Nu ești conectat. Conectează-te și încearcă din nou.',
+      verifyLink: 'Acest link de confirmare a expirat sau a fost deja folosit. Conectează-te și cere un link nou.',
+      alreadyVerified: 'Această adresă de email este deja confirmată.',
+      resendLimit: 'Ai cerut deja mai multe linkuri noi azi. Încearcă din nou mâine.',
+      mail: 'Emailul nu a putut fi trimis. Încearcă din nou peste un minut.',
+      resetLink: 'Acest link de resetare a expirat sau a fost deja folosit. Cere unul nou.',
+      password: 'Parola nu este corectă.',
+      emailTaken: 'Această adresă de email are deja un cont Petalpost.',
+      draftMissing: 'Această ciornă nu mai există. Este posibil să fi fost publicată sau ștearsă.',
+      draftLimit: `Ai deja ${draftsLimit} de ciorne. Publică sau șterge una din Invitațiile mele și încearcă din nou.`,
     };
   }
   return {
@@ -907,24 +1331,33 @@ export function apiMessages(
     version: 'The version must be a positive whole number.',
     invite: 'The invitation has fields that are missing, too long or not allowed.',
     guestListDate: UI.en.editor.guestListDate,
-    reply: `Enter a name of up to ${replyNameLimit} characters, an answer, and a party size from 1 to ${partySizeLimit} when attending. A note can have up to ${replyNoteLimit} characters. An invitation with parts needs an answer for each part. An invitation with a menu needs the number of people for each menu option, adding up to the party size.`,
+    reply: `Enter a name of up to ${replyNameLimit} characters, an answer, and a party size from 1 to ${partySizeLimit} when attending. A note can have up to ${replyNoteLimit} characters. An invitation with parts needs an answer for each part. An invitation with a menu needs the number of people for each menu option, adding up to the party size. An answer to a question from the host can have up to ${replyAnswerLimit} characters.`,
     eventMissing: 'This invitation does not exist. It may have been deleted.',
     eventEnded: 'This invitation has ended.',
     replyMissing: 'This reply does not exist. It may have been withdrawn or deleted with the invitation.',
+    wishMissing: 'This wish is no longer available.',
+    wishInvalid: `Enter a name of up to ${wishes.name} characters and a wish of up to ${wishes.text} characters.`,
+    wishBrowserLimit: `You have already sent ${wishes.perBrowser} wishes from this browser for this invitation.`,
+    wishIpLimit: 'This connection has sent too many wishes today. Try again tomorrow.',
+    replyIpLimit: 'This connection has sent too many replies to this invitation today. Try again tomorrow.',
+    wishChanged: 'This wish was already sent. Try again to send a new one.',
+    verifyCoHost: 'Verify your email address to accept the co-host invite.',
+    coHostInviteMissing: 'This co-host invite link has expired, has been used or has been revoked.',
+    coHostAlreadyOwner: 'You already own this invitation.',
     eventForbidden: 'This link does not give access to this invitation.',
     replyForbidden: 'This link does not give access to this reply.',
     eventChanged:
       'This invitation changed in another browser since you last published. Publishing again replaces those changes.',
     replyChanged: 'This reply changed in another browser. The latest answer is shown.',
-    dailyEvents: `This connection has published ${dailyEvents} invitations today. Try again tomorrow.`,
+    dailyEvents: `You have published ${dailyEvents} invitations today. Try again tomorrow.`,
+    verifyFirst: 'Confirm your email address before you publish your first invitation.',
+    verifyClaim: 'Confirm your email address before you add this invitation to your account.',
+    claimOwned:
+      'This management link no longer works, because the invitation belongs to an account. Sign in with that account to open it.',
     eventFull: `This invitation already has ${eventResponses} replies, the most it can take.`,
     guestListReply: 'This invitation takes replies only through the personal links the host sends.',
     replyLinkUnavailable: UI.en.guest.replyLinkUnavailable,
     modeHasParties: 'You cannot switch back to the open mode once parties exist on the guest list.',
-    signInExpired: 'The passkey sign-in has expired. Use "Find my invitations" on the home page again.',
-    passkey: 'The passkey could not be checked. Try again.',
-    passkeyMissing: 'This passkey no longer opens an invitation. The invitation may have been deleted.',
-    eventPasskeys: `This invitation already has ${eventPasskeys} passkeys, the most it can take.`,
     party: `Enter a name of 1 to ${partyNameLimit} characters and choose between 1 and ${partySeatsLimit} seats.`,
     partyName: UI.en.guestList.renameInvalid(partyNameLimit),
     partyMissing: 'The party is no longer on the guest list.',
@@ -937,7 +1370,7 @@ export function apiMessages(
     replyAttached: 'This reply is already attached to another party.',
     personalLink: UI.en.personal.unavailable,
     partyLinkChanged: 'The personal link changed. Check the current link.',
-    partyReply: `Choose an answer and between 1 and ${partySeatsLimit} seats when attending. A note can have up to ${replyNoteLimit} characters. An invitation with parts needs an answer for each part. An invitation with a menu needs the number of people for each menu option, adding up to the seats.`,
+    partyReply: `Choose an answer and between 1 and ${partySeatsLimit} seats when attending. A note can have up to ${replyNoteLimit} characters. An invitation with parts needs an answer for each part. An invitation with a menu needs the number of people for each menu option, adding up to the seats. An answer to a question from the host can have up to ${replyAnswerLimit} characters.`,
     partySeats: `Enter a number of seats from 0 to ${partySeatsLimit}.`,
     partyMeals: 'Enter the number of people for each menu option, adding up to the seats.',
     partySeatsBySubEvent: UI.en.subEventReplies.seatsBySubEvent,
@@ -949,5 +1382,22 @@ export function apiMessages(
     tableMode: 'Tables are available only for guest-list invitations.',
     tableMissing: 'The table is no longer available.',
     tableChanged: 'The table changed. Check its current details.',
+    origin: 'This request did not come from a Petalpost page. Reload the page and try again.',
+    email: 'Enter a valid email address.',
+    passwordLength: `Choose a password of ${passwordMin} to ${passwordMax} characters.`,
+    commonPassword: 'This password is one of the most common passwords. Choose another one.',
+    signUpLimit: `This connection has created ${signUpsPerDay} accounts today. Try again tomorrow.`,
+    signIn: 'The email address or the password is wrong.',
+    signInWait: 'Too many failed sign-ins. Wait a moment and try again.',
+    signedOut: 'You are signed out. Sign in and try again.',
+    verifyLink: 'This confirmation link has expired or was already used. Sign in and ask for a new one.',
+    alreadyVerified: 'This email address is already confirmed.',
+    resendLimit: 'You have asked for several new links today. Try again tomorrow.',
+    mail: 'The email could not be sent. Try again in a minute.',
+    resetLink: 'This reset link has expired or was already used. Ask for a new one.',
+    password: 'The password is wrong.',
+    emailTaken: 'This email address already has a Petalpost account.',
+    draftMissing: 'This draft no longer exists. It may have been published or deleted.',
+    draftLimit: `You already have ${draftsLimit} drafts. Publish or delete one in My invitations and try again.`,
   };
 }

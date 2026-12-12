@@ -3,7 +3,11 @@
 // directory listing and 404.html with status 404 for anything else, and never a file or directory whose name starts
 // with a dot.
 // /api paths go to createApi and /e paths go to createEventPage over PGlite after migrate. PGlite runs in memory with
-// --memory and in .pglite/ otherwise.
+// --memory and in .pglite/ otherwise. Account emails go to a capture outbox of server/mail.js instead of Brevo, and
+// GET OUTBOX_PATH answers {messages: [{to, subject, text, sentAt}]} with every email since the server started, so a
+// developer and the browser checks open their links. POST LEGACY_PATH with {id} removes the owner and the link key of
+// that invitation, as an invitation published before accounts has neither, so a developer and the browser checks
+// open its management link; it answers 204. Production has neither path.
 // startServer resolves {url, close} once it listens; check-site.js compares its answers with production.
 // On a port that another program holds, startServer closes the database and rejects with code EADDRINUSE and a
 // message that names the port and PORT_ENV. The command prints that message and exits with status 1.
@@ -16,6 +20,7 @@ import { parseArgs } from 'node:util';
 import { PGlite } from '@electric-sql/pglite';
 import { createApi } from '../server/api.js';
 import { createEventPage } from '../server/event-page.js';
+import { createOutbox, OUTBOX_PATH } from '../server/mail.js';
 import { migrate } from '../server/migrate.js';
 import { PORT_ENV } from './browser-port.js';
 import { SITE } from './build.js';
@@ -78,11 +83,18 @@ async function toRequest(req, url) {
   return new Request(url, { method: req.method, headers, body });
 }
 
-/** @param {{port: number, memory?: boolean, dailyEvents?: number}} options */
-export async function startServer({ port, memory = false, dailyEvents }) {
+export const LEGACY_PATH = '/api/legacy-invitation';
+
+/** @param {{port: number, memory?: boolean, dailyEvents?: number, signUpsPerDay?: number}} options */
+export async function startServer({ port, memory = false, dailyEvents, signUpsPerDay }) {
   const db = memory ? new PGlite() : new PGlite(join(root, '.pglite'));
   await migrate(db);
-  const api = createApi(db, dailyEvents ? { dailyEvents } : undefined);
+  const outbox = createOutbox();
+  const api = createApi(db, {
+    mailer: outbox,
+    ...(dailyEvents ? { dailyEvents } : {}),
+    ...(signUpsPerDay ? { signUpsPerDay } : {}),
+  });
   const eventPage = createEventPage(db);
 
   const server = createServer(async (req, res) => {
@@ -91,6 +103,18 @@ export async function startServer({ port, memory = false, dailyEvents }) {
     const headers = {};
     for (const rule of RULES.filter((r) => r.pattern.test(url.pathname))) {
       for (const { key, value } of rule.headers) headers[key] = value;
+    }
+    if (url.pathname === OUTBOX_PATH && req.method === 'GET') {
+      res.writeHead(200, { ...headers, 'content-type': TYPES['.json'], 'cache-control': 'no-store' });
+      res.end(JSON.stringify({ messages: outbox.messages }));
+      return;
+    }
+    if (url.pathname === LEGACY_PATH && req.method === 'POST') {
+      const { id } = JSON.parse(Buffer.concat(await Array.fromAsync(req)).toString());
+      await db.query('update events set owner_id = null, link_key = null where id = $1', [id]);
+      res.writeHead(204, { ...headers, 'cache-control': 'no-store' });
+      res.end();
+      return;
     }
     const isEventPage = url.pathname.startsWith('/e/') || url.pathname.startsWith('/ro/e/');
     if (url.pathname.startsWith('/api/') || isEventPage) {
@@ -145,11 +169,22 @@ export async function startServer({ port, memory = false, dailyEvents }) {
 
 if (import.meta.main) {
   const { values } = parseArgs({
-    options: { port: { type: 'string' }, memory: { type: 'boolean' }, 'daily-events': { type: 'string' } },
+    options: {
+      port: { type: 'string' },
+      memory: { type: 'boolean' },
+      'daily-events': { type: 'string' },
+      'sign-ups': { type: 'string' },
+    },
   });
   const dailyEvents = values['daily-events'] ? Number(values['daily-events']) : undefined;
+  const signUpsPerDay = values['sign-ups'] ? Number(values['sign-ups']) : undefined;
   try {
-    const { url } = await startServer({ port: Number(values.port ?? 3000), memory: values.memory, dailyEvents });
+    const { url } = await startServer({
+      port: Number(values.port ?? 3000),
+      memory: values.memory,
+      dailyEvents,
+      signUpsPerDay,
+    });
     console.log(`Petalpost at ${url}`);
   } catch (error) {
     if (error.code !== 'EADDRINUSE') throw error;

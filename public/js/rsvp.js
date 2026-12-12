@@ -3,17 +3,19 @@
 
 const isRomanian = (lang) => typeof lang === 'string' && lang.toLowerCase().startsWith('ro');
 
-export const REPLY_LIMITS = { name: 80, partySize: 10, note: 300 };
+export const REPLY_LIMITS = { name: 80, partySize: 10, questionAnswer: 100, note: 300 };
 export const PARTY_LIMITS = { name: REPLY_LIMITS.name, seats: 20, count: 300 };
 export const API_BODY_LIMIT = 8 * 1024;
 
 // Ids are 16 random bytes and secrets 32, both base64url without padding.
 export const ID_PATTERN = /^[A-Za-z0-9_-]{22}$/;
 export const SECRET_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+export const WISH_LIMITS = { name: 80, text: 280, perBrowser: 3 };
 
 // The fields of a reply, in the order the reply form shows them. A reply to an invitation with sub-events has
 // answers in place of attending and partySize, and an attending reply to an invitation with menu options has meals.
-export const REPLY_FIELDS = ['name', 'attending', 'partySize', 'answers', 'meals', 'note'];
+// A reply to an invitation with custom questions may have questionAnswers.
+export const REPLY_FIELDS = ['name', 'attending', 'partySize', 'answers', 'meals', 'questionAnswers', 'note'];
 
 // An attending party has 1 to limit people, and a declined answer has a party size of exactly 0. Without a valid
 // attending, the party size only has to be a whole number.
@@ -46,9 +48,28 @@ const validMeals = (meals, ids, people) =>
   ids.every((id) => Object.hasOwn(meals, id) && Number.isInteger(meals[id]) && meals[id] >= 0) &&
   ids.reduce((sum, id) => sum + meals[id], 0) === people;
 
+// The trimmed answers of questionAnswers to the custom question ids, in ids order, without the empty ones, or null
+// when invalid. Missing answers count as none. Each answer is a string of at most REPLY_LIMITS.questionAnswer code
+// points without control characters. A key that names no question in ids, such as the answer to a question the host
+// removed after the page loaded, is dropped unchecked.
+function makeQuestionAnswers(questionAnswers, ids) {
+  if (questionAnswers === undefined || questionAnswers === null) return {};
+  if (typeof questionAnswers !== 'object' || Array.isArray(questionAnswers)) return null;
+  const keptAnswers = [];
+  for (const id of ids) {
+    if (!Object.hasOwn(questionAnswers, id)) continue;
+    const value = questionAnswers[id];
+    if (typeof value !== 'string') return null;
+    const text = value.trim();
+    if ([...text].length > REPLY_LIMITS.questionAnswer || /\p{Cc}/u.test(text)) return null;
+    if (text) keptAnswers.push([id, text]);
+  }
+  return Object.fromEntries(keptAnswers);
+}
+
 // The only constructor for a reply, which also validates it: untrusted {name, attending, partySize, answers, meals,
-// note} becomes {reply, invalid}. reply is the valid {name, attending, partySize, answers?, meals?, note}, or null when
-// invalid lists
+// questionAnswers, note} becomes {reply, invalid}. reply is the valid {name, attending, partySize, answers?, meals?,
+// questionAnswers?, note}, or null when invalid lists
 // the invalid fields in REPLY_FIELDS order. The name is trimmed and holds 1 to 80 code points without control
 // characters. The note is optional and defaults to empty. It is trimmed, its line breaks become \n, and it holds at
 // most 300 code points without control characters other than \n.
@@ -62,8 +83,23 @@ const validMeals = (meals, ids, people) =>
 // key, to a whole count of 0 or more, and the counts add up to the reply's party size. A declining reply has no meals
 // key, whatever the source holds. meals is checked only once the answer and party size are valid. Without menuIds the
 // reply has no meals key.
-export function makeReply(source, { partySizeLimit = REPLY_LIMITS.partySize, subEventIds = [], menuIds = [] } = {}) {
-  const { name, attending, partySize, answers, meals, note = '' } = source && typeof source === 'object' ? source : {};
+// With questionIds, the ids of the invitation's custom questions, source.questionAnswers optionally maps some of them
+// to an answer of at most 100 code points, as makeQuestionAnswers checks, whether or not the reply attends. The reply
+// keeps the answers that are not empty, and has no questionAnswers key without any. Without questionIds the reply has
+// no questionAnswers key.
+export function makeReply(
+  source,
+  { partySizeLimit = REPLY_LIMITS.partySize, subEventIds = [], menuIds = [], questionIds = [] } = {},
+) {
+  const {
+    name,
+    attending,
+    partySize,
+    answers,
+    meals,
+    questionAnswers,
+    note = '',
+  } = source && typeof source === 'object' ? source : {};
   const trimmed = typeof name === 'string' ? name.trim() : '';
   const length = [...trimmed].length;
   const noteText = typeof note === 'string' ? note.replace(/\r\n?/g, '\n').trim() : '';
@@ -74,6 +110,7 @@ export function makeReply(source, { partySizeLimit = REPLY_LIMITS.partySize, sub
     partySize: !bySubEvent && invalidPartySize(attending, partySize, partySizeLimit),
     answers: bySubEvent && !validAnswers(answers, subEventIds, partySizeLimit),
     meals: false,
+    questionAnswers: false,
     note: typeof note !== 'string' || [...noteText].length > REPLY_LIMITS.note || /(?!\n)\p{Cc}/u.test(noteText),
   };
   const answersById =
@@ -85,6 +122,8 @@ export function makeReply(source, { partySizeLimit = REPLY_LIMITS.partySize, sub
   const peopleCovered = answersById ? Math.max(...subEventIds.map((id) => answersById[id].partySize)) : partySize;
   const hasMeals = menuIds.length > 0 && !isInvalid.attending && !isInvalid.partySize && peopleCovered > 0;
   isInvalid.meals = hasMeals && !isInvalid.answers && !validMeals(meals, menuIds, peopleCovered);
+  const questionAnswerTexts = questionIds.length ? makeQuestionAnswers(questionAnswers, questionIds) : {};
+  isInvalid.questionAnswers = questionAnswerTexts === null;
   const invalid = REPLY_FIELDS.filter((field) => isInvalid[field]);
   if (invalid.length) return { reply: null, invalid };
   return {
@@ -94,6 +133,7 @@ export function makeReply(source, { partySizeLimit = REPLY_LIMITS.partySize, sub
       partySize: peopleCovered,
       ...(answersById ? { answers: answersById } : {}),
       ...(hasMeals ? { meals: Object.fromEntries(menuIds.map((id) => [id, meals[id]])) } : {}),
+      ...(Object.keys(questionAnswerTexts).length ? { questionAnswers: questionAnswerTexts } : {}),
       note: noteText,
     },
     invalid,
@@ -166,15 +206,8 @@ export const editorPage = (origin, lang = 'en') =>
 // readCredential(hash, 'r=') reads the response edit link back.
 export const responseLink = (origin, eventId, responseId, secret, lang = 'en') =>
   `${origin}${isRomanian(lang) ? '/ro' : ''}/e/${eventId}#r=${responseId}.${secret}`;
-// readCredential(hash, '') reads the management link back.
-export const manageLink = (origin, id, secret, lang = 'en') =>
-  `${origin}${isRomanian(lang) ? '/ro/manage.html' : '/manage.html'}#${id}.${secret}`;
-// A passkey sign-in opens the management page with its access token in place of the secret.
-// readCredential(hash, 't=') reads it back.
-export const signedInLink = (origin, id, token, lang = 'en') =>
-  `${origin}${isRomanian(lang) ? '/ro/manage.html' : '/manage.html'}#t=${id}.${token}`;
 
-// The tracker reconstructs the party's link from its management secret without reading any secret from the API.
+// The tracker builds the party's link from the personal secret that the tracker read returns.
 export const personalLink = (url, id, secret) => `${url}#p=${id}.${secret}`;
 
 // A party's tracker status: 'replied' when it has a reply, 'opened' after a personal link load, or 'notOpened'.
@@ -202,8 +235,8 @@ export async function partyLinkSecret(parentSecret, partyId, purpose, generation
 }
 
 // A private link fragment #<prefix><id>.<secret> gives {id, secret}, or null when it is incomplete or malformed.
-// Prefixes are '' for management, 't=' for passkey sign-in, 'r=' for reply edit, 'p=' for personal and 'v=' for view
-// links.
+// Prefixes are '' for the management link of an invitation from before accounts, 'r=' for reply edit, 'p=' for
+// personal, 'v=' for view links and 'co-host=' for co-host invites.
 export function readCredential(hash, prefix) {
   if (!hash.startsWith(`#${prefix}`)) return null;
   const [id, secret, ...rest] = hash.slice(prefix.length + 1).split('.');

@@ -130,6 +130,13 @@ export const eventDate = (data) =>
     .sort()
     .at(-1) || data.date;
 
+// True when the event date of data, a record from makeInviteData, is before today in Europe/Bucharest time. An
+// invitation without a date is never past.
+export function isPastEvent(data, now = new Date()) {
+  const date = eventDate(data);
+  return isValidDate(date) && date < bucharestDate(now);
+}
+
 // What the tracker of a guest-list invitation shows as due. d: the invitation record, whose RSVP deadline and
 // eventDate count; pending: the parties without a reply. Returns {deadline, deletion}. deadline is null or {left,
 // nudge}, where left is a countdown() result and nudge is true in the last DEADLINE_NUDGE_DAYS days while a party has

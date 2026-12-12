@@ -1,55 +1,85 @@
-// Edits the guest list and renders its parties, replies, earlier unattached replies, totals and personal links.
+// Edits the guest list and renders its parties, replies, earlier unattached replies, totals and personal links, with
+// the search, status and sub-event filters and the CSV import of ./guest-import.js.
 // All mutations run through page.runAction so writes serialize across every tracker section. Party personal links are
 // pre-derived once per load by manage.js on party.links, and preview view links are derived lazily on click.
 import { guestListCsv, guestListCsvName } from '../csv.js';
-import { normalizePartySearch, partyMatches, partySubEventTally, partyTotals, validPartyName } from '../guest-list.js';
+import {
+  normalizePartySearch,
+  PARTY_FILTERS,
+  partyReplyKind,
+  partyMatches,
+  partySubEventTally,
+  validPartyName,
+} from '../guest-list.js';
 import { UI } from '../i18n.js';
-import { menuLabels, personalMessage, subEventLabels, whatsappUrl } from '../invite.js';
+import { menuLabels, personalMessage, questionLabels, subEventLabels, whatsappUrl } from '../invite.js';
+import { staggerInto } from '../motion.js';
 import { createMealFields, createReplyFields } from '../reply-fields.js';
-import { mealLine } from '../reply-format.js';
+import { replyTotals } from '../overview.js';
+import { mealLine, questionLines } from '../reply-format.js';
 import { PARTY_LIMITS, partyStatus } from '../rsvp.js';
 import { applyBatchResult, prepareBatch } from './batch-parties.js';
 import { downloadCsv } from './download.js';
+import { initImport } from './guest-import.js';
 import { answerList, answerTotals, mealTotals } from './reply-summary.js';
-import { partyHandle, tablePicker } from './seating.js';
 import { renderTotals } from './totals.js';
 
 let loadedParties = [];
 let loadedLabels = [];
 let loadedMenu = [];
+let loadedQuestions = [];
 let rows = [];
+let refreshImport = () => {};
+
+// A span of untrusted text, such as a guest's answer.
+function textSpan(text) {
+  const span = document.createElement('span');
+  span.textContent = text;
+  return span;
+}
 
 const setStatus = (message) => {
   document.getElementById('partyStatus').textContent = message;
 };
 
-function filterRows() {
+// Shows the rows that match the search, the status chip and the sub-event picker, and counts the parties of each
+// status chip under the search and the sub-event picker. With slide, the rows shown after the change slide into
+// place, ROW_STAGGER ms apart.
+function filterRows(slide = false) {
   const search = /** @type {HTMLInputElement} */ (document.getElementById('partySearch'));
-  const filter = /** @type {HTMLSelectElement} */ (document.getElementById('partyFilter'));
+  const status = /** @type {HTMLInputElement} */ (document.querySelector('#partyFilter input:checked'));
+  const subEvent = /** @type {HTMLSelectElement} */ (document.getElementById('partySubEvent'));
   const query = normalizePartySearch(search.value);
-  let matches = 0;
-  for (const { party, row } of rows) {
-    row.hidden = !partyMatches(party, query, filter.value);
-    if (!row.hidden) matches++;
+  const tops = new Map(
+    slide ? rows.filter(({ row }) => !row.hidden).map(({ row }) => [row, row.getBoundingClientRect().top]) : [],
+  );
+  for (const { party, row } of rows) row.hidden = !partyMatches(party, query, status.value, subEvent.value);
+  for (const filter of PARTY_FILTERS) {
+    const count = loadedParties.filter((party) => partyMatches(party, query, filter, subEvent.value)).length;
+    document.querySelector(`#partyFilter [data-count="${filter}"]`).textContent = String(count);
   }
+  const shown = rows.filter(({ row }) => !row.hidden).map(({ row }) => row);
   document.getElementById('noParties').hidden = rows.length > 0;
-  document.getElementById('noMatchingParties').hidden = rows.length === 0 || matches > 0;
+  document.getElementById('noMatchingParties').hidden = rows.length === 0 || shown.length > 0;
+  if (slide) staggerInto(shown, tops);
 }
 
 function init(page) {
-  const { client, cred, lang, load, signedIn, runAction } = page;
+  const { client, cred, lang, load, runAction } = page;
   const form = /** @type {HTMLFormElement} */ (document.getElementById('addParty'));
   document.getElementById('refreshParties').addEventListener('click', load);
-  document.getElementById('partySearch').addEventListener('input', filterRows);
-  document.getElementById('partyFilter').addEventListener('change', filterRows);
+  for (const id of ['partySearch', 'partyFilter', 'partySubEvent']) {
+    document.getElementById(id).addEventListener(id === 'partySearch' ? 'input' : 'change', () => filterRows(true));
+  }
   document.getElementById('downloadGuestList').addEventListener('click', () => {
-    downloadCsv(guestListCsv(loadedParties, lang, loadedLabels, loadedMenu), guestListCsvName(lang, new Date()));
+    downloadCsv(
+      guestListCsv(loadedParties, lang, loadedLabels, loadedMenu, loadedQuestions),
+      guestListCsvName(lang, new Date()),
+    );
   });
-  form.hidden = signedIn;
-  document.getElementById('partyManagementLinkRequired').hidden = !signedIn;
-  if (signedIn) return;
 
   const words = UI[lang].guestList;
+  refreshImport = initImport(page, setStatus, () => loadedParties);
   const namesInput = /** @type {HTMLTextAreaElement} */ (document.getElementById('partyName'));
   const seats = /** @type {HTMLInputElement} */ (document.getElementById('defaultSeats'));
   const language = /** @type {HTMLSelectElement} */ (document.getElementById('partyLang'));
@@ -199,7 +229,7 @@ function seatEditor(party, { client, cred, lang, runAction }, menu, words) {
   return form;
 }
 
-function buildHostReplyForm(party, { client, cred, lang, runAction }, labels, menu, words) {
+function buildHostReplyForm(party, { client, cred, lang, runAction }, labels, menu, questions, words) {
   const form = document.createElement('form');
   form.hidden = true;
   form.autocomplete = 'off';
@@ -209,6 +239,7 @@ function buildHostReplyForm(party, { client, cred, lang, runAction }, labels, me
     limit: PARTY_LIMITS.seats,
     subEvents: labels,
     menu,
+    questions,
     prefix: `host-${party.id}`,
     answerPrefix: `hostAnswer-${party.id}`,
     mealPrefix: `hostMeals-${party.id}`,
@@ -326,25 +357,40 @@ function personalLinkControls(party, invite, words, linkControls) {
   return controls;
 }
 
-function renderParty(party, tables, page, invite, words) {
-  const { client, cred, lang, signedIn, formatTime, runAction } = page;
+function renderParty(party, page, invite, words) {
+  const { client, cred, lang, formatTime, runAction } = page;
   const allLabels = subEventLabels(invite, lang);
   const labels = allLabels.filter(({ id }) => party.subEvents.includes(id));
   const menu = menuLabels(invite, lang);
+  const questions = questionLabels(invite, lang);
   const row = document.createElement('li');
-  row.className = 'reply';
+  row.className = 'reply party';
   const name = document.createElement('strong');
   name.textContent = party.name;
-  partyHandle(name, party);
   const language = document.createElement('span');
   language.textContent = words.language[party.lang];
   const seats = document.createElement('span');
   seats.textContent = words.defaultSeats(party.defaultSeats);
   const reply = document.createElement('span');
+  reply.className = `status-pill is-${partyReplyKind(party)}`;
   reply.textContent = party.reply
     ? words.answer(party.reply.attending, party.reply.partySize)
     : words[partyStatus(party)];
-  row.append(name, language, seats, reply);
+  const summary = document.createElement('div');
+  summary.className = 'party-summary';
+  summary.append(name, reply, seats, language);
+  if (labels.length) {
+    const chips = document.createElement('ul');
+    chips.className = 'party-chips';
+    chips.setAttribute('aria-label', `${UI[lang].subEventReplies.invitedTo} · ${party.name}`);
+    for (const label of labels) {
+      const chip = document.createElement('li');
+      chip.textContent = label.name;
+      chips.append(chip);
+    }
+    summary.append(chips);
+  }
+  row.append(summary);
   if (party.reply?.attending && party.reply.partySize > party.defaultSeats) {
     const over = document.createElement('span');
     over.className = 'over-seats';
@@ -358,6 +404,7 @@ function renderParty(party, tables, page, invite, words) {
     line.textContent = meals;
     row.append(line);
   }
+  row.append(...questionLines(questions, party.reply).map(textSpan));
   if (party.firstOpenedAt) {
     const opened = document.createElement('span');
     opened.textContent = `${words.firstOpened(formatTime(party.firstOpenedAt))} · ${words.lastOpened(formatTime(party.lastOpenedAt))}`;
@@ -387,43 +434,41 @@ function renderParty(party, tables, page, invite, words) {
         return result.ok ? { ...result, message: copy.invitedSaved } : result;
       },
     );
-    row.append(choice, hint, tablePicker(party, tables, page));
+    row.append(choice, hint);
   } else {
-    row.append(seatEditor(party, page, menu, words), tablePicker(party, tables, page));
+    row.append(seatEditor(party, page, menu, words));
   }
   const actions = document.createElement('div');
   row.append(actions);
   actions.className = 'reply-actions';
-  if (!signedIn) {
-    const linkControls = [];
-    const linkAction = (action, { label, confirm, done }) => {
-      const element = button(label, () => {
-        if (!window.confirm(confirm)) return;
-        return runAction({
-          controls: linkControls,
-          setStatus,
-          action: async () => {
-            const result = await client.changePartyLink(cred, party.id, action, party.linkGeneration);
-            return result.ok ? { ...result, message: done } : result;
-          },
-        });
+  const linkControls = [];
+  const linkAction = (action, { label, confirm, done }) => {
+    const element = button(label, () => {
+      if (!window.confirm(confirm)) return;
+      return runAction({
+        controls: linkControls,
+        setStatus,
+        action: async () => {
+          const result = await client.changePartyLink(cred, party.id, action, party.linkGeneration);
+          return result.ok ? { ...result, message: done } : result;
+        },
       });
-      linkControls.push(element);
-      actions.append(element);
-    };
-    if (!party.revoked && party.links) {
-      actions.before(personalLinkControls(party, invite, words, linkControls));
-      linkAction('revoke', { label: words.revoke, confirm: words.revokeConfirm, done: words.revoked });
-    }
-    linkAction('regenerate', { label: words.regenerate, confirm: words.regenerateConfirm, done: words.regenerated });
-    const editForm = buildHostReplyForm(party, page, labels, menu, words);
-    actions.append(
-      button(words.editReply, () => {
-        editForm.hidden = !editForm.hidden;
-      }),
-    );
-    row.append(editForm);
+    });
+    linkControls.push(element);
+    actions.append(element);
+  };
+  if (!party.revoked && party.links) {
+    actions.before(personalLinkControls(party, invite, words, linkControls));
+    linkAction('revoke', { label: words.revoke, confirm: words.revokeConfirm, done: words.revoked });
   }
+  linkAction('regenerate', { label: words.regenerate, confirm: words.regenerateConfirm, done: words.regenerated });
+  const editForm = buildHostReplyForm(party, page, labels, menu, questions, words);
+  actions.append(
+    button(words.editReply, () => {
+      editForm.hidden = !editForm.hidden;
+    }),
+  );
+  row.append(editForm);
   actions.append(
     button(words.rename, (element) => {
       const value = window.prompt(words.renamePrompt, party.name)?.trim();
@@ -444,7 +489,7 @@ function renderParty(party, tables, page, invite, words) {
 }
 
 // An earlier open-mode reply without a party, with a picker of parties without a reply to attach it to.
-function unattachedRow(reply, available, labels, menu, { client, cred, copy, lang, signedIn, runAction }, words) {
+function unattachedRow(reply, available, labels, menu, questions, { client, cred, copy, lang, runAction }, words) {
   const row = document.createElement('li');
   row.className = 'reply';
   const name = document.createElement('strong');
@@ -459,12 +504,12 @@ function unattachedRow(reply, available, labels, menu, { client, cred, copy, lan
     line.textContent = meals;
     row.append(line);
   }
+  row.append(...questionLines(questions, reply).map(textSpan));
   if (reply.note) {
     const note = document.createElement('p');
     note.textContent = reply.note;
     row.append(note);
   }
-  if (signedIn) return row;
   if (!available.length) {
     const hint = document.createElement('p');
     hint.className = 'hint';
@@ -498,21 +543,21 @@ function unattachedRow(reply, available, labels, menu, { client, cred, copy, lan
   return row;
 }
 
-function show({ parties, tables, invite, responses }, page) {
+function show(view, page) {
+  const { parties, invite, responses } = view;
   loadedParties = parties;
   const labels = subEventLabels(invite, page.lang);
   loadedLabels = labels;
   const menu = menuLabels(invite, page.lang);
   loadedMenu = menu;
+  const questions = questionLabels(invite, page.lang);
+  loadedQuestions = questions;
   const words = UI[page.lang].guestList;
-  rows = parties.map((party) => renderParty(party, tables, page, invite, words));
+  rows = parties.map((party) => renderParty(party, page, invite, words));
   renderBulkChoice(labels, page);
-  const { accepted, declined, pending } = partyTotals(parties, responses);
-  renderTotals(document.getElementById('partyTotals'), [
-    [accepted, words.acceptedSeats(accepted)],
-    [declined, words.declinedParties(declined)],
-    [pending, words.pendingParties(pending)],
-  ]);
+  renderSubEventPicker(labels);
+  refreshImport();
+  renderTotals(document.getElementById('partyTotals'), replyTotals(view, page.lang));
   const replies = [...parties.map((party) => party.reply).filter(Boolean), ...responses];
   const tallies = partySubEventTally(
     labels.map(({ id }) => id),
@@ -526,9 +571,22 @@ function show({ parties, tables, invite, responses }, page) {
   document.getElementById('unattachedReplies').hidden = responses.length === 0;
   document
     .getElementById('unattachedList')
-    .replaceChildren(...responses.map((reply) => unattachedRow(reply, available, labels, menu, page, words)));
+    .replaceChildren(
+      ...responses.map((reply) => unattachedRow(reply, available, labels, menu, questions, page, words)),
+    );
   document.getElementById('partyList').replaceChildren(...rows.map(({ row }) => row));
   filterRows();
+}
+
+// The sub-event picker of the filters, with Every part and each sub-event of labels. It keeps its choice across loads
+// while that sub-event exists, and it is hidden without sub-events.
+function renderSubEventPicker(labels) {
+  const picker = /** @type {HTMLSelectElement} */ (document.getElementById('partySubEvent'));
+  const chosen = picker.value;
+  const [every] = picker.options;
+  picker.replaceChildren(every, ...labels.map(({ id, name }) => new Option(name, id)));
+  picker.value = labels.some(({ id }) => id === chosen) ? chosen : 'all';
+  document.getElementById('partySubEventField').hidden = !labels.length;
 }
 
 // The picker that invites every party the search and filter show to the checked sub-events. It is hidden without

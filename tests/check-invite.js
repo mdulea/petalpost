@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as templates from '../public/js/templates.js';
 import * as invite from '../public/js/invite.js';
-import { UI, apiMessages, romanianBannerHref } from '../public/js/i18n.js';
+import * as envelope from '../public/js/envelope.js';
+import { ENVELOPE_LABELS, UI, apiMessages, romanianBannerHref } from '../public/js/i18n.js';
 
 const ctx = { ...templates, ...invite };
 
@@ -38,7 +39,6 @@ const fresh = (id) => ({ t: id, d: ctx.makeInviteData(ctx.getTemplate(id)) });
 for (const t of ctx.TEMPLATES) {
   check(`${t.id} defaults survive a share link`, ctx.openInvite({ hash: hashOf(ctx.shareLink(BASE, fresh(t.id))) }), {
     ...fresh(t.id),
-    photo: null,
     guest: false,
     sample: false,
     broken: false,
@@ -48,7 +48,7 @@ for (const t of ctx.TEMPLATES) {
 }
 const zoe = {
   t: 'birthday',
-  d: ctx.makeInviteData(ctx.getTemplate('birthday'), { message: 'Café, a piñata and 🎂', photoY: 20 }),
+  d: ctx.makeInviteData(ctx.getTemplate('birthday'), { message: 'Café, a piñata and 🎂' }),
 };
 const zoeLink = ctx.shareLink(BASE, zoe);
 check('a share link opens the guest view of the page', zoeLink.startsWith(`${BASE}?view=1#d=`), true);
@@ -64,7 +64,24 @@ check(
   [ctx.openInvite({ search: searchOf(ctx.editorUrl('wedding')) })].map((s) => [s.t, s.guest])[0],
   ['wedding', false],
 );
-check('a share link leaves out the photo position', ctx.openInvite({ hash: hashOf(zoeLink) }).d.photoY, 50);
+const styled = {
+  t: 'birthday',
+  d: ctx.makeInviteData(ctx.getTemplate('birthday'), {
+    styles: { title: { font: 'script', size: 2, color: 'accent' } },
+  }),
+};
+check('a share link keeps the text style', ctx.openInvite({ hash: hashOf(ctx.shareLink(BASE, styled)) }).d.styles, {
+  title: { font: 'script', size: 2, color: 'accent' },
+});
+const enveloped = {
+  t: 'birthday',
+  d: ctx.makeInviteData(ctx.getTemplate('birthday'), { envelope: { color: 'sage', emblem: 'initial' } }),
+};
+check(
+  'a share link keeps the envelope style',
+  ctx.openInvite({ hash: hashOf(ctx.shareLink(BASE, enveloped)) }).d.envelope,
+  { color: 'sage', emblem: 'initial' },
+);
 check(
   'a link made before this change still opens',
   ctx.openInvite({
@@ -73,7 +90,6 @@ check(
   {
     t: 'birthday',
     d: ctx.makeInviteData(ctx.getTemplate('birthday'), { title: 'Café piñata', accent: '#52704C' }),
-    photo: null,
     guest: false,
     sample: false,
     broken: false,
@@ -84,7 +100,6 @@ check(
 for (const bad of ['', '%%%', 'abc', 'bm90IGpzb24']) {
   check(`malformed hash "${bad}" opens a new invite`, ctx.openInvite({ hash: `#d=${bad}`, search: '?t=wedding' }), {
     ...fresh('wedding'),
-    photo: null,
     guest: false,
     sample: false,
     broken: false,
@@ -93,57 +108,36 @@ for (const bad of ['', '%%%', 'abc', 'bm90IGpzb24']) {
   });
 }
 const draft = JSON.stringify({ t: 'birthday', d: { title: 'Zoe turns 30' } });
-check(
-  'a share link wins over the stored draft and photo',
-  ctx.openInvite({ hash: hashOf(zoeLink), draft, photo: 'data:image/jpeg;base64,x' }),
-  { ...ctx.openInvite({ hash: hashOf(zoeLink) }) },
-);
-const switched = ctx.openInvite({ hash: '', draft, photo: 'data:image/jpeg;base64,x', search: '?t=graduation' });
+check('a share link wins over the stored draft', ctx.openInvite({ hash: hashOf(zoeLink), draft }), {
+  ...ctx.openInvite({ hash: hashOf(zoeLink) }),
+});
+const switched = ctx.openInvite({ hash: '', draft, search: '?t=graduation' });
 check(
   '?t= switches the stored draft and keeps its edits',
-  [switched.t, switched.d.title, switched.d.venue, switched.photo],
-  ['graduation', 'Zoe turns 30', 'The Okafor home', 'data:image/jpeg;base64,x'],
+  [switched.t, switched.d.title, switched.d.venue],
+  ['graduation', 'Zoe turns 30', 'The Okafor home'],
 );
 check('a stored draft reopens as the same record', ctx.openInvite({ draft: ctx.draftOf(zoe) }), {
   ...zoe,
-  photo: null,
   guest: false,
   sample: false,
   broken: false,
   event: null,
   publishedEvent: null,
 });
-for (const bad of [
-  'javascript:x',
-  "data:image/jpeg;base64,x');background:url('https://evil.test/",
-  'data:image/svg+xml;base64,PHN2Zz4',
-  'https://evil.test/a.jpg',
-]) {
-  check(
-    `a stored photo "${bad.slice(0, 24)}" that is not a JPEG or PNG data URL is dropped`,
-    ctx.openInvite({ photo: bad }).photo,
-    null,
-  );
-}
-check(
-  'a stored PNG data URL is kept',
-  ctx.openInvite({ photo: 'data:image/png;base64,iVBORw0KGgo=' }).photo,
-  'data:image/png;base64,iVBORw0KGgo=',
-);
 // A messaging app can cut a long share link; the guest must not see the sample or this browser's own draft as the
 // invite.
 const cut = hashOf(zoeLink).slice(0, 40);
 for (const hash of [cut, '#d=%%%', '']) {
   check(
-    `a guest link with hash "${hash.slice(0, 12)}" opens as broken, without the stored draft or photo`,
-    ctx.openInvite({ search: '?view=1', hash, draft, photo: 'data:image/jpeg;base64,x' }),
-    { ...fresh('birthday'), photo: null, guest: true, sample: false, broken: true, event: null, publishedEvent: null },
+    `a guest link with hash "${hash.slice(0, 12)}" opens as broken, without the stored draft`,
+    ctx.openInvite({ search: '?view=1', hash, draft }),
+    { ...fresh('birthday'), guest: true, sample: false, broken: true, event: null, publishedEvent: null },
   );
 }
 check('a share link opens as not broken', opened.broken, false);
 check('an unreadable draft opens a new invite for ?t=', ctx.openInvite({ hash: '', draft: '{', search: '?t=baby' }), {
   ...fresh('baby'),
-  photo: null,
   guest: false,
   sample: false,
   broken: false,
@@ -156,27 +150,62 @@ const birthday = ctx.getTemplate('birthday');
 check(
   'a draft with an impossible month retains the template date',
   ctx.openInvite({ draft: '{"t":"birthday","d":{"date":"2026-99-99","title":"Zoe turns 30"}}' }).d,
-  { ...birthday.defaults, title: 'Zoe turns 30', photoY: 50, accent: null, mode: 'open' },
+  { ...birthday.defaults, title: 'Zoe turns 30', accent: null, mode: 'open' },
 );
 check(
-  'a new record is the template sample with centered photo, default accent and the open mode',
+  'a new record is the template sample with the default accent, the open mode and no text style',
   ctx.makeInviteData(birthday),
   {
     ...birthday.defaults,
-    photoY: 50,
     accent: null,
     mode: 'open',
   },
 );
 check(
-  'a record keeps string fields, photoY and a known accent',
+  'a record keeps string fields and a known accent, and drops the photo position of an older draft',
   ctx.makeInviteData(birthday, { title: 'Zoe turns 30', photoY: '20', accent: '#52704C' }),
-  { ...birthday.defaults, title: 'Zoe turns 30', photoY: 20, accent: '#52704C', mode: 'open' },
+  { ...birthday.defaults, title: 'Zoe turns 30', accent: '#52704C', mode: 'open' },
 );
 check(
-  'a record drops non-string fields, bad photoY and unknown accents',
-  ctx.makeInviteData(birthday, { title: 7, photoY: 'top', accent: '#000000', extra: 'x' }),
-  { ...birthday.defaults, photoY: 50, accent: null, mode: 'open' },
+  'a record drops non-string fields and unknown accents',
+  ctx.makeInviteData(birthday, { title: 7, accent: '#000000', extra: 'x' }),
+  { ...birthday.defaults, accent: null, mode: 'open' },
+);
+check(
+  'a record keeps the known style properties of known text blocks and leaves out empty styles',
+  ctx.makeInviteData(birthday, {
+    styles: {
+      title: { font: 'script', size: '-1', color: 'accent' },
+      hosts: { font: 'comic', size: 3, color: '#000000' },
+      details: { size: 2, extra: 'x' },
+      footer: { font: 'serif' },
+    },
+  }).styles,
+  { title: { font: 'script', size: -1, color: 'accent' }, details: { size: 2 } },
+);
+check(
+  'a record without a valid style has no styles key',
+  [{ styles: { hosts: { font: 'comic' } } }, { styles: 'serif' }, { styles: null }].map((source) =>
+    Object.hasOwn(ctx.makeInviteData(birthday, source), 'styles'),
+  ),
+  [false, false, false],
+);
+check(
+  'a record keeps the known envelope style properties and has no envelope key without one',
+  [
+    { envelope: { color: 'forest', liner: 'plain', seal: 'bronze', emblem: 'heart', extra: 'x' } },
+    { envelope: { color: 'black', seal: 'rose' } },
+    { envelope: { color: 'black' } },
+    { envelope: 'cream' },
+    { envelope: null },
+  ].map((source) => ctx.makeInviteData(birthday, source).envelope),
+  [
+    { color: 'forest', liner: 'plain', seal: 'bronze', emblem: 'heart' },
+    { seal: 'rose' },
+    undefined,
+    undefined,
+    undefined,
+  ],
 );
 check(
   'a record keeps the guest-list mode and gives an unknown or missing mode the open mode',
@@ -190,7 +219,7 @@ check(
 );
 
 // Published records: readPublished takes exactly the text fields, the accent and an optional mode.
-const { photoY: _photoY, mode: _mode, ...publishedFields } = ctx.makeInviteData(birthday);
+const { mode: _mode, ...publishedFields } = ctx.makeInviteData(birthday);
 const published = (d) => ctx.readPublished({ t: 'birthday', d })?.d.mode ?? null;
 check(
   'a published record keeps its mode, and one without a mode gets the open mode',
@@ -210,6 +239,127 @@ check(
   ],
   [null, null, null],
 );
+const publishedStyles = (styles) => ctx.readPublished({ t: 'birthday', d: { ...publishedFields, styles } })?.d.styles;
+check(
+  'a published record keeps valid text styles, leaves out empty ones and refuses malformed ones',
+  [
+    publishedStyles({ title: { font: 'script', size: -2, color: 'ink' }, details: { size: 1 } }),
+    publishedStyles({}),
+    ...[
+      { footer: { font: 'serif' } },
+      { title: {} },
+      { title: { font: 'comic' } },
+      { title: { size: '1' } },
+      { title: { size: 3 } },
+      { title: { color: '#000000' } },
+      { title: { font: 'serif', weight: 700 } },
+      [],
+      'serif',
+    ].map((styles) => ctx.readPublished({ t: 'birthday', d: { ...publishedFields, styles } })),
+  ],
+  [{ title: { font: 'script', size: -2, color: 'ink' }, details: { size: 1 } }, undefined, ...Array(9).fill(null)],
+);
+const publishedEnvelope = (value) =>
+  ctx.readPublished({ t: 'birthday', d: { ...publishedFields, envelope: value } })?.d.envelope ?? null;
+check(
+  'a published record keeps a valid envelope style and refuses an empty or malformed one',
+  [
+    publishedEnvelope({ color: 'cream', liner: 'floral', seal: 'gold', emblem: 'leaf' }),
+    publishedEnvelope({ seal: 'burgundy' }),
+    ctx.readPublished({ t: 'birthday', d: publishedFields }).d.envelope,
+    ...[{}, { color: 'black' }, { seal: 'gold', size: 2 }, [], 'cream', null].map(publishedEnvelope),
+  ],
+  [
+    { color: 'cream', liner: 'floral', seal: 'gold', emblem: 'leaf' },
+    { seal: 'burgundy' },
+    undefined,
+    ...Array(6).fill(null),
+  ],
+);
+
+test('every template has a valid default envelope style in both languages', () => {
+  for (const lang of ['en', 'ro']) {
+    const list = ctx.templatesFor(lang);
+    assert.ok(list.length > 0);
+    for (const template of list) {
+      const style = envelope.templateEnvelope(template);
+      assert.deepEqual(Object.keys(style).sort(), Object.keys(envelope.ENVELOPE_STYLE).sort(), template.id);
+      for (const [property, value] of Object.entries(style)) {
+        assert.ok(envelope.ENVELOPE_STYLE[property].includes(value), `${template.id} ${property} ${value}`);
+      }
+    }
+  }
+  assert.equal(new Set([...ctx.templatesFor('en'), ...ctx.templatesFor('ro')].map((t) => t.id)).size, 45);
+});
+
+test('the envelope style puts each chosen property in place of the template default', () => {
+  const wedding = ctx.getTemplate('wedding');
+  const d = ctx.makeInviteData(wedding, { envelope: { liner: 'dots' } });
+  assert.deepEqual(envelope.envelopeStyle(wedding, d), { ...envelope.templateEnvelope(wedding), liner: 'dots' });
+  assert.deepEqual(envelope.envelopeStyle(wedding, ctx.makeInviteData(wedding)), envelope.templateEnvelope(wedding));
+});
+
+test('the envelope draws its paper, liner and seal, and the initial emblem stamps the escaped host initials', () => {
+  const style = { color: 'sage', liner: 'botanical', seal: 'burgundy', emblem: 'initial' };
+  const html = envelope.renderEnvelope(style, 'C&J');
+  assert.match(html, new RegExp(envelope.PAPER.sage));
+  assert.match(html, /url\(#env-liner-botanical\)/);
+  assert.match(html, new RegExp(envelope.WAX.burgundy));
+  assert.match(html, /class="seal-initials seal-initials-3"[^>]*>C&amp;J<\/text>/);
+  assert.match(envelope.renderSeal(style, 'É'), /seal-initials-1[^>]*>É<\/text>/);
+  assert.match(envelope.renderSeal(style, '<'), />&lt;<\/text>/);
+  assert.doesNotMatch(envelope.renderSeal(style, ''), /<text/);
+  assert.doesNotMatch(envelope.renderEnvelopeArt({ ...style, liner: 'plain' }), /<pattern/);
+  const closed = envelope.renderClosedEnvelope(style, 'AB');
+  assert.match(closed, /class="envelope envelope-closed"/);
+  assert.match(closed, /seal-initials-2[^>]*>AB<\/text>/);
+  for (const emblem of envelope.ENVELOPE_STYLE.emblem.filter((e) => e !== 'initial')) {
+    assert.match(envelope.renderSeal({ ...style, emblem }, ''), /<g fill="#FFF8EC"[^>]*>\s*<(path|g|ellipse)/, emblem);
+  }
+});
+
+test('the seal takes 1 to 3 characters of trimmed initials without control characters, and no template default', () => {
+  assert.deepEqual(
+    [' C&J ', 'M', 'ÉT', 'ABCD', '', '   ', 'A\u0007', 42, null].map((text) => envelope.sealInitials(text)),
+    ['C&J', 'M', 'ÉT', null, null, null, null, null, null],
+  );
+  const birthday = ctx.getTemplate('birthday');
+  assert.equal(envelope.initialsOf(ctx.makeInviteData(birthday)), '');
+  const d = ctx.makeInviteData(birthday, { envelope: { emblem: 'initial', initials: ' M&A ' } });
+  assert.deepEqual(d.envelope, { emblem: 'initial', initials: 'M&A' });
+  assert.equal(envelope.initialsOf(d), 'M&A');
+  assert.deepEqual(ctx.makeInviteData(birthday, { envelope: { initials: 'TOOLONG' } }).envelope, undefined);
+  for (const template of ctx.TEMPLATES) {
+    assert.ok(!Object.hasOwn(envelope.templateEnvelope(template), 'initials'), template.id);
+  }
+  const state = { t: 'birthday', d: ctx.makeInviteData(birthday) };
+  assert.equal(ctx.setEnvelope(state, 'initials', 'AB'), true);
+  assert.equal(state.d.envelope.initials, 'AB');
+  ctx.setEnvelope(state, 'initials', '');
+  assert.equal(state.d.envelope, undefined);
+  const read = (initials) => ctx.readPublished({ t: 'birthday', d: { ...publishedFields, envelope: { initials } } });
+  assert.deepEqual(read('AB')?.d.envelope, { initials: 'AB' });
+  assert.equal(read(' AB'), null);
+  assert.equal(read('ABCD'), null);
+});
+
+test('the sealed envelope draws its paper, liner and seal in two halves, and escapes its labels', () => {
+  const style = { color: 'rose', liner: 'floral', seal: 'burgundy', emblem: 'initial' };
+  const html = envelope.renderSealedEnvelope(style, 'E', { open: 'Open <it>', skip: 'Skip' });
+  for (const part of ['back', 'liner', 'pocket', 'flap', 'seal', 'open', 'skip']) {
+    assert.match(html, new RegExp(`class="opening-part opening-${part}[ "]`), part);
+  }
+  assert.equal(html.split(`fill="${envelope.PAPER.rose}"`).length - 1, 4);
+  assert.match(html, /url\(#opening-liner-back\)/);
+  assert.match(html, /url\(#opening-liner-flap\)/);
+  assert.equal(html.split('class="opening-seal-half"').length - 1, 2);
+  assert.equal(html.split(`fill="${envelope.WAX.burgundy}"`).length - 1, 2);
+  assert.match(html, />Open &lt;it&gt;</);
+  assert.doesNotMatch(
+    envelope.renderSealedEnvelope({ ...style, liner: 'plain' }, 'E', { open: '', skip: '' }),
+    /<pattern/,
+  );
+});
 
 const long = 'x'.repeat(500);
 check(
@@ -263,7 +413,7 @@ check(
   'a share link with month zero retains the template date',
   ctx.openInvite({ hash: '#d=eyJ0IjoiYmlydGhkYXkiLCJkIjp7ImRhdGUiOiIyMDI2LTAwLTAxIiwidGl0bGUiOiJab2UgdHVybnMgMzAifX0' })
     .d,
-  { ...birthday.defaults, title: 'Zoe turns 30', photoY: 50, accent: null, mode: 'open' },
+  { ...birthday.defaults, title: 'Zoe turns 30', accent: null, mode: 'open' },
 );
 check(
   'a share link with a cleared date and time keeps them empty',
@@ -300,11 +450,42 @@ check(
   [true, 'Zoe turns 30'],
 );
 check('clearing a field keeps it empty', [ctx.updateInvite(typed, 'venue', ''), typed.d.venue], [true, '']);
-check('the photo slider stores a number', [ctx.updateInvite(typed, 'photoY', '20'), typed.d.photoY], [true, 20]);
 check(
-  'a photo position outside the slider range stops at its end',
-  [-5, 500].map((photoY) => ctx.makeInviteData(birthday, { photoY }).photoY),
-  [0, 100],
+  'a style select sets one property of a text block and keeps the others',
+  [
+    ctx.setTextStyle(typed, 'title', 'font', 'script'),
+    ctx.setTextStyle(typed, 'title', 'size', '2'),
+    ctx.setTextStyle(typed, 'title', 'font', ''),
+    typed.d.styles,
+  ],
+  [true, true, true, { title: { size: 2 } }],
+);
+check(
+  'a style select for an unknown block or property changes nothing',
+  [
+    ctx.setTextStyle(typed, 'footer', 'font', 'serif'),
+    ctx.setTextStyle(typed, 'title', 'weight', '700'),
+    typed.d.styles,
+  ],
+  [false, false, { title: { size: 2 } }],
+);
+check(
+  'the template look of every property removes the styles key',
+  [ctx.setTextStyle(typed, 'title', 'size', ''), Object.hasOwn(typed.d, 'styles')],
+  [true, false],
+);
+check(
+  'an envelope choice sets one property, an empty value gives it back to the template, and an unknown one is refused',
+  [
+    ctx.setEnvelope(typed, 'seal', 'rose'),
+    ctx.setEnvelope(typed, 'liner', 'stripes'),
+    ctx.setEnvelope(typed, 'seal', ''),
+    ctx.setEnvelope(typed, 'ribbon', 'red'),
+    typed.d.envelope,
+    ctx.setEnvelope(typed, 'liner', ''),
+    Object.hasOwn(typed.d, 'envelope'),
+  ],
+  [true, true, true, false, { liner: 'stripes' }, true, false],
 );
 check(
   'a known accent is kept and the default accent is null',
@@ -318,23 +499,31 @@ check(
 );
 check(
   'an unknown field changes nothing',
-  [ctx.updateInvite(typed, 'photo', 'x'), typed.d.photo, typed.d.title],
+  [ctx.updateInvite(typed, 'photoY', '20'), typed.d.photoY, typed.d.title],
   [false, undefined, 'Zoe turns 30'],
 );
 
 const edited = {
   t: 'birthday',
-  d: ctx.makeInviteData(birthday, { title: 'Zoe turns 30', photoY: 20, accent: '#52704C', mode: 'guestList' }),
-  photo: 'data:image/jpeg;base64,x',
+  d: ctx.makeInviteData(birthday, {
+    title: 'Zoe turns 30',
+    accent: '#52704C',
+    mode: 'guestList',
+    styles: { title: { font: 'script' } },
+    envelope: { color: 'forest' },
+  }),
 };
 ctx.resetInvite(edited);
-check('reset restores the sample text, keeps the photo position, mode and photo, and clears the accent', edited, {
-  t: 'birthday',
-  d: { ...ctx.makeInviteData(birthday), photoY: 20, mode: 'guestList' },
-  photo: 'data:image/jpeg;base64,x',
-});
+check(
+  'reset restores the sample text, keeps the mode, and clears the accent, the text style and the envelope',
+  edited,
+  {
+    t: 'birthday',
+    d: { ...ctx.makeInviteData(birthday), mode: 'guestList' },
+  },
+);
 
-// Storage: the owner's draft and photo survive a reload; the guest view never writes.
+// Storage: the owner's draft survives a reload; the guest view never writes.
 // memory() has the localStorage shape and refuses values longer than limit, as a full localStorage does.
 const memory = (limit = Infinity) => {
   const items = new Map();
@@ -350,45 +539,58 @@ const memory = (limit = Infinity) => {
     },
   };
 };
-const owner = { ...ctx.openInvite({ hash: hashOf(zoeLink) }), guest: false, photo: null };
+const owner = { ...ctx.openInvite({ hash: hashOf(zoeLink) }), guest: false };
 const guestStore = memory();
 const guest = { ...owner, guest: true };
 ctx.saveDraft(guest, guestStore);
-check(
-  'the guest view writes nothing',
-  [await ctx.changePhoto(guest, 'data:image/jpeg;base64,x', guestStore), guestStore.items.size],
-  ['saved', 0],
-);
+check('the guest view writes nothing', guestStore.items.size, 0);
 const ownerStore = memory();
 ctx.saveDraft(owner, ownerStore);
-check(
-  'a JPEG data URL becomes the photo and survives a reload',
-  [
-    await ctx.changePhoto(owner, 'data:image/jpeg;base64,x', ownerStore),
-    owner.photo,
-    ctx.openInvite(ctx.storedInvite(ownerStore)),
-  ],
-  ['saved', 'data:image/jpeg;base64,x', owner],
-);
-check(
-  'the export of an empty canvas is refused and the photo stays',
-  [await ctx.changePhoto(owner, 'data:,', ownerStore), owner.photo, ctx.storedInvite(ownerStore).photo],
-  ['refused', 'data:image/jpeg;base64,x', 'data:image/jpeg;base64,x'],
-);
-const fullStore = memory(40);
-const full = { ...owner, photo: null };
-await ctx.changePhoto(full, 'data:image/jpeg;base64,x', fullStore);
-const big = `data:image/jpeg;base64,${'x'.repeat(40)}`;
-check(
-  'a photo that does not fit is shown but removes the stored one',
-  [await ctx.changePhoto(full, big, fullStore), full.photo, ctx.storedInvite(fullStore).photo],
-  ['unsaved', big, null],
-);
-check(
-  'removing the photo removes the stored one',
-  [await ctx.changePhoto(owner, null, ownerStore), owner.photo, ctx.storedInvite(ownerStore).photo],
-  ['saved', null, null],
-);
+check('the owner draft survives a reload', ctx.openInvite(ctx.storedInvite(ownerStore)), owner);
+
+// Copy wording to editor: a guide's wording replaces the draft's text and keeps everything else.
+const WORDING = {
+  eyebrow: 'Please join us for',
+  title: 'Lena and Omar',
+  hosts: 'With love',
+  message: 'Hi',
+  rsvp: 'Reply',
+};
+const DRAFT_ID = 'BBBBBBBBBBBBBBBBBBBBBB';
+// The editor address opens the copied draft by its id, so a signed-in editor, which moves the browser's draft to the
+// account under that id, opens it too.
+test("copied wording replaces the stored draft's text and keeps its id, template, details and colors", () => {
+  const store = memory();
+  const draft = { ...ctx.openInvite({ search: '?t=wedding' }), draftId: DRAFT_ID };
+  ctx.updateInvite(draft, 'venue', 'The Old Mill');
+  ctx.updateInvite(draft, 'accent', ctx.ACCENTS[1].hex);
+  ctx.saveDraft(draft, store);
+  assert.equal(ctx.copyWording(store, { ...WORDING, venue: 'Ignored' }, 'birthday'), `/editor.html?draft=${DRAFT_ID}`);
+  const opened = ctx.openInvite(ctx.storedInvite(store));
+  assert.equal(opened.t, 'wedding');
+  assert.equal(opened.draftId, DRAFT_ID);
+  assert.deepEqual(opened.d, { ...draft.d, ...WORDING });
+});
+
+test('copied wording without a draft starts the given template, in the page language', () => {
+  const store = memory();
+  const path = ctx.copyWording(store, { title: 'Nunta Elenei' }, 'cununie-verighete', 'ro');
+  const opened = ctx.openInvite({ ...ctx.storedInvite(store, 'ro'), lang: 'ro' });
+  assert.equal(path, `/ro/editor.html?draft=${opened.draftId}`);
+  assert.match(opened.draftId, /^[A-Za-z0-9_-]{22}$/);
+  assert.equal(opened.t, 'cununie-verighete');
+  assert.equal(opened.d.title, 'Nunta Elenei');
+  assert.equal(store.items.has('petalpost:draft'), false);
+});
+
+test('copied wording that storage refuses opens the editor with the draft after #d=', () => {
+  const path = ctx.copyWording(memory(0), WORDING, 'wedding');
+  assert.match(path, /^\/editor\.html#d=/);
+  const opened = ctx.openInvite({ hash: path.slice(path.indexOf('#')) });
+  assert.equal(opened.guest, false);
+  assert.equal(opened.t, 'wedding');
+  assert.equal(opened.d.title, WORDING.title);
+});
 
 // Published events: an invitation link opens the event as a guest; the owner's browser keeps the event identity
 // {id, secret, version} under its own key, and the guest view never reads or writes it.
@@ -396,16 +598,14 @@ const EVENT_ID = 'AAAAAAAAAAAAAAAAAAAAAA';
 const identity = { id: EVENT_ID, secret: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJ-_01234', version: 3 };
 const stored = JSON.stringify(identity);
 check(
-  'an /e/<id> invitation link opens its event as a guest, without the stored draft, photo or event identity',
+  'an /e/<id> invitation link opens its event as a guest, without the stored draft or event identity',
   ctx.openInvite({
     pathname: ctx.eventLink('', EVENT_ID),
     draft,
-    photo: 'data:image/jpeg;base64,x',
     publishedEvent: stored,
   }),
   {
     ...fresh('birthday'),
-    photo: null,
     guest: true,
     sample: false,
     broken: false,
@@ -419,28 +619,26 @@ check(
   ctx.openInvite({
     search: `?view=1&sample=1&e=${EVENT_ID}`,
     draft,
-    photo: 'data:image/jpeg;base64,x',
     publishedEvent: stored,
   }),
-  { ...fresh('birthday'), photo: null, guest: true, sample: true, broken: false, event: null, publishedEvent: null },
+  { ...fresh('birthday'), guest: true, sample: true, broken: false, event: null, publishedEvent: null },
 );
 check(
   'sample guest mode accepts an optional ?t= template override',
   ctx.openInvite({ search: '?view=1&sample=1&t=wedding' }),
-  { ...fresh('wedding'), photo: null, guest: true, sample: true, broken: false, event: null, publishedEvent: null },
+  { ...fresh('wedding'), guest: true, sample: true, broken: false, event: null, publishedEvent: null },
 );
 check(
   'sample guest mode falls back to the default template for an unknown ?t=',
   ctx.openInvite({ search: '?view=1&sample=1&t=unknown-template' }),
-  { ...fresh('birthday'), photo: null, guest: true, sample: true, broken: false, event: null, publishedEvent: null },
+  { ...fresh('birthday'), guest: true, sample: true, broken: false, event: null, publishedEvent: null },
 );
 check(
   'a valid #d= share link wins over sample=1',
   ctx.openInvite({ search: '?view=1&sample=1', hash: hashOf(zoeLink) }),
   {
     ...zoe,
-    d: { ...zoe.d, photoY: 50 },
-    photo: null,
+    d: { ...zoe.d },
     guest: true,
     sample: false,
     broken: false,
@@ -451,15 +649,14 @@ check(
 check(
   'a malformed #d= share link with sample=1 and e= opens as broken',
   ctx.openInvite({ search: `?view=1&sample=1&e=${EVENT_ID}`, hash: cut }),
-  { ...fresh('birthday'), photo: null, guest: true, sample: false, broken: true, event: null, publishedEvent: null },
+  { ...fresh('birthday'), guest: true, sample: false, broken: true, event: null, publishedEvent: null },
 );
 check(
   'sample=1 is ignored outside guest view',
-  ctx.openInvite({ search: '?sample=1', draft, photo: 'data:image/jpeg;base64,x', publishedEvent: stored }),
+  ctx.openInvite({ search: '?sample=1', draft, publishedEvent: stored }),
   {
     t: 'birthday',
     d: ctx.makeInviteData(ctx.getTemplate('birthday'), { title: 'Zoe turns 30' }),
-    photo: 'data:image/jpeg;base64,x',
     guest: false,
     sample: false,
     broken: false,
@@ -472,12 +669,10 @@ check(
   ctx.openInvite({
     search: `?view=1&e=${EVENT_ID}`,
     draft,
-    photo: 'data:image/jpeg;base64,x',
     publishedEvent: stored,
   }),
   {
     ...fresh('birthday'),
-    photo: null,
     guest: true,
     sample: false,
     broken: false,
@@ -488,14 +683,13 @@ check(
 for (const path of ['/e/', '/e/short', `/e/${EVENT_ID}A`, `/e/${EVENT_ID.slice(1)}+`, `/e/${EVENT_ID}/extra`]) {
   check(
     `an /e/ path "${path}" opens as broken without stored owner state`,
-    [ctx.openInvite({ pathname: path, draft, photo: 'data:image/jpeg;base64,x', publishedEvent: stored })].map((s) => [
+    [ctx.openInvite({ pathname: path, draft, publishedEvent: stored })].map((s) => [
       s.guest,
       s.broken,
       s.event,
-      s.photo,
       s.publishedEvent,
     ])[0],
-    [true, true, null, null, null],
+    [true, true, null, null],
   );
 }
 for (const id of ['', 'short', `${EVENT_ID}A`, `${EVENT_ID.slice(1)}+`]) {
@@ -505,122 +699,6 @@ for (const id of ['', 'short', `${EVENT_ID}A`, `${EVENT_ID.slice(1)}+`]) {
     [true, null],
   );
 }
-// My invitations: every management link this browser opened, newest first, under one key for both languages.
-// Each entry is {id, secret, lang, title, date, ended}; only the management page adds or refreshes one.
-const SECRET = identity.secret;
-const OTHER_ID = 'BBBBBBBBBBBBBBBBBBBBBB';
-const listStorage = memory();
-const zoeEntry = { id: EVENT_ID, secret: SECRET, lang: 'en', title: 'Zoe turns 30', date: '2026-12-12' };
-const anaEntry = { id: OTHER_ID, secret: SECRET, lang: 'ro', title: 'Botezul Anei', date: '' };
-check(
-  'an opened management link lists its invitation, and a later one lists first',
-  [
-    ctx.rememberInvitation(listStorage, zoeEntry),
-    ctx.rememberInvitation(listStorage, anaEntry),
-    ctx.storedInvitations(listStorage),
-    [...listStorage.items.keys()],
-  ],
-  [
-    true,
-    true,
-    [
-      { ...anaEntry, ended: false },
-      { ...zoeEntry, ended: false },
-    ],
-    ['petalpost:invitations'],
-  ],
-);
-check(
-  'reopening a listed invitation moves it first with its new title and date',
-  [
-    ctx.rememberInvitation(listStorage, { ...zoeEntry, title: 'Zoe turns 31' }),
-    ctx.storedInvitations(listStorage).map((e) => [e.id, e.title]),
-  ],
-  [
-    true,
-    [
-      [EVENT_ID, 'Zoe turns 31'],
-      [OTHER_ID, 'Botezul Anei'],
-    ],
-  ],
-);
-check(
-  'an ended invitation stays listed as ended until it is opened again or removed',
-  [
-    ctx.endInvitation(listStorage, OTHER_ID),
-    ctx.endInvitation(listStorage, 'CCCCCCCCCCCCCCCCCCCCCC'),
-    ctx.storedInvitations(listStorage).map((e) => [e.id, e.ended]),
-    ctx.rememberInvitation(listStorage, anaEntry),
-    ctx.storedInvitations(listStorage).map((e) => [e.id, e.ended]),
-    ctx.forgetInvitation(listStorage, OTHER_ID),
-    ctx.storedInvitations(listStorage).map((e) => e.id),
-  ],
-  [
-    true,
-    true,
-    [
-      [EVENT_ID, false],
-      [OTHER_ID, true],
-    ],
-    true,
-    [
-      [OTHER_ID, false],
-      [EVENT_ID, false],
-    ],
-    true,
-    [EVENT_ID],
-  ],
-);
-const crowded = memory();
-for (let i = 0; i < ctx.INVITATIONS_LIMIT + 1; i += 1)
-  ctx.rememberInvitation(crowded, { ...zoeEntry, id: `${String(i).padStart(2, '0')}${EVENT_ID.slice(2)}` });
-check(
-  `the list keeps the ${ctx.INVITATIONS_LIMIT} invitations opened last`,
-  [ctx.storedInvitations(crowded).length, ctx.storedInvitations(crowded).at(-1).id.slice(0, 2)],
-  [ctx.INVITATIONS_LIMIT, '01'],
-);
-const tampered = memory();
-tampered.setItem(
-  'petalpost:invitations',
-  JSON.stringify([
-    { ...zoeEntry, ended: false },
-    { ...zoeEntry, id: 'short', ended: false },
-    { ...zoeEntry, secret: 'short', ended: false },
-    { ...zoeEntry, lang: 'de', ended: false },
-    { ...zoeEntry, title: 7, ended: false },
-    { ...zoeEntry, date: '12/12/2026', ended: false },
-    { ...zoeEntry, ended: 'yes' },
-    null,
-  ]),
-);
-const notJson = memory();
-notJson.setItem('petalpost:invitations', '{');
-check(
-  'a stored list keeps only well-formed entries, and an unreadable one counts as empty',
-  [ctx.storedInvitations(tampered), ctx.storedInvitations(notJson)],
-  [[{ ...zoeEntry, ended: false }], []],
-);
-const blocked = {
-  getItem() {
-    throw new Error('SecurityError');
-  },
-  setItem() {
-    throw new Error('SecurityError');
-  },
-  removeItem() {
-    throw new Error('SecurityError');
-  },
-};
-check(
-  'blocked storage lists nothing and refuses every change without throwing',
-  [
-    ctx.storedInvitations(blocked),
-    ctx.rememberInvitation(blocked, zoeEntry),
-    ctx.endInvitation(blocked, EVENT_ID),
-    ctx.forgetInvitation(blocked, EVENT_ID),
-  ],
-  [[], false, false, false],
-);
 // The message a WhatsApp link prefills, decoded.
 const whatsappText = (link) => {
   const url = new URL(link);
@@ -796,50 +874,11 @@ const guestEventStore = memory();
 ctx.savePublishedEvent({ ...publisher, guest: true }, guestEventStore);
 check('the guest view never writes an event identity', guestEventStore.items.size, 0);
 
-// Decoding can finish out of order after another upload or removal.
-const pendingPhoto = () => {
-  let finish;
-  const decoded = new Promise((resolve) => {
-    finish = resolve;
-  });
-  return { decoded, finish };
-};
-const overlapping = ctx.openInvite({});
-const overlappingStore = memory();
-const firstPhoto = pendingPhoto();
-const firstChange = ctx.changePhoto(overlapping, firstPhoto.decoded, overlappingStore);
-await ctx.changePhoto(overlapping, Promise.resolve('data:image/jpeg;base64,TkVX'), overlappingStore);
-firstPhoto.finish('data:image/jpeg;base64,T0xE');
-await firstChange;
+// Guest directions link: Google Maps directions to the address, or null without an address.
 check(
-  'the latest uploaded photo stays in the preview and survives a reload',
-  [
-    ctx
-      .renderInvite(birthday, { ...overlapping.d, photo: overlapping.photo })
-      .includes("url('data:image/jpeg;base64,TkVX')"),
-    ctx.openInvite(ctx.storedInvite(overlappingStore)).photo,
-  ],
-  [true, 'data:image/jpeg;base64,TkVX'],
-);
-const removedPhoto = pendingPhoto();
-const removedChange = ctx.changePhoto(overlapping, removedPhoto.decoded, overlappingStore);
-await ctx.changePhoto(overlapping, null, overlappingStore);
-removedPhoto.finish('data:image/jpeg;base64,T0xE');
-await removedChange;
-check(
-  'removing a photo during decoding keeps template art and no stored photo',
-  [
-    ctx.renderInvite(birthday, { ...overlapping.d, photo: overlapping.photo }).includes(birthday.art),
-    ctx.openInvite(ctx.storedInvite(overlappingStore)).photo,
-  ],
-  [true, null],
-);
-
-// Guest map link: the address as a Google Maps search, or null without an address.
-check(
-  'an address becomes an encoded map search',
+  'an address becomes encoded map directions',
   ctx.mapLink({ address: '1 Main St, Café & Co' }),
-  'https://www.google.com/maps/search/?api=1&query=1%20Main%20St%2C%20Caf%C3%A9%20%26%20Co',
+  'https://www.google.com/maps/dir/?api=1&destination=1%20Main%20St%2C%20Caf%C3%A9%20%26%20Co',
 );
 check('an empty address has no map link', [ctx.mapLink({ address: '' }), ctx.mapLink({})], [null, null]);
 
@@ -868,27 +907,30 @@ check(
   true,
 );
 check(
-  'a JPEG photo renders as the card art',
-  ctx
-    .renderInvite(birthday, { ...sample, photo: 'data:image/jpeg;base64,QUJD' })
-    .includes("url('data:image/jpeg;base64,QUJD')"),
-  true,
+  'a styled block renders its font, size step and color, and the details style reaches the date, venue and address',
+  (() => {
+    const html = ctx.renderInvite(birthday, {
+      ...sample,
+      styles: { title: { font: 'script', size: 2, color: 'accent' }, details: { size: -1 } },
+    });
+    return [
+      html.match(/<h3 class="invite-title"([^>]*)>/)[1],
+      ['when', 'venue', 'address'].map((c) => html.match(new RegExp(`<p class="invite-${c}"([^>]*)>`))[1]),
+      html.match(/<p class="invite-hosts"([^>]*)>/)[1],
+    ];
+  })(),
+  [
+    ' style="font-family:var(--font-script);font-style:normal;font-weight:600;--block-scale:1.25;color:var(--i-accent)"',
+    Array(3).fill(' style="--block-scale:0.9"'),
+    '',
+  ],
 );
-for (const bad of ["data:image/jpeg;base64,x');background:url('https://evil.test/", 'https://evil.test/a.jpg']) {
-  const html = ctx.renderInvite(birthday, { ...sample, photo: bad });
-  check(
-    `a photo "${bad.slice(0, 24)}" that is not a JPEG or PNG data URL renders the template art`,
-    [html.includes('evil.test'), html.includes(birthday.art)],
-    [false, true],
-  );
-}
 check(
   'the hero templates exist',
   ctx.HERO_TEMPLATES.map((id) => ctx.getTemplate(id).id),
   ctx.HERO_TEMPLATES,
 );
-check('there are three hero templates, one per .fan > :nth-child rule in css/styles.css', ctx.HERO_TEMPLATES.length, 3);
-check('the banner template exists', ctx.getTemplate(ctx.BANNER_TEMPLATE).id, ctx.BANNER_TEMPLATE);
+check('there are three hero templates, one per card of the social preview card', ctx.HERO_TEMPLATES.length, 3);
 const ids = ctx.TEMPLATES.map((t) => t.id);
 check('the default template exists', ids.includes(ctx.DEFAULT_TEMPLATE), true);
 check(
@@ -1003,6 +1045,73 @@ check(
   `LOCATION:Willow Park Pavilion\\, ${'🎂'.repeat(45)}`,
 );
 
+// Calendar links: Google Calendar and Outlook.com open a new event with the same entry as the calendar file.
+const tea = {
+  title: 'Tea & cake',
+  hosts: 'Ana',
+  message: 'Bring a hat',
+  rsvp: '',
+  venue: 'Hall',
+  address: '1 Main St',
+  date: '2026-12-31',
+  time: '23:30',
+};
+const [teaEntry] = ctx.calendarEntries(tea);
+const query = (link) => Object.fromEntries(new URL(link).searchParams);
+check(
+  'the Google Calendar link fills the title, the three-hour floating times, the details and the place',
+  [new URL(ctx.googleCalendarLink(tea, teaEntry)).origin, query(ctx.googleCalendarLink(tea, teaEntry))],
+  [
+    'https://calendar.google.com',
+    {
+      action: 'TEMPLATE',
+      text: 'Tea & cake',
+      dates: '20261231T233000/20270101T023000',
+      details: 'Ana\nBring a hat',
+      location: 'Hall, 1 Main St',
+    },
+  ],
+);
+check(
+  'the Outlook link fills the title, the three-hour floating times, the details and the place',
+  [new URL(ctx.outlookCalendarLink(tea, teaEntry)).origin, query(ctx.outlookCalendarLink(tea, teaEntry))],
+  [
+    'https://outlook.live.com',
+    {
+      path: '/calendar/action/compose',
+      rru: 'addevent',
+      subject: 'Tea & cake',
+      startdt: '2026-12-31T23:30:00',
+      enddt: '2027-01-01T02:30:00',
+      body: 'Ana\nBring a hat',
+      location: 'Hall, 1 Main St',
+    },
+  ],
+);
+check(
+  'each sub-event with a date has its own calendar entry and the invitation without a date has none',
+  [
+    ctx
+      .calendarEntries({
+        ...tea,
+        subEvents: [
+          { name: 'Church', date: '2026-12-30', time: '12:00', venue: 'Chapel' },
+          { name: 'Later', date: '', time: '', venue: '' },
+          { name: 'Party', date: '2026-12-31', time: '', venue: '' },
+        ],
+      })
+      .map((e) => [e.name, e.summary, e.location, query(ctx.googleCalendarLink(tea, e)).dates]),
+    ctx.calendarEntries({ title: 'Tea' }),
+  ],
+  [
+    [
+      ['Church', 'Tea & cake: Church', 'Chapel', '20261230T120000/20261230T150000'],
+      ['Party', 'Tea & cake: Party', 'Hall, 1 Main St', '20261231T120000/20261231T150000'],
+    ],
+    [],
+  ],
+);
+
 test('the report link mails the contact address with the invitation link and the elements of a DSA notice', () => {
   const link = ctx.reportLink('https://www.petalpost.ro/e/AAAAAAAAAAAAAAAAAAAAAA');
   const url = new URL(link);
@@ -1048,13 +1157,18 @@ const apiLimits = {
   replyNameLimit: 1,
   partySizeLimit: 1,
   replyNoteLimit: 1,
+  replyAnswerLimit: 1,
   dailyEvents: 1,
   eventResponses: 1,
-  eventPasskeys: 1,
   partyNameLimit: 1,
   partySeatsLimit: 1,
   eventParties: 1,
   updateNoticeLimit: 1,
+  passwordMin: 1,
+  passwordMax: 1,
+  signUpsPerDay: 1,
+  draftsLimit: 1,
+  wishes: { name: 80, text: 280, perBrowser: 3 },
 };
 const parityGaps = (groups) => {
   const [en, ro] = [keyPaths(groups.en), keyPaths(groups.ro)];
@@ -1064,6 +1178,13 @@ const parityGaps = (groups) => {
   ];
 };
 check('every UI string group has the same keys in English and Romanian', parityGaps(UI), []);
+test('every envelope style choice has a label in English and Romanian', () => {
+  for (const lang of ['en', 'ro']) {
+    for (const [property, values] of Object.entries(envelope.ENVELOPE_STYLE)) {
+      assert.deepEqual(Object.keys(ENVELOPE_LABELS[lang][property]), values, `${lang} ${property}`);
+    }
+  }
+});
 check(
   'the API error messages have the same keys in English and Romanian',
   parityGaps({ en: apiMessages('en', apiLimits), ro: apiMessages('ro', apiLimits) }),

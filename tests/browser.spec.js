@@ -1,33 +1,11 @@
-// Covers the public pages, gallery, editor, guest preview, localization and browser downloads.
+// Covers the public pages, editor, guest preview, localization and browser downloads.
 // Run: pnpm test:browser
 import { readFile } from 'node:fs/promises';
-import { expect, test } from '@playwright/test';
 import { ROUTE_PAIRS, canonicalPath } from '../public/js/i18n.js';
 import { HERO_TEMPLATES, RO_HERO_TEMPLATES, inviteColors, templatesFor } from '../public/js/templates.js';
 import { OCCASIONS } from '../scripts/occasions.js';
 import { OCCASIONS_RO } from '../scripts/occasions-ro.js';
-import { watch } from './browser-setup.js';
-
-// A 1x1 PNG, the smallest photo the editor accepts.
-const PIXEL = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-  'base64',
-);
-
-test('the landing page shows every English template', async ({ page }) => {
-  const problems = watch(page);
-  await page.goto('/');
-  await expect(page.locator('#gallery .card')).toHaveCount(templatesFor('en').length);
-  expect(problems).toEqual([]);
-});
-
-test('the landing filter shows only the chosen occasion', async ({ page }) => {
-  await page.goto('/');
-  await page.click('.filter[data-filter="Wedding"]');
-  await expect(page.locator('#gallery .card:visible')).toHaveCount(
-    templatesFor('en').filter((t) => t.category === 'Wedding').length,
-  );
-});
+import { editorStep, expect, skipOpening, test, watch } from './browser-setup.js';
 
 // Records each Web Animations API call on an element that matches selector as {id, category, keyframes, duration,
 // startedAt} in window.animations, where category is the element's data-category and startedAt is the
@@ -51,83 +29,6 @@ const recordAnimations = (page, selector) =>
     };
   }, selector);
 const recordedAnimations = (page) => page.evaluate(() => /** @type {any} */ (window).animations);
-const runningGalleryAnimations = (page) =>
-  page.evaluate(() => document.getElementById('gallery').getAnimations({ subtree: true }).length);
-const countOf = (category) => templatesFor('en').filter((t) => t.category === category).length;
-
-test('a category change fades the cards out over 150ms, then fades the new cards in and raises them 8px over 200ms', async ({
-  page,
-}) => {
-  await recordAnimations(page, '#gallery .card');
-  await page.goto('/');
-  await page.click('.filter[data-filter="Wedding"]');
-  await expect(page.locator('#gallery .card:visible')).toHaveCount(countOf('Wedding'));
-  await expect.poll(() => runningGalleryAnimations(page)).toBe(0);
-  const animations = await recordedAnimations(page);
-  const fadeOut = animations.filter((call) => call.duration === 150);
-  const fadeIn = animations.filter((call) => call.duration === 200);
-  expect(fadeOut.map((call) => call.keyframes)).toEqual(
-    Array(templatesFor('en').length).fill([{ opacity: 1 }, { opacity: 0 }]),
-  );
-  expect(fadeIn.map((call) => [call.category, call.keyframes])).toEqual(
-    Array(countOf('Wedding')).fill([
-      'Wedding',
-      [
-        { opacity: 0, transform: 'translateY(8px)' },
-        { opacity: 1, transform: 'none' },
-      ],
-    ]),
-  );
-  expect(animations).toHaveLength(fadeOut.length + fadeIn.length);
-  // The fade-in starts once the fade-out has run its 150ms.
-  const lastFadeOut = Math.max(...fadeOut.map((call) => call.startedAt));
-  expect(Math.min(...fadeIn.map((call) => call.startedAt)) - lastFadeOut).toBeGreaterThanOrEqual(140);
-});
-
-// The clicks land in one task, before any fade finishes, so only the last category may fade in.
-test('rapid category clicks end on the last category chosen with no animation left running', async ({ page }) => {
-  await recordAnimations(page, '#gallery .card');
-  await page.goto('/');
-  await page.evaluate(() => {
-    for (const category of ['Wedding', 'Brunch', 'All', 'Graduation', 'Birthday']) {
-      /** @type {HTMLElement} */ (document.querySelector(`.filter[data-filter="${category}"]`)).click();
-    }
-  });
-  await expect.poll(() => runningGalleryAnimations(page)).toBe(0);
-  const fadedIn = (await recordedAnimations(page)).filter((call) => call.duration === 200).map((call) => call.category);
-  expect(fadedIn).toEqual(Array(countOf('Birthday')).fill('Birthday'));
-  await expect(page.locator('#gallery .card:visible')).toHaveCount(countOf('Birthday'));
-  const shown = await page
-    .locator('#gallery .card:visible')
-    .evaluateAll((cards) => cards.map((card) => [card.dataset.category, getComputedStyle(card).opacity]));
-  expect(shown).toEqual(Array(countOf('Birthday')).fill(['Birthday', '1']));
-});
-
-test('under reduced motion a category change switches the cards without animation', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await recordAnimations(page, '#gallery .card');
-  await page.goto('/');
-  await page.click('.filter[data-filter="Wedding"]');
-  await expect(page.locator('#gallery .card:visible')).toHaveCount(countOf('Wedding'));
-  await page.click('.filter[data-filter="Brunch"]');
-  await expect(page.locator('#gallery .card:visible')).toHaveCount(countOf('Brunch'));
-  expect(await recordedAnimations(page)).toEqual([]);
-  expect(await runningGalleryAnimations(page)).toBe(0);
-});
-
-test('the Romanian landing page shows every Romanian template and filters local occasions', async ({ page }) => {
-  const problems = watch(page);
-  await page.goto('/ro/');
-  await expect(page.locator('#gallery .card')).toHaveCount(templatesFor('ro').length);
-  await page.click('.filter[data-filter="Botez"]');
-  await expect(page.locator('#gallery .card:visible')).toHaveCount(4);
-  await page.click('.filter[data-filter="Cununie"]');
-  await expect(page.locator('#gallery .card:visible')).toHaveCount(4);
-  await page.click('.filter[data-filter="Moț"]');
-  await expect(page.locator('#gallery .card:visible')).toHaveCount(4);
-  expect(problems).toEqual([]);
-});
-
 // The occasion pages, guides and About page load js/page.js for the icon sprite and the sample invite fit.
 for (const path of [
   'birthday-invitations.html',
@@ -183,15 +84,15 @@ const GUEST_REVEAL = [
 ];
 const runningPreviewAnimations = (page) =>
   page.evaluate(() => document.getElementById('previewCard').getAnimations().length);
-const otherWedding = templatesFor('en').find((t) => t.category === 'Wedding' && t.id !== 'wedding');
+const wedding = templatesFor('en').find((t) => t.id === 'wedding');
 
-test('a template or accent change settles the preview from opacity 0.6 to 1 over 180ms, and a text edit does not', async ({
+test('a text style or accent change settles the preview from opacity 0.6 to 1 over 180ms, and a text edit does not', async ({
   page,
 }) => {
   await recordAnimations(page, '#previewCard');
   await page.goto('editor.html?t=wedding');
   await page.fill('#title', 'Ana and Luca');
-  await page.click(`.picker-item:has(input[value="${otherWedding.id}"])`);
+  await page.selectOption('#styleFont', 'script');
   await page.click('.swatch:has(input[value="#52704C"])');
   await expect.poll(() => runningPreviewAnimations(page)).toBe(0);
   expect((await recordedAnimations(page)).map((call) => [call.keyframes, call.duration])).toEqual([
@@ -202,28 +103,27 @@ test('a template or accent change settles the preview from opacity 0.6 to 1 over
 });
 
 // The changes land in one task, so each one starts before the previous one finishes.
-test('rapid template and accent changes leave the latest preview fully visible with no animation running', async ({
+test('rapid text style and accent changes leave the latest preview fully visible with no animation running', async ({
   page,
 }) => {
   await page.goto('editor.html?t=wedding');
-  const running = await page.evaluate((template) => {
-    for (const [name, value] of [
-      ['template', template],
-      ['accent', '#52704C'],
-      ['accent', '#4F6993'],
-    ]) {
-      const input = /** @type {HTMLInputElement} */ (document.querySelector(`input[name="${name}"][value="${value}"]`));
+  const running = await page.evaluate(() => {
+    const font = /** @type {HTMLSelectElement} */ (document.getElementById('styleFont'));
+    font.value = 'script';
+    font.dispatchEvent(new Event('input', { bubbles: true }));
+    for (const value of ['#52704C', '#4F6993']) {
+      const input = /** @type {HTMLInputElement} */ (document.querySelector(`input[name="accent"][value="${value}"]`));
       input.checked = true;
       input.dispatchEvent(new Event('input', { bubbles: true }));
     }
     return document.getElementById('previewCard').getAnimations().length;
-  }, otherWedding.id);
+  });
   expect(running).toBe(1);
   await expect.poll(() => runningPreviewAnimations(page)).toBe(0);
   expect(await page.locator('#previewCard').evaluate((card) => getComputedStyle(card).opacity)).toBe('1');
   await expect(page.locator('#previewCard .invite')).toHaveAttribute(
     'style',
-    new RegExp(`--i-accent:${inviteColors(otherWedding, '#4F6993').accent}`),
+    new RegExp(`--i-accent:${inviteColors(wedding, '#4F6993').accent}`),
   );
 });
 
@@ -236,6 +136,7 @@ test('a share link reveals the invitation once, fading it in and raising it 12px
   const link = await page.locator('#previewGuest').getAttribute('href');
 
   const guest = await (await browser.newContext()).newPage();
+  await skipOpening(guest);
   await recordAnimations(guest, '#previewCard');
   await guest.goto(link);
   await expect(guest.locator('h1')).toHaveText('Zoe turns 30');
@@ -254,13 +155,17 @@ test('under reduced motion the preview and the guest view change without animati
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await recordAnimations(page, '#previewCard');
   await page.goto('editor.html?t=wedding');
-  await page.click(`.picker-item:has(input[value="${otherWedding.id}"])`);
+  await page.selectOption('#styleFont', 'script');
   await page.click('.swatch:has(input[value="#52704C"])');
   await expect(page.locator('#previewCard .invite')).toHaveAttribute(
     'style',
-    new RegExp(`--i-accent:${inviteColors(otherWedding, '#52704C').accent}`),
+    new RegExp(`--i-accent:${inviteColors(wedding, '#52704C').accent}`),
   );
+  await editorStep(page, 'details');
+  await editorStep(page, 'review');
+  await expect(page.locator('#phoneCard .invite')).toBeVisible();
   expect(await recordedAnimations(page)).toEqual([]);
+  expect(await page.locator('[data-step-panel="review"]').evaluate((panel) => panel.getAnimations().length)).toBe(0);
   expect(await runningPreviewAnimations(page)).toBe(0);
   await page.goto(await page.locator('#previewGuest').getAttribute('href'));
   await expect(page.locator('body')).toHaveClass(/view-mode/);
@@ -275,6 +180,7 @@ test('a share link opens the guest view and its calendar file in another browser
   const link = await page.locator('#previewGuest').getAttribute('href');
 
   const guest = await (await browser.newContext()).newPage();
+  await skipOpening(guest);
   const problems = watch(guest);
   await guest.goto(link);
   await expect(guest.locator('body')).toHaveClass(/view-mode/);
@@ -295,10 +201,12 @@ test('a share link opens the guest view and its calendar file in another browser
 async function countdownGuest(page, browser, editor, now, date = '2026-12-12') {
   await page.goto(editor);
   await page.fill('#title', 'Zoe turns 30');
+  await editorStep(page, 'details');
   await page.fill('#date', date);
   await page.fill('#time', '14:00');
   const link = await page.locator('#previewGuest').getAttribute('href');
   const guest = await (await browser.newContext({ timezoneId: 'Europe/Bucharest' })).newPage();
+  await skipOpening(guest);
   await guest.clock.install({ time: new Date(now) });
   await guest.goto(link);
   await expect(guest.locator('h1')).toHaveText('Zoe turns 30');
@@ -341,36 +249,93 @@ test('under reduced motion the countdown shows and changes without animation', a
   expect(await guest.locator('#countdown').evaluate((element) => element.getAnimations().length)).toBe(0);
 });
 
-// Publish and Download PNG are the only ways to send the invite, and both sit under the preview.
-test('the delivery actions under the preview are Publish and Download PNG', async ({ page }) => {
-  await page.goto('editor.html');
-  await expect(page.locator('#share-panel button:is(#publish, #downloadPng)')).toHaveCount(2);
-  await expect(page.locator('#copyLink')).toHaveCount(0);
-  await expect(page.locator('#form #publish')).toHaveCount(0);
+// The steps show one at a time, Back and Continue walk them in order, and every control changes the preview at once.
+test('the editor walks through Design, Details, RSVP, Envelope and Review, and each control updates the preview', async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await page.goto('editor.html?t=wedding');
+  const step = () => page.locator('#steps [aria-current="step"]');
+  await expect(step()).toHaveAttribute('data-step', 'design');
+  await expect(page.locator('#stepBack')).toBeHidden();
+  await expect(page.locator('#templateName')).toHaveText('Sage Vows');
+  await page.fill('#hosts', 'With love, Ana');
+  await expect(page.locator('#styleBlock')).toHaveValue('hosts');
+  await page.selectOption('#styleFont', 'sans');
+  await expect(page.locator('#previewCard .invite-hosts')).toHaveText('With love, Ana');
+  await expect(page.locator('#previewCard .invite-hosts')).toHaveCSS('font-family', /Nunito/);
+  await page.selectOption('#styleBlock', 'title');
+  await expect(page.locator('#styleFont')).toHaveValue('');
+  await page.selectOption('#styleColor', 'accent');
+  await expect(page.locator('#previewCard .invite-title')).toHaveAttribute('style', /color:var\(--i-accent\)/);
+  await page.click('#stepNext');
+  await expect(step()).toHaveAttribute('data-step', 'details');
+  await expect(page.locator('[data-step-panel="details"]')).toBeFocused();
+  await expect(page.locator('#title')).toBeHidden();
+  await page.fill('#venue', 'The Glasshouse');
+  await expect(page.locator('#previewCard .invite-venue')).toHaveText('The Glasshouse');
+  await page.fill('#address', '1200 Flora Way');
+  await expect(page.locator('#directionsLink')).toHaveAttribute(
+    'href',
+    'https://www.google.com/maps/dir/?api=1&destination=1200%20Flora%20Way',
+  );
+  await page.fill('#address', '');
+  await expect(page.locator('#directions')).toBeHidden();
+  await page.click('#stepNext');
+  await expect(step()).toHaveAttribute('data-step', 'rsvp');
+  await expect(page.locator('#venue')).toBeHidden();
+  await expect(page.locator('#rsvpPreview')).toBeVisible();
+  await page.click('#stepNext');
+  await expect(step()).toHaveAttribute('data-step', 'envelope');
+  await expect(page.locator('[data-step-panel="envelope"]')).toBeFocused();
+  await page.click('label:has(> input[data-envelope="liner"][value="stripes"])');
+  await expect(page.locator('#envelopePreview .envelope-art').last().locator('pattern')).toHaveId('env-liner-stripes');
+  await page.click('#stepNext');
+  await expect(step()).toHaveAttribute('data-step', 'review');
+  await expect(page.locator('#rsvpPreview')).toBeHidden();
+  await expect(page.locator('#stepNext')).toBeHidden();
+  await expect(page.locator('#summaryWhere')).toHaveText('The Glasshouse');
+  await expect(page.locator('#phoneCard .invite-title')).toHaveAttribute('style', /color:var\(--i-accent\)/);
+  await page.click('#stepBack');
+  await expect(step()).toHaveAttribute('data-step', 'envelope');
+  await page.reload();
+  await expect(page.locator('#previewCard .invite-hosts')).toHaveCSS('font-family', /Nunito/);
+  expect(problems).toEqual([]);
 });
 
-const PHOTO_NOTICE =
-  'Photo added. It stays in this browser, so the invitation link shows the illustration. To send the photo, download the PNG.';
+// Publish and Download PNG are the only ways to send the invite. Download PNG sits under the preview on every step, and
+// Publish sits in the Review step.
+test('Download PNG sits under the preview and Publish in the Review step', async ({ page }) => {
+  await page.goto('editor.html');
+  await expect(page.locator('#share-panel button#downloadPng')).toHaveCount(1);
+  await expect(page.locator('[data-step-panel="review"] #publish')).toHaveCount(1);
+  await expect(page.locator('#copyLink')).toHaveCount(0);
+  await expect(page.locator('#publish')).toBeHidden();
+  await editorStep(page, 'review');
+  await expect(page.locator('#publish')).toBeVisible();
+  await expect(page.locator('#downloadPng')).toBeVisible();
+});
 
-test('a photo upload and the PNG download work', async ({ page }) => {
+// The editor has no photo upload, and the PNG needs no account: this browser never signs in.
+test('the PNG download works with the text style and without a photo or an account', async ({ page }) => {
   const problems = watch(page);
   await page.goto('editor.html');
-  await page.setInputFiles('#photoInput', { name: 'pixel.png', mimeType: 'image/png', buffer: PIXEL });
-  await expect(page.locator('#status')).toHaveText(PHOTO_NOTICE);
-  await expect(page.locator('#previewCard .invite-photo')).toBeVisible();
+  await expect(page.locator('input[type="file"]')).toHaveCount(0);
+  await page.selectOption('#styleBlock', 'title');
+  await page.selectOption('#styleColor', 'accent');
   await page.waitForFunction(() => typeof htmlToImage === 'object');
   const download = page.waitForEvent('download');
   await page.click('#downloadPng');
   const png = await readFile(await (await download).path());
   expect(png.subarray(1, 4).toString()).toBe('PNG');
   expect(png.length).toBeGreaterThan(10000);
+  await expect(page.locator('#status')).toHaveText('Invite downloaded.');
   expect(problems).toEqual([]);
 });
 
-test('the hero sample link opens a client-only sample guest invitation with local RSVP handling', async ({
-  browser,
-}) => {
+test('the sample link opens a client-only sample guest invitation with local RSVP handling', async ({ browser }) => {
   const page = await (await browser.newContext()).newPage();
+  await skipOpening(page);
   const problems = watch(page);
   const apiRequests = [];
   page.on('request', (req) => {
@@ -378,8 +343,7 @@ test('the hero sample link opens a client-only sample guest invitation with loca
   });
 
   await recordAnimations(page, '#previewCard');
-  await page.goto('/');
-  await page.click('.hero .cta-row a[href="editor.html?view=1&sample=1"]');
+  await page.goto('/editor.html?view=1&sample=1');
   await expect(page.locator('body')).toHaveClass(/view-mode/);
   await expect(page.locator('#previewCard .invite')).toBeVisible();
   await expect(page.locator('#sampleNotice')).toBeVisible();
@@ -409,6 +373,40 @@ test('the hero sample link opens a client-only sample guest invitation with loca
   expect((await recordedAnimations(page)).map((call) => [call.keyframes, call.duration])).toEqual([
     [GUEST_REVEAL, 400],
   ]);
+  expect(problems).toEqual([]);
+});
+
+test('the guest view opens calendars and directions in new tabs and embeds no map', async ({ page }) => {
+  const problems = watch(page);
+  await page.goto('editor.html?view=1&sample=1');
+  const where = page.locator('#whenWhere');
+  await expect(where).toBeVisible();
+  const google = where.getByRole('link', { name: 'Google Calendar' });
+  const outlook = where.getByRole('link', { name: 'Outlook' });
+  const directions = where.getByRole('link', { name: 'Get directions' });
+  for (const link of [google, outlook, directions]) await expect(link).toHaveAttribute('target', '_blank');
+  await expect(google).toHaveAttribute('href', /^https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE&/);
+  await expect(outlook).toHaveAttribute('href', /^https:\/\/outlook\.live\.com\/calendar\/0\/action\/compose\?/);
+  await expect(directions).toHaveAttribute('href', /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=/);
+  await expect(page.locator('iframe, embed, object')).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test('the reply toggle slides its fill in 250ms and holds still under reduced motion', async ({ page }) => {
+  const problems = watch(page);
+  await page.goto('editor.html?view=1&sample=1');
+  const toggle = page.locator('#rsvpForm .segmented');
+  const fill = () =>
+    toggle.evaluate((el) => {
+      const style = getComputedStyle(el, '::before');
+      return { duration: style.transitionDuration, translate: style.translate };
+    });
+  expect(await fill()).toEqual({ duration: '0.25s, 0.25s', translate: 'none' });
+  await page.getByRole('radio', { name: 'No, I cannot come' }).check();
+  await expect.poll(async () => (await fill()).translate).toBe('100%');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect((await fill()).duration).toBe('0s');
   expect(problems).toEqual([]);
 });
 
@@ -597,20 +595,16 @@ test('the link preview generator draws the hero templates in English and Romania
   expect(problems).toEqual([]);
 });
 
-test('the Romanian editor shows the four Moț templates after the Botez tab and opens Foarfecă și șuviță', async ({
-  page,
-}) => {
+test('the Romanian template preview shows Foarfecă și șuviță and opens it in the editor', async ({ page }) => {
   const problems = watch(page);
-  await page.goto('/ro/editor.html?t=mot-foarfeca');
-  const tabs = await page.locator('#pickerTabs .filter').evaluateAll((buttons) => buttons.map((b) => b.textContent));
-  expect(tabs.indexOf('Moț')).toBe(tabs.indexOf('Botez') + 1);
-  await expect(page.locator('#pickerTabs .filter[aria-pressed="true"]')).toHaveText('Moț');
-  await expect(page.locator('#picker .picker-name')).toHaveText([
-    'Foarfecă și șuviță',
-    'Tava cu obiecte',
-    'Turta',
-    'Primul an',
-  ]);
+  await page.goto('/ro/model.html?t=mot-foarfeca');
+  await expect(page.locator('h1')).toHaveText('Foarfecă și șuviță');
+  await expect(page.locator('#previewTags .feed-tag').first()).toHaveText('Moț');
+  await expect(page.locator('#previewArt .invite-title')).toHaveText('Moțul Sofiei');
+  await expect(page.locator('main')).not.toContainText(/lei|preț|hârtie|mostră|tipăr/i);
+  await page.click('#previewCustomize');
+  await expect(page).toHaveURL(/\/ro\/editor\.html\?t=mot-foarfeca$/);
+  await expect(page.locator('#templateName')).toHaveText('Foarfecă și șuviță');
   await expect(page.locator('#previewCard .invite-title')).toHaveText('Moțul Sofiei');
   expect(problems).toEqual([]);
 });
@@ -674,6 +668,7 @@ test.describe('a Romanian browser', () => {
       expect(page.url()).toContain(path);
 
       const english = await (await browser.newContext({ locale: 'en-US' })).newPage();
+      await skipOpening(english);
       await english.goto(path);
       expect(await headLinks(page)).toEqual(await headLinks(english));
 
@@ -703,7 +698,7 @@ test.describe('a Romanian browser', () => {
     await expect(page.locator('.site-header')).toBeVisible();
     await expect(page.locator('.lang-banner')).toHaveCount(0);
     await page.goto('/');
-    await expect(page.locator('#gallery .card').first()).toBeVisible();
+    await expect(page.locator('#heroCards .hero-fan-card').first()).toBeVisible();
     await expect(page.locator('.lang-banner')).toHaveCount(0);
     expect(problems).toEqual([]);
   });
@@ -730,6 +725,7 @@ test.describe('a Romanian browser', () => {
 
 test('an English browser sees no Romanian banner on a paired English page', async ({ browser }) => {
   const page = await (await browser.newContext({ locale: 'en-US' })).newPage();
+  await skipOpening(page);
   for (const [path] of PAIRED) {
     await page.goto(path);
     await expect(page.locator('.site-header')).toBeVisible();

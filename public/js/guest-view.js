@@ -1,5 +1,7 @@
 // Guest view mode for editor.html and ro/editor.html (published invitation links, personal links, view links,
 // share links, and sample links). Runs without initializing the host editor or rendering the template gallery.
+// A published invitation's card opens from its envelope, in opening.js. Any 410 answer means the invitation ended
+// while the page was open, and opens the ended page in its place.
 import { createClient, createCounter } from './api-client.js';
 import { countdown, eventStart } from './countdown.js';
 import {
@@ -14,23 +16,32 @@ import {
   shareLinkNative,
   showOutcome,
 } from './editor-shared.js';
+import { envelopeStyle, initialsOf } from './envelope.js';
 import { classifyGuestLink, resolveGuestLoad, shouldReloadOnHashChange } from './guest-route.js';
-import { UI } from './i18n.js';
+import { showGuestWishes } from './guest-wishes.js';
+import { UI, pagePath } from './i18n.js';
 import {
   buildIcs,
+  calendarEntries,
   eventLink,
+  googleCalendarLink,
+  guestRegistry,
   makeInviteData,
   mapLink,
   menuLabels,
+  outlookCalendarLink,
+  questionLabels,
   reportLink,
   slug,
   subEventLabels,
 } from './invite.js';
 import { animate } from './motion.js';
+import { sealCard } from './opening.js';
+import { createPass } from './pass.js';
 import { showPersonalSections } from './personal/sections.js';
 import { createReplyFields } from './reply-fields.js';
 import { REPLY_LIMITS, newId, newSecret, responseLink, viewLink, viewLinkSecret } from './rsvp.js';
-import { getTemplate } from './templates.js';
+import { formatWhen, getTemplate } from './templates.js';
 
 export function initGuestView({ state, lang, locale }) {
   const editorCopy = UI[lang].editor;
@@ -39,23 +50,113 @@ export function initGuestView({ state, lang, locale }) {
 
   const previewCard = document.getElementById('previewCard');
   const setStatus = createStatus(document.getElementById('status'));
-  const client = createClient(fetch, { lang });
+  const client = createClient(fetch, { lang, onEnded: () => location.replace(pagePath('ended', lang)) });
   const countAction = createCounter((url, data) => navigator.sendBeacon(url, data), lang);
 
   document.body.classList.add('view-mode');
   document.body.classList.toggle('invite-hidden', state.broken || Boolean(state.event));
 
-  function render() {
-    // Update #openMap before mountInvites forces layout so setting href does not trigger a button CSS transition.
+  // One calendar entry's list item: its name when the invitation has several entries, then its Google Calendar and
+  // Outlook links, which open in a new tab.
+  function calendarItem(entry, named) {
+    const item = document.createElement('li');
+    if (named) {
+      const name = document.createElement('span');
+      name.className = 'calendar-name';
+      name.textContent = entry.name;
+      item.append(name);
+    }
+    for (const [service, href] of [
+      ['Google Calendar', googleCalendarLink(state.d, entry)],
+      ['Outlook', outlookCalendarLink(state.d, entry)],
+    ]) {
+      const link = document.createElement('a');
+      link.className = 'btn btn-ghost btn-small';
+      link.href = href;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.textContent = service;
+      if (named) link.setAttribute('aria-label', `${service}, ${entry.name}`);
+      item.append(link);
+    }
+    return item;
+  }
+
+  // The When and where panel: the date, the place, the calendar links and file, and the directions link, which opens
+  // in a new tab. Hidden when the invitation has neither a date nor an address.
+  function renderWhenWhereAndDirections() {
+    const d = state.d;
+    const entries = calendarEntries(d);
+    const mapUrl = mapLink(d);
     const map = /** @type {HTMLAnchorElement} */ (document.getElementById('openMap'));
-    const mapUrl = mapLink(state.d);
     map.hidden = !mapUrl;
     if (mapUrl) map.href = mapUrl;
+    const when = document.getElementById('whereWhen');
+    when.textContent = formatWhen(d.date, d.time, locale);
+    when.hidden = !when.textContent;
+    const place = document.getElementById('wherePlace');
+    place.textContent = [d.venue, d.address].filter(Boolean).join(', ');
+    place.hidden = !place.textContent;
+    document.getElementById('calendarLinks').hidden = !entries.length;
+    document
+      .getElementById('calendarList')
+      .replaceChildren(...entries.map((entry) => calendarItem(entry, entries.length > 1)));
+    document.getElementById('whenWhere').hidden = !entries.length && !mapUrl;
+  }
+
+  // The registry panel: one card for each registry link with an https address, whose link opens the address in a new
+  // tab without access to this page and without sending this page's address. Hidden without such links.
+  function renderRegistry() {
+    const copy = UI[lang].registry;
+    const links = guestRegistry(state.d);
+    document.getElementById('registryList').replaceChildren(
+      ...links.map((link) => {
+        const item = document.createElement('li');
+        item.className = 'registry-card';
+        const title = document.createElement('h3');
+        title.textContent = link.title || new URL(link.url).hostname;
+        item.append(title);
+        if (link.note) {
+          const note = document.createElement('p');
+          note.textContent = link.note;
+          item.append(note);
+        }
+        const open = document.createElement('a');
+        open.className = 'btn btn-primary btn-small';
+        open.href = link.url;
+        open.target = '_blank';
+        open.rel = 'noopener noreferrer';
+        open.textContent = copy.open;
+        open.setAttribute('aria-label', copy.openLabel(title.textContent));
+        item.append(open);
+        return item;
+      }),
+    );
+    document.getElementById('registry').hidden = !links.length;
+  }
+
+  function render() {
+    // Fill the When and where panel before mountInvites forces layout so setting href does not trigger a button CSS
+    // transition.
+    renderWhenWhereAndDirections();
+    renderRegistry();
     renderInviteCard(previewCard, state, lang, locale);
   }
 
   function revealInvite() {
     animate([previewCard], RISE, { duration: 400, easing: 'ease-out' });
+  }
+
+  // After the opening screen: the reply form of the invitation link or the personal link, or else the card, comes
+  // into view and takes focus.
+  function showReplyArea() {
+    const area = ['rsvpForm', 'personalSections']
+      .map((id) => document.getElementById(id))
+      .find((element) => element && !element.hidden);
+    const target = area ?? previewCard;
+    target.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+    target.focus({ preventScroll: true });
   }
 
   function setHeading(heading) {
@@ -79,13 +180,9 @@ export function initGuestView({ state, lang, locale }) {
     if (!countdownEl.hidden) countdownTimer = setInterval(refresh, 60 * 1000);
   }
 
-  // Calendar file built from the invite fields.
+  // Calendar file built from the invite fields. The panel shows the button only when the invitation has a date.
   document.getElementById('addCalendar').addEventListener('click', () => {
     const ics = buildIcs(state.d, new Date());
-    if (!ics) {
-      setStatus(editorCopy.noDate);
-      return;
-    }
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
     link.download = `${slug(state.d.title)}.ics`;
@@ -115,11 +212,14 @@ export function initGuestView({ state, lang, locale }) {
 
   function setupOpenReplyForm(initialCred) {
     const replyCred = { ...(initialCred ?? { id: newId(), secret: newSecret() }), version: null };
+    const pass = createPass(lang);
+    replySavedPanel.append(pass.element);
     openReplyFields = createReplyFields({
       lang,
       limit: REPLY_LIMITS.partySize,
       subEvents: subEventLabels(state.d, lang),
       menu: menuLabels(state.d, lang),
+      questions: questionLabels(state.d, lang),
       prefix: 'open',
       answerPrefix: 'answer',
       mealPrefix: 'meals',
@@ -157,6 +257,7 @@ export function initGuestView({ state, lang, locale }) {
       if (result.ok) {
         replyCred.version = result.data.version;
         showReplyLink();
+        pass.show(state.d, reply, reply.name);
         rsvpStatus.textContent = '';
         showOutcome(replySavedPanel, created ? guestCopy.replySent : guestCopy.replyUpdated);
         return;
@@ -181,6 +282,7 @@ export function initGuestView({ state, lang, locale }) {
         rsvpForm.reset();
         openReplyFields.fill(null, 1);
         replySavedPanel.hidden = true;
+        pass.hide();
         rsvpStatus.textContent = '';
         rsvpForm.hidden = true;
         openPanel(withdrawnPanel);
@@ -205,7 +307,7 @@ export function initGuestView({ state, lang, locale }) {
       }),
     );
 
-    return { replyCred, showReplyLink };
+    return { replyCred, showReplyLink, pass };
   }
 
   const headingFor = (kind) =>
@@ -220,7 +322,15 @@ export function initGuestView({ state, lang, locale }) {
       setHeading(heading);
       setStatus(message, { keep: true });
       document.body.classList.add('invite-hidden');
-      for (const id of ['personalSections', 'countdown', 'replyCta', 'reportRow']) {
+      for (const id of [
+        'personalSections',
+        'countdown',
+        'whenWhere',
+        'registry',
+        'guestWishes',
+        'replyCta',
+        'reportRow',
+      ]) {
         document.getElementById(id).hidden = true;
       }
       clearInterval(countdownTimer);
@@ -255,7 +365,14 @@ export function initGuestView({ state, lang, locale }) {
     setHeading(state.d.title || guestCopy.defaultGuestHeading);
     document.body.classList.remove('invite-hidden');
     render();
-    revealInvite();
+    showGuestWishes({ client, eventId: state.event, lang, locale });
+    // Every link of a published invitation starts from its envelope, on its own screen. Moving on from the screen
+    // brings the reply form, or the invitation when there is none, into view.
+    const sealed = sealCard(previewCard, envelopeStyle(template, state.d), initialsOf(state.d), UI[lang].opening, {
+      screen: true,
+      onClose: showReplyArea,
+    });
+    if (!sealed) revealInvite();
     showCountdown();
     /** @type {HTMLAnchorElement} */ (document.getElementById('reportLink')).href = reportLink(
       eventLink(location.origin, state.event, lang),
@@ -310,7 +427,7 @@ export function initGuestView({ state, lang, locale }) {
       return;
     }
 
-    const { replyCred, showReplyLink } = setupOpenReplyForm(resolved.loadReplyCredential);
+    const { replyCred, showReplyLink, pass } = setupOpenReplyForm(resolved.loadReplyCredential);
     rsvpForm.hidden = false;
     document.getElementById('guestListNotice').hidden = true;
     if (!resolved.loadReplyCredential) return;
@@ -326,6 +443,7 @@ export function initGuestView({ state, lang, locale }) {
     replyCred.version = saved.data.version;
     openReplyFields.fill(saved.data, 1);
     showReplyLink();
+    pass.show(state.d, saved.data, saved.data.name);
     rsvpStatus.textContent = guestCopy.savedReplyShown;
   }
 

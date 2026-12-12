@@ -1,6 +1,7 @@
 // Invite records, share links and the calendar file. No DOM access, so tests/check-invite.js runs it in Node.
 
 import { eventFields, isValidDate } from './countdown.js';
+import { ENVELOPE_STYLE, sealInitials } from './envelope.js';
 import { UI, localeOf, normalizeLang } from './i18n.js';
 import {
   fromBase64url,
@@ -8,12 +9,11 @@ import {
   newId,
   personalLink,
   SECRET_PATTERN,
-  signPartySecret,
   toBase64url,
   viewLink,
   viewLinkSecret,
 } from './rsvp.js';
-import { ACCENTS, formatWhen, getTemplate, localizeTemplate, PHOTO_URL, TEMPLATES } from './templates.js';
+import { ACCENTS, formatWhen, getTemplate, localizeTemplate, TEMPLATES, TEXT_BLOCKS, TEXT_STYLE } from './templates.js';
 
 // Text fields and their length limits; editor.js copies each limit to its input. Date and time have none.
 export const FIELD_LIMITS = {
@@ -50,7 +50,7 @@ export const MODES = ['open', 'guestList'];
 // The mode of untrusted invitation data. A d without a mode, such as one stored before invitations had modes, is open.
 export const modeOf = (d) => (MODES.includes(d?.mode) ? d.mode : 'open');
 // Every name the editor form writes, and every key of a record.
-export const EDITABLE = [...FIELDS, 'photoY', 'accent', 'mode'];
+export const EDITABLE = [...FIELDS, 'accent', 'mode'];
 // Date and time take the editor input formats, YYYY-MM-DD for a real day and HH:MM, or empty for a cleared input.
 const FIELD_FORMATS = {
   date: (v) => v === '' || isValidDate(v),
@@ -126,6 +126,98 @@ export const menuLabels = (d, lang = 'en') =>
     name: option.name || UI[normalizeLang(lang)].menu.untitled(i + 1),
   }));
 
+// A custom question is one question of the host's own, such as a song request, of at most QUESTION_LIMIT characters.
+// A guest may answer it in a reply, keyed by its id. The editor gives a new question a random id from newId, and the
+// id stays with the question through edits. A record without questions has no questions key, so it keeps the shape of
+// a record from before custom questions.
+export const QUESTION_LIMIT = 100;
+export const MAX_QUESTIONS = 3;
+// The ids of the custom questions of d, a published d as readPublished returns it or as the database stores it.
+export const questionIds = (d) => (d?.questions ?? []).map((question) => question.id);
+// The {id, name} of each custom question of d for the answers, where a question without text is question n.
+export const questionLabels = (d, lang = 'en') =>
+  (d?.questions ?? []).map((question, i) => ({
+    id: question.id,
+    name: question.text || UI[normalizeLang(lang)].questions.untitled(i + 1),
+  }));
+
+// A registry link points guests to one of the host's gift registries or wish lists. It has a title, an address and an
+// optional note, each cut to its limit, and the order is the host's. An invitation draft keeps any address text, so the
+// host can type it, and a published invitation holds only https addresses. A record without registry links has no
+// registry key, so it keeps the shape of a record from before registry links.
+export const REGISTRY_LIMITS = { title: 60, url: 500, note: 140 };
+export const REGISTRY_FIELDS = Object.keys(REGISTRY_LIMITS);
+export const MAX_REGISTRY_LINKS = 10;
+// Whether url is an absolute https address with a host and without spaces.
+export const isHttpsUrl = (url) =>
+  typeof url === 'string' && /^https:\/\/[^\s/?#]+\S*$/i.test(url) && URL.canParse(url);
+// The registry links of d that guests see: those with an https address, in order. A share link from before
+// publishing goes through makeInviteData only, so this check also keeps another scheme off the guest page.
+export const guestRegistry = (d) => (d?.registry ?? []).filter((link) => isHttpsUrl(link.url));
+
+// Untrusted source becomes a registry link: each field a string cut to its limit, or empty.
+const makeRegistryLink = (source) =>
+  Object.fromEntries(
+    REGISTRY_FIELDS.map((f) => [f, typeof source?.[f] === 'string' ? source[f].slice(0, REGISTRY_LIMITS[f]) : '']),
+  );
+
+// Untrusted source becomes a list of at most max {id, [key]} items. An item keeps a valid id that no earlier item has,
+// and else gets a new one. The text of key is cut to limit. Menu options and custom questions use it.
+function makeIdList(source, max, key, limit) {
+  const list = Array.isArray(source) ? source.slice(0, max) : [];
+  const ids = new Set();
+  return list.map((item) => {
+    const o = item && typeof item === 'object' ? item : {};
+    const id = typeof o.id === 'string' && SUB_EVENT_ID.test(o.id) && !ids.has(o.id) ? o.id : newId();
+    ids.add(id);
+    return { id, [key]: typeof o[key] === 'string' ? o[key].slice(0, limit) : '' };
+  });
+}
+
+// Whether untrusted source, where missing counts as the empty list, is a list of at most max objects of exactly a
+// SUB_EVENT_ID id, which no other item has, and a key text of at most limit characters.
+function validIdList(source, max, key, limit) {
+  const list = source ?? [];
+  const valid = (o) =>
+    o &&
+    typeof o === 'object' &&
+    Object.keys(o).length === 2 &&
+    typeof o.id === 'string' &&
+    SUB_EVENT_ID.test(o.id) &&
+    fits(o[key], limit);
+  return (
+    Array.isArray(list) &&
+    list.length <= max &&
+    list.every(valid) &&
+    new Set(list.map((o) => o.id)).size === list.length
+  );
+}
+
+// The valid properties of an untrusted block style, or null when none is valid. A size is a number of TEXT_STYLE.size
+// or its text, as a select sends it.
+function makeBlockStyle(source) {
+  if (!source || typeof source !== 'object') return null;
+  const style = {};
+  if (TEXT_STYLE.font.includes(source.font)) style.font = source.font;
+  const size = typeof source.size === 'string' ? Number(source.size) : source.size;
+  if (TEXT_STYLE.size.includes(size)) style.size = size;
+  if (TEXT_STYLE.color.includes(source.color)) style.color = source.color;
+  return Object.keys(style).length ? style : null;
+}
+
+// The valid properties of an untrusted envelope style, with valid initials trimmed, or null when none is valid.
+function makeEnvelope(source) {
+  if (!source || typeof source !== 'object') return null;
+  const envelope = Object.fromEntries(
+    Object.keys(ENVELOPE_STYLE)
+      .filter((p) => ENVELOPE_STYLE[p].includes(source[p]))
+      .map((p) => [p, source[p]]),
+  );
+  const initials = sealInitials(source.initials);
+  if (initials) envelope.initials = initials;
+  return Object.keys(envelope).length ? envelope : null;
+}
+
 // Untrusted source at index becomes a sub-event: a valid id kept or else its position, each valid field cut to its
 // limit, and an empty string for any other field.
 function makeSubEvent(source, index) {
@@ -149,8 +241,6 @@ export function makeInviteData(template, source, lang = 'en') {
     if (typeof s[f] !== 'string' || (FIELD_FORMATS[f] && !FIELD_FORMATS[f](s[f]))) return;
     d[f] = FIELD_LIMITS[f] ? s[f].slice(0, FIELD_LIMITS[f]) : s[f];
   });
-  // The photo position is a percentage within the editor slider's 0 to 100 range.
-  d.photoY = s.photoY != null && Number.isFinite(Number(s.photoY)) ? Math.min(100, Math.max(0, Number(s.photoY))) : 50;
   d.accent = ACCENTS.some((a) => a.hex === s.accent) ? s.accent : null;
   d.mode = modeOf(s);
   const subEvents = Array.isArray(s.subEvents) ? s.subEvents.slice(0, MAX_SUB_EVENTS).map(makeSubEvent) : [];
@@ -161,16 +251,23 @@ export function makeInviteData(template, source, lang = 'en') {
     seen.add(e.id);
   }
   if (subEvents.length) d.subEvents = subEvents;
-  // A menu option keeps a valid id that no earlier option has, and else gets a new one. Its name is cut to its limit.
-  const menu = Array.isArray(s.menu) ? s.menu.slice(0, MAX_MENU_OPTIONS) : [];
-  const optionIds = new Set();
-  d.menu = menu.map((source) => {
-    const o = source && typeof source === 'object' ? source : {};
-    const id = typeof o.id === 'string' && SUB_EVENT_ID.test(o.id) && !optionIds.has(o.id) ? o.id : newId();
-    optionIds.add(id);
-    return { id, name: typeof o.name === 'string' ? o.name.slice(0, MENU_OPTION_LIMIT) : '' };
-  });
-  if (!d.menu.length) delete d.menu;
+  const menu = makeIdList(s.menu, MAX_MENU_OPTIONS, 'name', MENU_OPTION_LIMIT);
+  if (menu.length) d.menu = menu;
+  const questions = makeIdList(s.questions, MAX_QUESTIONS, 'text', QUESTION_LIMIT);
+  if (questions.length) d.questions = questions;
+  const registry = Array.isArray(s.registry) ? s.registry.slice(0, MAX_REGISTRY_LINKS).map(makeRegistryLink) : [];
+  if (registry.length) d.registry = registry;
+  // A record whose blocks all keep the template's look has no styles key, so it keeps the shape of a record from
+  // before styles existed.
+  const styles = {};
+  for (const block of TEXT_BLOCKS) {
+    const style = makeBlockStyle(s.styles?.[block]);
+    if (style) styles[block] = style;
+  }
+  if (Object.keys(styles).length) d.styles = styles;
+  // Likewise a record that keeps the template's envelope style has no envelope key.
+  const envelope = makeEnvelope(s.envelope);
+  if (envelope) d.envelope = envelope;
   return d;
 }
 
@@ -178,6 +275,31 @@ export function makeInviteData(template, source, lang = 'en') {
 export function updateInvite(state, name, value, lang = 'en') {
   if (!EDITABLE.includes(name)) return false;
   state.d = makeInviteData(getTemplate(state.t, lang), { ...state.d, [name]: value }, lang);
+  return true;
+}
+
+// Editor input for one style property of a text block, through the same rules as makeInviteData. An empty value
+// gives the property back to the template. Returns false for an unknown block or property.
+export function setTextStyle(state, block, property, value, lang = 'en') {
+  if (!TEXT_BLOCKS.includes(block) || !Object.hasOwn(TEXT_STYLE, property)) return false;
+  const style = { ...state.d.styles?.[block], [property]: value };
+  state.d = makeInviteData(
+    getTemplate(state.t, lang),
+    { ...state.d, styles: { ...state.d.styles, [block]: style } },
+    lang,
+  );
+  return true;
+}
+
+// Editor input for one envelope style property or the seal initials, through the same rules as makeInviteData. An
+// empty value gives the property back to the template and clears the initials. Returns false for an unknown property.
+export function setEnvelope(state, property, value, lang = 'en') {
+  if (!Object.hasOwn(ENVELOPE_STYLE, property) && property !== 'initials') return false;
+  state.d = makeInviteData(
+    getTemplate(state.t, lang),
+    { ...state.d, envelope: { ...state.d.envelope, [property]: value } },
+    lang,
+  );
   return true;
 }
 
@@ -254,10 +376,78 @@ export function removeMenuOption(state, index, lang = 'en') {
   return true;
 }
 
-// Text goes back to the template sample, the accent to the template default; the photo position and mode stay.
-// Sub-events and menu options are text, so a reset removes them.
+// The editor actions on the custom questions, each through makeInviteData. index counts from 0. Each returns false
+// and changes nothing for an index outside the list or an add at MAX_QUESTIONS.
+const questionsOf = (state) => state.d.questions ?? [];
+function setQuestions(state, questions, lang) {
+  state.d = makeInviteData(getTemplate(state.t, lang), { ...state.d, questions }, lang);
+}
+
+export function addQuestion(state, lang = 'en') {
+  const list = questionsOf(state);
+  if (list.length >= MAX_QUESTIONS) return false;
+  setQuestions(state, [...list, { id: newId(), text: '' }], lang);
+  return true;
+}
+
+export function updateQuestion(state, index, text, lang = 'en') {
+  const list = questionsOf(state);
+  if (!list[index]) return false;
+  setQuestions(state, list.with(index, { ...list[index], text }), lang);
+  return true;
+}
+
+export function removeQuestion(state, index, lang = 'en') {
+  const list = questionsOf(state);
+  if (!list[index]) return false;
+  setQuestions(
+    state,
+    list.filter((_, i) => i !== index),
+    lang,
+  );
+  return true;
+}
+
+// The editor actions on the registry links, each through makeInviteData. index counts from 0. Each returns false and
+// changes nothing for an index or field outside the list or an add at MAX_REGISTRY_LINKS.
+const registryOf = (state) => state.d.registry ?? [];
+function setRegistry(state, registry, lang) {
+  state.d = makeInviteData(getTemplate(state.t, lang), { ...state.d, registry }, lang);
+}
+
+export function addRegistryLink(state, lang = 'en') {
+  const list = registryOf(state);
+  if (list.length >= MAX_REGISTRY_LINKS) return false;
+  setRegistry(state, [...list, {}], lang);
+  return true;
+}
+
+export function updateRegistryLink(state, index, field, value, lang = 'en') {
+  const list = registryOf(state);
+  if (!list[index] || !REGISTRY_FIELDS.includes(field)) return false;
+  setRegistry(state, list.with(index, { ...list[index], [field]: value }), lang);
+  return true;
+}
+
+export function removeRegistryLink(state, index, lang = 'en') {
+  const list = registryOf(state);
+  if (!list[index]) return false;
+  setRegistry(
+    state,
+    list.filter((_, i) => i !== index),
+    lang,
+  );
+  return true;
+}
+
+// The index of the first registry link of d without an https address, which publishing refuses, or -1.
+export const invalidRegistryLink = (d) => (d.registry ?? []).findIndex((link) => !isHttpsUrl(link.url));
+
+// Text goes back to the template sample, the accent, the text style and the envelope style to the template's; the mode
+// stays.
+// Sub-events, menu options, custom questions and registry links are text, so a reset removes them.
 export function resetInvite(state, lang = 'en') {
-  state.d = makeInviteData(getTemplate(state.t, lang), { photoY: state.d.photoY, mode: state.d.mode }, lang);
+  state.d = makeInviteData(getTemplate(state.t, lang), { mode: state.d.mode }, lang);
 }
 
 // Fields still holding the old template's sample text take the new template's text; edited and cleared fields stay.
@@ -288,9 +478,17 @@ function restoreInvite(value, lang = 'en') {
 // with one id are refused. An empty list leaves the key out of the result, and a page loaded before sub-events
 // existed sends none. d may also hold menu: up to MAX_MENU_OPTIONS objects of exactly a SUB_EVENT_ID id, which no
 // other option has, and a name of at most MENU_OPTION_LIMIT characters. An empty menu leaves the key out of the
-// result, and a page loaded before menus existed sends none. The photo position stays with the owner's draft, so d
-// has no photoY.
-export function readPublished(value) {
+// result, and a page loaded before menus existed sends none. d may also hold questions: up to MAX_QUESTIONS objects of
+// exactly a SUB_EVENT_ID id, which no other question has, and a text of at most QUESTION_LIMIT characters, with the
+// same rule for an empty list. d may also hold registry: up to MAX_REGISTRY_LINKS objects of exactly the registry
+// fields, each a string within its limit, with the same rule for an empty list. Each address is an https address, and
+// with draft, which the server's draft store passes, any text. d may also hold styles: an object keyed by blocks of
+// TEXT_BLOCKS, each a non-empty object of TEXT_STYLE properties with values from their lists. Empty styles leave the
+// key out of the result, and a page loaded before styles existed sends none. d may also hold envelope: a non-empty
+// object of ENVELOPE_STYLE properties with values from their lists, and a page loaded before envelopes existed sends
+// none. The envelope may also hold initials: 1 to SEAL_INITIALS_LIMIT characters of trimmed text without control
+// characters.
+export function readPublished(value, { draft = false } = {}) {
   if (!value || typeof value !== 'object' || !TEMPLATES.some((t) => t.id === value.t)) return null;
   const s = value.d;
   if (!s || typeof s !== 'object') return null;
@@ -300,7 +498,11 @@ export function readPublished(value) {
     1 +
     (hasMode ? 1 : 0) +
     (Object.hasOwn(s, 'subEvents') ? 1 : 0) +
-    (Object.hasOwn(s, 'menu') ? 1 : 0);
+    (Object.hasOwn(s, 'menu') ? 1 : 0) +
+    (Object.hasOwn(s, 'questions') ? 1 : 0) +
+    (Object.hasOwn(s, 'registry') ? 1 : 0) +
+    (Object.hasOwn(s, 'styles') ? 1 : 0) +
+    (Object.hasOwn(s, 'envelope') ? 1 : 0);
   if (Object.keys(s).length !== keys || (hasMode && !MODES.includes(s.mode))) return null;
   const valid = FIELDS.every((f) => fits(s[f], FIELD_LIMITS[f], FIELD_FORMATS[f]));
   if (!valid || !(s.accent === null || ACCENTS.some((a) => a.hex === s.accent))) return null;
@@ -314,16 +516,37 @@ export function readPublished(value) {
   if (!Array.isArray(subEvents) || subEvents.length > MAX_SUB_EVENTS || !subEvents.every(validSubEvent)) return null;
   const ids = subEvents.map(idOf);
   if (new Set(ids).size !== ids.length) return null;
-  const menu = s.menu ?? [];
-  const validOption = (o) =>
-    o &&
-    typeof o === 'object' &&
-    Object.keys(o).length === 2 &&
-    typeof o.id === 'string' &&
-    SUB_EVENT_ID.test(o.id) &&
-    fits(o.name, MENU_OPTION_LIMIT);
-  if (!Array.isArray(menu) || menu.length > MAX_MENU_OPTIONS || !menu.every(validOption)) return null;
-  if (new Set(menu.map((o) => o.id)).size !== menu.length) return null;
+  if (!validIdList(s.menu, MAX_MENU_OPTIONS, 'name', MENU_OPTION_LIMIT)) return null;
+  if (!validIdList(s.questions, MAX_QUESTIONS, 'text', QUESTION_LIMIT)) return null;
+  const registry = s.registry ?? [];
+  const validLink = (link) =>
+    link &&
+    typeof link === 'object' &&
+    Object.keys(link).length === REGISTRY_FIELDS.length &&
+    REGISTRY_FIELDS.every((f) => fits(link[f], REGISTRY_LIMITS[f])) &&
+    (draft || isHttpsUrl(link.url));
+  if (!Array.isArray(registry) || registry.length > MAX_REGISTRY_LINKS || !registry.every(validLink)) return null;
+  const styles = s.styles ?? {};
+  const validStyle = (style) =>
+    style &&
+    typeof style === 'object' &&
+    Object.keys(style).length > 0 &&
+    Object.entries(style).every(([k, v]) => Object.hasOwn(TEXT_STYLE, k) && TEXT_STYLE[k].includes(v));
+  const validStyles =
+    styles &&
+    typeof styles === 'object' &&
+    !Array.isArray(styles) &&
+    Object.entries(styles).every(([block, style]) => TEXT_BLOCKS.includes(block) && validStyle(style));
+  if (!validStyles) return null;
+  const hasEnvelope = Object.hasOwn(s, 'envelope');
+  // makeEnvelope keeps only valid properties, so an envelope is valid when it keeps every one of them unchanged.
+  const envelope = makeEnvelope(s.envelope);
+  const validEnvelope =
+    envelope &&
+    !Array.isArray(s.envelope) &&
+    Object.keys(envelope).length === Object.keys(s.envelope).length &&
+    envelope.initials === s.envelope.initials;
+  if (hasEnvelope && !validEnvelope) return null;
   const d = {};
   [...FIELDS, 'accent'].forEach((f) => {
     d[f] = s[f];
@@ -335,7 +558,13 @@ export function readPublished(value) {
       ...Object.fromEntries(SUB_EVENT_FIELDS.map((f) => [f, e[f]])),
     }));
   }
-  if (menu.length) d.menu = menu.map(({ id, name }) => ({ id, name }));
+  if (s.menu?.length) d.menu = s.menu.map(({ id, name }) => ({ id, name }));
+  if (s.questions?.length) d.questions = s.questions.map(({ id, text }) => ({ id, text }));
+  if (registry.length) d.registry = registry.map(({ title, url, note }) => ({ title, url, note }));
+  if (Object.keys(styles).length) {
+    d.styles = Object.fromEntries(Object.entries(styles).map(([block, style]) => [block, { ...style }]));
+  }
+  if (hasEnvelope) d.envelope = { ...envelope };
   return { t: value.t, d };
 }
 
@@ -343,13 +572,13 @@ export function readPublished(value) {
 // metadata.
 export const eventLink = (origin, id, lang = 'en') => `${origin}${normalizeLang(lang) === 'ro' ? '/ro' : ''}/e/${id}`;
 
-// Builds the party's current links in its language from a pre-imported HMAC signing key. Derives the preview lazily.
-export async function derivePartyLinks(origin, eventId, signingKey, party) {
+// Builds the party's current links in its language from party.secret, its personal secret. Derives the preview
+// lazily.
+export function partyLinks(origin, eventId, party) {
   const base = eventLink(origin, eventId, party.lang);
-  const secret = await signPartySecret(signingKey, party.id, 'personal', party.linkGeneration);
   return {
-    personal: personalLink(base, party.id, secret),
-    preview: async () => viewLink(base, party.id, await viewLinkSecret(secret, party.id)),
+    personal: personalLink(base, party.id, party.secret),
+    preview: async () => viewLink(base, party.id, await viewLinkSecret(party.secret, party.id)),
   };
 }
 
@@ -417,26 +646,28 @@ export function reportLink(url, lang = 'en') {
   return `mailto:${CONTACT}?subject=${encodeURIComponent(copy.subject)}&body=${encodeURIComponent(copy.body(url))}`;
 }
 
-// A photo is a JPEG or PNG data URL, or null for none.
-const isPhoto = (url) => url === null || PHOTO_URL.test(url);
-
 // Editor URLs: ?t= opens a template for the owner, ?view=1 opens the guest view. openInvite parses both.
 export const editorUrl = (id, lang = 'en') =>
   `${normalizeLang(lang) === 'ro' ? '/ro/editor.html' : 'editor.html'}?t=${encodeURIComponent(id)}`;
 
-// Share links open the guest view; the photo position stays with the owner's draft.
+// The template preview page of a template, where a host picks it for the editor.
+export const templatePreviewUrl = (id, lang = 'en') =>
+  `${normalizeLang(lang) === 'ro' ? '/ro/model.html' : '/template.html'}?t=${encodeURIComponent(id)}`;
+
+// Share links open the guest view.
 export function shareLink(base, record) {
-  const { photoY, ...fields } = record.d;
-  return `${base}?view=1#d=${encodeState({ t: record.t, d: fields })}`;
+  return `${base}?view=1#d=${encodeState({ t: record.t, d: record.d })}`;
 }
 
-// The stored draft keeps the whole record, photo position included; openInvite reads it back.
+// The stored draft keeps the whole record and its draftId, when it has one; openInvite reads it back.
 export function draftOf(record) {
-  return JSON.stringify({ t: record.t, d: record.d });
+  const { t, d } = record;
+  return JSON.stringify(record.draftId ? { id: record.draftId, t, d } : { t, d });
 }
 
 // The owner's stored event identity {id, secret, version} from its JSON text, or null. version is null until
-// the first publish succeeds, so a retry after a lost confirmation reuses the id and secret.
+// the first publish succeeds, so a retry after a lost confirmation reuses the id and secret. secret is null for an
+// invitation that the signed-in host's session manages.
 function readPublishedEvent(text) {
   let value;
   try {
@@ -447,26 +678,26 @@ function readPublishedEvent(text) {
   if (!value || typeof value !== 'object') return null;
   const { id, secret, version } = value;
   const validVersion = version === null || (Number.isInteger(version) && version > 0);
-  if (!ID_PATTERN.test(id) || !SECRET_PATTERN.test(secret) || !validVersion) return null;
+  if (!ID_PATTERN.test(id) || !(secret === null || SECRET_PATTERN.test(secret)) || !validVersion) return null;
   return { id, secret, version };
 }
 
-// Load order: an /e/<id> path always opens the guest view for that published event; otherwise a share link wins and
-// carries no photo; otherwise the stored draft or a new invite, switched to the ?t= template. Inputs are the raw
-// pathname, search, hash and storage strings; guest is true for /e/<id> or ?view=1.
+// Load order: an /e/<id> path always opens the guest view for that published event; otherwise a share link
+// wins; otherwise the stored draft or a new invite, switched to the ?t= template. Inputs are the raw
+// pathname, search, hash and storage strings; guest is true for /e/<id> or ?view=1. The state of a stored draft with an
+// id has it as draftId.
 // sample is true for a client-only sample guest view (?view=1&sample=1 without a #d= hash), which renders the
-// requested or default template and ignores any e parameter and stored owner draft, photo or event identity.
+// requested or default template and ignores any e parameter and stored owner draft or event identity.
 // event is the public id of a published event for /e/<id> or a legacy ?view=1&e=<id> link, which the page loads;
 // until then the state holds a new invite that the page must not show. publishedEvent is the owner's stored event
 // identity, or null; a guest view gets null and never writes it.
 // broken is true for a guest view without a readable link, such as one a messaging app cut short. It opens a new
-// invite that the page must not show, and never the stored draft or photo, which belong to this browser's owner.
+// invite that the page must not show, and never the stored draft, which belongs to this browser's owner.
 export function openInvite({
   pathname = '',
   search = '',
   hash = '',
   draft = null,
-  photo = null,
   publishedEvent = null,
   lang = 'en',
 }) {
@@ -478,7 +709,6 @@ export function openInvite({
     const event = match && ID_PATTERN.test(match[1]) ? match[1] : null;
     return {
       ...restoreInvite({ t: requested }, code),
-      photo: null,
       guest: true,
       sample: false,
       broken: !event,
@@ -490,13 +720,11 @@ export function openInvite({
   const owned = guest ? null : readPublishedEvent(publishedEvent);
   const hasShareHash = hash.startsWith('#d=');
   const shared = hasShareHash ? restoreInvite(decodeState(hash.slice(3)), code) : null;
-  if (shared)
-    return { ...shared, photo: null, guest, sample: false, broken: false, event: null, publishedEvent: owned };
+  if (shared) return { ...shared, guest, sample: false, broken: false, event: null, publishedEvent: owned };
   if (guest) {
     if (hasShareHash) {
       return {
         ...restoreInvite({ t: requested }, code),
-        photo: null,
         guest,
         sample: false,
         broken: true,
@@ -507,7 +735,6 @@ export function openInvite({
     if (params.get('sample') === '1') {
       return {
         ...restoreInvite({ t: requested }, code),
-        photo: null,
         guest,
         sample: true,
         broken: false,
@@ -518,7 +745,6 @@ export function openInvite({
     const event = ID_PATTERN.test(params.get('e') ?? '') ? params.get('e') : null;
     return {
       ...restoreInvite({ t: requested }, code),
-      photo: null,
       guest,
       sample: false,
       broken: !event,
@@ -532,9 +758,10 @@ export function openInvite({
   } catch {
     saved = null;
   }
+  const draftId = ID_PATTERN.test(saved?.id) ? saved.id : null;
   const state = {
     ...(restoreInvite(saved, code) || restoreInvite({ t: requested }, code)),
-    photo: isPhoto(photo) ? photo : null,
+    ...(draftId ? { draftId } : {}),
     guest,
     sample: false,
     broken: false,
@@ -545,7 +772,7 @@ export function openInvite({
   return state;
 }
 
-// Storage keeps the owner's draft, photo and published event identity for a reload. storage has the localStorage
+// Storage keeps the owner's draft and published event identity for a reload. storage has the localStorage
 // shape; a blocked or full storage throws, and the reads and writes below treat that as no value or a refused write.
 // Romanian drafts stay under a separate namespace so switching locales never loads English sample text as a draft.
 const storageKey = (name, lang = 'en') => (normalizeLang(lang) === 'ro' ? `petalpost:ro:${name}` : `petalpost:${name}`);
@@ -568,10 +795,9 @@ function writeStorage(storage, key, value) {
   }
 }
 
-// The stored draft, photo and event identity strings, as openInvite takes them.
+// The stored draft and event identity strings, as openInvite takes them.
 export const storedInvite = (storage, lang = 'en') => ({
   draft: readStorage(storage, storageKey('draft', lang)),
-  photo: readStorage(storage, storageKey('photo', lang)),
   publishedEvent: readStorage(storage, storageKey('event', lang)),
 });
 
@@ -579,6 +805,12 @@ export const storedInvite = (storage, lang = 'en') => ({
 // since this page opened.
 export const storedPublishedEvent = (storage, lang = 'en') =>
   readPublishedEvent(readStorage(storage, storageKey('event', lang)));
+
+// Removes the stored draft and event identity, once the signed-in host's account holds them.
+export function clearStoredInvite(storage, lang = 'en') {
+  writeStorage(storage, storageKey('draft', lang), null);
+  writeStorage(storage, storageKey('event', lang), null);
+}
 
 // The guest view never writes: a share link opens on the owner's origin and would overwrite the owner's draft.
 export function saveDraft(state, storage, lang = 'en') {
@@ -592,78 +824,32 @@ export function savePublishedEvent(state, storage, lang = 'en') {
   return writeStorage(storage, storageKey('event', lang), state.publishedEvent && JSON.stringify(state.publishedEvent));
 }
 
-// My invitations: the management links this browser opened, newest first, at most INVITATIONS_LIMIT of them. One
-// key holds both languages, so the English and Romanian home pages show the same list. Each entry is
-// {id, secret, lang, title, date, ended}; lang is the management page language and date is YYYY-MM-DD or empty.
-// Every change reads the list again before it writes, because another tab may have changed it. A change returns
-// false when storage refused it.
-const INVITATIONS_KEY = 'petalpost:invitations';
-export const INVITATIONS_LIMIT = 50;
+// The text fields that "Copy wording to editor" on a guide fills.
+export const WORDING_FIELDS = ['eyebrow', 'title', 'hosts', 'message', 'rsvp'];
 
-const isInvitation = (e) =>
-  Boolean(e) &&
-  ID_PATTERN.test(e.id) &&
-  SECRET_PATTERN.test(e.secret) &&
-  (e.lang === 'en' || e.lang === 'ro') &&
-  typeof e.title === 'string' &&
-  typeof e.date === 'string' &&
-  FIELD_FORMATS.date(e.date) &&
-  typeof e.ended === 'boolean';
-
-export function storedInvitations(storage) {
+// Puts wording, an object of WORDING_FIELDS texts, over the text of the stored draft of lang, or of a new invite of
+// template id when the browser has no draft. The draft keeps its template, date, venue, address, colors and styles.
+// The draft keeps its id, or gets one. Returns the editor path that opens the result: the editor path with
+// ?draft=<id> when storage takes the draft, which a signed-in editor opens after it moves the draft to the account
+// under that id, and else the editor path with the draft after #d=, which the editor opens as the host's invite.
+export function copyWording(storage, wording, id, lang = 'en') {
+  const code = normalizeLang(lang);
+  let saved;
   try {
-    const list = JSON.parse(readStorage(storage, INVITATIONS_KEY) ?? '[]');
-    return Array.isArray(list) ? list.filter(isInvitation) : [];
+    saved = JSON.parse(readStorage(storage, storageKey('draft', code)));
   } catch {
-    return [];
+    saved = null;
   }
-}
-
-const saveInvitations = (storage, list) => writeStorage(storage, INVITATIONS_KEY, JSON.stringify(list));
-
-// Lists the invitation {id, secret, lang, title, date} first, as not ended, in place of its earlier entry.
-export function rememberInvitation(storage, { id, secret, lang, title, date }) {
-  const entry = { id, secret, lang, title, date, ended: false };
-  const rest = storedInvitations(storage).filter((e) => e.id !== id);
-  return saveInvitations(storage, [entry, ...rest].slice(0, INVITATIONS_LIMIT));
-}
-
-// Marks a deleted or expired invitation as ended. An id that is not listed changes nothing.
-export const endInvitation = (storage, id) =>
-  saveInvitations(
-    storage,
-    storedInvitations(storage).map((e) => (e.id === id ? { ...e, ended: true } : e)),
+  const record = restoreInvite(saved, code) || restoreInvite({ t: id }, code);
+  const text = Object.fromEntries(
+    WORDING_FIELDS.filter((f) => typeof wording[f] === 'string').map((f) => [f, wording[f]]),
   );
-
-export const forgetInvitation = (storage, id) =>
-  saveInvitations(
-    storage,
-    storedInvitations(storage).filter((e) => e.id !== id),
-  );
-
-const photoChanges = new WeakMap();
-
-// The only writer of the photo: a JPEG or PNG data URL, a promise for one, or null to remove it.
-// The latest request wins, even when decoding completes out of order; older requests return 'superseded'.
-// Returns 'refused' and keeps the current photo for anything else, such as the "data:," export of an empty canvas.
-// Returns 'unsaved' when the photo does not fit in storage: it shows now and the stored one is removed. Otherwise
-// 'saved'.
-export async function changePhoto(state, source, storage, lang = 'en') {
-  const request = {};
-  photoChanges.set(state, request);
-  let url;
-  try {
-    url = await source;
-  } catch {
-    url = undefined;
-  }
-  if (photoChanges.get(state) !== request) return 'superseded';
-  if (!isPhoto(url)) return 'refused';
-  state.photo = url;
-  const key = storageKey('photo', lang);
-  if (state.guest || writeStorage(storage, key, url)) return 'saved';
-  writeStorage(storage, key, null);
-  return 'unsaved';
+  record.d = makeInviteData(getTemplate(record.t, code), { ...record.d, ...text }, code);
+  const page = code === 'ro' ? '/ro/editor.html' : '/editor.html';
+  const draftId = ID_PATTERN.test(saved?.id) ? saved.id : newId();
+  return writeStorage(storage, storageKey('draft', code), draftOf({ ...record, draftId }))
+    ? `${page}?draft=${draftId}`
+    : `${page}#d=${encodeState(record)}`;
 }
 
 // Share links store {t, d} as URL-safe base64 JSON in the hash.
@@ -677,9 +863,9 @@ function decodeState(text) {
   }
 }
 
-// Guest view: the address as a Google Maps search, or null without an address.
+// Guest view: Google Maps directions to the address, or null without an address.
 export const mapLink = (data) =>
-  data.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(data.address)}` : null;
+  data.address ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(data.address)}` : null;
 
 export const slug = (text) =>
   (text || 'invite')
@@ -716,54 +902,92 @@ function foldIcs(line) {
 // A calendar app shows an alarm one day and two hours before each entry.
 const ALARMS = ['-P1D', '-PT2H'];
 
-// data: a record from makeInviteData. The file has one entry for each sub-event with a date, or one entry for the
+// data: a record from makeInviteData. The calendar entries are one for each sub-event with a date, or one for the
 // invitation when no sub-event has a date. A sub-event entry joins the invitation title and the sub-event name, and
-// takes the invitation's venue and address when it has no venue. Entries last three hours in floating local time and
-// carry ALARMS. now sets DTSTAMP. Returns null when no entry has a date.
-export function buildIcs(data, now) {
+// takes the invitation's venue and address when it has no venue. Each entry lasts three hours in floating local time:
+// start and end are UTC dates whose clock holds the local time, so no time zone shifts it. Empty without a date.
+export function calendarEntries(data) {
   const place = [data.venue, data.address].filter(Boolean).join(', ');
   // A sub-event entry's UID ends in its place in the list, so two sub-events on one day get different UIDs.
   const subEvents = (data.subEvents ?? []).map((s, i) => ({
+    name: s.name,
     date: s.date,
     time: s.time,
     summary: [data.title, s.name].filter(Boolean).join(': '),
     location: s.venue || place,
     uidEnd: `-${i + 1}`,
   }));
-  const invitation = { date: data.date, time: data.time, summary: data.title, location: place, uidEnd: '' };
+  const invitation = { name: '', date: data.date, time: data.time, summary: data.title, location: place, uidEnd: '' };
   const dated = subEvents.filter((e) => e.date);
-  const entries = (dated.length ? dated : [invitation]).filter((e) => e.date);
-  if (!entries.length) return null;
-  const local = (date) =>
-    date
-      .toISOString()
-      .replace(/[-:]/g, '')
-      .replace(/\.\d+Z$/, '');
-  const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-  const description = icsEscape([data.hosts, data.message, data.rsvp].filter(Boolean).join('\n'));
-  const events = entries.flatMap((e) => {
-    // The UTC clock holds the floating local time, so no time zone shifts it.
-    const start = new Date(Date.UTC(...eventFields(e)));
-    const end = new Date(start.getTime() + 3 * 60 * 60 * 1000);
-    return [
-      'BEGIN:VEVENT',
-      `UID:${e.date.replace(/-/g, '')}-${slug(data.title)}${e.uidEnd}@petalpost`,
-      `DTSTAMP:${stamp}`,
-      `DTSTART:${local(start)}`,
-      `DTEND:${local(end)}`,
-      `SUMMARY:${icsEscape(e.summary)}`,
-      `LOCATION:${icsEscape(e.location)}`,
-      `DESCRIPTION:${description}`,
-      ...ALARMS.flatMap((trigger) => [
-        'BEGIN:VALARM',
-        'ACTION:DISPLAY',
-        `TRIGGER:${trigger}`,
-        `DESCRIPTION:${icsEscape(e.summary)}`,
-        'END:VALARM',
-      ]),
-      'END:VEVENT',
-    ];
+  return (dated.length ? dated : [invitation])
+    .filter((e) => e.date)
+    .map((e) => {
+      const start = new Date(Date.UTC(...eventFields(e)));
+      return { ...e, start, end: new Date(start.getTime() + 3 * 60 * 60 * 1000) };
+    });
+}
+
+// The calendar description: the hosts, the message and the reply line, one per line.
+const calendarDetails = (data) => [data.hosts, data.message, data.rsvp].filter(Boolean).join('\n');
+
+// A floating date as 20261212T140000.
+const compactTime = (date) =>
+  date
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d+Z$/, '');
+
+// A Google Calendar link that opens a new event filled with one entry of calendarEntries(data).
+export function googleCalendarLink(data, entry) {
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: entry.summary,
+    dates: `${compactTime(entry.start)}/${compactTime(entry.end)}`,
+    details: calendarDetails(data),
+    location: entry.location,
   });
+  return `https://calendar.google.com/calendar/render?${params}`;
+}
+
+// An Outlook.com link that opens a new event filled with one entry of calendarEntries(data).
+export function outlookCalendarLink(data, entry) {
+  const params = new URLSearchParams({
+    path: '/calendar/action/compose',
+    rru: 'addevent',
+    subject: entry.summary,
+    startdt: entry.start.toISOString().slice(0, 19),
+    enddt: entry.end.toISOString().slice(0, 19),
+    body: calendarDetails(data),
+    location: entry.location,
+  });
+  return `https://outlook.live.com/calendar/0/action/compose?${params}`;
+}
+
+// data: a record from makeInviteData. The file has the entries of calendarEntries(data), each with ALARMS.
+// now sets DTSTAMP. Returns null when no entry has a date.
+export function buildIcs(data, now) {
+  const entries = calendarEntries(data);
+  if (!entries.length) return null;
+  const stamp = `${compactTime(now)}Z`;
+  const description = icsEscape(calendarDetails(data));
+  const events = entries.flatMap((e) => [
+    'BEGIN:VEVENT',
+    `UID:${e.date.replace(/-/g, '')}-${slug(data.title)}${e.uidEnd}@petalpost`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART:${compactTime(e.start)}`,
+    `DTEND:${compactTime(e.end)}`,
+    `SUMMARY:${icsEscape(e.summary)}`,
+    `LOCATION:${icsEscape(e.location)}`,
+    `DESCRIPTION:${description}`,
+    ...ALARMS.flatMap((trigger) => [
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      `TRIGGER:${trigger}`,
+      `DESCRIPTION:${icsEscape(e.summary)}`,
+      'END:VALARM',
+    ]),
+    'END:VEVENT',
+  ]);
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Petalpost//Invite//EN', ...events, 'END:VCALENDAR']
     .map(foldIcs)
     .join('\r\n');

@@ -3,11 +3,10 @@
 // guest view of the published invitation lists each sub-event's name, date, time and venue, and its calendar file
 // has one entry for each sub-event; an invitation without sub-events shows no schedule, has one calendar entry and
 // takes a reply as before; no page breaks the Content-Security-Policy or throws.
-import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
 import { MAX_SUB_EVENTS } from '../public/js/invite.js';
 import { formatWhen } from '../public/js/templates.js';
-import { newBrowser } from './browser-setup.js';
+import { editorStep, expect, newBrowser, newHost, test } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding', locale: 'en-US' },
@@ -16,6 +15,7 @@ const LANGS = [
 
 // Adds a sub-event and fills the fields of its name, date, time and venue.
 async function addSubEvent(page, { name, date, time, venue }) {
+  await editorStep(page, 'rsvp');
   await page.click('#addSubEvent');
   const item = page.locator('#subEvents > li').last();
   await expect(item.locator('[data-field="name"]')).toBeFocused();
@@ -48,13 +48,14 @@ for (const { lang, editor, locale } of LANGS) {
   test(`in ${lang}, a host adds, changes, reorders and removes sub-events, and guests see each one and get one calendar entry for each`, async ({
     browser,
   }) => {
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     const { page } = host;
     await page.goto(editor);
     await page.fill('#title', 'Ana & Mihai');
     await addSubEvent(page, { ...civil, name: 'Party' });
     await addSubEvent(page, church);
     await addSubEvent(page, dinner);
+    await editorStep(page, 'rsvp');
     await page.locator('#sub0-name').fill(civil.name);
     await page.getByRole('button', { name: UI[lang].subEvents.part(3).upLabel }).click();
     await expect(page.getByRole('button', { name: UI[lang].subEvents.part(2).upLabel })).toBeFocused();
@@ -64,15 +65,17 @@ for (const { lang, editor, locale } of LANGS) {
     expect(await subEventNames(page)).toEqual(['Civil', 'Church']);
     await expect(page.locator('#scheduleList .schedule-name')).toHaveText(['Civil', 'Church']);
 
-    // The editor stores the draft 250ms after the last change, so the reload waits for it.
+    // The editor stores the draft 250ms after the last change, so the reload waits for it. Until then the draft is
+    // missing and the poll reads undefined.
     const key = lang === 'ro' ? 'petalpost:ro:draft' : 'petalpost:draft';
     await expect
-      .poll(() => page.evaluate((k) => JSON.parse(localStorage.getItem(k)).d.subEvents.map((s) => s.name), key))
+      .poll(() => page.evaluate((k) => JSON.parse(localStorage.getItem(k))?.d?.subEvents?.map((s) => s.name), key))
       .toEqual(['Civil', 'Church']);
     await page.reload();
     expect(await subEventNames(page)).toEqual(['Civil', 'Church']);
     await expect(page.locator('#sub1-venue')).toHaveValue(church.venue);
 
+    await editorStep(page, 'review');
     await page.click('#publish');
     await expect(page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
     const guest = await newBrowser(browser);
@@ -94,13 +97,15 @@ for (const { lang, editor, locale } of LANGS) {
   test(`in ${lang}, an invitation without sub-events shows no schedule, has one calendar entry and takes a reply`, async ({
     browser,
   }) => {
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     const { page } = host;
     await page.goto(editor);
     await page.fill('#title', 'Ana & Mihai');
+    await editorStep(page, 'details');
     await page.fill('#date', '2027-06-12');
     await page.fill('#time', '16:00');
     await expect(page.locator('#subEvents > li')).toHaveCount(0);
+    await editorStep(page, 'review');
     await page.click('#publish');
     await expect(page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
     const guest = await newBrowser(browser);
@@ -117,6 +122,8 @@ for (const { lang, editor, locale } of LANGS) {
 
 test(`the add button stops at ${MAX_SUB_EVENTS} sub-events`, async ({ page }) => {
   await page.goto('editor.html?t=wedding');
+  await editorStep(page, 'rsvp');
+  await editorStep(page, 'rsvp');
   for (let i = 0; i < MAX_SUB_EVENTS; i += 1) await page.click('#addSubEvent');
   await expect(page.locator('#subEvents > li')).toHaveCount(MAX_SUB_EVENTS);
   await expect(page.locator('#addSubEvent')).toBeDisabled();

@@ -1,9 +1,37 @@
 // Covers invitation modes, guest-list management, switching modes and ended invitations in both languages.
 // Run: pnpm test:browser tests/guest-list.spec.js
-import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { UI } from '../public/js/i18n.js';
-import { newBrowser, openGuest, openTracker, publish, replyStatus } from './browser-setup.js';
+import { startServer } from '../scripts/server.js';
+import {
+  editorStep,
+  expect,
+  filterParties,
+  newBrowser,
+  newHost,
+  openGuest,
+  openTracker,
+  publish,
+  replyStatus,
+  test,
+} from './browser-setup.js';
+
+// Retention deletes expired invitations across the database, so each retention test gets its own server.
+/**
+ * @typedef {{ host: Awaited<ReturnType<typeof newHost>>, newGuest: () => ReturnType<typeof newBrowser> }} Retention
+ */
+const extendRetention = /** @type {typeof test.extend<{ retention: Retention }>} */ (test.extend);
+const retentionTest = extendRetention({
+  retention: async ({ browser }, use) => {
+    const server = await startServer({ port: 0, memory: true });
+    try {
+      const options = { baseURL: server.url };
+      const host = await newHost(browser, options);
+      await use({ host, newGuest: () => newBrowser(browser, options) });
+    } finally {
+      await server.close();
+    }
+  },
+});
 
 const COPY = {
   en: {
@@ -79,7 +107,7 @@ for (const lang of ['en', 'ro']) {
   test(`in ${lang}, a guest-list invitation shows no reply form and its tracker shows an empty guest list`, async ({
     browser,
   }) => {
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     const { invitation, manage } = await publishIn(host.page, lang, 'guestList');
 
     const guest = await newBrowser(browser);
@@ -94,12 +122,13 @@ for (const lang of ['en', 'ro']) {
     await expect(host.page.locator('#eventLinkNoReplies')).toHaveText(copy.noReplies);
     await expect(host.page.locator('#eventLink')).toHaveValue(invitation);
     await expect(host.page.locator('#replies')).toBeHidden();
+    await host.page.click('#tab-settings');
     await expect(host.page.locator('#deleteInvitation')).toBeVisible();
     expect([...host.problems, ...guest.problems]).toEqual([]);
   });
 
   test(`in ${lang}, an open invitation keeps the reply form and its tracker keeps the replies`, async ({ browser }) => {
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     const { invitation, manage } = await publishIn(host.page, lang, 'open');
 
     const guest = await newBrowser(browser);
@@ -108,6 +137,7 @@ for (const lang of ['en', 'ro']) {
     await expect(guest.page.locator('#guestListNotice')).toBeHidden();
 
     await openTracker(host.page, manage);
+    await host.page.click('#tab-guests');
     await expect(host.page.locator('#replies')).toBeVisible();
     await expect(host.page.locator('#noReplies')).toBeVisible();
     await expect(host.page.locator('#guestList')).toBeHidden();
@@ -117,10 +147,11 @@ for (const lang of ['en', 'ro']) {
   });
 
   test(`in ${lang}, the tracker pastes, searches, filters and exports the guest list`, async ({ browser }) => {
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     const { page } = host;
     const { manage } = await publishIn(page, lang, 'guestList');
     await page.goto(manage);
+    await page.click('#tab-guests');
     await page.locator('#partyName').fill(' Ana \n\nDaria\n Victor ');
     await page.locator('#defaultSeats').fill('3');
     await page.getByRole('button', { name: copy.add }).click();
@@ -148,9 +179,10 @@ for (const lang of ['en', 'ro']) {
     await expect(rows.filter({ visible: true })).toHaveCount(2);
     await expect(rows.filter({ hasText: 'Daria' })).toBeVisible();
     await expect(rows.filter({ hasText: 'Victor' })).toBeVisible();
-    await page.locator('#partyFilter').selectOption('replied');
+    await expect(page.locator('#partyFilter .chip-count')).toHaveText(['2', '0', '1', '1', '1', '0']);
+    await filterParties(page, 'declined');
     await expect(rows.filter({ visible: true }).locator('strong')).toHaveText(['Daria']);
-    await page.locator('#partyFilter').selectOption('pending');
+    await filterParties(page, 'pending');
     await expect(rows.filter({ visible: true }).locator('strong')).toHaveText(['Victor']);
     await expect(page.locator('#partyTotals li')).toHaveText(copy.totals);
     const downloadReady = page.waitForEvent('download');
@@ -164,33 +196,38 @@ for (const lang of ['en', 'ro']) {
     await victor.getByRole('button', { name: copy.rename }).click();
     const violeta = rows.filter({ hasText: 'Violeta' });
     await expect(violeta).toBeVisible();
-    await page.locator('#partyFilter').selectOption('replied');
+    await filterParties(page, 'declined');
     page.once('dialog', (dialog) => dialog.accept());
     await rows.filter({ hasText: 'Daria' }).getByRole('button', { name: copy.remove }).click();
     await expect(rows).toHaveCount(2);
     expect(host.problems).toEqual([]);
   });
 
-  test(`in ${lang}, a guest-list invitation needs a date and shows ended on every link after retention`, async ({
-    browser,
-  }) => {
-    const host = await newBrowser(browser);
+  retentionTest(`in ${lang}, guest-list invitations require a date and end on all links`, async ({ retention }) => {
+    const { host, newGuest } = retention;
     await host.page.goto(copy.editor);
+    await editorStep(host.page, 'review');
     await host.page.check('input[name="mode"][value="guestList"]');
+    await editorStep(host.page, 'design');
     await host.page.fill('#title', copy.title);
+    await editorStep(host.page, 'details');
     await host.page.fill('#date', '');
+    await editorStep(host.page, 'review');
     await host.page.click('#publish');
     await expect(host.page.locator('#publishStatus')).toHaveText(copy.dateRequired);
     await expect(host.page.locator('#date')).toBeFocused();
     await expect(host.page.locator('#published')).toBeHidden();
 
+    await editorStep(host.page, 'details');
     await host.page.fill('#date', '2020-01-01');
+    await editorStep(host.page, 'review');
     await host.page.click('#publish');
     await expect(host.page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
     const invitation = await host.page.locator('#eventLink').inputValue();
-    const manage = await host.page.locator('#manageLink').inputValue();
+    const manage = await host.page.locator('#trackerLink').getAttribute('href');
 
     await openTracker(host.page, manage);
+    await host.page.click('#tab-guests');
     await host.page.locator('#partyName').fill('Familia Radu');
     await host.page.locator('#defaultSeats').fill('2');
     await host.page.getByRole('button', { name: copy.add }).click();
@@ -211,22 +248,15 @@ for (const lang of ['en', 'ro']) {
     await expect(host.page.locator('#manageHeading')).toHaveText(copy.endedHeading);
     await expect(host.page.locator('#manageStatus')).toHaveText(copy.endedMessage);
     await expect(host.page.locator('#manageContent')).toBeHidden();
-    await host.page.goto(lang === 'ro' ? 'ro/' : '/');
-    await expect(host.page.locator('#invitationList .hosted-ended')).toHaveText(UI[lang].landing.ended);
 
-    const guest = await newBrowser(browser);
+    const guest = await newGuest();
     await guest.page.goto(invitation);
-    await expect(guest.page.locator('.editor-head h1')).toHaveText(copy.endedHeading);
-    await expect(guest.page.locator('#status')).toHaveText(copy.endedMessage);
-    await expect(guest.page.locator('#previewCard')).toBeHidden();
+    await expect(guest.page.locator('main h1')).toHaveText(copy.endedHeading);
     await expect(guest.page.getByText(copy.title)).toBeHidden();
 
-    const invited = await newBrowser(browser);
+    const invited = await newGuest();
     await invited.page.goto(personal);
-    await expect(invited.page.locator('.editor-head h1')).toHaveText(copy.endedHeading);
-    await expect(invited.page.locator('#status')).toHaveText(copy.endedMessage);
-    await expect(invited.page.locator('#previewCard')).toBeHidden();
-    await expect(invited.page.locator('#personalSections')).toBeHidden();
+    await expect(invited.page.locator('main h1')).toHaveText(copy.endedHeading);
     await expect(invited.page.getByText('Familia Radu')).toBeHidden();
     expect([...host.problems, ...guest.problems, ...invited.problems]).toEqual([]);
   });
@@ -234,7 +264,7 @@ for (const lang of ['en', 'ro']) {
   test(`in ${lang}, a host switches an open invitation to guest-list mode and attaches an earlier reply`, async ({
     browser,
   }) => {
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     const { invitation, manage } = await publishIn(host.page, lang, 'open');
 
     const guest = await newBrowser(browser);
@@ -248,10 +278,13 @@ for (const lang of ['en', 'ro']) {
     const editLink = await guest.page.locator('#replyLink').inputValue();
 
     await openTracker(host.page, manage);
+    await host.page.click('#tab-guests');
     await expect(host.page.locator('#responseList')).toContainText('Sam');
+    await host.page.click('#tab-settings');
     host.page.once('dialog', (dialog) => dialog.accept());
     await host.page.getByRole('button', { name: copy.switchButton }).click();
 
+    await host.page.click('#tab-guests');
     await expect(host.page.locator('#guestList')).toBeVisible();
     await expect(host.page.locator('#replies')).toBeHidden();
     await expect(host.page.locator('#eventLink')).toHaveValue(invitation);
@@ -292,9 +325,10 @@ for (const lang of ['en', 'ro']) {
 }
 
 test('the tracker fills a list with 300 maximum-length names and refuses the 301st', async ({ browser }) => {
-  const { page } = await newBrowser(browser);
+  const { page } = await newHost(browser);
   const { manage } = await publishIn(page, 'en', 'guestList');
   await page.goto(manage);
+  await page.click('#tab-guests');
   const names = Array.from({ length: 300 }, (_, i) => String(i).padStart(3, '0') + '🎉'.repeat(77));
   await page.locator('#partyName').fill(names.join('\n'));
   await page.getByRole('button', { name: COPY.en.add }).click();
@@ -305,9 +339,10 @@ test('the tracker fills a list with 300 maximum-length names and refuses the 301
 });
 
 test('a lost batch response retries the same names, default seats and language', async ({ browser }) => {
-  const { page } = await newBrowser(browser);
+  const { page } = await newHost(browser);
   const { manage } = await publishIn(page, 'en', 'guestList');
   await page.goto(manage);
+  await page.click('#tab-guests');
   await page.route(
     '**/api/events/*/parties',
     async (route) => {
@@ -338,9 +373,10 @@ test('a lost batch response retries the same names, default seats and language',
 });
 
 test('concurrent tracker writes across sections serialize through one coordinator lock', async ({ browser }) => {
-  const { page, problems } = await newBrowser(browser);
+  const { page, problems } = await newHost(browser);
   const { manage } = await publishIn(page, 'en', 'guestList');
   await page.goto(manage);
+  await page.click('#tab-guests');
   let releaseParty;
   const partyReleased = new Promise((resolve) => {
     releaseParty = resolve;
@@ -359,6 +395,7 @@ test('concurrent tracker writes across sections serialize through one coordinato
   await page.locator('#partyName').fill('Familia Radu');
   await page.getByRole('button', { name: COPY.en.add }).click();
   // While the add-party write is in flight, clicking publish seating is blocked by the coordinator lock.
+  await page.click('#tab-seating');
   await page.locator('#publishSeating').click();
   expect(seatingRequests).toBe(0);
   releaseParty();

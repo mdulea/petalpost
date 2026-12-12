@@ -1,8 +1,7 @@
 // Covers editing menu options and submitting meal counts through open and personal replies.
 // Run: pnpm test:browser tests/meal-choices.spec.js
-import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
-import { newBrowser, replyStatus } from './browser-setup.js';
+import { editorStep, expect, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding' },
@@ -12,6 +11,7 @@ const LANGS = [
 // Adds a menu option for each name in the editor.
 async function addMenu(page, names) {
   for (const name of names) {
+    await editorStep(page, 'rsvp');
     await page.click('#addMenuOption');
     await page.locator('#menuOptions input').last().fill(name);
   }
@@ -38,14 +38,15 @@ for (const { lang, editor } of LANGS) {
   test(`in ${lang}, an open-mode guest gives meal counts and the management page shows the counts and totals`, async ({
     browser,
   }) => {
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     await host.page.goto(editor);
     await host.page.fill('#title', 'Ana & Mihai');
     await addMenu(host.page, ['Standard', 'Vegetarian']);
+    await editorStep(host.page, 'review');
     await host.page.click('#publish');
     await expect(host.page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
     const invitation = await host.page.locator('#eventLink').inputValue();
-    const manage = await host.page.locator('#manageLink').inputValue();
+    const manage = await host.page.locator('#trackerLink').getAttribute('href');
 
     const guest = await newBrowser(browser);
     await guest.page.goto(invitation);
@@ -65,6 +66,7 @@ for (const { lang, editor } of LANGS) {
     await expect(form.getByLabel('Vegetarian')).toHaveValue('1');
 
     await host.page.goto(manage);
+    await host.page.click('#tab-guests');
     await expect(host.page.locator('#responseList > li')).toContainText(
       counts([
         ['Standard', 2],
@@ -83,13 +85,16 @@ for (const { lang, editor } of LANGS) {
   test(`in ${lang}, a guest-list party gives meal counts and the host changes them with the seats`, async ({
     browser,
   }) => {
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     await host.page.goto(editor);
     await addMenu(host.page, ['Standard', 'Child']);
+    await editorStep(host.page, 'review');
     await host.page.check('input[name="mode"][value="guestList"]');
+    await editorStep(host.page, 'review');
     await host.page.click('#publish');
-    await expect(host.page.locator('#manageLink')).toHaveValue(/manage\.html#/);
-    await host.page.goto(await host.page.locator('#manageLink').inputValue());
+    await expect(host.page.locator('#trackerLink')).toHaveAttribute('href', /manage\.html#/);
+    await host.page.goto(await host.page.locator('#trackerLink').getAttribute('href'));
+    await host.page.click('#tab-guests');
     await host.page.locator('#partyName').fill('Familia Radu');
     await host.page.locator('#partyLang').selectOption(lang);
     await host.page.locator('#addParty button[type="submit"]').click();
@@ -134,13 +139,16 @@ for (const { lang, editor } of LANGS) {
 }
 
 test('the editor stops at 6 menu options, and an invitation without them shows no meal counts', async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   await host.page.goto('editor.html?t=wedding');
   await addMenu(host.page, ['A', 'B', 'C', 'D', 'E', 'F']);
   await expect(host.page.locator('#addMenuOption')).toBeDisabled();
+  await editorStep(host.page, 'rsvp');
+  await editorStep(host.page, 'rsvp');
   for (let i = 0; i < 6; i++) await host.page.locator('#menuOptions button').first().click();
   await expect(host.page.locator('#menuOptions li')).toHaveCount(0);
   await expect(host.page.locator('#addMenuOption')).toBeFocused();
+  await editorStep(host.page, 'review');
   await host.page.click('#publish');
   await expect(host.page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
   const guest = await newBrowser(browser);

@@ -8,7 +8,7 @@ export const OCCASIONS = {
     file: 'birthday-invitations.html',
     heading: 'Birthday invitations',
     description:
-      'Hand-drawn birthday invitation templates with balloons, cake and party hats. Add a photo and the party details, then share a link.',
+      'Hand-drawn birthday invitation templates with balloons, cake and party hats. Add the party details, then share a link.',
     lead: 'Balloons, cake, party hats and presents. Pick a design, add the birthday star and the party details, and send it with a link.',
     sections: [
       {
@@ -49,7 +49,7 @@ export const OCCASIONS = {
     heading: 'Wedding invitations',
     description:
       'Hand-drawn wedding invitation templates from garden florals and ceremony arches to candlelit velvet galas. Add your details and share a link.',
-    lead: 'Garden florals, ceremony arches, tiered cake, sunlit terracotta and dark velvet galas. Add your names, the ceremony details and a photo of the two of you.',
+    lead: 'Garden florals, ceremony arches, tiered cake, sunlit terracotta and dark velvet galas. Add your names and the ceremony details, then pick the fonts and colors.',
     sections: [
       {
         heading: 'What a wedding invitation says',
@@ -154,8 +154,8 @@ export const OCCASIONS = {
     file: 'graduation-invitations.html',
     heading: 'Graduation invitations',
     description:
-      'Hand-drawn graduation party invitation templates with tassels, diplomas, books and sunrises. Add a photo and share a link.',
-    lead: "Gold tassels, a diploma scroll, a stack of books and a bright sunrise. Add the graduate's photo and the party details.",
+      'Hand-drawn graduation party invitation templates with tassels, diplomas, books and sunrises. Add the details and share a link.',
+    lead: "Gold tassels, a diploma scroll, a stack of books and a bright sunrise. Add the graduate's name and the party details.",
     sections: [
       {
         heading: 'Announcement or invitation?',
@@ -167,7 +167,6 @@ export const OCCASIONS = {
         heading: 'What to put on a graduation invitation',
         list: [
           '<strong>The graduate and the achievement.</strong> Name, school and class year, such as "Class of 2027".',
-          '<strong>A photo.</strong> A cap-and-gown or senior photo makes the card a keepsake.',
           '<strong>Party date, time and place.</strong> Open-house parties often give a window, such as 2:00 to 6:00, so guests can come and go.',
           '<strong>Next steps.</strong> Many families add where the graduate is headed next, such as a college or a first job.',
         ],

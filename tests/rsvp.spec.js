@@ -1,27 +1,23 @@
 // Covers publishing, replying, tracker updates, error states, sharing and browser privacy behavior.
 // Run: pnpm test:browser
-import { expect, test } from '@playwright/test';
 import { UI } from '../public/js/i18n.js';
-import { newBrowser, openGuest, openTracker, publish, reply, watch } from './browser-setup.js';
+import {
+  editorStep,
+  expect,
+  newBrowser,
+  newHost,
+  openGuest,
+  openTracker,
+  publish,
+  recordAnimations,
+  recordedAnimations,
+  reply,
+  signIn,
+  skipOpening,
+  test,
+  watch,
+} from './browser-setup.js';
 
-// Records each Web Animations API call on an element that matches selector as {id, keyframes, duration} in
-// window.animations.
-const recordAnimations = (page, selector) =>
-  page.addInitScript((selector) => {
-    const record = /** @type {any} */ (window);
-    const animate = Element.prototype.animate;
-    record.animations = [];
-    Element.prototype.animate = function (keyframes, options) {
-      if (this.matches(selector))
-        record.animations.push({
-          id: this.id,
-          keyframes,
-          duration: /** @type {KeyframeAnimationOptions} */ (options).duration,
-        });
-      return animate.call(this, keyframes, options);
-    };
-  }, selector);
-const recordedAnimations = (page) => page.evaluate(() => /** @type {any} */ (window).animations);
 const PANELS = '#published, #replySaved, #replyWithdrawn';
 const RISE = [
   { opacity: 0, transform: 'translateY(12px)' },
@@ -30,7 +26,7 @@ const RISE = [
 const panelOpening = (id) => ({ id, keyframes: RISE, duration: 250 });
 
 test('an invitation published in one browser opens in another', async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation } = await publish(host.page, 'Zoe turns 30');
   const guest = await newBrowser(browser);
   await openGuest(guest.page, invitation, 'openReply');
@@ -40,7 +36,7 @@ test('an invitation published in one browser opens in another', async ({ browser
 });
 
 test('a published invitation shows its guests the days left before the event', async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation } = await publish(host.page, 'Zoe turns 30', { fields: { date: '2026-12-12', time: '14:00' } });
   const guest = await newBrowser(browser, { timezoneId: 'Europe/Bucharest' });
   await guest.page.clock.install({ time: new Date('2026-12-01T08:00:00Z') });
@@ -51,6 +47,7 @@ test('a published invitation shows its guests the days left before the event', a
 
 // The totals and replies the management page shows, as text.
 async function managed(page) {
+  await page.click('#tab-guests');
   await expect(page.locator('#responseList')).toBeVisible();
   return {
     totals: await page.locator('#totals').innerText(),
@@ -59,7 +56,7 @@ async function managed(page) {
 }
 
 test('a guest edits a reply through the edit link, and the host sees one reply and the totals', async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
   await openGuest(sam.page, invitation, 'openReply');
@@ -87,7 +84,7 @@ test('a guest edits a reply through the edit link, and the host sees one reply a
 test('a guest note loads through the edit link, and the host sees it under the reply as text with its line breaks', async ({
   browser,
 }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const note = 'No nuts, please.\n<b>We arrive at 3.</b>';
   const sam = await newBrowser(browser);
@@ -101,6 +98,7 @@ test('a guest note loads through the edit link, and the host sees it under the r
   await reply(ana.page, { name: 'Ana', attending: false });
 
   await openTracker(host.page, manage);
+  await host.page.click('#tab-guests');
   const shown = host.page.locator('#responseList li p');
   await expect(shown).toHaveCount(1);
   await expect(host.page.locator('#responseList li').first().locator('p')).toHaveCount(1);
@@ -129,7 +127,7 @@ async function downloadCsv(page) {
 test('the host downloads every reply as a CSV file in the browser time zone', async ({ browser }) => {
   // A time zone 14 hours ahead of UTC, so a time in the server's UTC would show another hour.
   const timeZone = 'Pacific/Kiritimati';
-  const host = await newBrowser(browser, { timezoneId: timeZone });
+  const host = await newHost(browser, { timezoneId: timeZone });
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const start = Date.now();
   const sam = await newBrowser(browser);
@@ -141,6 +139,7 @@ test('the host downloads every reply as a CSV file in the browser time zone', as
   await reply(ana.page, { name: 'Ana Ștefănescu', attending: false, heading: 'Reply updated' });
 
   await openTracker(host.page, manage);
+  await host.page.click('#tab-guests');
   await expect(host.page.locator('#responseList li')).toHaveCount(2);
   const { name, bytes } = await downloadCsv(host.page);
   const minutes = minutesIn(timeZone, start, Date.now());
@@ -165,7 +164,7 @@ test('the host downloads every reply as a CSV file in the browser time zone', as
 test('a guest withdraws a reply after confirming, and a new send makes a separate reply under a new link', async ({
   browser,
 }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
   await openGuest(sam.page, invitation, 'openReply');
@@ -200,7 +199,7 @@ test('a guest withdraws a reply after confirming, and a new send makes a separat
 });
 
 test('each confirmation panel fades in and rises with its heading and takes focus', async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   await recordAnimations(host.page, PANELS);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   await expect(host.page.locator('#published')).toBeFocused();
@@ -208,13 +207,14 @@ test('each confirmation panel fades in and rises with its heading and takes focu
     heading: await host.page.locator('#publishOutcome').innerText(),
     links: await host.page.locator('#published input').evaluateAll((inputs) => inputs.map((i) => i.id)),
     status: await host.page.locator('#publishStatus').innerText(),
-  }).toEqual({ heading: 'Invitation published', links: ['eventLink', 'manageLink'], status: '' });
+  }).toEqual({ heading: 'Invitation published', links: ['eventLink'], status: '' });
+  await editorStep(host.page, 'review');
   await host.page.click('#publish');
   await expect(host.page.locator('#publishOutcome')).toHaveText('Changes published');
   await expect(host.page.locator('#published')).toBeFocused();
   expect([
     await host.page.locator('#eventLink').inputValue(),
-    await host.page.locator('#manageLink').inputValue(),
+    await host.page.locator('#trackerLink').getAttribute('href'),
   ]).toEqual([invitation, manage]);
 
   expect(await recordedAnimations(host.page)).toEqual([panelOpening('published'), panelOpening('published')]);
@@ -244,26 +244,30 @@ test('each confirmation panel fades in and rises with its heading and takes focu
   expect([...host.problems, ...sam.problems]).toEqual([]);
 });
 
-test('an invitation link reveals the invitation once, and sending or changing a reply does not replay it', async ({
+test('once the envelope is skipped, sending or changing a reply does not animate the invitation', async ({
   browser,
 }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
   await recordAnimations(sam.page, '#previewCard');
-  await openGuest(sam.page, invitation, 'openReply');
+  await sam.page.goto(invitation);
+  // The test presses the skip button itself.
+  await sam.page.removeLocatorHandler(sam.page.locator('.opening-screen'));
+  await sam.page.click('.opening-skip');
+  await expect(sam.page.locator('.opening-screen')).toHaveCount(0);
   await reply(sam.page, { name: 'Sam' });
   await reply(sam.page, { name: 'Sam Lee', heading: 'Reply updated' });
   await expect
     .poll(() => sam.page.evaluate(() => document.getElementById('previewCard').getAnimations().length))
     .toBe(0);
-  expect(await recordedAnimations(sam.page)).toEqual([{ id: 'previewCard', keyframes: RISE, duration: 400 }]);
+  expect(await recordedAnimations(sam.page)).toEqual([]);
   expect(await sam.page.locator('#previewCard').evaluate((card) => getComputedStyle(card).opacity)).toBe('1');
   expect([...host.problems, ...sam.problems]).toEqual([]);
 });
 
 test('under reduced motion the invitation and the confirmation panels open without animation', async ({ browser }) => {
-  const host = await newBrowser(browser, { reducedMotion: 'reduce' });
+  const host = await newHost(browser, { reducedMotion: 'reduce' });
   await recordAnimations(host.page, PANELS);
   const { invitation } = await publish(host.page, 'Zoe turns 30');
   await expect(host.page.locator('#published')).toBeFocused();
@@ -278,12 +282,21 @@ test('under reduced motion the invitation and the confirmation panels open witho
   await sam.page.click('#withdrawReply');
   await expect(sam.page.locator('#replyWithdrawn')).toBeFocused();
   expect(await recordedAnimations(sam.page)).toEqual([]);
-  expect(await sam.page.evaluate(() => document.getAnimations().length)).toBe(0);
+  // Reduced motion keeps color fades, such as a button's hover background under the cursor; nothing else may run.
+  const moving = await sam.page.evaluate(
+    (fades) =>
+      document
+        .getAnimations()
+        .filter((animation) => !(animation instanceof CSSTransition && fades.includes(animation.transitionProperty)))
+        .length,
+    ['background-color', 'border-color', 'color', 'box-shadow'],
+  );
+  expect(moving).toBe(0);
   expect([...host.problems, ...sam.problems]).toEqual([]);
 });
 
 test('a withdrawn reply edit link says no reply is saved under it yet and can still send one', async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
   await openGuest(sam.page, invitation, 'openReply');
@@ -306,7 +319,7 @@ test('a withdrawn reply edit link says no reply is saved under it yet and can st
 });
 
 test('a withdrawal from a stale page fails and shows the latest answer', async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
   await openGuest(sam.page, invitation, 'openReply');
@@ -329,20 +342,27 @@ test('a withdrawal from a stale page fails and shows the latest answer', async (
   expect([...host.problems, ...sam.problems, ...samPhone.problems]).toEqual([]);
 });
 
-test('the invitation link and a guessed secret cannot open the management page', async ({ browser }) => {
-  const host = await newBrowser(browser);
+test('the invitation link and a management link with any secret cannot open the tracker', async ({ browser }) => {
+  const host = await newHost(browser);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
   await openGuest(sam.page, invitation, 'openReply');
   await reply(sam.page, { name: 'Sam' });
-  const eventId = new URL(invitation).pathname.split('/').pop();
-  const guessed = manage.replace(/\.[^.]+$/, `.${'x'.repeat(43)}`);
+  const guessed = `${manage}.${'x'.repeat(43)}`;
 
-  // A browser of its own for each link: a link that differs only after the # would not reload the page.
-  const strangers = [];
+  // A browser of its own for each link: a link that differs only after the # would not reload the page. The tracker
+  // link opens the tracker only for the owner's session, so a signed-out stranger goes to the sign-in page and a
+  // signed-in one is refused. The invitation has an owner, so its management link is refused with any secret.
+  const accountLink = manage;
+  const signedOut = await newBrowser(browser);
+  await signedOut.page.goto(accountLink);
+  await expect(signedOut.page).toHaveURL(/\/sign-in\.html$/);
+  const strangers = [...signedOut.problems];
   const seen = [];
-  for (const link of [manage.replace(/#.*/, `#${eventId}`), guessed]) {
-    const stranger = await newBrowser(browser);
+  for (const [link, stranger] of [
+    [accountLink, await newHost(browser)],
+    [guessed, await newHost(browser)],
+  ]) {
     strangers.push(...stranger.problems);
     await stranger.page.goto(link);
     await expect(stranger.page.locator('#manageStatus')).not.toHaveText(/Loading|^$/);
@@ -352,17 +372,17 @@ test('the invitation link and a guessed secret cannot open the management page',
     ]);
   }
   expect(seen).toEqual([
+    ['This link does not give access to this invitation.', expect.not.stringContaining('Sam')],
     [
-      'This management link is incomplete. Open the whole link from where you saved it.',
+      'This management link no longer works, because the invitation belongs to an account. Sign in with that account to open it.',
       expect.not.stringContaining('Sam'),
     ],
-    ['This link does not give access to this invitation.', expect.not.stringContaining('Sam')],
   ]);
   expect([...host.problems, ...sam.problems, ...strangers]).toEqual([]);
 });
 
 test("one guest's edit link cannot load another guest's reply", async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
   await openGuest(sam.page, invitation, 'openReply');
@@ -384,7 +404,7 @@ test("one guest's edit link cannot load another guest's reply", async ({ browser
 test('a failed reply shows the failure without a confirmation, and the retry saves exactly one reply', async ({
   browser,
 }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
   await openGuest(sam.page, invitation, 'openReply');
@@ -413,7 +433,7 @@ test('a failed reply shows the failure without a confirmation, and the retry sav
 test('a reply whose confirmation is lost loads again after a reload, and the resend keeps one reply', async ({
   browser,
 }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
   await openGuest(sam.page, invitation, 'openReply');
@@ -439,7 +459,7 @@ test('a reply whose confirmation is lost loads again after a reload, and the res
 });
 
 test('a reply changed in another browser loads the latest answer and says so', async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
   await openGuest(sam.page, invitation, 'openReply');
@@ -466,16 +486,19 @@ test('a reply changed in another browser loads the latest answer and says so', a
 test('publishing again updates the invitation, and a stale tab is told before it replaces the changes', async ({
   browser,
 }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation } = await publish(host.page, 'Zoe turns 30');
   const staleTab = await host.page.context().newPage();
   const staleProblems = watch(staleTab);
   await staleTab.goto('editor.html');
   await expect(staleTab.locator('#eventLink')).toHaveValue(invitation);
 
+  await editorStep(host.page, 'design');
   await host.page.fill('#title', 'Zoe turns 31');
+  await editorStep(host.page, 'review');
   await host.page.click('#publish');
   await expect(host.page.locator('#publishOutcome')).toHaveText('Changes published');
+  await editorStep(staleTab, 'review');
   await staleTab.click('#publish');
   await expect(staleTab.locator('#publishStatus')).toHaveText(
     'This invitation changed in another browser since you last published. Publishing again replaces those changes.',
@@ -488,18 +511,25 @@ test('publishing again updates the invitation, and a stale tab is told before it
 });
 
 test('a tab opened before the first publish publishes to the same invitation', async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const earlyTab = await host.page.context().newPage();
   const earlyProblems = watch(earlyTab);
   await earlyTab.goto('editor.html?t=birthday');
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
 
+  await editorStep(earlyTab, 'review');
   await earlyTab.click('#publish');
   await expect(earlyTab.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
   await host.page.reload();
   expect({
-    early: [await earlyTab.locator('#eventLink').inputValue(), await earlyTab.locator('#manageLink').inputValue()],
-    stored: [await host.page.locator('#eventLink').inputValue(), await host.page.locator('#manageLink').inputValue()],
+    early: [
+      await earlyTab.locator('#eventLink').inputValue(),
+      await earlyTab.locator('#trackerLink').getAttribute('href'),
+    ],
+    stored: [
+      await host.page.locator('#eventLink').inputValue(),
+      await host.page.locator('#trackerLink').getAttribute('href'),
+    ],
   }).toEqual({ early: [invitation, manage], stored: [invitation, manage] });
   expect([...host.problems, ...earlyProblems]).toEqual([]);
 });
@@ -507,12 +537,14 @@ test('a tab opened before the first publish publishes to the same invitation', a
 test('deleting the invitation shows guests a missing message and lets the host publish a new one', async ({
   browser,
 }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const manager = await host.page.context().newPage();
   const managerProblems = watch(manager);
   await manager.goto(manage);
+  await manager.click('#tab-guests');
   await expect(manager.locator('#noReplies')).toBeVisible();
+  await manager.click('#tab-settings');
   manager.once('dialog', (dialog) => dialog.accept());
   await manager.click('#deleteEvent');
   await expect(manager.locator('#manageStatus')).toHaveText(
@@ -526,6 +558,7 @@ test('deleting the invitation shows guests a missing message and lets the host p
   await expect(guest.page.locator('#rsvpForm')).toBeHidden();
   await expect(guest.page.locator('#replyCta')).toBeHidden();
 
+  await editorStep(host.page, 'review');
   await host.page.click('#publish');
   await expect(host.page.locator('#publishStatus')).toHaveText(
     'This invitation was deleted with its replies. Publish again to make a new invitation link.',
@@ -536,7 +569,7 @@ test('deleting the invitation shows guests a missing message and lets the host p
   expect([...host.problems, ...managerProblems, ...guest.problems]).toEqual([]);
 });
 
-test('private secrets travel only in the Authorization header', async ({ browser }) => {
+test('the link key and edit secrets travel only in the Authorization header', async ({ browser }) => {
   const sent = [];
   const record = (page) =>
     page.on('request', async (request) =>
@@ -546,9 +579,10 @@ test('private secrets travel only in the Authorization header', async ({ browser
         auth: (await request.allHeaders()).authorization,
       }),
     );
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   record(host.page);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
+  const { secret: linkKey } = JSON.parse(await host.page.evaluate(() => localStorage.getItem('petalpost:event')));
   const sam = await newBrowser(browser);
   record(sam.page);
   await openGuest(sam.page, invitation, 'openReply');
@@ -559,7 +593,7 @@ test('private secrets travel only in the Authorization header', async ({ browser
   await openTracker(host.page, manage);
   await managed(host.page);
 
-  const secrets = [manage, editLink].map((link) => link.slice(link.lastIndexOf('.') + 1));
+  const secrets = [linkKey, editLink.slice(editLink.lastIndexOf('.') + 1)];
   const leaks = sent.filter(({ url, body }) => secrets.some((s) => url.includes(s) || body.includes(s)));
   const carried = secrets.map((s) => sent.some(({ auth }) => auth === `Bearer ${s}`));
   expect({ leaks, carried }).toEqual({ leaks: [], carried: [true, true] });
@@ -569,7 +603,7 @@ test('private secrets travel only in the Authorization header', async ({ browser
 test('a publish whose confirmation is lost keeps its event identity, and the retry shows the links', async ({
   browser,
 }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const created = [];
   host.page.on('request', (request) => {
     if (request.method() === 'PUT') created.push(new URL(request.url()).pathname);
@@ -585,11 +619,13 @@ test('a publish whose confirmation is lost keeps its event identity, and the ret
   );
   await host.page.goto('editor.html?t=birthday');
   await host.page.fill('#title', 'Zoe turns 30');
+  await editorStep(host.page, 'review');
   await host.page.click('#publish');
   await expect(host.page.locator('#publishStatus')).toHaveText('Lost.');
   await expect(host.page.locator('#published')).toBeHidden();
 
   await host.page.reload();
+  await editorStep(host.page, 'review');
   await host.page.click('#publish');
   await expect(host.page.locator('#publishOutcome')).toHaveText('Invitation published');
   const id = new URL(await host.page.locator('#eventLink').inputValue()).pathname.split('/').pop();
@@ -598,7 +634,7 @@ test('a publish whose confirmation is lost keeps its event identity, and the ret
 });
 
 test('analytics receives page addresses without the private part after the #', async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { manage } = await publish(host.page, 'Zoe turns 30');
   await openTracker(host.page, manage);
   const sent = await host.page.evaluate((url) => {
@@ -610,7 +646,7 @@ test('analytics receives page addresses without the private part after the #', a
 });
 
 test("the report link names the invitation link and never the guest's edit secret", async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation } = await publish(host.page, 'Zoe turns 30');
   const guest = await newBrowser(browser);
   await openGuest(guest.page, invitation, 'openReply');
@@ -631,12 +667,14 @@ test('published /e/{id} serves dynamic OG tags and legacy ?view=1&e= links still
   browser,
   request,
 }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   await host.page.goto('editor.html?t=birthday');
   await host.page.fill('#title', 'Zoe turns 30');
+  await editorStep(host.page, 'details');
   await host.page.fill('#date', '2026-12-12');
   await host.page.fill('#time', '14:00');
   await host.page.fill('#venue', 'Willow Park');
+  await editorStep(host.page, 'review');
   await host.page.click('#publish');
   await expect(host.page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
   const invitation = await host.page.locator('#eventLink').inputValue();
@@ -659,7 +697,7 @@ test('published /e/{id} serves dynamic OG tags and legacy ?view=1&e= links still
 });
 
 test('a guest sees the free templates prompt once from page load, and the host never sees it', async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const { invitation } = await publish(host.page, 'Zoe turns 30');
   await expect(host.page.locator('#replyCta')).toBeHidden();
   const guest = await newBrowser(browser);
@@ -671,10 +709,10 @@ test('a guest sees the free templates prompt once from page load, and the host n
   await expect(prompt).toHaveCount(1);
   await expect(prompt).toBeVisible();
   const ctaLink = guest.page.locator('#replyCta a');
-  await expect(ctaLink).toHaveAttribute('href', '/?from=invite#templates');
+  await expect(ctaLink).toHaveAttribute('href', '/occasions.html?from=invite');
   await ctaLink.click();
-  await expect(guest.page).toHaveURL(/\/\?from=invite#templates$/);
-  await expect(guest.page.locator('#gallery .card').first()).toBeVisible();
+  await expect(guest.page).toHaveURL(/\/occasions\.html\?from=invite$/);
+  await expect(guest.page.locator('.occasion-directory-card').first()).toBeVisible();
   expect([...host.problems, ...guest.problems]).toEqual([]);
 });
 
@@ -705,7 +743,7 @@ test('a host sends the invitation link on WhatsApp from the published panel and 
   browser,
   baseURL,
 }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   const foreign = foreignRequests(host.page, new URL(baseURL).origin);
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const expected = {
@@ -718,6 +756,7 @@ test('a host sends the invitation link on WhatsApp from the published panel and 
   expect(await whatsappMessage(host.page)).toEqual(expected);
   await openTracker(host.page, manage);
   await expect(host.page.locator('#eventLink')).toHaveValue(invitation);
+  await host.page.click('#tab-messages');
   expect(await whatsappMessage(host.page)).toEqual(expected);
   expect(foreign).toEqual([]);
   expect(host.problems).toEqual([]);
@@ -796,6 +835,7 @@ test('native navigator.share shares invitation links and PNG files, ignores abor
   await context.addInitScript(stubShare);
   const page = await context.newPage();
   const problems = watch(page);
+  await signIn(page);
   const { invitation } = await publish(page, 'Zoe turns 30');
 
   await expect(page.locator('#shareEventLink')).toBeVisible();
@@ -804,6 +844,7 @@ test('native navigator.share shares invitation links and PNG files, ignores abor
 
   const initialStatus = await page.locator('#publishStatus').textContent();
   await page.evaluate(() => /** @type {any} */ (window).__shareTest.failNext('AbortError'));
+  await editorStep(page, 'review');
   await page.click('#shareEventLink');
   await expect(page.locator('#publishStatus')).toHaveText(initialStatus);
 
@@ -838,6 +879,8 @@ async function stubbedBrowser(browser, ...scripts) {
   const context = await browser.newContext();
   for (const script of [stubShare, ...scripts]) await context.addInitScript(script);
   const page = await context.newPage();
+  await skipOpening(page);
+  await signIn(page);
   return { page, problems: watch(page), counts: recordCounts(page) };
 }
 const failNext = (page, name) => page.evaluate((name) => /** @type {any} */ (window).__shareTest.failNext(name), name);
@@ -846,11 +889,12 @@ const shareSettled = (page) => page.waitForFunction(() => !(/** @type {any} */ (
 // Publishes the invitation that the editor address opens and returns the links the editor shows.
 async function publishFrom(page, editor) {
   await page.goto(editor);
+  await editorStep(page, 'review');
   await page.click('#publish');
   await expect(page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
   return {
     invitation: await page.locator('#eventLink').inputValue(),
-    manage: await page.locator('#manageLink').inputValue(),
+    manage: await page.locator('#trackerLink').getAttribute('href'),
   };
 }
 
@@ -867,10 +911,9 @@ for (const { lang, editor } of [
     const { invitation, manage } = await publishFrom(page, editor);
     const publishStatus = page.locator('#publishStatus');
 
+    await editorStep(page, 'review');
     await page.click('#copyEventLink');
     await expect(publishStatus).toHaveText(editorCopy.eventLinkCopied);
-    await page.click('#copyManageLink');
-    await expect(publishStatus).toHaveText(editorCopy.manageLinkCopied);
     await failNext(page, 'AbortError');
     await page.click('#shareEventLink');
     await shareSettled(page);
@@ -890,6 +933,7 @@ for (const { lang, editor } of [
     await page.click('#downloadPng');
     await download;
     await page.goto(manage);
+    await page.click('#tab-messages');
     await expect(page.locator('#copyEventLink')).toBeVisible();
     await page.click('#copyEventLink');
     await expect(page.locator('#manageStatus')).toHaveText(manageCopy.eventLinkCopied);
@@ -928,6 +972,7 @@ for (const { lang, editor } of [
     const { page } = host;
     const { invitation } = await publishFrom(page, editor);
     const publishStatus = page.locator('#publishStatus');
+    await editorStep(page, 'review');
     await page.click('#copyEventLink');
     await expect(publishStatus).toHaveText(editorCopy.eventLinkCopied);
     await failNext(page, 'NotAllowedError');
@@ -977,9 +1022,10 @@ test('publish and reply requests carry the page language in English and Romanian
     ['en', 'editor.html?t=birthday'],
     ['ro', '/ro/editor.html?t=botez-porumbel'],
   ]) {
-    const host = await newBrowser(browser);
+    const host = await newHost(browser);
     const published = record(host.page);
     await host.page.goto(editor);
+    await editorStep(host.page, 'review');
     await host.page.click('#publish');
     await expect(host.page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
     const guest = await newBrowser(browser);
@@ -996,16 +1042,17 @@ test('publish and reply requests carry the page language in English and Romanian
 });
 
 test('Romanian publishing, guest RSVP and management keep links and copy in Romanian', async ({ browser, request }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   await host.page.goto('/ro/editor.html?t=botez-porumbel');
   await host.page.fill('#title', 'Botezul lui Matei');
+  await editorStep(host.page, 'review');
   await host.page.click('#publish');
   await expect(host.page.locator('#publishOutcome')).toHaveText('Invitație publicată');
   await expect(host.page.locator('#eventLink')).toHaveValue(/\/ro\/e\/[A-Za-z0-9_-]{22}$/);
-  await expect(host.page.locator('#manageLink')).toHaveValue(/\/ro\/manage\.html#/);
+  await expect(host.page.locator('#trackerLink')).toHaveAttribute('href', /\/ro\/manage\.html#/);
   await expect(host.page.locator('#replyCta')).toBeHidden();
   const invitation = await host.page.locator('#eventLink').inputValue();
-  const manage = await host.page.locator('#manageLink').inputValue();
+  const manage = await host.page.locator('#trackerLink').getAttribute('href');
   const whatsapp = {
     label: 'Trimite pe WhatsApp',
     target: '_blank',
@@ -1026,7 +1073,7 @@ test('Romanian publishing, guest RSVP and management keep links and copy in Roma
   const guest = await newBrowser(browser);
   await openGuest(guest.page, invitation, 'openReply');
   await expect(guest.page.locator('h1')).toHaveText('Botezul lui Matei');
-  await expect(guest.page.locator('#replyCta a')).toHaveAttribute('href', '/ro/?from=invite#templates');
+  await expect(guest.page.locator('#replyCta a')).toHaveAttribute('href', '/ro/ocazii.html?from=invite');
   await guest.page.fill('#guestName', 'Ștefan');
   await guest.page.fill('#partySize', '2');
   await guest.page.fill('#guestNote', 'Venim; mulțumim!');
@@ -1037,6 +1084,7 @@ test('Romanian publishing, guest RSVP and management keep links and copy in Roma
   await expect(guest.page.getByText('Organizezi un eveniment?')).toHaveCount(1);
 
   await openTracker(host.page, manage);
+  await host.page.click('#tab-messages');
   expect(await whatsappMessage(host.page)).toEqual(whatsapp);
   expect(await managed(host.page)).toEqual({
     totals: expect.stringMatching(/1\s+răspuns[\s\S]*1\s+confirmare[\s\S]*0\s+refuzuri[\s\S]*2\s+persoane confirmate/i),
@@ -1055,8 +1103,8 @@ test('Romanian publishing, guest RSVP and management keep links and copy in Roma
     ],
   });
 
-  const stranger = await newBrowser(browser);
-  await stranger.page.goto(manage.replace(/\.[^.]+$/, `.${'x'.repeat(43)}`));
+  const stranger = await newHost(browser);
+  await stranger.page.goto(manage);
   await expect(stranger.page.locator('#manageStatus')).toHaveText('Acest link nu oferă acces la această invitație.');
 
   const editLink = await guest.page.locator('#replyLink').inputValue();
@@ -1082,8 +1130,9 @@ test('Romanian publishing, guest RSVP and management keep links and copy in Roma
 });
 
 test('a Moț invitation publishes in Romanian and a guest replies through its link', async ({ browser }) => {
-  const host = await newBrowser(browser);
+  const host = await newHost(browser);
   await host.page.goto('/ro/editor.html?t=mot-foarfeca');
+  await editorStep(host.page, 'review');
   await host.page.click('#publish');
   await expect(host.page.locator('#eventLink')).toHaveValue(/\/ro\/e\/[A-Za-z0-9_-]{22}$/);
   const invitation = await host.page.locator('#eventLink').inputValue();
@@ -1098,145 +1147,11 @@ test('a Moț invitation publishes in Romanian and a guest replies through its li
   expect([...host.problems, ...guest.problems]).toEqual([]);
 });
 
-// My invitations and the management link buttons, in each page language.
-for (const { lang, editor, home, shareLabels } of [
-  {
-    lang: 'en',
-    editor: 'editor.html?t=birthday',
-    home: '/',
-    shareLabels: ['Send the link to myself', 'Share with a co-host'],
-  },
-  {
-    lang: 'ro',
-    editor: '/ro/editor.html?t=botez-porumbel',
-    home: '/ro/',
-    shareLabels: ['Trimite-mi linkul', 'Distribuie unui coorganizator'],
-  },
-]) {
-  const copy = UI[lang];
-
-  test(`in ${lang}, an opened management link lists its invitation under My invitations on both home pages until it is removed`, async ({
-    browser,
-  }) => {
-    const host = await newBrowser(browser);
-    const { manage } = await publishFrom(host.page, editor);
-    const secret = manage.split('.').at(-1);
-    const leaks = [];
-    host.page.on('request', (request) => {
-      if (`${request.url()} ${request.postData() ?? ''}`.includes(secret)) leaks.push(request.url());
-    });
-    await host.page.goto(home);
-    await expect(host.page.locator('#gallery .card').first()).toBeVisible();
-    await expect(host.page.locator('#invitations')).toBeHidden();
-
-    await openTracker(host.page, manage);
-    await expect(host.page.locator('#manageContent')).toBeVisible();
-    const title = await host.page.locator('#manageHeading').innerText();
-    const { pathname, hash } = new URL(manage);
-    for (const path of ['/', '/ro/']) {
-      await host.page.goto(path);
-      const entry = host.page.locator('#invitationList li');
-      await expect(entry).toHaveCount(1);
-      await expect(entry.locator('a')).toHaveText(title);
-      await expect(entry.locator('a')).toHaveAttribute('href', `${pathname}${hash}`);
-      await expect(entry.locator('span').first()).toHaveText(/\d{4}/);
-      await expect(entry.locator('.hosted-ended')).toHaveCount(0);
-    }
-
-    await host.page.goto(home);
-    await host.page.locator('#invitationList a').click();
-    await expect(host.page.locator('#manageContent')).toBeVisible();
-    expect(host.page.url()).toBe(manage);
-
-    await host.page.goto(home);
-    await host.page.getByRole('button', { name: copy.landing.removeLabel(title) }).click();
-    await expect(host.page.locator('#invitations')).toBeHidden();
-    await host.page.reload();
-    await expect(host.page.locator('#gallery .card').first()).toBeVisible();
-    await expect(host.page.locator('#invitations')).toBeHidden();
-    expect({ cookies: await host.page.context().cookies(), leaks, problems: host.problems }).toEqual({
-      cookies: [],
-      leaks: [],
-      problems: [],
-    });
-  });
-
-  test(`in ${lang}, a deleted invitation shows as ended in My invitations and can be removed`, async ({ browser }) => {
-    const host = await newBrowser(browser);
-    const { manage } = await publishFrom(host.page, editor);
-    await openTracker(host.page, manage);
-    await expect(host.page.locator('#manageContent')).toBeVisible();
-    const title = await host.page.locator('#manageHeading').innerText();
-
-    const cohost = await newBrowser(browser);
-    await openTracker(cohost.page, manage);
-    cohost.page.once('dialog', (dialog) => dialog.accept());
-    await cohost.page.click('#deleteEvent');
-    await expect(cohost.page.locator('#manageStatus')).toHaveText(copy.manage.deletedMessage);
-
-    for (const { page } of [cohost, host]) {
-      await page.goto(home);
-      const entry = page.locator('#invitationList li');
-      await expect(entry.locator('.hosted-ended')).toHaveText(copy.landing.ended);
-      await expect(entry.locator('strong')).toHaveText(title);
-      await expect(entry.locator('a')).toHaveCount(0);
-      await page.getByRole('button', { name: copy.landing.removeLabel(title) }).click();
-      await expect(page.locator('#invitations')).toBeHidden();
-    }
-    expect([...host.problems, ...cohost.problems]).toEqual([]);
-  });
-
-  test(`in ${lang}, Send the link to myself and Share with a co-host share the management link, or copy it where sharing is unavailable`, async ({
-    browser,
-  }) => {
-    const host = await stubbedBrowser(browser);
-    const { manage } = await publishFrom(host.page, editor);
-    await openTracker(host.page, manage);
-    await expect(host.page.locator('#manageContent')).toBeVisible();
-    const [sendToSelf, shareWithCohost] = await host.page.locator('button[data-share-management]').all();
-    await expect(sendToSelf).toHaveText(shareLabels[0]);
-    await expect(shareWithCohost).toHaveText(shareLabels[1]);
-    const shareTest = () => host.page.evaluate(() => /** @type {any} */ (window).__shareTest);
-    const status = host.page.locator('#manageStatus');
-
-    await sendToSelf.click();
-    await shareWithCohost.click();
-    await expect.poll(async () => (await shareTest()).calls.length).toBe(2);
-
-    await failNext(host.page, 'AbortError');
-    await sendToSelf.click();
-    await shareSettled(host.page);
-    await expect(status).toHaveText('');
-    await failNext(host.page, 'NotAllowedError');
-    await shareWithCohost.click();
-    await expect(status).toHaveText(copy.manage.managementLinkCopied);
-    expect(await shareTest()).toMatchObject({ calls: [{ url: manage }, { url: manage }], copied: [manage] });
-
-    const noShare = await stubbedBrowser(browser, () =>
-      Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }),
-    );
-    await openTracker(noShare.page, manage);
-    await expect(noShare.page.locator('#manageContent')).toBeVisible();
-    const buttons = noShare.page.locator('button[data-share-management]');
-    await buttons.nth(0).click();
-    await expect(noShare.page.locator('#manageStatus')).toHaveText(copy.manage.managementLinkCopied);
-    await buttons.nth(1).click();
-    await expect
-      .poll(() => noShare.page.evaluate(() => /** @type {any} */ (window).__shareTest.copied))
-      .toEqual([manage, manage]);
-    expect({ counts: [...host.counts, ...noShare.counts], problems: [...host.problems, ...noShare.problems] }).toEqual({
-      counts: [],
-      problems: [],
-    });
-  });
-}
-
-test('with storage blocked, the management page loads and the home pages work without My invitations', async ({
-  browser,
-}) => {
-  const host = await newBrowser(browser);
+test('with storage blocked, the tracker loads and the home pages work', async ({ browser }) => {
+  const host = await newHost(browser);
   const { manage } = await publish(host.page, 'Zoe turns 30');
   const blocked = await newBrowser(browser);
+  await signIn(blocked.page, { email: host.email, signUp: false });
   await blocked.page.addInitScript(() =>
     Object.defineProperty(window, 'localStorage', {
       get() {
@@ -1246,12 +1161,15 @@ test('with storage blocked, the management page loads and the home pages work wi
   );
   await openTracker(blocked.page, manage);
   await expect(blocked.page.locator('#manageHeading')).toHaveText('Zoe turns 30');
-  for (const path of ['/', '/ro/']) {
+  for (const [path, directory] of [
+    ['/', '/occasions.html'],
+    ['/ro/', '/ro/ocazii.html'],
+  ]) {
     await blocked.page.goto(path);
-    await expect(blocked.page.locator('#gallery .card').first()).toBeVisible();
-    await blocked.page.locator('#filters .filter').nth(1).click();
-    await expect(blocked.page.locator('#filters .filter').nth(1)).toHaveAttribute('aria-pressed', 'true');
-    await expect(blocked.page.locator('#invitations')).toBeHidden();
+    await expect(blocked.page.locator('#heroCards .hero-fan-card')).toHaveCount(3);
+    await expect(blocked.page.locator('#heroCards .hero-fan-card').first()).toBeVisible();
+    await blocked.page.locator(`.hero a[href="${directory}"]`).click();
+    await expect(blocked.page.locator('.occasion-directory-card').first()).toBeVisible();
   }
   expect([...host.problems, ...blocked.problems]).toEqual([]);
 });

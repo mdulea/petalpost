@@ -1,192 +1,118 @@
+// The home page hero, from desktop screen 01: three botanical invitation cards fanned out in front of an open kraft
+// envelope, with a reply card at their side. The buttons and horizontal swipes rotate the cards.
+// The fan opens once on cubic-bezier(0.16, 1, 0.3, 1), and on a desktop with a mouse the
+// envelope and the cards drift with the cursor at two depths. Touch screens and reduced motion keep them still.
+import { springEasing } from './spring.js';
 import './icons.js';
 import './language-banner.js';
-import { UI, categoryLabel, localeOf, normalizeLang } from './i18n.js';
-import {
-  BANNER_TEMPLATE,
-  categoriesFor,
-  formatDate,
-  getTemplate,
-  heroTemplatesFor,
-  renderInvite,
-  templatesFor,
-} from './templates.js';
+import { localeOf, normalizeLang } from './i18n.js';
+import { HERO_FAN, getTemplate, renderInvite } from './templates.js';
 import { mountInvites } from './mount.js';
-import { editorUrl, endInvitation, forgetInvitation, makeInviteData, storedInvitations } from './invite.js';
-import { animate, stopMotion } from './motion.js';
-import { createClient } from './api-client.js';
-import { findInvitation, passkeysSupported } from './passkey.js';
-import { manageLink, signedInLink } from './rsvp.js';
+import { makeInviteData } from './invite.js';
+import { animate } from './motion.js';
 
 const lang = normalizeLang(document.documentElement.lang);
 const locale = lang === 'ro' ? localeOf('ro') : undefined;
-const copy = UI[lang].landing;
-const catalog = templatesFor(lang);
-const categories = categoriesFor(lang);
 
-// Hero fan.
+// The open kraft envelope behind the cards, its raised flap lined with a pale botanical print.
+const ENVELOPE = `<svg viewBox="0 0 320 300" aria-hidden="true">
+  <defs><pattern id="hero-liner" patternUnits="userSpaceOnUse" width="44" height="44">
+    <rect width="44" height="44" fill="#F7F0E3"/>
+    <path d="M6 38C14 28 20 20 34 8" fill="none" stroke="#B9A06A" stroke-width="1"/>
+    <g fill="#9DB08F"><ellipse cx="14" cy="28" rx="6" ry="2.4" transform="rotate(-40 14 28)"/>
+    <ellipse cx="22" cy="24" rx="6" ry="2.4" transform="rotate(30 22 24)"/>
+    <ellipse cx="26" cy="14" rx="5" ry="2" transform="rotate(-45 26 14)"/></g>
+    <circle cx="36" cy="34" r="1.6" fill="#C4A35A"/></pattern></defs>
+  <path d="M18 128 160 14l142 114Z" fill="#D6C09B" stroke="#C2A97F" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M36 126 160 28l124 98Z" fill="url(#hero-liner)"/>
+  <rect x="18" y="126" width="284" height="160" rx="10" fill="#D6C09B" stroke="#C2A97F" stroke-width="2"/>
+  <rect x="30" y="128" width="260" height="70" fill="url(#hero-liner)"/>
+  <path d="M20 134 160 222l140-88v144a8 8 0 0 1-8 8H28a8 8 0 0 1-8-8z" fill="#D6C09B"/>
+  <path d="M20 134 160 222l140-88" fill="none" stroke="#C2A97F" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M20 284 128 196M300 284 192 196" stroke="#C2A97F" stroke-width="2"/>
+</svg>`;
+
+const fan = /** @type {HTMLElement} */ (document.getElementById('heroFan'));
+const cards = document.getElementById('heroCards');
+document.getElementById('heroEnvelope').innerHTML = ENVELOPE;
 mountInvites(
-  document.getElementById('heroFan'),
-  heroTemplatesFor(lang)
-    .map((id) => {
-      const t = getTemplate(id, lang);
-      return renderInvite(t, makeInviteData(t, undefined, lang), {
-        href: editorUrl(id, lang),
-        label: copy.useTemplate(t.name),
-        locale,
-      });
-    })
+  cards,
+  HERO_FAN[lang]
+    .map((id) => getTemplate(id, lang))
+    .map(
+      (t, i) =>
+        `<div class="hero-fan-card" data-fan="${i}">${renderInvite(t, makeInviteData(t, undefined, lang), { decorative: true, locale })}</div>`,
+    )
     .join(''),
 );
 
-// Today's pick rotates daily so returning visitors see a different template.
-const dayIndex = Math.floor(Date.now() / 86400000) % catalog.length;
-const pick = catalog[dayIndex];
-const pickLink = /** @type {HTMLAnchorElement} */ (document.getElementById('todaysPick'));
-pickLink.href = editorUrl(pick.id, lang);
-mountInvites(
-  pickLink,
-  `${renderInvite(pick, makeInviteData(pick, undefined, lang), { decorative: true, locale })}<div><strong>${pick.name}</strong><span>${pick.tagline}</span></div>`,
-);
-
-const banner = getTemplate(BANNER_TEMPLATE, lang);
-mountInvites(
-  document.getElementById('bannerArt'),
-  renderInvite(banner, makeInviteData(banner, undefined, lang), { locale }),
-);
-
-// My invitations lists the management pages this browser opened, and stays hidden while it is empty or storage is
-// blocked. Each listed invitation that has not ended is loaded once, and a 404 or 410 marks it as ended. The load
-// sends only the invitation id, as the invitation link does.
-let storage = null;
-try {
-  storage = localStorage;
-} catch {
-  storage = null;
-}
-const invitationsSection = document.getElementById('invitations');
-const invitationList = document.getElementById('invitationList');
-
-// Titles come from published invitations, so every value enters the page as textContent.
-function invitationItem({ id, secret, lang: pageLang, title, date, ended }) {
-  const name = title || copy.untitled;
-  const li = document.createElement('li');
-  li.className = 'hosted';
-  const heading = document.createElement(ended ? 'strong' : 'a');
-  heading.textContent = name;
-  if (!ended) /** @type {HTMLAnchorElement} */ (heading).href = manageLink('', id, secret, pageLang);
-  const details = document.createElement('span');
-  details.textContent = date ? formatDate(date, localeOf(lang)) : '';
-  li.append(heading, details);
-  if (ended) {
-    const status = document.createElement('span');
-    status.className = 'hosted-ended';
-    status.textContent = copy.ended;
-    li.append(status);
-  }
-  const remove = document.createElement('button');
-  remove.className = 'btn btn-ghost btn-small';
-  remove.type = 'button';
-  remove.textContent = copy.remove;
-  remove.setAttribute('aria-label', copy.removeLabel(name));
-  remove.addEventListener('click', () => {
-    forgetInvitation(storage, id);
-    showInvitations();
-  });
-  li.append(remove);
-  return li;
-}
-
-function showInvitations() {
-  const list = storedInvitations(storage);
-  invitationsSection.hidden = list.length === 0;
-  invitationList.replaceChildren(...list.map(invitationItem));
-  return list;
-}
-
-const client = createClient(fetch, { lang });
-for (const { id } of showInvitations().filter((e) => !e.ended)) {
-  client.loadEvent(id).then((result) => {
-    if (result.status !== 404 && result.status !== 410) return;
-    endInvitation(storage, id);
-    showInvitations();
-  });
-}
-
-// The gallery cards and occasion links are static HTML from scripts/pages.js, so crawlers read them without this
-// script. It adds the occasion filters, which only work with JavaScript.
-const gallery = document.getElementById('gallery');
-const filters = document.getElementById('filters');
-filters.innerHTML = ['All', ...categories]
-  .map(
-    (c, i) =>
-      `<button class="filter" type="button" aria-pressed="${i === 0}" data-filter="${c}">${c === 'All' ? copy.all : categoryLabel(c, lang)}</button>`,
-  )
-  .join('');
-
-const cards = /** @type {HTMLElement[]} */ ([...gallery.querySelectorAll('.card')]);
-let filterClicks = 0;
-
-// The shown cards fade out over 150ms, then the chosen category's cards fade in and rise 8px over 200ms. A later
-// filter click cancels both steps, so the gallery always ends on the last category chosen.
-async function applyFilter(category) {
-  const click = (filterClicks += 1);
-  filters
-    .querySelectorAll('.filter')
-    .forEach((/** @type {HTMLElement} */ b) => b.setAttribute('aria-pressed', String(b.dataset.filter === category)));
-  const outgoing = cards.filter((card) => !card.hidden);
-  // The outgoing cards keep opacity 0 after the fade until they are hidden or fade back in.
-  await animate(outgoing, [{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-in', fill: 'forwards' });
-  if (click !== filterClicks) return;
-  for (const card of cards) card.hidden = category !== 'All' && card.dataset.category !== category;
-  stopMotion(outgoing);
+// The cards rise into their places one after another, front card last. composite: 'add' keeps each card's own tilt.
+[...cards.children].forEach((card, i) =>
   animate(
-    cards.filter((card) => !card.hidden),
+    [card],
     [
-      { opacity: 0, transform: 'translateY(8px)' },
-      { opacity: 1, transform: 'none' },
+      { transform: 'translateY(32px) scale(0.94)', opacity: 0 },
+      { transform: 'none', opacity: 1 },
     ],
-    { duration: 200, easing: 'ease-out' },
-  );
-}
+    { duration: 900, delay: i * 120, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards', composite: 'add' },
+  ),
+);
 
-filters.addEventListener('click', (e) => {
-  const button = /** @type {HTMLElement} */ (/** @type {Element} */ (e.target).closest('.filter'));
-  if (button) applyFilter(button.dataset.filter);
+// Move each card to its new slot, keeping the visible invitation and its announced name in sync.
+const spring = springEasing({ mass: 1, stiffness: 180, damping: 25 });
+const stack = Array.from(cards.querySelectorAll('.hero-fan-card'));
+const current = document.getElementById('fanCurrent');
+function announce() {
+  const index = stack.findIndex((card) => card.getAttribute('data-fan') === '2');
+  current.textContent = getTemplate(HERO_FAN[lang][index], lang).name;
+}
+function rotateFan(direction) {
+  for (const card of stack) {
+    const slot = Number(card.getAttribute('data-fan'));
+    card.setAttribute('data-fan', String((slot - direction + stack.length) % stack.length));
+    animate(
+      [card],
+      [
+        { translate: direction * 38 + '% 0', transform: 'rotate(-3deg) scale(0.95)' },
+        { translate: '0 0', transform: 'none' },
+      ],
+      { ...spring, composite: 'add' },
+    );
+  }
+  announce();
+}
+announce();
+document.getElementById('fanPrev').addEventListener('click', () => rotateFan(-1));
+document.getElementById('fanNext').addEventListener('click', () => rotateFan(1));
+
+let start;
+fan.addEventListener('pointerdown', (e) => {
+  if (!e.isPrimary || e.button !== 0) return;
+  fan.setPointerCapture(e.pointerId);
+  start = e;
+});
+fan.addEventListener('pointerup', (e) => {
+  if (start?.pointerId !== e.pointerId) return;
+  const dx = e.clientX - start.clientX;
+  const dy = e.clientY - start.clientY;
+  start = null;
+  if (Math.abs(dx) > Math.max(40, Math.abs(dy))) rotateFan(dx < 0 ? 1 : -1);
+});
+fan.addEventListener('pointercancel', () => {
+  start = null;
 });
 
-// Below 640px, css/styles.css shows the Create invite bar while it has data-shown, which it gets while neither the
-// hero button nor the footer is on screen. The browser scrolls a focused control into view only when it is off
-// screen, so a control under the bar stays hidden; this scrolls a keyboard-focused control above the bar after the
-// browser's own scroll, and again when the bar appears.
-const stickyCta = document.getElementById('stickyCta');
-const onScreen = new Map();
-const barObserver = new IntersectionObserver((entries) => {
-  for (const entry of entries) onScreen.set(entry.target, entry.isIntersecting);
-  const shown = ![...onScreen.values()].some(Boolean);
-  stickyCta.toggleAttribute('data-shown', shown);
-  if (shown) keepFocusAboveBar();
+const hero = /** @type {HTMLElement} */ (document.querySelector('.hero'));
+const mouse = matchMedia('(hover: hover) and (pointer: fine)');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+hero.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse' || !mouse.matches || reduced.matches) return;
+  const box = fan.getBoundingClientRect();
+  const clamp = (n) => Math.max(-1, Math.min(1, n)).toFixed(3);
+  fan.style.setProperty('--px', clamp(((e.clientX - box.left) / box.width) * 2 - 1));
+  fan.style.setProperty('--py', clamp(((e.clientY - box.top) / box.height) * 2 - 1));
 });
-barObserver.observe(document.querySelector('.hero .btn-primary'));
-barObserver.observe(document.querySelector('.site-footer'));
-
-function keepFocusAboveBar() {
-  const focused = document.activeElement;
-  if (!stickyCta.hasAttribute('data-shown') || !stickyCta.offsetHeight) return;
-  if (!focused?.matches(':focus-visible') || stickyCta.contains(focused)) return;
-  // The bar may still be sliding in, so its top comes from its height, not its current box.
-  const top = innerHeight - stickyCta.offsetHeight;
-  const rect = focused.getBoundingClientRect();
-  if (rect.bottom > top && rect.top < innerHeight) scrollBy({ top: rect.bottom - top + 16, behavior: 'instant' });
-}
-document.addEventListener('focusin', () => requestAnimationFrame(keepFocusAboveBar));
-
-// "Find my invitations" signs in with a passkey of this site and opens that invitation's management page.
-const findButton = /** @type {HTMLButtonElement} */ (document.getElementById('findInvitations'));
-findButton.hidden = !passkeysSupported(globalThis);
-findButton.addEventListener('click', async () => {
-  findButton.disabled = true;
-  const result = await findInvitation(client, navigator.credentials, lang);
-  findButton.disabled = false;
-  document.getElementById('findStatus').textContent = result.message;
-  if (result.ok) location.assign(signedInLink(location.origin, result.data.eventId, result.data.token, lang));
+hero.addEventListener('pointerleave', () => {
+  fan.style.setProperty('--px', '0');
+  fan.style.setProperty('--py', '0');
 });

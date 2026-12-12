@@ -63,7 +63,7 @@ for (const { label, date, before, at } of [
     const tooEarly = await raw('/api/retention');
     assert.deepEqual(
       { status: tooEarly.status, body: await tooEarly.json(), live: (await browser.loadEvent(cred.id)).status },
-      { status: 200, body: { deleted: 0 }, live: 200 },
+      { status: 200, body: { deleted: 0, accounts: 0, warned: 0 }, live: 200 },
     );
 
     clock.now = new Date(at);
@@ -78,7 +78,7 @@ for (const { label, date, before, at } of [
     ).rows[0];
     assert.deepEqual(
       { status: onTime.status, body: await onTime.json(), counts },
-      { status: 200, body: { deleted: 1 }, counts: { events: 0, parties: 0, replies: 0 } },
+      { status: 200, body: { deleted: 1, accounts: 0, warned: 0 }, counts: { events: 0, parties: 0, replies: 0 } },
     );
   });
 }
@@ -97,17 +97,17 @@ test('the retention job counts a guest-list invitation from its latest sub-event
   await browser.addParty(cred, partyId, { name: 'Familia Radu', defaultSeats: 2 });
   assert.equal((await browser.setPartySubEvents(cred, [partyId], ['civil'])).status, 204);
   const personal = { id: partyId, secret: await partyLinkSecret(cred.secret, partyId, 'personal') };
-  assert.deepEqual(await (await raw('/api/retention')).json(), { deleted: 0 });
+  assert.deepEqual(await (await raw('/api/retention')).json(), { deleted: 0, accounts: 0, warned: 0 });
   assert.equal((await browser.loadParty(cred.id, personal)).status, 200);
   clock.now = new Date('2026-06-19T20:59:00Z');
-  assert.deepEqual(await (await raw('/api/retention')).json(), { deleted: 1 });
+  assert.deepEqual(await (await raw('/api/retention')).json(), { deleted: 1, accounts: 0, warned: 0 });
 });
 
 for (const lang of ['en', 'ro']) {
   test(`in ${lang}, every link and the tracker show "This invitation has ended" without event details after deletion`, async (t) => {
     const { db, client, raw, clock } = await withClock(t, '2026-06-15T12:00:00Z');
     const cred = host();
-    const browser = client(newId(), lang);
+    const browser = client(undefined, lang);
     const created = await browser.publish(cred, invite({ mode: 'guestList', date: '2026-06-15' }));
     const partyId = newId();
     await browser.addParty(cred, partyId, { name: 'Familia Radu', defaultSeats: 3 });
@@ -151,6 +151,8 @@ for (const lang of ['en', 'ro']) {
     const html = await page.text();
     assert.equal(page.status, 410);
     assert.ok(html.includes(`<title>${ENDED[lang].title}</title>`));
+    assert.match(html, lang === 'ro' ? /href="\/ro\/editor\.html"/ : /href="\/editor\.html"/);
+    assert.ok(html.includes('<main class="ended"'));
     assert.ok(!html.includes('Zoë turns 7'));
     assert.ok(!html.includes('Familia Radu'));
   });
@@ -158,7 +160,7 @@ for (const lang of ['en', 'ro']) {
   test(`in ${lang}, open-mode reply edit link operations return 410 after an open invitation switches to guest-list mode and ends`, async (t) => {
     const { client, raw, clock } = await withClock(t, '2026-06-15T12:00:00Z');
     const cred = host();
-    const browser = client(newId(), lang);
+    const browser = client(undefined, lang);
     await browser.publish(cred, invite({ mode: 'open', date: '2026-06-15' }));
     const replyCred = guest();
     const saved = await browser.saveReply(cred.id, replyCred, { name: 'Sam', attending: true, partySize: 2, note: '' });
@@ -167,7 +169,7 @@ for (const lang of ['en', 'ro']) {
     assert.equal((await browser.switchMode(cred, 'guestList')).status, 200);
 
     clock.now = new Date('2026-06-16T20:59:00Z');
-    assert.deepEqual(await (await raw('/api/retention')).json(), { deleted: 1 });
+    assert.deepEqual(await (await raw('/api/retention')).json(), { deleted: 1, accounts: 0, warned: 0 });
 
     const getRes = await browser.loadReply(cred.id, replyCred);
     const putRes = await browser.saveReply(cred.id, replyCred, {
@@ -213,7 +215,7 @@ test('open invitations keep the 90-day rule, including one without a date', asyn
     { status: run.status, body: await run.json(), gone },
     {
       status: 200,
-      body: { deleted: 3 },
+      body: { deleted: 3, accounts: 0, warned: 0 },
       gone: Object.fromEntries(Object.entries(cases).map(([label, { deleted }]) => [label, deleted])),
     },
   );
@@ -247,9 +249,9 @@ test('retention deletes at the exact deletionStart(eventDate(d)) instant across 
       '0'.repeat(64),
       JSON.stringify({ mode: 'guestList', date: '2026-02-30', subEvents: [{ id: 'x', date: 'not-a-date' }] }),
     ]);
-    assert.deepEqual(await (await raw('/api/retention')).json(), { deleted: 0 }, sample.label);
+    assert.deepEqual(await (await raw('/api/retention')).json(), { deleted: 0, accounts: 0, warned: 0 }, sample.label);
     clock.now = start;
-    assert.deepEqual(await (await raw('/api/retention')).json(), { deleted: 1 }, sample.label);
+    assert.deepEqual(await (await raw('/api/retention')).json(), { deleted: 1, accounts: 0, warned: 0 }, sample.label);
     assert.equal((await browser.loadEvent(cred.id)).status, 410, sample.label);
     assert.equal((await browser.loadEvent(badId)).status, 200, sample.label);
   }

@@ -15,7 +15,7 @@ export const canShareLink = typeof navigator.share === 'function';
 
 // Renders the invitation card and its sub-event schedule list.
 export function renderInviteCard(previewCard, state, lang, locale) {
-  mountInvites(previewCard, renderInvite(getTemplate(state.t, lang), { ...state.d, photo: state.photo }, { locale }));
+  mountInvites(previewCard, renderInvite(getTemplate(state.t, lang), state.d, { locale }));
   const schedule = renderSchedule(state.d, locale);
   document.getElementById('scheduleList').innerHTML = schedule;
   document.getElementById('schedule').hidden = !schedule;

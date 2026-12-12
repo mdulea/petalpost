@@ -10,7 +10,8 @@ export default [
   { ignores: ['public/vendor/', 'dist/', '.pglite/', '.worktrees/'] },
   js.configs.recommended,
   {
-    // Destructuring a key next to a rest element drops that key from the copy, as shareLink does with photoY.
+    // Destructuring a key next to a rest element drops that key from the copy, as projectInvitation does with
+    // updateNotice.
     rules: { 'no-unused-vars': ['error', { ignoreRestSiblings: true }] },
   },
   {
@@ -27,9 +28,10 @@ export default [
     files: ['scripts/**/*.js', 'tests/**/*.js', 'server/**/*.js', 'api/**/*.js', '*.config.js'],
     languageOptions: { globals: globals.node },
   },
-  // og-card.js and preview-card.js run in the browser, and so do callbacks that the spec files pass to page.evaluate.
+  // og-card.js and preview-card.js run in the browser, and so do callbacks that the spec files and browser-setup.js
+  // pass to page.evaluate and page.addInitScript.
   {
-    files: ['tests/*.spec.js', 'scripts/og-card.js', 'scripts/preview-card.js'],
+    files: ['tests/*.spec.js', 'tests/browser-setup.js', 'scripts/og-card.js', 'scripts/preview-card.js'],
     languageOptions: { globals: { ...globals.node, ...globals.browser, htmlToImage: 'readonly' } },
   },
   // Each worktree runs the browser checks on its own port, so a test opens a path that the base address resolves.

@@ -12,7 +12,6 @@ import {
   editorPage,
   fromBase64url,
   makeReply,
-  manageLink,
   newId,
   newSecret,
   partyLinkPrefix,
@@ -21,7 +20,7 @@ import {
   toBase64url,
 } from '../public/js/rsvp.js';
 import { createEventPage } from '../server/event-page.js';
-import { guest, host, openDatabase, party, publishedEvent, setup } from './api-setup.js';
+import { guest, host, openDatabase, party, publishedEvent, setup, signedIn } from './api-setup.js';
 
 const ID = 'AAAAAAAAAAAAAAAAAAAAAA';
 const sha256 = (text) => createHash('sha256').update(text).digest('hex');
@@ -157,6 +156,18 @@ test('a publish with the version updates the invitation and the version', async 
   );
 });
 
+test('a republish keeps the chosen envelope style, and guests load it', async () => {
+  const { client } = await setup();
+  const cred = host();
+  const envelope = { color: 'forest', liner: 'floral', seal: 'bronze', emblem: 'initial' };
+  const styled = { t: 'birthday', d: makeInviteData(getTemplate('birthday'), { ...party.d, envelope }) };
+  await client().publish(cred, styled);
+  const retitled = { ...styled, d: { ...styled.d, title: 'Zoe turns 31' } };
+  assert.equal((await client().publish({ ...cred, version: 1 }, retitled)).status, 200);
+  const opened = (await client('198.51.100.3').loadEvent(cred.id)).data.d;
+  assert.deepEqual([opened.title, opened.envelope], ['Zoe turns 31', envelope]);
+});
+
 test('a publish retried after a lost confirmation applies the newer fields to the same event', async () => {
   const { client } = await setup();
   const cred = host();
@@ -192,17 +203,17 @@ test('two simultaneous publishes with the same version give one success and one 
   assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
 });
 
-test('a publish with another secret cannot change the invitation', async () => {
+test('a publish from a browser without a session cannot change the invitation', async () => {
   const { client } = await setup();
   const cred = host();
   await client().publish(cred, party);
   const results = await Promise.all([
-    client().publish({ ...cred, secret: newSecret() }, edited),
-    client().publish({ ...cred, secret: newSecret(), version: 1 }, edited),
+    client(newId()).publish({ ...cred, secret: newSecret() }, edited),
+    client(newId()).publish({ ...cred, secret: newSecret(), version: 1 }, edited),
   ]);
   assert.deepEqual(
     { statuses: results.map((r) => r.status), opened: (await client().loadEvent(cred.id)).data },
-    { statuses: [403, 403], opened: { t: 'birthday', d: partyFields } },
+    { statuses: [401, 401], opened: { t: 'birthday', d: partyFields } },
   );
 });
 
@@ -413,7 +424,7 @@ test('the public id or a wrong secret cannot list replies or delete the invitati
   ]);
   assert.deepEqual(
     { statuses: results.map((r) => r.status), answers: answers(await client().loadResponses(cred)) },
-    { statuses: [403, 403, 401, 401], answers: [sam] },
+    { statuses: [401, 401, 401, 401], answers: [sam] },
   );
 });
 
@@ -474,8 +485,8 @@ const put = (body, headers = {}) => ({
 });
 
 test('malformed requests get their status and an error message', async () => {
-  const { raw, cred } = await publishedEvent();
-  const auth = bearer(cred.secret);
+  const { raw, cred, hostCookie } = await publishedEvent();
+  const auth = { ...bearer(cred.secret), cookie: hostCookie };
   const event = `/api/events/${cred.id}`;
   const reply = `${event}/responses/${newId()}`;
   const fields = { t: 'birthday', d: partyFields };
@@ -487,9 +498,13 @@ test('malformed requests get their status and an error message', async () => {
     'a DELETE of the response list': [405, `${event}/responses`, { method: 'DELETE', headers: auth }],
     'a short event id': [400, '/api/events/abc', {}],
     'a response id with a character outside base64url': [400, `${event}/responses/${'+'.repeat(22)}`, {}],
-    'no Authorization header': [401, event, put(fields)],
-    'a Basic Authorization header': [401, event, put(fields, { authorization: `Basic ${cred.secret}` })],
-    'a short secret': [401, event, put(fields, bearer(cred.secret.slice(1)))],
+    'no session': [401, event, put(fields)],
+    'a Basic Authorization header': [
+      401,
+      event,
+      put(fields, { authorization: `Basic ${cred.secret}`, cookie: hostCookie }),
+    ],
+    'a short secret': [401, event, put(fields, { ...bearer(cred.secret.slice(1)), cookie: hostCookie })],
     'a body that is not JSON': [400, event, put('{t:', auth)],
     'a JSON array body': [400, event, put('[]', auth)],
     'a body over 8 KB': [413, event, put({ ...fields, pad: 'x'.repeat(8 * 1024) }, auth)],
@@ -519,47 +534,26 @@ test('malformed requests get their status and an error message', async () => {
   assert.deepEqual(results, expected);
 });
 
-test('the 21st invitation from one connection in a day gets 429 and is not stored', async () => {
-  const { client } = await setup();
-  const browser = client();
+test('the 21st invitation of one account in a day gets 429 and is not stored', async () => {
+  const api = await setup();
+  const browser = api.client();
   for (let i = 0; i < 20; i += 1) assert.equal((await browser.publish(host(), party)).status, 201);
   const refused = host();
   const result = await browser.publish(refused, party);
   assert.deepEqual(
     {
       refused: result.status,
+      message: result.message,
       stored: (await browser.loadEvent(refused.id)).status,
-      elsewhere: (await client(newId()).publish(host(), party)).status,
+      sameConnection: (await (await signedIn(api)).browser.publish(host(), party)).status,
     },
-    { refused: 429, stored: 404, elsewhere: 201 },
+    {
+      refused: 429,
+      message: 'You have published 20 invitations today. Try again tomorrow.',
+      stored: 404,
+      sameConnection: 201,
+    },
   );
-});
-
-// The quota tests read creation_quota directly, because its stored keys are the privacy contract.
-const quotaKeys = async (db) => (await db.query('select client from creation_quota', [])).rows;
-test('the daily invitation quota stores a key that is not the sha256 hash of the IP address', async () => {
-  const db = await openDatabase();
-  after(() => db.close());
-  const { client } = await setup(db);
-  await client('203.0.113.7').publish(host(), party);
-  const keys = await quotaKeys(db);
-  assert.deepEqual(
-    keys.map(({ client: key }) => [/^[0-9a-f]{64}$/.test(key), key === sha256('203.0.113.7')]),
-    [[true, false]],
-  );
-});
-
-test('a new day deletes the earlier counts and keys the same IP address differently', async () => {
-  const db = await openDatabase();
-  after(() => db.close());
-  const { client } = await setup(db);
-  await client('203.0.113.7').publish(host(), party);
-  const [yesterday] = await quotaKeys(db);
-  // Moves every stored day back by one, as if the first invitation was published yesterday.
-  for (const table of ['creation_quota', 'quota_salts']) await db.query(`update ${table} set day = day - 1`, []);
-  await client('203.0.113.7').publish(host(), party);
-  const keys = await quotaKeys(db);
-  assert.deepEqual({ rows: keys.length, rekeyed: keys[0].client !== yesterday.client }, { rows: 1, rekeyed: true });
 });
 
 // The action count tests read the totals with the query that the README Database section documents, each in a
@@ -587,8 +581,8 @@ test('a new published invitation and a new reply each add 1 under the language o
   const { db, client } = await countingSetup();
   const english = host();
   const romanian = host();
-  await client(newId(), 'en').publish(english, party);
-  await client(newId(), 'ro').publish(romanian, party);
+  await client(undefined, 'en').publish(english, party);
+  await client(undefined, 'ro').publish(romanian, party);
   await client(newId(), 'en').saveReply(english.id, guest(), sam);
   await client(newId(), 'ro').saveReply(romanian.id, guest(), ana);
   await client(newId(), 'ro').saveReply(romanian.id, guest(), lee);
@@ -630,8 +624,8 @@ test('the 201st reply to an invitation adds nothing', async () => {
   const browser = client();
   const cred = host();
   await browser.publish(cred, party);
-  for (let i = 0; i < 200; i += 1) await browser.saveReply(cred.id, guest(), lee);
-  const refused = await browser.saveReply(cred.id, guest(), lee);
+  for (let i = 0; i < 200; i += 1) await client(newId()).saveReply(cred.id, guest(), lee);
+  const refused = await client(newId()).saveReply(cred.id, guest(), lee);
   assert.deepEqual(
     { status: refused.status, totals: await totals(db) },
     { status: 429, totals: { 'invitation_publish en': 1, 'reply_submit en': 200 } },
@@ -639,12 +633,15 @@ test('the 201st reply to an invitation adds nothing', async () => {
 });
 
 test('the count language comes from the body, and a missing or unknown language counts as en', async () => {
-  const { db, raw } = await countingSetup();
+  const { db, raw, hostCookie } = await countingSetup();
   const publish = (lang, headers = {}) => {
     const cred = host();
     return raw(
       `/api/events/${cred.id}`,
-      put({ t: party.t, d: partyFields, lang }, { ...bearer(cred.secret), 'x-real-ip': newId(), ...headers }),
+      put(
+        { t: party.t, d: partyFields, lang },
+        { ...bearer(cred.secret), 'x-real-ip': newId(), cookie: hostCookie, ...headers },
+      ),
     );
   };
   const statuses = [
@@ -762,7 +759,7 @@ test('the retention job deletes an invitation and its replies 91 days after the 
     { status: run.status, body: await run.json(), gone, replies },
     {
       status: 200,
-      body: { deleted: 2 },
+      body: { deleted: 2, accounts: 0, warned: 0 },
       gone: Object.fromEntries(Object.entries(cases).map(([label, { deleted }]) => [label, deleted])),
       replies: 4,
     },
@@ -773,9 +770,9 @@ test('the 201st reply to an invitation gets 429, and existing replies stay edita
   const { client, cred, guests } = await publishedEvent();
   const first = guest();
   await guests.saveReply(cred.id, first, sam);
-  for (let i = 1; i < 200; i += 1) await guests.saveReply(cred.id, guest(), lee);
+  for (let i = 1; i < 200; i += 1) await client(newId()).saveReply(cred.id, guest(), lee);
   const results = await Promise.all([
-    guests.saveReply(cred.id, guest(), ana),
+    client(newId()).saveReply(cred.id, guest(), ana),
     guests.saveReply(cred.id, { ...first, version: 1 }, ana),
   ]);
   assert.deepEqual(
@@ -784,12 +781,38 @@ test('the 201st reply to an invitation gets 429, and existing replies stay edita
   );
 });
 
+test('one IP address adds at most 20 new replies to an invitation a day, and changes do not count', async () => {
+  let time = Date.now();
+  const { client } = await setup(undefined, { now: () => new Date(time) });
+  const cred = host();
+  const other = host();
+  await client().publish(cred, party);
+  await client().publish(other, party);
+  const guests = client(newId());
+  const first = guest();
+  assert.equal((await guests.saveReply(cred.id, first, sam)).status, 201);
+  for (let i = 1; i < 20; i += 1) assert.equal((await guests.saveReply(cred.id, guest(), lee)).status, 201);
+  const refused = await guests.saveReply(cred.id, guest(), ana);
+  assert.deepEqual(
+    [refused.status, refused.message],
+    [429, 'This connection has sent too many replies to this invitation today. Try again tomorrow.'],
+  );
+  assert.equal((await guests.saveReply(cred.id, { ...first, version: 1 }, ana)).status, 200);
+  assert.equal((await guests.saveReply(other.id, guest(), ana)).status, 201);
+  assert.equal((await client(newId()).saveReply(cred.id, guest(), ana)).status, 201);
+  time += 24 * 60 * 60 * 1000;
+  assert.equal((await guests.saveReply(cred.id, guest(), ana)).status, 201);
+});
+
 // PGlite runs one transaction at a time, so these pass without the row locks too. They hold the result that the
 // locks in putReply give on Postgres, where transactions overlap.
 test('two simultaneous new replies at the 200-reply limit store one of them', async () => {
-  const { client, cred, guests } = await publishedEvent();
-  for (let i = 0; i < 199; i += 1) await guests.saveReply(cred.id, guest(), lee);
-  const results = await Promise.all([guests.saveReply(cred.id, guest(), sam), guests.saveReply(cred.id, guest(), ana)]);
+  const { client, cred } = await publishedEvent();
+  for (let i = 0; i < 199; i += 1) await client(newId()).saveReply(cred.id, guest(), lee);
+  const results = await Promise.all([
+    client(newId()).saveReply(cred.id, guest(), sam),
+    client(newId()).saveReply(cred.id, guest(), ana),
+  ]);
   assert.deepEqual(
     {
       statuses: results.map((r) => r.status).sort(),
@@ -812,8 +835,8 @@ test('two simultaneous edits of one reply with the same version give one success
 
 test('a closed database gives 503 with the fixed message, and the client reports the failure', async () => {
   const db = await openDatabase();
-  await db.close();
   const { client } = await setup(db);
+  await db.close();
   const result = await client().publish(host(), party);
   assert.deepEqual(
     { ok: result.ok, status: result.status, message: result.message },
@@ -865,25 +888,22 @@ test('private links read back to the credential they carry', () => {
   const origin = 'https://petalpost.example';
   const reply = responseLink(origin, eventId, id, secret);
   const roReply = responseLink(origin, eventId, id, secret, 'ro');
-  const manage = manageLink(origin, eventId, secret);
   assert.deepEqual(
     {
       reply: [reply.split('#')[0], readCredential(reply.slice(reply.indexOf('#')), 'r=')],
       roReply: [roReply.split('#')[0], readCredential(roReply.slice(roReply.indexOf('#')), 'r=')],
-      manage: [manage.split('#')[0], readCredential(manage.slice(manage.indexOf('#')), '')],
+      manage: readCredential(`#${eventId}.${secret}`, ''),
       event: eventLink(origin, eventId),
       roEvent: eventLink(origin, eventId, 'ro'),
       roEditor: editorPage(origin, 'ro'),
-      roManage: manageLink(origin, eventId, secret, 'ro').split('#')[0],
     },
     {
       reply: [`https://petalpost.example/e/${eventId}`, { id, secret }],
       roReply: [`https://petalpost.example/ro/e/${eventId}`, { id, secret }],
-      manage: ['https://petalpost.example/manage.html', { id: eventId, secret }],
+      manage: { id: eventId, secret },
       event: `https://petalpost.example/e/${eventId}`,
       roEvent: `https://petalpost.example/ro/e/${eventId}`,
       roEditor: 'https://petalpost.example/ro/editor.html',
-      roManage: 'https://petalpost.example/ro/manage.html',
     },
   );
 });

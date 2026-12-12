@@ -32,83 +32,204 @@
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
+    <!-- generated:header -->
     <header class="site-header">
-      <a class="brand" href="/" aria-label="Petalpost home">
-        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
-          <rect x="4" y="10" width="32" height="22" rx="4" fill="#F9E6E2" stroke="#A9524C" stroke-width="2" />
-          <path d="M5 12l15 11 15-11" fill="none" stroke="#A9524C" stroke-width="2" stroke-linejoin="round" />
-          <path d="M20 19c-1.6-2.4-5-1.4-5 1.2 0 2.4 5 5.3 5 5.3s5-2.9 5-5.3c0-2.6-3.4-3.6-5-1.2z" fill="#7C9A74" />
-        </svg>
-        Petalpost
-      </a>
-      <nav class="nav" aria-label="Language">
-        <a class="pill pill-lang" href="/ro/termeni.html" hreflang="ro" lang="ro" aria-label="Română">RO</a>
-      </nav>
+      <div class="header-bar">
+        <a class="brand" href="/" aria-label="Petalpost home"
+          ><svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+            <rect x="3.5" y="9" width="33" height="23" rx="4" fill="#FBEFE7" stroke="#A9524C" stroke-width="2" />
+            <path
+              d="M5 11.5l15 10.5 15-10.5"
+              fill="none"
+              stroke="#A9524C"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <path d="M20 17.2c3.6 1.6 4.6 5.6 0 9.6-4.6-4-3.6-8 0-9.6z" fill="#5B7A52" />
+            <path d="M20 19.4v6" stroke="#FBEFE7" stroke-width="1.1" stroke-linecap="round" /></svg
+          ><span class="brand-name">Petalpost</span></a
+        >
+        <nav class="nav" aria-label="Main">
+          <a class="nav-link" href="/occasions.html">Occasions</a
+          ><a class="nav-link" href="/invitation-wording.html">Guides</a
+          ><a class="nav-link" href="/about.html#how-it-works">How it works</a>
+        </nav>
+        <div class="header-actions">
+          <a class="pill pill-lang" href="/ro/termeni.html" hreflang="ro" lang="ro" aria-label="Română">RO</a>
+          <a class="pill pill-account" href="/sign-in.html" data-account-sign-in
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21a8 8 0 0 1 16 0" /></svg
+            ><span class="account-label">Sign in</span></a
+          >
+          <details class="account-menu" data-account-menu hidden>
+            <summary class="pill pill-account">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21a8 8 0 0 1 16 0" /></svg
+              ><span class="account-label">Account</span>
+            </summary>
+            <div class="account-panel">
+              <p class="account-email" data-account-email></p>
+              <a class="account-link" href="/my-invitations.html">My invitations</a>
+              <a class="account-link" href="/account-settings.html">Account settings</a>
+              <button class="btn btn-small btn-ghost" type="button" data-account-sign-out>Sign out</button>
+            </div>
+          </details>
+          <a class="pill pill-cta" href="/editor.html"
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg
+            ><span class="cta-label">Make your own</span></a
+          >
+        </div>
+      </div>
     </header>
+    <dialog class="lang-sheet" id="langSheet" aria-labelledby="langSheetTitle">
+      <form class="lang-sheet-form" method="dialog">
+        <span class="lang-sheet-handle" aria-hidden="true"></span>
+        <button class="lang-sheet-close" type="submit" value="cancel" aria-label="Close">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+        <h2 class="lang-sheet-title" id="langSheetTitle">Choose a language</h2>
+        <p class="lang-sheet-lead">Petalpost is in English and Romanian.</p>
+        <fieldset class="lang-options">
+          <legend class="visually-hidden">Choose a language</legend>
 
-    <main class="prose" id="main">
-      <h1>Terms of service</h1>
-      <p class="lead">Petalpost is a free tool for making and sharing invitations. These are the rules for using it.</p>
-      <p>Last updated: 15 November 2026.</p>
+          <label class="lang-option" lang="en">
+            <input type="radio" name="language" value="" checked />
+            <span class="lang-code" aria-hidden="true">EN</span>
+            <span class="lang-name">English</span>
+          </label>
+          <label class="lang-option" lang="ro">
+            <input type="radio" name="language" value="/ro/termeni.html" />
+            <span class="lang-code" aria-hidden="true">RO</span>
+            <span class="lang-name">Română</span>
+          </label>
+        </fieldset>
+        <div class="lang-sheet-actions">
+          <button class="btn btn-ghost" type="submit" value="cancel">Cancel</button>
+          <button class="btn btn-primary" type="submit" value="apply">Apply</button>
+        </div>
+      </form>
+    </dialog>
+    <script type="module" src="/js/site-header.js"></script>
+    <!-- /generated:header -->
 
-      <h2>What Petalpost is</h2>
-      <p>
-        Petalpost lets you design an invitation in your browser. If you publish it, Petalpost stores the text, the
-        template and the color on its server, so guests can open the invitation link and send replies. Petalpost has no
-        accounts. A private link is the only proof that an invitation or a reply is yours.
-      </p>
-
-      <h2>Your content</h2>
-      <p>
-        You are responsible for what you publish and for the replies you collect. You keep all rights to your text.
-        Publishing gives Petalpost permission to store it and show it to anyone who has the invitation link, and for no
-        other purpose.
-      </p>
-
-      <h2>What is not allowed</h2>
-      <p>Do not publish an invitation that:</p>
-      <ul>
-        <li>is illegal in Romania or in the European Union, or promotes illegal activity;</li>
-        <li>threatens, harasses or incites hatred or violence against a person or a group;</li>
-        <li>shows or sexualizes a child;</li>
-        <li>infringes someone else's copyright, trademark or privacy;</li>
-        <li>contains personal data of a person who did not agree to its publication;</li>
-        <li>is spam, a scam or an attempt to spread malware or collect passwords;</li>
-        <li>tries to overload, probe or break Petalpost.</li>
-      </ul>
-
-      <h2>Reports and removals</h2>
-      <p>
-        Petalpost does not read invitations in advance. A person, not an automated system, handles every report, and
-        Petalpost uses no automated tool to find or remove content.
-      </p>
-      <p>
-        To report an invitation, use "Report this invitation" under the invitation or write to
-        <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a> with the invitation link, the reason you think it
-        is illegal, your name and email address, and a statement that you act in good faith. Petalpost confirms receipt
-        and decides without undue delay.
-      </p>
-      <p>
-        When Petalpost removes an invitation, it tells the host why, which rule or law applies and how to contest the
-        decision, if it can reach the host. Petalpost has no host email address, so this is possible only when the host
-        writes first. A host can contest a removal by writing to the same address with the invitation link. A person
-        reviews that message, and the decision stays open to the courts.
-      </p>
-
-      <h2>Free and as is</h2>
-      <p>
-        Petalpost is free and has no income. It is provided as is, without a promise that it is always available or free
-        of errors. Petalpost may change, limit or stop the service. The <a href="privacy.html">privacy page</a> explains
-        when Petalpost deletes invitations. Download your invitation as an image if you want to keep it. Nothing in
-        these terms limits rights that the law gives you and that cannot be waived.
-      </p>
-
-      <h2>Contact</h2>
-      <p>
-        Users and the authorities of the European Union and its member states reach Petalpost at
-        <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a>, in English or Romanian. Petalpost is run by
-        Marius Dulea.
-      </p>
+    <main class="legal" id="main">
+      <header class="legal-head">
+        <h1>Terms of service</h1>
+        <p>Last updated <time datetime="2026-12-02">2 December 2026</time></p>
+      </header>
+      <nav class="guide-outline" aria-labelledby="guide-outline-title">
+        <!-- generated:outline -->
+        <p class="guide-outline-title" id="guide-outline-title">Contents</p>
+        <ol>
+          <li>
+            <a href="#service"><span class="guide-step">01</span>Using Petalpost</a>
+          </li>
+          <li>
+            <a href="#account"><span class="guide-step">02</span>Your account</a>
+          </li>
+          <li>
+            <a href="#content"><span class="guide-step">03</span>Your content and guests' data</a>
+          </li>
+          <li>
+            <a href="#rules"><span class="guide-step">04</span>Rules for content and use</a>
+          </li>
+          <li>
+            <a href="#reports"><span class="guide-step">05</span>Reports and removals</a>
+          </li>
+          <li>
+            <a href="#retention"><span class="guide-step">06</span>Deletion and availability</a>
+          </li>
+          <li>
+            <a href="#contact"><span class="guide-step">07</span>Contact</a>
+          </li>
+        </ol>
+        <!-- /generated:outline -->
+      </nav>
+      <div class="prose legal-body">
+        <section>
+          <h2 id="service">Using Petalpost</h2>
+          <p>
+            Petalpost is a free service for creating and sharing invitations. You can design an invitation and download
+            an image before you create an account. Publishing requires a host account with a verified email address.
+            Guests can open an invitation, reply and leave a wish without an account.
+          </p>
+        </section>
+        <section>
+          <h2 id="account">Your account</h2>
+          <p>
+            You must be at least 16 to create an account. Use an email address you control, keep your password and
+            private links secure, and remove co-host access when someone no longer needs it. Contact us if someone uses
+            your account without permission. You can reset your password and sign out everywhere from your account
+            tools.
+          </p>
+          <p>
+            The account that publishes an invitation owns it. A co-host can manage the invitation and see replies and
+            wishes. The owner controls co-host access and can delete the invitation.
+          </p>
+        </section>
+        <section>
+          <h2 id="content">Your content and guests' data</h2>
+          <p>
+            You keep the rights to your content. When you publish an invitation or submit a reply or wish, you give
+            Petalpost permission to store and show the content as needed for those functions. Only share personal
+            information you have permission to publish. If you enter guest details, give the guests the information they
+            need about how their data is used.
+          </p>
+          <p>
+            Keep invitation and reply links with the people who need them. Anyone who receives a link can open the
+            information that link gives access to. A host who shares the wishes tree lets guests with an invitation link
+            read unhidden wishes.
+          </p>
+        </section>
+        <section>
+          <h2 id="rules">Rules for content and use</h2>
+          <ul>
+            <li>Follow the laws that apply in Romania and the European Union.</li>
+            <li>Do not threaten, harass or promote hatred or violence, or share content that exploits children.</li>
+            <li>Respect copyrights, trademarks and privacy.</li>
+            <li>Do not send spam, impersonate others, collect passwords by deception, or spread malware.</li>
+            <li>
+              Do not interfere with the service or try to access other people's accounts or invitations without
+              permission.
+            </li>
+          </ul>
+        </section>
+        <section>
+          <h2 id="reports">Reports and removals</h2>
+          <p>
+            Use "Report this invitation" on the invitation or email
+            <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a>. Include the invitation link, why you think
+            it is illegal, your name and email address, and a statement that you are reporting in good faith. A person
+            reviews each report. Petalpost acknowledges it and makes a decision without undue delay.
+          </p>
+          <p>
+            When Petalpost removes content, it tells the host the reason, the rule or law that applies, and how to
+            contest the decision when it can contact the host. To contest a removal, email the same address with the
+            invitation link. A person reviews your request. You can also take the decision to court.
+          </p>
+        </section>
+        <section>
+          <h2 id="retention">Deletion and availability</h2>
+          <p>
+            Petalpost can change, limit or stop the service. See the <a href="/privacy.html">privacy page</a> for
+            retention periods and for the tools to export your data, change your email address or password, or delete
+            your account. Download the invitation image if you want to keep it. Petalpost does not guarantee
+            uninterrupted service. These terms preserve your statutory rights.
+          </p>
+        </section>
+        <section>
+          <h2 id="contact">Contact</h2>
+          <p>
+            Marius Dulea runs Petalpost. Users and authorities can write in English or Romanian to
+            <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a>.
+          </p>
+        </section>
+      </div>
     </main>
 
     <!-- generated:footer -->
@@ -123,6 +244,7 @@
           ><a href="/brunch-invitations.html">Brunch invitations</a
           ><a href="/graduation-invitations.html">Graduation invitations</a
           ><a href="/housewarming-invitations.html">Housewarming invitations</a>
+          <a href="/templates.html">All templates</a>
         </div>
         <div class="footer-group">
           <p class="footer-title">Guides</p>
@@ -134,6 +256,7 @@
           <a href="/">Home</a>
           <a href="/editor.html">Make an invite</a>
           <a href="/about.html">About</a>
+          <a href="/help.html">Help</a>
           <a href="/privacy.html">Privacy</a>
           <a href="/terms.html">Terms</a>
           <a href="mailto:contact@petalpost.ro">Contact</a>

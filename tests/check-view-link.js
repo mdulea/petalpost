@@ -27,7 +27,7 @@ for (const lang of ['en', 'ro']) {
   test(`in ${lang}, a view link reads only the invitation and greeting and stops working after revoke or regeneration`, async () => {
     const { client, raw } = await setup();
     const cred = host();
-    const owner = client(newId(), lang);
+    const owner = client(undefined, lang);
     const id = newId();
     const personal = { id, secret: await partyLinkSecret(cred.secret, id, 'personal') };
     const view = await viewLinkSecret(personal.secret, id);

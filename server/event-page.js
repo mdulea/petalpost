@@ -1,7 +1,8 @@
 // Dynamic HTML route for published invitations at /e/{id} and /ro/e/{id}. Serves editor.html or ro/editor.html with
 // per-event Open Graph metadata built from the event's title, date, time and venue and its template's link preview
 // image, noindex so personal invites stay out of search engines, and cache-control: no-store so edits and deletions
-// take effect immediately.
+// take effect immediately. An ended invitation gets the ended page, invitation-ended.html or
+// ro/invitatie-incheiata.html, with status 410 instead, so no script runs to find out that it ended.
 import { readFileSync } from 'node:fs';
 import { localeOf, normalizeLang } from '../public/js/i18n.js';
 import { eventPreviewMeta, makeInviteData } from '../public/js/invite.js';
@@ -14,15 +15,16 @@ const DEFAULT_TEMPLATES = {
   ro: readFileSync(new URL('../public/ro/editor.html', import.meta.url), 'utf8'),
 };
 
+const ENDED_PAGES = {
+  en: readFileSync(new URL('../public/invitation-ended.html', import.meta.url), 'utf8'),
+  ro: readFileSync(new URL('../public/ro/invitatie-incheiata.html', import.meta.url), 'utf8'),
+};
+
 const FALLBACK_META = {
   en: {
     missing: {
       pageTitle: 'This invitation does not exist | Petalpost',
       description: 'This invitation does not exist or may have been deleted.',
-    },
-    ended: {
-      pageTitle: 'This invitation has ended | Petalpost',
-      description: 'This invitation has ended.',
     },
     unavailable: {
       pageTitle: 'The invitation could not be loaded | Petalpost',
@@ -33,10 +35,6 @@ const FALLBACK_META = {
     missing: {
       pageTitle: 'Această invitație nu există | Petalpost',
       description: 'Această invitație nu există sau a fost ștearsă.',
-    },
-    ended: {
-      pageTitle: 'Această invitație s-a încheiat | Petalpost',
-      description: 'Această invitație s-a încheiat.',
     },
     unavailable: {
       pageTitle: 'Invitația nu a putut fi încărcată | Petalpost',
@@ -64,12 +62,7 @@ export function renderEventPage(templateHtml, { id = null, event = null, status 
     const previewPath = linkPreviewPath(event.t);
     if (previewPath) image = { url: `${origin}/${previewPath}`, alt: `${meta.title} ${INVITATION_WORD[code]}` };
   } else {
-    meta =
-      status === 503
-        ? FALLBACK_META[code].unavailable
-        : status === 410
-          ? FALLBACK_META[code].ended
-          : FALLBACK_META[code].missing;
+    meta = status === 503 ? FALLBACK_META[code].unavailable : FALLBACK_META[code].missing;
   }
   const prefix = code === 'ro' ? '/ro' : '';
   const url = id ? `${origin}${prefix}/e/${id}` : `${origin}${prefix}/editor.html`;
@@ -114,7 +107,8 @@ function htmlResponse(status, html, method) {
 }
 
 // Fetch API handler for /e/{id} and /ro/e/{id}. Accepts GET and HEAD; returns 405 for other methods, 404 HTML when the
-// id is malformed or the event does not exist, and 503 HTML when storage cannot be reached.
+// id is malformed or the event does not exist, the ended page with 410 when the event ended, and 503 HTML when storage
+// cannot be reached.
 export function createEventPage(db, templates = DEFAULT_TEMPLATES) {
   const byLang = typeof templates === 'string' ? { en: templates, ro: templates } : templates;
   return async function handleEventPage(request) {
@@ -138,6 +132,7 @@ export function createEventPage(db, templates = DEFAULT_TEMPLATES) {
     }
     try {
       const { status, event } = await findInvitation(db, id);
+      if (status === 410) return htmlResponse(410, ENDED_PAGES[lang], request.method);
       return htmlResponse(status, renderEventPage(templateHtml, { id, event, status, lang }), request.method);
     } catch (error) {
       console.error('event page storage error', error?.code ?? 'unknown');

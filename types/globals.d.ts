@@ -1,6 +1,6 @@
 // Globals that classic scripts define for the modules in public/js/.
 
-// public/vendor/html-to-image.js, loaded with defer in public/editor.html.
+// public/vendor/html-to-image.js, loaded with defer in public/editor.html and public/manage.html.
 declare const htmlToImage: {
   toPng(node: HTMLElement, options?: { pixelRatio?: number }): Promise<string>;
 };

@@ -15,6 +15,7 @@ import { newId, newSecret } from '../public/js/rsvp.js';
 import { createApi } from '../server/api.js';
 import { migrate, migrationPlan } from '../server/migrate.js';
 import { hash } from '../server/routes/shared.js';
+import { setup } from './api-setup.js';
 
 const MIGRATIONS = new URL('../server/migrations/', import.meta.url);
 const GUEST_LISTS = '005_guest_lists.sql';
@@ -74,15 +75,20 @@ async function migrated(t) {
   return db;
 }
 
+const ORIGIN = 'http://petalpost.test';
 const client = (db) =>
-  createClient((path, init) => createApi(db)(new Request(new URL(path, 'http://petalpost.test'), init)));
+  createClient((path, init) =>
+    createApi(db)(new Request(new URL(path, ORIGIN), { ...init, headers: { ...init.headers, origin: ORIGIN } })),
+  );
 const record = { t: 'wedding', d: makeInviteData(getTemplate('wedding'), { title: 'Ana and Lee' }) };
 const reply = { name: 'Sam', attending: true, partySize: 3, note: 'No nuts' };
 
+// Publishes from the signed-in browser of a host of tests/api-setup.js, and returns the credential and that browser.
 async function publish(db) {
   const cred = { id: newId(), secret: newSecret(), version: null };
-  assert.equal((await client(db).publish(cred, record)).status, 201);
-  return cred;
+  const owner = (await setup(db)).client();
+  assert.equal((await owner.publish(cred, record)).status, 201);
+  return { cred, owner };
 }
 
 const insertParty = (db, eventId, id, tableId = null) =>
@@ -124,16 +130,31 @@ test('the guest-list migration keeps an earlier invitation and reply and their r
      values ($1, $2, $3, $4, $5, $6, $7)`,
     [edit.id, cred.id, hash(edit.secret), reply.name, reply.attending, reply.partySize, reply.note],
   );
-  assert.deepEqual(await migrate(db), [GUEST_LISTS, '006_party_link_generation.sql', '007_ended_events.sql']);
-  const responses = (await client(db).loadResponses(cred)).data;
+  assert.deepEqual(await migrate(db), [
+    GUEST_LISTS,
+    '006_party_link_generation.sql',
+    '007_ended_events.sql',
+    '008_accounts.sql',
+    '009_invitation_owners.sql',
+    '010_account_settings.sql',
+    '011_question_answers.sql',
+    '012_invitation_drafts.sql',
+    '013_co_hosts.sql',
+    '014_wishes.sql',
+  ]);
+  const owner = (await setup(db)).client();
+  const claimed = await owner.claimInvitation(cred);
+  const responses = (await owner.loadResponses(cred)).data;
   assert.deepEqual(
     {
+      claimed: claimed.status,
       event: (await client(db).loadEvent(cred.id)).data,
       responses: responses.responses.map(({ createdAt, updatedAt, ...r }) => r),
       totals: responses.totals,
       reply: (await client(db).loadReply(cred.id, edit)).data,
     },
     {
+      claimed: 204,
       event: { t: record.t, d },
       responses: [reply],
       totals: { responses: 1, yes: 1, no: 0, attending: 3 },
@@ -176,13 +197,13 @@ test('deleting an invitation deletes its guest-list rows and keeps those of anot
       [newId(), eventId],
     );
   };
-  const deleted = await publish(db);
-  const kept = await publish(db);
+  const { cred: deleted, owner } = await publish(db);
+  const { cred: kept } = await publish(db);
   await fill(deleted.id);
   await fill(kept.id);
   const filled = { parties: 1, replies: 2, tables: 1, passkeys: 1, challenges: 1, tokens: 1 };
   assert.deepEqual(await counts(deleted.id), filled);
-  assert.equal((await client(db).deleteEvent(deleted)).status, 204);
+  assert.equal((await owner.deleteEvent(deleted)).status, 204);
   assert.deepEqual(
     { deleted: await counts(deleted.id), kept: await counts(kept.id) },
     { deleted: { parties: 0, replies: 0, tables: 0, passkeys: 0, challenges: 0, tokens: 0 }, kept: filled },
@@ -191,7 +212,9 @@ test('deleting an invitation deletes its guest-list rows and keeps those of anot
 
 test('deleting a table unassigns its parties', async (t) => {
   const db = await migrated(t);
-  const { id: eventId } = await publish(db);
+  const {
+    cred: { id: eventId },
+  } = await publish(db);
   const tableId = newId();
   const partyId = newId();
   await db.query(`insert into seating_tables (id, event_id, name, capacity) values ($1, $2, '7', 10)`, [
@@ -207,7 +230,9 @@ test('deleting a table unassigns its parties', async (t) => {
 
 test('an open reply allows up to 10 people and a party reply up to 20', async (t) => {
   const db = await migrated(t);
-  const { id: eventId } = await publish(db);
+  const {
+    cred: { id: eventId },
+  } = await publish(db);
   const [twenty, twentyOne] = [newId(), newId()];
   await insertParty(db, eventId, twenty);
   await insertParty(db, eventId, twentyOne);
@@ -219,7 +244,9 @@ test('an open reply allows up to 10 people and a party reply up to 20', async (t
 
 test('a reply has an edit secret hash exactly when it has no party', async (t) => {
   const db = await migrated(t);
-  const { id: eventId } = await publish(db);
+  const {
+    cred: { id: eventId },
+  } = await publish(db);
   const partyId = newId();
   await insertParty(db, eventId, partyId);
   await assert.rejects(insertReply(db, eventId, { partyId, secretHash: 'edit' }), /responses_link/);
