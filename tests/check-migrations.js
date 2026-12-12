@@ -144,18 +144,20 @@ test('the guest-list migration keeps an earlier invitation and reply and their r
     '015_drop_passkeys.sql',
   ]);
   const owner = (await setup(db)).client();
-  const claimed = await owner.claimInvitation(cred);
+  // An invitation from before accounts has an owner once its host gives it to an account, as accounts launched.
+  await db.query('update events set owner_id = (select id from accounts), link_key = $2 where id = $1', [
+    cred.id,
+    cred.secret,
+  ]);
   const responses = (await owner.loadResponses(cred)).data;
   assert.deepEqual(
     {
-      claimed: claimed.status,
       event: (await client(db).loadEvent(cred.id)).data,
       responses: responses.responses.map(({ createdAt, updatedAt, ...r }) => r),
       totals: responses.totals,
       reply: (await client(db).loadReply(cred.id, edit)).data,
     },
     {
-      claimed: 204,
       event: { t: record.t, d },
       responses: [reply],
       totals: { responses: 1, yes: 1, no: 0, attending: 3 },

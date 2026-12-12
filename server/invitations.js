@@ -2,15 +2,13 @@
 // tracker and invitation-management route (without exposing secret_hash or link_key), editor republish merging,
 // tracker settings updates, and public/host payload projection.
 //
-// A host is the signed-in account {id, email, verified} of a request from hostOf. The management secret of an
-// invitation from before accounts is no host credential. Only claimInvitation takes it, once, to give the invitation an
-// owner.
+// A host is the signed-in account {id, email, verified} of a request from hostOf.
 import { isValidDate } from '../public/js/countdown.js';
 import { normalizeLang } from '../public/js/i18n.js';
 import { modeOf } from '../public/js/invite.js';
 import { isSeatingPublished } from '../public/js/seating.js';
 import { countToday, signedInAccount } from './accounts.js';
-import { addCount, bearer, hash, matches, Refusal } from './routes/shared.js';
+import { addCount, hash, Refusal } from './routes/shared.js';
 
 export const DAILY_EVENTS = 20;
 
@@ -96,33 +94,6 @@ export async function listAccountInvitations(db, id) {
     [id],
   );
   return rows;
-}
-
-// Gives an invitation from before accounts, which has no owner, to the confirmed account host when the request's
-// Bearer secret is its management secret. The secret becomes the link key, so the party links stay the same. The
-// claim works once: an invitation with an owner refuses every management secret of another account with 403
-// claimOwned, and a claim again by its owner with the same secret changes nothing, so a lost answer can be retried.
-/**
- * @param {any} db
- * @param {string} id
- * @param {{ id: string, verified: boolean }} host
- * @param {Request} request
- */
-export function claimInvitation(db, id, host, request) {
-  const secret = bearer(request);
-  if (!host.verified) throw new Refusal(403, 'verifyClaim', { verify: true });
-  return db.transaction(async (tx) => {
-    const row = (await tx.query('select owner_id, secret_hash from events where id = $1 for update', [id])).rows[0];
-    if (!row) throw await absent(tx, id);
-    if (row.owner_id !== null && row.owner_id !== host.id) throw new Refusal(403, 'claimOwned');
-    if (!matches(secret, row.secret_hash)) throw new Refusal(403, 'eventForbidden');
-    if (row.owner_id === host.id) return;
-    await tx.query('update events set owner_id = $2, link_key = $3, updated_at = now() where id = $1', [
-      id,
-      host.id,
-      secret,
-    ]);
-  });
 }
 
 // Keeps the tracker update outside the editor's invitation fields and includes it only on authorized reads.

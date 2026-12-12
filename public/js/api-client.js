@@ -24,7 +24,7 @@ export function createCounter(beacon, lang) {
  * When onEnded is supplied, a 410 response invokes onEnded({status: 410, data, message}) before resolving.
  * Credentials are {id, secret, version}; version is null before the first successful write. The host methods send only
  * the session cookie, so they read only cred.id. publish sends cred.secret, the invitation's link key, which a create
- * needs, and claimInvitation sends cred.secret, the management secret of an invitation from before accounts.
+ * needs.
  * @param {typeof fetch} [fetchFn]
  * @param {{ lang?: string, onEnded?: (info: { status: number, data: any, message: string }) => void }} [options]
  */
@@ -76,9 +76,6 @@ export function createClient(fetchFn = fetch, { lang = 'en', onEnded = undefined
     // data is {version, created}.
     publish: (cred, record, draftId = undefined) =>
       save(eventPath(cred.id), cred, { t: record.t, d: record.d, lang: code, draft: draftId }),
-    // Gives the invitation without an owner, whose management secret cred.secret is, to the signed-in account; data is
-    // null. A 401 means signed out, and a 403 with data.verify means the email address is unconfirmed.
-    claimInvitation: (cred) => call('POST', `${eventPath(cred.id)}/claim`, cred.secret, {}),
     // Co-host management is owner-only. Invite acceptance uses the token and the signed-in account.
     listCoHosts: (cred) => call('GET', `${eventPath(cred.id)}/co-hosts`),
     createCoHostInvite: (cred) => call('POST', `${eventPath(cred.id)}/co-host-invites`),

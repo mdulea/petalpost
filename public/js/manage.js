@@ -1,6 +1,6 @@
 // Tracker for manage.html and ro/manage.html. The owner and co-hosts open #<id> with their account session.
-// A co-host invite lets a confirmed account accept access. A legacy management link lets the signed-in account
-// claim an invitation once. The tracker serializes mutations and stops after the API reports a 410.
+// A co-host invite lets a confirmed account accept access. A management link from before accounts opens #<id> without
+// its secret, which grants nothing. The tracker serializes mutations and stops after the API reports a 410.
 import './icons.js';
 import { createClient } from './api-client.js';
 import { UI, localeOf, normalizeLang, pagePath } from './i18n.js';
@@ -18,9 +18,10 @@ const lang = normalizeLang(document.documentElement.lang);
 const locale = lang === 'ro' ? localeOf('ro') : undefined;
 const copy = UI[lang].manage;
 
-const claim = readCredential(location.hash, '');
+const legacyLink = readCredential(location.hash, '');
+if (legacyLink) history.replaceState(null, '', `#${legacyLink.id}`);
 const coHostInvite = readCredential(location.hash, CO_HOST_LINK_PREFIX);
-const id = coHostInvite?.id ?? claim?.id ?? location.hash.slice(1);
+const id = coHostInvite?.id ?? location.hash.slice(1);
 const cred = ID_PATTERN.test(id) ? { id } : null;
 const content = document.getElementById('manageContent');
 const statusEl = document.getElementById('manageStatus');
@@ -121,23 +122,6 @@ async function load() {
   }
 }
 
-// Claims the invitation of the management link, then drops the secret from the address. False when the page left
-// for an account page or shows why the claim failed.
-async function claimInvitation() {
-  statusEl.textContent = copy.claiming;
-  const result = await client.claimInvitation(claim);
-  if (result.ok) {
-    history.replaceState(null, '', `#${claim.id}`);
-    return true;
-  }
-  if (result.status === 401) leaveFor(pagePath('sign-in', lang));
-  else if (result.status === 403 && result.data?.verify) leaveFor(pagePath('verify-email', lang));
-  else if (result.status === 403) showOnly(copy.claimFailedHeading, result.message);
-  else if (result.status === 404) showOnly(copy.missingHeading, result.message);
-  else if (result.status !== 410) showOnly(copy.loadFailedHeading, result.message);
-  return false;
-}
-
 // Shows the signed-in account before it consumes a co-host invite.
 async function showCoHostInvite() {
   const words = UI[lang].coHosts;
@@ -197,6 +181,6 @@ if (!cred) {
   showOnly(copy.incompleteHeading, copy.incompleteMessage);
 } else if (coHostInvite) {
   await showCoHostInvite();
-} else if (!claim || (await claimInvitation())) {
+} else {
   await startTracker();
 }

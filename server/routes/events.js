@@ -12,16 +12,12 @@
 // PATCH /api/events/{id}/mode              host; {mode} switches mode; 400 without a date for the guest-list mode;
 //                                          409 when parties block the open mode
 // POST /api/events/{id}/end               host; closes guest access and keeps tracker data; 204
-// POST /api/events/{id}/claim              confirmed session and the Bearer management secret of an invitation
-//                                          without an owner; {} makes the account its owner; 204, also when the
-//                                          account owns it already; 403 claimOwned for any other owner
 //
 // A host is the owner or a co-host, authorized by the shared invitation access check.
 import { isValidDate } from '../../public/js/countdown.js';
 import { MODES, readPublished, validateUpdateNotice } from '../../public/js/invite.js';
 import { ID_PATTERN } from '../../public/js/rsvp.js';
 import {
-  claimInvitation,
   deleteInvitation,
   endInvitation,
   hostOf,
@@ -41,7 +37,6 @@ export const routes = [
   { pattern: /^\/api\/events\/([^/]+)\/deadline$/, methods: { PATCH: setDeadline } },
   { pattern: /^\/api\/events\/([^/]+)\/mode$/, methods: { PATCH: switchMode } },
   { pattern: /^\/api\/events\/([^/]+)\/end$/, methods: { POST: endEvent } },
-  { pattern: /^\/api\/events\/([^/]+)\/claim$/, methods: { POST: claim } },
 ];
 
 async function getEvent({ db, ids: [id] }) {
@@ -115,11 +110,4 @@ async function switchMode({ db, request, ids: [id], now }) {
     const updated = await updateSettings(tx, id, event, { mode });
     return json(200, updated);
   });
-}
-
-async function claim({ db, request, ids: [id], now }) {
-  const host = await hostOf(db, request, now());
-  await readBody(request);
-  await claimInvitation(db, id, host, request);
-  return json(204, null);
 }

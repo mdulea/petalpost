@@ -786,13 +786,7 @@ export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
     clearTimeout(saveTimer);
     drafts.save(state);
     await drafts.publish(state, async (draftId) => {
-      let result = await client.publish(cred, state, draftId);
-      // An invitation published before accounts has no owner, and its secret is its management secret, so the editor
-      // claims it for the signed-in account and publishes again.
-      if (result.status === 403 && !result.data?.verify && cred.version !== null && cred.secret) {
-        const claimed = await client.claimInvitation(cred);
-        result = claimed.ok ? await client.publish(cred, state, draftId) : claimed;
-      }
+      const result = await client.publish(cred, state, draftId);
       showPublishResult(cred, result);
       return result;
     });

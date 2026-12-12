@@ -6,12 +6,7 @@
 // management route; an accepted co-host passes every route except deletion and co-host management; a stranger
 // account gets 403 on every route, and a request without a session gets 401 on
 // each, also with the management secret, and another account's My invitations leaves the invitation out; on an
-// invitation from before accounts, a stranger account with the management secret gets 403 on every route; a confirmed
-// account claims that invitation once with its management secret, which lists it under My invitations and opens its
-// tracker with the same personal links, a second claim by the owner with the same secret changes nothing and with
-// another secret gets 403, and another account's claim with the same secret gets 403; a claim without a session gets
-// 401, an unconfirmed account gets 403 with verify, a wrong secret gets 403 and leaves the invitation without an owner,
-// and a missing invitation gets 404.
+// invitation from before accounts, a stranger account with the management secret gets 403 on every route.
 // Each test uses fresh accounts and ids in the shared migrated in-memory PGlite database of tests/api-setup.js.
 // Run: pnpm exec node --test tests/check-invitation-access.js
 import assert from 'node:assert/strict';
@@ -209,75 +204,4 @@ test('a stranger account with the management secret of an invitation without an 
   for (const [name, [, call]] of Object.entries(ROUTES))
     statuses[name] = (await call(holder, event.cred, context)).status;
   assert.deepEqual(statuses, Object.fromEntries(Object.keys(ROUTES).map((name) => [name, 403])));
-});
-
-test('a confirmed account claims an invitation without an owner once, and keeps its personal links', async () => {
-  const event = await guestListEvent({ parties: ['Familia Radu'] });
-  await withoutOwner(event.db, event.cred.id);
-  const [radu] = event.parties;
-  const api = await setup();
-  const { browser: claimer } = await signedIn(api);
-  const { browser: other } = await signedIn(api);
-  const before = await claimer.loadResponses(event.cred);
-  const claimed = await claimer.claimInvitation(event.cred);
-  const tracker = await claimer.loadResponses(event.cred);
-  assert.deepEqual(
-    {
-      before: before.status,
-      claimed: claimed.status,
-      listed: (await claimer.loadInvitations()).data.invitations.map(({ id }) => id),
-      parties: tracker.data.parties.map(({ name, secret }) => [name, secret]),
-      personal: (await event.guests.loadParty(event.cred.id, radu.personal)).status,
-      again: (await claimer.claimInvitation(event.cred)).status,
-      againWrongSecret: (await claimer.claimInvitation({ id: event.cred.id, secret: newSecret() })).status,
-      taken: [(await other.claimInvitation(event.cred)).status, (await other.claimInvitation(event.cred)).message],
-      otherTracker: (await other.loadResponses(event.cred)).status,
-    },
-    {
-      before: 403,
-      claimed: 204,
-      listed: [event.cred.id],
-      parties: [['Familia Radu', radu.personal.secret]],
-      personal: 200,
-      again: 204,
-      againWrongSecret: 403,
-      taken: [
-        403,
-        'This management link no longer works, because the invitation belongs to an account. ' +
-          'Sign in with that account to open it.',
-      ],
-      otherTracker: 403,
-    },
-  );
-});
-
-test('a claim needs a session, a confirmed address and the right management secret', async () => {
-  const { db, client, raw, cred } = await guestListEvent();
-  await withoutOwner(db, cred.id);
-  const api = await setup();
-  const unconfirmed = (await signedIn(api, { verify: false })).browser;
-  const { browser: host } = await signedIn(api);
-  const wrong = await host.claimInvitation({ id: cred.id, secret: newSecret() });
-  const refused = await unconfirmed.claimInvitation(cred);
-  assert.deepEqual(
-    {
-      signedOut: (await client(newId()).claimInvitation(cred)).status,
-      noSecret: (await raw(`/api/events/${cred.id}/claim`, { method: 'POST', body: '{}' })).status,
-      unconfirmed: [refused.status, refused.data],
-      wrong: [wrong.status, wrong.message],
-      missing: (await host.claimInvitation({ id: newId(), secret: cred.secret })).status,
-      claimed: (await host.claimInvitation(cred)).status,
-    },
-    {
-      signedOut: 401,
-      noSecret: 401,
-      unconfirmed: [
-        403,
-        { error: 'Confirm your email address before you add this invitation to your account.', verify: true },
-      ],
-      wrong: [403, 'This link does not give access to this invitation.'],
-      missing: 404,
-      claimed: 204,
-    },
-  );
 });
