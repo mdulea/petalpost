@@ -176,17 +176,26 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
     browser,
   }) => {
     const { page, plan, problems } = await trackerWithTable(browser, { ...DESKTOP, reducedMotion });
+    // The drop handler re-renders the table row after the save and only then cancels the row's animations and, unless
+    // motion is reduced, plays the landing. The table row's getAnimations call marks that point in both modes, so the
+    // count is read after it, never between the re-render and the landing.
     await page.evaluate(() => {
       const counts = /** @type {any} */ (window);
-      const animate = Element.prototype.animate;
+      const { animate, getAnimations } = Element.prototype;
       counts.animations = 0;
+      counts.landingChecked = false;
       Element.prototype.animate = function (...args) {
         counts.animations += 1;
         return animate.apply(this, args);
       };
+      Element.prototype.getAnimations = function (...args) {
+        if (this.matches('#seatingTables > [data-table-id]')) counts.landingChecked = true;
+        return getAnimations.apply(this, args);
+      };
     });
     await page.locator('#seatingParties').getByText('Familia Radu', { exact: true }).dragTo(tableRows(plan));
     await expect(tableRows(plan)).toContainText(COPY.en.seats);
+    await page.waitForFunction(() => /** @type {any} */ (window).landingChecked);
     expect(await page.evaluate(() => /** @type {any} */ (window).animations)).toBe(reducedMotion === 'reduce' ? 0 : 1);
     expect(problems).toEqual([]);
   });
