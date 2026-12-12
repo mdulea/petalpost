@@ -142,3 +142,26 @@ test('under reduced motion the header, the fan and the parallax do not animate',
   await expect(page.locator('.site-header')).toHaveAttribute('data-scrolled', '');
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 });
+
+test('phone carousel cycles in both directions and keeps template cards in two columns', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const path of ['/', '/ro/']) {
+    await page.goto(path);
+    const current = page.locator('#fanCurrent');
+    const original = await current.innerText();
+    expect(original).toBeTruthy();
+    await page.locator('#fanNext').click();
+    await expect(current).not.toHaveText(original);
+    await page.locator('#fanPrev').click();
+    await expect(current).toHaveText(original);
+    await expect(page.locator('[data-fan="2"]')).toHaveCount(1);
+    expect(await page.locator('#heroCards').evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+  }
+  await page.goto('/templates.html');
+  const cards = page.locator('#feedGrid .feed-card');
+  const first = await cards.first().boundingBox();
+  const second = await cards.nth(1).boundingBox();
+  expect(first.y).toBe(second.y);
+  expect(second.x).toBeGreaterThan(first.x);
+});

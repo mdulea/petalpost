@@ -235,8 +235,10 @@ html {
   gap: 10px;
   margin-left: auto;
 }
-.nav + .header-actions {
-  margin-left: 0;
+@media (min-width: 901px) {
+  .nav + .header-actions {
+    margin-left: 0;
+  }
 }
 
 .pill {
@@ -521,7 +523,34 @@ html {
   min-width: 0;
 }
 
+.fan-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  font-weight: 700;
+}
+.fan-controls output {
+  min-width: 13ch;
+  text-align: center;
+}
+.fan-controls button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: 28px/1 serif;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgb(43 29 23 / 0.08);
+}
+.fan-controls button:hover {
+  background: var(--surface-2);
+}
 .hero-fan {
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
   --px: 0;
   --py: 0;
   position: relative;
@@ -567,11 +596,13 @@ html {
   transform: rotate(-17deg);
 }
 .hero-fan-card[data-fan='1'] {
+  z-index: 1;
   left: 12%;
   top: 9%;
   transform: rotate(-8deg);
 }
 .hero-fan-card[data-fan='2'] {
+  z-index: 2;
   left: 28%;
   top: 4%;
   width: 41%;
@@ -672,6 +703,26 @@ html {
 
 /* On a phone the fan narrows to the front card with the other two peeking out behind it, as on mobile screen 01. */
 @media (max-width: 560px) {
+  .hero {
+    row-gap: 16px;
+  }
+  .hero-copy {
+    display: contents;
+  }
+  .hero-title {
+    margin-bottom: 0;
+  }
+  .hero-stage {
+    grid-row: 2;
+  }
+  .hero .cta-row {
+    grid-row: 3;
+    margin: 0;
+    gap: 8px;
+  }
+  .hero-copy .lead {
+    font-size: 16px;
+  }
   .hero-title {
     font-size: clamp(32px, 9vw, 40px);
   }
@@ -680,7 +731,7 @@ html {
     min-height: 52px;
   }
   .hero-fan {
-    aspect-ratio: 1 / 0.92;
+    aspect-ratio: 1 / 0.94;
   }
   .hero-fan-envelope,
   .hero-rsvp {
@@ -688,6 +739,7 @@ html {
   }
   .hero-fan-card {
     width: 46%;
+    opacity: 0.4;
   }
   .hero-fan-card[data-fan='0'] {
     left: 4%;
@@ -701,9 +753,10 @@ html {
     transform: rotate(8deg);
   }
   .hero-fan-card[data-fan='2'] {
-    left: 23%;
+    opacity: 1;
+    left: 20%;
     top: 4%;
-    width: 54%;
+    width: 60%;
   }
 }
 
@@ -1151,6 +1204,37 @@ html {
     overflow-x: auto;
     scrollbar-width: none;
     padding-bottom: 2px;
+  }
+}
+
+@media (max-width: 560px) {
+  .feed .feed-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 12px;
+  }
+  .feed .feed-mat {
+    padding: 18px 8px 14px;
+  }
+  .feed .feed-art,
+  .feed .feed-envelope {
+    width: 82%;
+  }
+  .feed .feed-name {
+    font-size: 19px;
+    margin-top: 10px;
+  }
+  .feed .feed-filters {
+    gap: 6px;
+    margin: 12px 0;
+  }
+  .feed .feed-group {
+    display: grid;
+    grid-template-columns: 8ch minmax(0, 1fr);
+    align-items: center;
+  }
+  .feed .feed-group-title {
+    margin: 0;
+    font-size: 14px;
   }
 }
 

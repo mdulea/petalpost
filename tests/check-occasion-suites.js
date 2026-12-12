@@ -49,7 +49,7 @@ test('Each directory card has artwork, a plural name, a tag, a line and Explore 
     ['public/occasions.html', 'Explore designs', 'Weddings'],
     ['public/ro/ocazii.html', 'Vezi modelele', 'Nunți'],
   ]) {
-    const cards = [...pages.get(file).matchAll(/<a class="occasion-directory-card[\s\S]*?<\/a\s*>/g)].map(
+    const cards = [...pages.get(file).matchAll(/<a\s+class="occasion-directory-card[\s\S]*?<\/a\s*>/g)].map(
       ([card]) => card,
     );
     assert.equal(cards.length, file.includes('/ro/') ? 9 : 6, file);

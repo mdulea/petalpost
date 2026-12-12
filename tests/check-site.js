@@ -579,6 +579,8 @@ test('index.html and ro/index.html show the hero alone, without statistics, gall
     const index = read(file);
     const main = index.slice(index.indexOf('<main'), index.indexOf('</main>'));
     assert.match(main, /id="heroFan"/, file);
+    for (const id of ['fanPrev', 'fanNext']) assert.match(main, new RegExp('id="' + id + '" aria-label="[^"]+"'), file);
+    assert.match(main, /id="fanCurrent" aria-live="polite"/, file);
     assert.match(main, new RegExp(`class="btn btn-primary" href="${occasions}"`), file);
     assert.doesNotMatch(main, /class="stats?[" ]|id="templateCount"|id="accentCount"/, file);
     assert.doesNotMatch(main, /id="gallery"|class="steps"|id="carousel"/, file);

@@ -18,6 +18,11 @@ const PALETTES = {
 
 // The motif at the top of a card, in a 330 by 220 box.
 const MOTIFS = {
+  Wedding: `<g transform="translate(165 27) rotate(-12)" fill="none" stroke="#BC9047" stroke-width="2.4">
+    <circle cx="-8" r="13"/><circle cx="9" r="13"/><path d="M5-13l-3-5 5-4 5 4-3 5"/></g>`,
+  'Baby shower': `<g transform="translate(165 29)"><path d="M-5-21A22 22 0 1 0 17 12Q-10 14-5-21" fill="#D9AF65"/>
+    <path d="M9-20l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" fill="#C98C8A"/></g>`,
+
   Birthday: `<path d="M196 6Q252 36 330 22" fill="none" stroke="#9A6B45" stroke-width="1.2"/>
     ${
       /** @type {[number, number, string][]} */ ([
@@ -46,8 +51,12 @@ const MOTIFS = {
     <circle cx="173" cy="26" r="11" stroke="#C69C4E"/></g>`,
 };
 
+// A pointed leaf with an asymmetric blade and a fine central vein.
 const leaf = (x, y, angle, size, fill) =>
-  `<ellipse cx="${x}" cy="${y}" rx="${size}" ry="${(size * 0.42).toFixed(1)}" transform="rotate(${angle} ${x} ${y})" fill="${fill}"/>`;
+  `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${(size / 10).toFixed(2)})">
+    <path d="M-11 0Q-5-8 12-1Q1 8-11 0Z" fill="${fill}"/>
+    <path d="M-11 0Q-2 1 8-1" stroke="#FBF7EF" stroke-opacity=".68" stroke-width=".65" fill="none"/>
+  </g>`;
 
 const blossom = (x, y, r, fill, heart) =>
   `<g>${[0, 72, 144, 216, 288]
@@ -60,7 +69,7 @@ const blossom = (x, y, r, fill, heart) =>
 // A spray along the quadratic curve from start through control to end, with a pair of leaves at each step and
 // blossoms at the given steps.
 function spray(p, [sx, sy], [cx, cy], [ex, ey], blooms) {
-  const steps = 9;
+  const steps = Math.min(9, Math.ceil(Math.hypot(ex - sx, ey - sy) / 17));
   let out = `<path d="M${sx} ${sy}Q${cx} ${cy} ${ex} ${ey}" fill="none" stroke="${p.stem}" stroke-width="1.6"/>`;
   for (let i = 1; i <= steps; i++) {
     const t = i / (steps + 1);
@@ -69,17 +78,30 @@ function spray(p, [sx, sy], [cx, cy], [ex, ey], blooms) {
     const dx = 2 * (1 - t) * (cx - sx) + 2 * t * (ex - cx);
     const dy = 2 * (1 - t) * (cy - sy) + 2 * t * (ey - cy);
     const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
-    const size = 14 - t * 6;
+    const size = 16 - t * 7;
     const r = (n) => Math.round(n * 10) / 10;
-    out += leaf(r(x + 8), r(y - 4), Math.round(angle - 40), size, p.leaf[i % 2]);
-    out += leaf(r(x - 8), r(y + 4), Math.round(angle + 40), size, p.leaf[(i + 1) % 2]);
-    if (blooms.includes(i)) out += blossom(r(x), r(y), 4.6 - t * 1.6, p.bloom[i % 2], p.heart);
+    out += leaf(
+      r(x + 9 * Math.cos(((angle - 44) * Math.PI) / 180)),
+      r(y + 9 * Math.sin(((angle - 44) * Math.PI) / 180)),
+      Math.round(angle - 44),
+      size,
+      p.leaf[i % 2],
+    );
+    out += leaf(
+      r(x + 9 * Math.cos(((angle + 44) * Math.PI) / 180)),
+      r(y + 9 * Math.sin(((angle + 44) * Math.PI) / 180)),
+      Math.round(angle + 44),
+      size,
+      p.leaf[(i + 1) % 2],
+    );
+    if (blooms.includes(i)) out += blossom(r(x), r(y), 6.2 - t * 2.2, p.bloom[i % 2], p.heart);
   }
   return out;
 }
 
 // Whether an occasion's card has a motif at the top, which moves its text down.
-export const hasTopMotif = (category) => ['Graduation', 'Housewarming', 'Cununie'].includes(category);
+export const hasTopMotif = (category) =>
+  ['Wedding', 'Baby shower', 'Graduation', 'Housewarming', 'Cununie'].includes(category);
 
 // The artwork of one occasion card in a 330 by 220 box, sliced to the card's shape.
 export function occasionArt(category) {
@@ -94,12 +116,19 @@ export function occasionArt(category) {
   </svg>`;
 }
 
+// On phones the motif sits between smaller sprays so the occasion remains recognizable.
+const thumbMotifs = {
+  Birthday: '<g transform="translate(-175 12) scale(.85)">' + MOTIFS.Birthday + '</g>',
+  Brunch: '<g transform="translate(-245 -139)">' + MOTIFS.Brunch + '</g>',
+};
+
 // The square artwork of an occasion's row on a phone: two crossing sprays with blossoms in a 100 by 100 box.
 export function occasionThumb(category) {
   const p = PALETTES[category] ?? PALETTES.Wedding;
   return `<svg class="occasion-directory-thumb" viewBox="0 0 100 100" aria-hidden="true">
-    ${spray(p, [14, 96], [30, 50], [78, 12], [3, 6, 9])}
-    ${spray(p, [92, 92], [70, 72], [40, 58], [5])}
+    ${spray(p, [5, 96], [0, 40], [45, 6], [2, 5])}
+    ${spray(p, [98, 36], [95, 92], [22, 94], [2, 5])}
+    ${thumbMotifs[category] ?? `<g transform="translate(-115 19)">${MOTIFS[category] ?? blossom(165, 30, 11, p.bloom[0], p.heart)}</g>`}
   </svg>`;
 }
 
