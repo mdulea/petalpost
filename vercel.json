@@ -5,7 +5,7 @@
   "installCommand": "pnpm install --prod --frozen-lockfile",
   "outputDirectory": "dist",
   "regions": ["fra1"],
-  "git": { "deploymentEnabled": { "**": false, "main": true, "feat/redesign": true } },
+  "git": { "deploymentEnabled": { "**": false, "main": true } },
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api" },
     { "source": "/e/(.*)", "destination": "/api" },

@@ -327,8 +327,7 @@ A limit that an error message names also goes into `LIMITS` in `server/api.js`, 
 
 Vercel's GitHub integration deploys every commit on `main` to production.
 A Vercel Deployment Check in the project settings holds each production deployment until the GitHub `checks` job passes.
-`git.deploymentEnabled` in `vercel.json` turns off Git deployments for every other branch except `feat/redesign`, the redesign integration branch.
-Vercel builds a preview of each `feat/redesign` commit, and Preview variables scoped to that branch point `DATABASE_URL` and `DATABASE_URL_UNPOOLED` at the `petalpost-eu` Neon database in Frankfurt.
+`git.deploymentEnabled` in `vercel.json` turns off Git deployments for every other branch.
 `regions` in `vercel.json` runs the functions in `fra1`, Frankfurt, next to that database.
 The Vercel CLI is not installed locally or as a dependency; invoke it with `pnpm dlx vercel`.
 On the Vercel Hobby plan, function invocation metrics older than 30 minutes require Observability Plus on Pro, so CLI metric queries beyond that window return `payment_required`.
@@ -356,9 +355,9 @@ The function needs Node.js 24.7 or later, which has Argon2 in `node:crypto`.
 
 ### Database
 
-The API reads `DATABASE_URL`, the pooled connection string that the Vercel Neon integration sets.
-The Development, Preview and Production environments all connect to the same Neon resource in us-east-1, and nobody has verified that they use different branches.
-The one exception is Preview deployments of `feat/redesign`, which connect to the separate `petalpost-eu` resource in Frankfurt.
+Production uses the Neon project `petalpost-eu` in Frankfurt (`aws-eu-central-1`). The API reads the pooled `DATABASE_URL`. Migrations use the direct `DATABASE_URL_UNPOOLED`.
+At the redesign cutover, pause writes and take a final `pg_dump` from the US production database. Restore it to a clean EU target isolated from preview data. Apply the pending migrations and verify row counts and migration history before switching both Production variables. Keep preview credentials separate from live data.
+Resume writes after the EU deployment passes a publish, a guest reply and a legacy management link claim. Keep the US database for 14 days after cutover. Reconcile any subsequent EU writes before rolling back. Before retiring the US database, move any remaining Development connection off it and verify that no deployment depends on it.
 Verify the Neon database for each Vercel environment before applying a migration. Treat a connection string with an unverified target as production data.
 Local development and every test use PGlite, so they never need a Neon connection string.
 

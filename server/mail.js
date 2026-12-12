@@ -28,6 +28,8 @@ export function createBrevoSender(env, fetchFn = fetch) {
       if (!apiKey || !from || !replyTo) throw new Error('BREVO_API_KEY, MAIL_FROM or MAIL_REPLY_TO is not set');
       const response = await fetchFn(BREVO_URL, {
         method: 'POST',
+        // Bound the time a retention warning can keep its account locked.
+        signal: AbortSignal.timeout(10000),
         headers: { 'api-key': apiKey, 'content-type': 'application/json', accept: 'application/json' },
         body: JSON.stringify({
           sender: { name: 'Petalpost', email: from },

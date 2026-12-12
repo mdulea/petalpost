@@ -10,8 +10,8 @@
 // the password and removes its sessions, invitations, parties and replies; the retention job deletes an unverified
 // account after 7 days, warns an inactive account in its sign-up language 30 days before it deletes it after 24
 // months, with a link on the site origin that createApi gets, and a sign-in after the warning keeps the account;
-// two overlapping retention runs send one warning, and a warning that fails to send goes out on the next run; a new
-// email address or a new password ends the reset links sent before.
+// the 30 days start at mail acceptance, overlapping retention runs send one warning, and failed sends are retried.
+// A new email address or a new password ends the reset links sent before.
 // Each test uses the shared migrated in-memory PGlite database of tests/api-setup.js with fresh addresses and IPs,
 // except the retention checks, which each use a database of their own.
 // Run: pnpm exec node tests/check-account-settings.js
@@ -358,6 +358,22 @@ test('the retention job warns an inactive account 30 days before it deletes it a
   api.tick(2000);
   assert.equal((await api.retention()).accounts, 1);
   assert.equal((await api.browser(newId()).signInAccount(email, PASSWORD)).status, 401);
+});
+
+test('the 30 days start when the mail service accepts the warning', async (t) => {
+  const api = await retentionApi(t);
+  await signedIn(api);
+  api.tick(24 * 31 * DAY - 30 * DAY);
+  const send = api.outbox.send.bind(api.outbox);
+  api.outbox.send = async (message) => {
+    api.tick(5000);
+    await send(message);
+  };
+  assert.equal((await api.retention()).warned, 1);
+  api.tick(30 * DAY - 1000);
+  assert.equal((await api.retention()).accounts, 0);
+  api.tick(1000);
+  assert.equal((await api.retention()).accounts, 1);
 });
 
 test('a sign-in after the warning keeps the inactive account', async (t) => {
