@@ -42,7 +42,7 @@ const overviewMotion = async (page) =>
 
 test('an open invitation opens on the Overview tab, and a reload keeps the open tab', async ({ browser }) => {
   const host = await newHost(browser);
-  const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
+  const { invitation, manage } = await publish(host.page, 'Zoe turns 30', { fields: { date: '2099-06-20' } });
   const guests = [
     ...(await reply(browser, invitation, 'Sam', true, 2)),
     ...(await reply(browser, invitation, 'Ana', false)),

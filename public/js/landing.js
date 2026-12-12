@@ -1,7 +1,8 @@
 // The home page hero, from desktop screen 01: three botanical invitation cards fanned out in front of an open kraft
-// envelope, with a reply card at their side. The cards are decorative; the hero's links lead to the occasions and to
-// how Petalpost works. The fan opens once on cubic-bezier(0.16, 1, 0.3, 1), and on a desktop with a mouse the
+// envelope, with a reply card at their side. The buttons and horizontal swipes rotate the cards.
+// The fan opens once on cubic-bezier(0.16, 1, 0.3, 1), and on a desktop with a mouse the
 // envelope and the cards drift with the cursor at two depths. Touch screens and reduced motion keep them still.
+import { springEasing } from './spring.js';
 import './icons.js';
 import './language-banner.js';
 import { localeOf, normalizeLang } from './i18n.js';
@@ -56,6 +57,50 @@ mountInvites(
     { duration: 900, delay: i * 120, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards', composite: 'add' },
   ),
 );
+
+// Move each card to its new slot, keeping the visible invitation and its announced name in sync.
+const spring = springEasing({ mass: 1, stiffness: 180, damping: 25 });
+const stack = Array.from(cards.querySelectorAll('.hero-fan-card'));
+const current = document.getElementById('fanCurrent');
+function announce() {
+  const index = stack.findIndex((card) => card.getAttribute('data-fan') === '2');
+  current.textContent = getTemplate(HERO_FAN[lang][index], lang).name;
+}
+function rotateFan(direction) {
+  for (const card of stack) {
+    const slot = Number(card.getAttribute('data-fan'));
+    card.setAttribute('data-fan', String((slot - direction + stack.length) % stack.length));
+    animate(
+      [card],
+      [
+        { translate: direction * 38 + '% 0', transform: 'rotate(-3deg) scale(0.95)' },
+        { translate: '0 0', transform: 'none' },
+      ],
+      { ...spring, composite: 'add' },
+    );
+  }
+  announce();
+}
+announce();
+document.getElementById('fanPrev').addEventListener('click', () => rotateFan(-1));
+document.getElementById('fanNext').addEventListener('click', () => rotateFan(1));
+
+let start;
+fan.addEventListener('pointerdown', (e) => {
+  if (!e.isPrimary || e.button !== 0) return;
+  fan.setPointerCapture(e.pointerId);
+  start = e;
+});
+fan.addEventListener('pointerup', (e) => {
+  if (start?.pointerId !== e.pointerId) return;
+  const dx = e.clientX - start.clientX;
+  const dy = e.clientY - start.clientY;
+  start = null;
+  if (Math.abs(dx) > Math.max(40, Math.abs(dy))) rotateFan(dx < 0 ? 1 : -1);
+});
+fan.addEventListener('pointercancel', () => {
+  start = null;
+});
 
 const hero = /** @type {HTMLElement} */ (document.querySelector('.hero'));
 const mouse = matchMedia('(hover: hover) and (pointer: fine)');

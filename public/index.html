@@ -6,7 +6,7 @@
     <title>Petalpost | Event invitations you make in a minute</title>
     <meta
       name="description"
-      content="Make free hand-drawn invitations with no sign-up, add your details and pick the fonts and colors, then download a PNG or publish a link with built-in RSVP tracking."
+      content="Design and download free hand-drawn invitations without signing up. Publish a link and track RSVPs with a verified account."
     />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://www.petalpost.ro/" />
@@ -23,7 +23,7 @@
         "name": "Petalpost",
         "url": "https://www.petalpost.ro/",
         "inLanguage": "en",
-        "description": "Make free hand-drawn invitations with no sign-up, add your details and pick the fonts and colors, then download a PNG or publish a link with built-in RSVP tracking.",
+        "description": "Design and download free hand-drawn invitations without signing up. Publish a link and track RSVPs with a verified account.",
         "applicationCategory": "LifestyleApplication",
         "operatingSystem": "Web",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
@@ -36,7 +36,7 @@
     <meta property="og:title" content="Petalpost | Event invitations you make in a minute" />
     <meta
       property="og:description"
-      content="Make free hand-drawn invitations with no sign-up, add your details and pick the fonts and colors, then download a PNG or publish a link with built-in RSVP tracking."
+      content="Design and download free hand-drawn invitations without signing up. Publish a link and track RSVPs with a verified account."
     />
     <meta property="og:url" content="https://www.petalpost.ro/" />
     <meta property="og:image" content="https://www.petalpost.ro/og-image.png" />
@@ -189,6 +189,11 @@
                 ><span class="hero-rsvp-line">Guests</span>
               </div>
             </div>
+          </div>
+          <div class="fan-controls">
+            <button type="button" id="fanPrev" aria-label="Previous invitation">‹</button>
+            <output id="fanCurrent" aria-live="polite"></output>
+            <button type="button" id="fanNext" aria-label="Next invitation">›</button>
           </div>
         </div>
       </section>

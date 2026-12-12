@@ -72,7 +72,7 @@ The person who prepares an invitation or manages its published copy and replies.
 
 **Account**
 
-A host's identity on Petalpost: an email address the host confirmed and a password. Guests never have one.
+A host signs in to an account with an email address and a password. The host must confirm the email address before publishing. Guests can reply without an account.
 _Avoid_ `user`, `profile` and `login` for this concept.
 
 **Co-host**

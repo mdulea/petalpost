@@ -6,7 +6,7 @@
     <title>Petalpost | Invitații digitale gratuite cu confirmare de prezență</title>
     <meta
       name="description"
-      content="Creează gratuit, fără cont, invitații online pentru WhatsApp, de nuntă, cununie, botez sau zi de naștere. Oaspeții confirmă prezența din link, iar tu vezi răspunsurile într-o pagină."
+      content="Creează și descarcă invitații online fără cont. Cu un cont confirmat, publică invitația, trimite linkul pe WhatsApp și urmărește răspunsurile."
     />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://www.petalpost.ro/ro/" />
@@ -23,7 +23,7 @@
         "name": "Petalpost",
         "url": "https://www.petalpost.ro/ro/",
         "inLanguage": "ro",
-        "description": "Creează gratuit, fără cont, invitații online pentru WhatsApp, de nuntă, cununie, botez sau zi de naștere. Oaspeții confirmă prezența din link, iar tu vezi răspunsurile într-o pagină.",
+        "description": "Creează și descarcă invitații online fără cont. Cu un cont confirmat, publică invitația, trimite linkul pe WhatsApp și urmărește răspunsurile.",
         "applicationCategory": "LifestyleApplication",
         "operatingSystem": "Web",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "RON" }
@@ -36,7 +36,7 @@
     <meta property="og:title" content="Petalpost | Invitații digitale gratuite cu confirmare de prezență" />
     <meta
       property="og:description"
-      content="Creează gratuit, fără cont, invitații online pentru WhatsApp, de nuntă, cununie, botez sau zi de naștere. Oaspeții confirmă prezența din link, iar tu vezi răspunsurile într-o pagină."
+      content="Creează și descarcă invitații online fără cont. Cu un cont confirmat, publică invitația, trimite linkul pe WhatsApp și urmărește răspunsurile."
     />
     <meta property="og:url" content="https://www.petalpost.ro/ro/" />
     <meta property="og:image" content="https://www.petalpost.ro/ro/og-image.png" />
@@ -144,8 +144,7 @@
           <h1 class="hero-title" id="hero-title">Făcut pentru oamenii pe care îi aduni cu drag.</h1>
           <p class="lead">
             Invitații digitale gratuite pentru nuntă, cununie, botez, zi de naștere și orice întâlnire cu cei dragi.
-            Fără cont. Descarcă imaginea sau publică invitația online și trimite linkul pe WhatsApp, cu confirmare de
-            prezență.
+            Creează și descarcă invitația fără cont. Pentru publicare ai nevoie de un cont confirmat.
           </p>
           <div class="cta-row">
             <a class="btn btn-primary" href="/ro/ocazii.html">Vezi modelele</a>
@@ -190,6 +189,11 @@
                 ><span class="hero-rsvp-line">Invitați</span>
               </div>
             </div>
+          </div>
+          <div class="fan-controls">
+            <button type="button" id="fanPrev" aria-label="Invitația anterioară">‹</button>
+            <output id="fanCurrent" aria-live="polite"></output>
+            <button type="button" id="fanNext" aria-label="Invitația următoare">›</button>
           </div>
         </div>
       </section>
