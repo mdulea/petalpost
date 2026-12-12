@@ -375,6 +375,7 @@ test('the Brevo sender reads its key and addresses from the environment and send
   });
   await sender.send({ to: 'host@example.test', subject: 'Subject', text: 'Body https://example.test/x' });
   assert.equal(calls[0].url, 'https://api.brevo.com/v3/smtp/email');
+  assert.ok(calls[0].init.signal instanceof AbortSignal);
   assert.equal(calls[0].init.headers['api-key'], 'key-123');
   assert.deepEqual(JSON.parse(calls[0].init.body), {
     sender: { name: 'Petalpost', email: 'hello@mail.example' },

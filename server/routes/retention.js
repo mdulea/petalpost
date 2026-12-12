@@ -65,29 +65,29 @@ async function expireAccounts({ db, request, mailer, now, siteOrigin }) {
      and warned_at is not null and warned_at <= $1::timestamptz - make_interval(days => $2) returning id`,
     [time, WARNING_DAYS],
   );
-  const { rows } = await db.query(
-    `select id from accounts
-     where warned_at is null and ${inactiveSince} <= $1::timestamptz + make_interval(days => $2)`,
-    [time, WARNING_DAYS],
-  );
+  const due = `warned_at is null and ${inactiveSince} <= $1::timestamptz + make_interval(days => $2)`;
+  const { rows } = await db.query(`select id from accounts where ${due}`, [time, WARNING_DAYS]);
   const origin = siteOrigin ?? new URL(request.url).origin;
   let warned = 0;
   for (const { id } of rows) {
-    // Setting warned_at right before the send claims the warning, so an overlapping run of this public route skips
-    // it, and a run that stops early leaves only the one warning it was sending marked without an email.
-    const [account] = (
-      await db.query(
-        'update accounts set warned_at = $2 where id = $1 and warned_at is null returning id, email, lang',
-        [id, time],
-      )
-    ).rows;
-    if (!account) continue;
-    const link = `${origin}${pagePath('sign-in', account.lang)}`;
-    if (await deliver(mailer, { to: account.email, ...inactiveMail(account.lang, link, WARNING_DAYS) })) {
-      warned += 1;
-    } else {
-      await db.query('update accounts set warned_at = null where id = $1 and warned_at = $2', [account.id, time]);
-    }
+    // Recheck eligibility under a row lock. Overlapping runs skip this account and an interrupted
+    // send leaves it eligible for another warning instead of starting the deletion clock.
+    const sent = await db.transaction(async (tx) => {
+      const [account] = (
+        await tx.query(`select email, lang from accounts where ${due} and id = $3 for update skip locked`, [
+          time,
+          WARNING_DAYS,
+          id,
+        ])
+      ).rows;
+      if (!account) return false;
+      const link = `${origin}${pagePath('sign-in', account.lang)}`;
+      if (!(await deliver(mailer, { to: account.email, ...inactiveMail(account.lang, link, WARNING_DAYS) })))
+        return false;
+      await tx.query('update accounts set warned_at = $2 where id = $1', [id, now().toISOString()]);
+      return true;
+    });
+    if (sent) warned += 1;
   }
   return { accounts: unverified.rows.length + inactive.rows.length, warned };
 }
