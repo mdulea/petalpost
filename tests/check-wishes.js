@@ -69,7 +69,9 @@ test('The owner exports wishes until invitation retention deletes them', async (
   const { client, raw } = await setup(undefined, { now: () => time });
   const owner = client();
   const cred = host();
-  assert.equal((await owner.publish(cred, party)).status, 201);
+  // The event is today, so 120 days later its 90 days of retention are over whatever the template's sample date is.
+  const invitation = { ...party, d: { ...party.d, date: time.toISOString().slice(0, 10) } };
+  assert.equal((await owner.publish(cred, invitation)).status, 201);
   const id = newId();
   const path = `/api/events/${cred.id}/wishes`;
   assert.equal(

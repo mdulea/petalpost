@@ -280,7 +280,10 @@ test('My invitations with a published invitation fits every viewport in English 
   isMobile,
 }) => {
   await signIn(page);
-  await publish(page, 'Zoe turns 30 and the whole street is invited to the garden party');
+  // The Upcoming tab lists it whatever the template's sample date is.
+  await publish(page, 'Zoe turns 30 and the whole street is invited to the garden party', {
+    fields: { date: '2099-12-12' },
+  });
   for (const path of ['my-invitations.html', 'ro/invitatiile-mele.html']) {
     await page.goto(path);
     await expect(page.locator('#myInvitationsList .feed-card')).toHaveCount(1);

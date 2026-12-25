@@ -743,7 +743,7 @@ test('a host sends the invitation link on WhatsApp from the published panel and 
 }) => {
   const host = await newHost(browser);
   const foreign = foreignRequests(host.page, new URL(baseURL).origin);
-  const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
+  const { invitation, manage } = await publish(host.page, 'Zoe turns 30', { fields: { date: '2026-12-12' } });
   const expected = {
     label: 'Send on WhatsApp',
     target: '_blank',
