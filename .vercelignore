@@ -17,6 +17,7 @@ dist/
 .pglite/
 README.md
 GLOSSARY.md
+PRODUCT.md
 .worktrees/
 docs/
 AGENTS.md
