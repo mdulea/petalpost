@@ -341,9 +341,9 @@ const footer = (lang) => {
   <footer>
     <nav class="wrap foot" aria-label="${copy.footerNavLabel}">
       <div>${brand(copy)}<p>${copy.footerTagline}</p></div>
-      <div><h3>${copy.footerOccasions}</h3>${links([...occasionPages(lang), copy.footerTemplates])}</div>
-      <div><h3>${copy.footerGuides}</h3>${links([...guidePages(copy), copy.howItWorks])}</div>
-      <div><h3>${copy.footerSite}</h3>${links([copy.myInvitations, copy.footerAbout, copy.footerPrivacy, copy.footerTerms])}
+      <div><h2>${copy.footerOccasions}</h2>${links([...occasionPages(lang), copy.footerTemplates])}</div>
+      <div><h2>${copy.footerGuides}</h2>${links([...guidePages(copy), copy.howItWorks])}</div>
+      <div><h2>${copy.footerSite}</h2>${links([copy.myInvitations, copy.footerAbout, copy.footerPrivacy, copy.footerTerms])}
         <a href="mailto:${CONTACT}">${CONTACT}</a>
         <a href="${copy.footerLang.href}" hreflang="${copy.footerLang.lang}" lang="${copy.footerLang.lang}">${copy.footerLang.label}</a></div>
     </nav>

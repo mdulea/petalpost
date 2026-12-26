@@ -36,6 +36,27 @@ test('an invitation published in one browser opens in another', async ({ browser
   expect([...host.problems, ...guest.problems]).toEqual([]);
 });
 
+test('the publish notice leaves the Publish button free on a phone', async ({ browser }) => {
+  const host = await newHost(browser, { viewport: { width: 390, height: 844 } });
+  await publish(host.page, 'Zoe turns 30');
+  await expect(host.page.locator('#notice')).toHaveClass('show');
+  const notice = await host.page.locator('#notice').boundingBox();
+  const button = await host.page.locator('#publish').boundingBox();
+  expect(notice.y + notice.height).toBeLessThan(button.y);
+  expect(host.problems).toEqual([]);
+});
+
+test('beside the reply form the card stays in view on a desktop', async ({ browser }) => {
+  const host = await newHost(browser);
+  const { invitation } = await publish(host.page, 'Zoe turns 30');
+  const guest = await newBrowser(browser, { viewport: { width: 1280, height: 900 } });
+  await openGuest(guest.page, invitation, 'openReply');
+  await guest.page.locator('#wishText').scrollIntoViewIfNeeded();
+  await guest.page.evaluate(() => scrollTo(0, 400));
+  await expect(guest.page.locator('.guestArt .card')).toBeInViewport({ ratio: 1 });
+  expect([...host.problems, ...guest.problems]).toEqual([]);
+});
+
 test('a published invitation shows its guests the days left before the event', async ({ browser }) => {
   const host = await newHost(browser);
   const { invitation } = await publish(host.page, 'Zoe turns 30', { fields: { date: '2026-12-12', time: '14:00' } });

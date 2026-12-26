@@ -10,6 +10,9 @@
   --line: #eadfdf;
   --muted: #715f66;
   --paper: #fffdfb;
+  /* The edge of a form control, at 3:1 or more against white and the paper. */
+  --field: #a0878f;
+  --focus: #b96380;
   --serif: Reader, 'Times New Roman', serif;
   --gutter: 6%;
   color: var(--ink);
@@ -19,6 +22,11 @@
     sans-serif;
   background: var(--paper);
   font-synthesis: none;
+  caret-color: var(--wine);
+}
+::selection {
+  background: #f0cdd4;
+  color: var(--ink);
 }
 * {
   box-sizing: border-box;
@@ -70,7 +78,7 @@ input,
 textarea,
 select,
 .search {
-  border: 1px solid #e4d8d8;
+  border: 1px solid var(--field);
   border-radius: 10px;
   padding: 11px 13px;
   width: 100%;
@@ -95,14 +103,14 @@ input:is([type='checkbox'], [type='radio']) {
   accent-color: var(--wine);
 }
 :focus-visible {
-  outline: 3px solid #b96380;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 input:focus,
 textarea:focus,
 select:focus,
 .search:focus-within {
-  outline: 2px solid #e1b4c3;
+  outline: 2px solid var(--focus);
   outline-offset: 0;
   border-color: var(--wine);
 }
@@ -372,25 +380,6 @@ summary::-webkit-details-marker {
 .copy {
   width: 49%;
   padding: 48px 0 52px 1.4%;
-}
-.eyeline {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: #805133;
-  font:
-    600 clamp(0.7rem, 0.88vw, 0.86rem) DM,
-    sans-serif;
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
-  margin-bottom: 20px;
-}
-.eyeline svg {
-  color: #a67144;
-  transform: rotate(52deg) scale(1.23);
-  width: 38px;
-  height: 38px;
-  stroke-width: 2;
 }
 .copy h1 {
   font-size: clamp(4.5rem, 6.56vw, 7rem);
@@ -736,7 +725,7 @@ footer {
   font-size: 0.9375rem;
   color: var(--muted);
 }
-.foot h3 {
+.foot h2 {
   color: var(--ink);
   margin: 7px 0;
   font-size: 1.3rem;
@@ -882,11 +871,13 @@ dialog .btn {
 .detail .sheet {
   border-radius: 0;
 }
-.kicker {
-  font: 600 0.8125rem DM;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
-  color: var(--wine);
+/* What an item is, such as its occasion or its state, on the line below its name. */
+.kind {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.detail :is(h1, h2) + .kind {
+  margin-top: -12px;
 }
 .detail p {
   margin-bottom: 18px;
@@ -1029,13 +1020,6 @@ dialog .btn {
   }
   .copy {
     padding-block: 34px;
-  }
-  .eyeline {
-    margin-bottom: 13px;
-  }
-  .eyeline svg {
-    width: 29px;
-    height: 29px;
   }
   .heroSwitch {
     bottom: 2.1%;
@@ -1223,15 +1207,6 @@ dialog .btn {
   }
   .hero .petalDrift i:nth-child(2) {
     left: 7%;
-  }
-  .eyeline {
-    justify-content: center;
-    font-size: 0.68rem;
-    gap: 8px;
-  }
-  .eyeline svg {
-    width: 25px;
-    height: 25px;
   }
   .occasions {
     padding: 33px 0;

@@ -20,8 +20,8 @@ export function detailMarkup(template) {
   const { id } = template;
   const sample = makeInviteData(template, undefined, lang);
   return `<button type="button" class="sheet ${template.color}" data-act="sample" data-value="${id}" style="${tableStyle(template)}" aria-label="${copy.opening}: ${template.name}">${renderSuite(template, sample, { sample: true, lang })}</button>
-    <div><p class="kicker">${categoryLabel(template.category, lang)}</p>
-      <h2>${template.name}</h2>
+    <div><h2>${template.name}</h2>
+      <p class="kind">${categoryLabel(template.category, lang)}</p>
       <p>${copy.personalizeHint}</p>
       <a class="btn" href="${editorUrl(id, lang)}">${copy.personalize}</a>
       <button type="button" class="btn outline" data-act="sample" data-value="${id}">${icon('open')}${copy.preview}</button>

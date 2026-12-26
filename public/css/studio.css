@@ -1,5 +1,11 @@
 /* The editor: its header, its tabs and controls beside the stage, and the preview dialogs. */
 
+/* A notice in the editor shows over the stage, clear of the buttons at the bottom of the panel and the stage. */
+body:has(> main .studio, > .studio) > #notice {
+  top: 88px;
+  bottom: auto;
+}
+
 .studio {
   height: 100vh;
   height: 100dvh;
@@ -150,6 +156,10 @@
 }
 .summary h3 {
   overflow-wrap: anywhere;
+  margin-bottom: 8px;
+}
+.panel .summary + .btn {
+  margin-top: 20px;
 }
 .sub {
   padding: 14px;
@@ -284,15 +294,16 @@
   border-radius: 18px;
   padding: 24px;
 }
-.project h3,
+.project h2,
 .response h3,
 .guestDetails h2,
 .tracker h1,
 .welcome h1 {
   overflow-wrap: anywhere;
 }
-.project h3 {
-  margin: 10px 0 5px;
+.project h2 {
+  margin: 0 0 4px;
+  font-size: 1.55rem;
 }
 .project .row {
   margin-top: 14px;
@@ -367,11 +378,33 @@
   border-top: 1px solid var(--line);
 }
 .decisions label {
+  flex: 1 1 130px;
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid var(--field);
+  border-radius: 10px;
+  background: white;
   font-weight: 500;
   font-size: 0.94rem;
+  cursor: pointer;
+}
+.decisions label:has(:checked) {
+  border-color: var(--print, var(--wine));
+  box-shadow: inset 0 0 0 1px var(--print, var(--wine));
+}
+.decisions label:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.decisions input:focus-visible {
+  outline: none;
+}
+.decisions.row {
+  gap: 10px;
+  margin-top: 0;
 }
 .decisions input {
   margin: 0;
@@ -593,7 +626,7 @@
     gap: 12px;
     padding: 14px 10px 14px 16px;
   }
-  .project h3 {
+  .project h2 {
     font-size: 1.22rem;
   }
   .project .row {

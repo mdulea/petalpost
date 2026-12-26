@@ -311,7 +311,7 @@ test('the page of a Romanian design shows it and opens it in the editor', async 
   const problems = watch(page);
   await page.goto('/ro/model.html?t=mot-foarfeca');
   await expect(page.locator('h1')).toHaveText('Foarfecă și șuviță');
-  await expect(page.locator('#templateDetail .kicker')).toHaveText('Moț');
+  await expect(page.locator('#templateDetail .kind')).toHaveText('Moț');
   await expect(page.locator('#templateDetail canvas')).toHaveAttribute('aria-label', /^Moțul Sofiei/);
   await expect(page.locator('main')).not.toContainText(/lei|preț|hârtie|mostră|tipăr/i);
   await page.click('#templateDetail a.btn');

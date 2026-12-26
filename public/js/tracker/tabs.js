@@ -9,6 +9,14 @@ const tabs = () => /** @type {HTMLButtonElement[]} */ ([...document.querySelecto
 const panelOf = (tab) => document.getElementById(tab.getAttribute('aria-controls'));
 const shownTabs = () => tabs().filter((tab) => !tab.hidden);
 
+// Scrolls the row of tabs, which is wider than a phone, until all of tab shows. The page itself does not move.
+function reveal(tab) {
+  const row = tab.parentElement;
+  const { left, right } = tab.getBoundingClientRect();
+  const edge = row.getBoundingClientRect();
+  if (left < edge.left || right > edge.right) row.scrollLeft += left - edge.left - (edge.width - (right - left)) / 2;
+}
+
 // Opens the tab named name, or the Overview tab when that tab is missing or hidden, and records it in the page
 // address. Returns the open tab.
 export function openTab(name) {
@@ -26,6 +34,7 @@ export function openTab(name) {
   if (target.dataset.tab === DEFAULT_TAB) url.searchParams.delete('tab');
   else url.searchParams.set('tab', target.dataset.tab);
   if (url.href !== location.href) history.replaceState(history.state, '', url);
+  reveal(target);
   if (changed) panelOf(target).dispatchEvent(new Event('tracker:tab-open'));
   return target;
 }
@@ -59,5 +68,9 @@ export function showTabs() {
   for (const tab of tabs()) {
     tab.hidden = [...panelOf(tab).querySelectorAll('section')].every((section) => section.hidden);
   }
-  openTab(tabs().find((tab) => tab.getAttribute('aria-selected') === 'true')?.dataset.tab);
+  const open = openTab(tabs().find((tab) => tab.getAttribute('aria-selected') === 'true')?.dataset.tab);
+  // The site's fonts widen the tabs when they arrive after this.
+  document.fonts.ready.then(() => {
+    if (open.getAttribute('aria-selected') === 'true') reveal(open);
+  });
 }

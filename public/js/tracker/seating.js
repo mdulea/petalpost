@@ -24,7 +24,7 @@ function field(labelText, control) {
 function submitButton(text, primary = false) {
   const button = document.createElement('button');
   button.type = 'submit';
-  button.className = `btn btn-${primary ? 'primary' : 'ghost'} btn-small`;
+  button.className = `btn small${primary ? '' : ' outline'}`;
   button.textContent = text;
   return button;
 }
@@ -193,9 +193,10 @@ function show({ d, tables, parties }, page) {
     return row;
   });
   document.getElementById('seatingTables').replaceChildren(...rows);
-  document.getElementById('seatingUnassigned').textContent = words.unassignedCount(
-    parties.filter((party) => !party.tableId).length,
-  );
+  // An empty guest list has nobody to seat, so the line says that and not that every party has a table.
+  document.getElementById('seatingUnassigned').textContent = parties.length
+    ? words.unassignedCount(parties.filter((party) => !party.tableId).length)
+    : document.getElementById('noParties').textContent;
   document.getElementById('seatingParties').replaceChildren(
     ...parties.map((party) => {
       const row = document.createElement('li');

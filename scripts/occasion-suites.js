@@ -73,8 +73,8 @@ export function occasionExample(template, lang) {
   return `<div class="example">
     <button type="button" class="sheet ${template.color}" data-act="sample" data-value="${template.id}" aria-label="${UI[lang].gallery.opening}: ${template.name}" style="${escapeHtml(tableStyle(template))}">${renderSuite(template, data, { sample: true, lang })}</button>
     <div class="exampleDetails">
-      <p class="kicker">${copy.sample}</p>
       <h2>${escapeHtml(data.title)}</h2>
+      <p class="kind">${copy.sample}</p>
       <p>${escapeHtml(displayDate(data, lang))}<br />${escapeHtml([data.venue, data.address].filter(Boolean).join(', '))}</p>
       ${map ? `<a class="textLink" href="${escapeHtml(map)}" target="_blank" rel="noopener noreferrer">${copy.directions}</a>` : ''}
       ${part}

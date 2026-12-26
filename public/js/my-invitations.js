@@ -48,8 +48,8 @@ function card(entry, tab) {
   li.className = 'project';
   li.dataset.id = entry.id;
   li.innerHTML = `<a href="${editor}" tabindex="-1" aria-hidden="true">${renderCard(template, title)}</a>
-    <div class="projectInfo"><p class="kicker">${kind}</p>
-      <h3><a href="${draft ? editor : `${pagePath('manage', lang)}#${entry.id}`}">${escapeHtml(title)}</a></h3>
+    <div class="projectInfo"><h2><a href="${draft ? editor : `${pagePath('manage', lang)}#${entry.id}`}">${escapeHtml(title)}</a></h2>
+      <p class="kind">${kind}</p>
       <p>${escapeHtml(displayDate(invite, lang, { short: true }))}</p>
       <div class="row">${link(editor, 'edit', copy.edit)}${
         draft

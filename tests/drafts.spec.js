@@ -38,7 +38,7 @@ test('a draft follows the account to another browser, and My invitations deletes
   await second.page.goto('my-invitations.html');
   await second.page.getByRole('button', { name: 'Drafts (1)' }).click();
   const card = second.page.locator('#myInvitationsList .project');
-  await expect(card.locator('.kicker')).toContainText('Draft');
+  await expect(card.locator('.kind')).toContainText('Draft');
   await card.getByRole('link', { name: 'Zoe turns 30' }).click();
   await expect(second.page).toHaveURL(DRAFT_URL);
   await expect(second.page.locator('#title')).toHaveValue('Zoe turns 30');
@@ -82,7 +82,7 @@ test('a change to a published invitation waits in a draft until the host publish
   await expect(page.locator('#title')).toHaveValue('Zoe turns 31');
   await page.goto('my-invitations.html');
   await page.getByRole('button', { name: 'Drafts (1)' }).click();
-  await expect(page.locator('#myInvitationsList .kicker')).toContainText('Unpublished changes');
+  await expect(page.locator('#myInvitationsList .kind')).toContainText('Unpublished changes');
   await page.getByRole('link', { name: 'Zoe turns 31' }).click();
   // The editor fills the form once the draft has loaded.
   await expect(page.locator('#title')).toHaveValue('Zoe turns 31');

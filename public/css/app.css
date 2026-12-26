@@ -151,6 +151,9 @@ body:has(> .lang-banner + .studio) {
 .detailPage .btn {
   width: 100%;
 }
+.detailPage p:not(.kind) {
+  margin-bottom: 18px;
+}
 .detailPage .btn + .btn {
   margin-top: 12px;
 }
@@ -324,7 +327,6 @@ form.reply fieldset {
 /* The heading of a confirmation panel names the action that just succeeded. */
 .outcome {
   margin-bottom: 12px;
-  font-size: 19px;
 }
 /* The instruction to keep a private link stands out. Losing the link loses access. */
 .warning {
@@ -347,7 +349,7 @@ form.reply fieldset {
 .copy-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 8px 14px;
 }
 .copy-row .input {
   flex: 1 1 160px;
@@ -379,9 +381,16 @@ form.reply fieldset {
   max-width: 900px;
 }
 
-.tracker-settings-heading {
+.tracker .tracker-settings-heading {
   font-size: clamp(30px, 4vw, 46px);
-  margin-bottom: 20px;
+  margin-block: 40px 20px;
+}
+.tracker-settings-cards {
+  display: grid;
+  gap: 40px;
+}
+.tracker .tracker-settings-cards > .box {
+  margin-top: 0;
 }
 
 .tracker-settings-nav {
@@ -415,12 +424,15 @@ form.reply fieldset {
     display: grid;
     align-content: start;
     gap: 4px;
+    margin-inline-start: -12px;
   }
 
   .tracker-settings-nav button {
     background: transparent;
     border: 0;
-    border-inline-start: 3px solid transparent;
+    border-radius: 10px;
+    justify-content: flex-start;
+    min-height: 44px;
     padding: 8px 12px;
     color: var(--ink);
     font: inherit;
@@ -430,7 +442,8 @@ form.reply fieldset {
 
   .tracker-settings-nav button:hover,
   .tracker-settings-nav button:focus-visible {
-    border-inline-start-color: var(--wine);
+    background: var(--rose);
+    color: var(--deep);
   }
 }
 
@@ -472,7 +485,7 @@ form.reply fieldset {
 .dashboard-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(14px, 2vw, 22px);
+  gap: 40px clamp(24px, 4vw, 48px);
   align-items: start;
 }
 .dashboard-grid > .box + .box {
@@ -649,17 +662,17 @@ form.reply fieldset {
   padding: 0;
   list-style: none;
 }
-.reply {
+li.reply {
   display: grid;
   gap: 2px;
   padding: 10px 0;
   border-bottom: 1px solid var(--line);
 }
-.reply span:last-child {
+li.reply span:last-child {
   font-size: 13px;
   color: var(--muted);
 }
-.reply .over-seats {
+li.reply .over-seats {
   font-size: 13px;
   font-weight: 700;
   color: var(--wine);
@@ -671,7 +684,7 @@ form.reply fieldset {
   overflow-wrap: anywhere;
 }
 /* A guest's note keeps its line breaks, and a long word wraps inside the list. */
-.reply p {
+li.reply p {
   margin: 4px 0;
   white-space: pre-line;
   overflow-wrap: anywhere;
@@ -768,8 +781,8 @@ form.reply fieldset {
   gap: 12px 20px;
 }
 .guests-head .totals {
-  flex: 1 1 360px;
-  max-width: 520px;
+  flex: 0 1 460px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .add-guests {
   margin-bottom: 16px;
@@ -782,17 +795,7 @@ form.reply fieldset {
   display: flex;
   gap: 4px;
   margin-bottom: 14px;
-  border-bottom: 1.5px solid var(--line);
   overflow-x: auto;
-}
-.add-guests-tabs .tracker-tab {
-  border-radius: 0;
-  border-bottom: 3px solid transparent;
-}
-.add-guests-tabs .tracker-tab[aria-selected='true'] {
-  background: transparent;
-  color: var(--ink);
-  border-bottom-color: var(--wine);
 }
 .drop-zone {
   display: grid;
@@ -977,7 +980,7 @@ form.reply fieldset {
   border: 0;
 }
 @media (max-width: 480px) {
-  .totals {
+  .totals:not(.guests-head .totals) {
     grid-template-columns: 1fr 1fr;
   }
 }
@@ -991,6 +994,8 @@ form.reply fieldset {
 }
 .wish-form .btn {
   justify-self: end;
+  min-height: 48px;
+  padding-block: 12px;
 }
 .wish-form textarea {
   resize: vertical;
@@ -999,7 +1004,9 @@ form.reply fieldset {
   margin-block-start: 16px;
 }
 .wish-tree {
-  background: radial-gradient(ellipse at center, var(--rose), transparent 70%);
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--rose);
   text-align: center;
 }
 .wish-tree svg {
@@ -1078,6 +1085,7 @@ form.reply fieldset {
   text-align: center;
   overflow-wrap: anywhere;
 }
+.pass-panel p,
 .pass p {
   margin: 0;
 }
@@ -1085,12 +1093,12 @@ form.reply fieldset {
 .pass-panel svg {
   color: inherit;
 }
-.pass-eyebrow {
+.pass .pass-eyebrow {
   font-size: 13px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
-.pass-title {
+.pass .pass-title {
   font-family: var(--serif);
   font-size: 30px;
   font-weight: 600;
@@ -1295,8 +1303,8 @@ form.reply fieldset {
 .prose blockquote {
   margin: 0 0 12px;
   padding: 10px 16px;
-  border-left: 3px solid #e6c6cb;
-  border-radius: 0 10px 10px 0;
+  border: 1px solid #e6c6cb;
+  border-radius: 10px;
   background: white;
 }
 .prose blockquote p {
@@ -1703,6 +1711,7 @@ form.reply fieldset {
 }
 .about-value {
   display: grid;
+  align-content: start;
   gap: 8px;
   padding: 24px;
   border: 1px solid var(--line);
@@ -1815,8 +1824,10 @@ form.reply fieldset {
 }
 
 /* The tracker: the design's flat sections, with the host's own parts between them */
+.tracker .box:not(:where(.dashboard-grid > .box)) {
+  margin-top: 40px;
+}
 .tracker .box {
-  margin: 40px 0 0;
   padding: 0;
   border: 0;
   background: none;
@@ -1878,7 +1889,13 @@ ul.stats {
   margin: 0 auto 56px;
 }
 .exampleDetails h2 {
-  margin: 8px 0 12px;
+  margin: 0 0 4px;
+}
+.exampleDetails .kind {
+  margin-bottom: 14px;
+}
+.exampleDetails h3 {
+  margin: 22px 0 6px;
 }
 .exampleDetails p:last-child {
   margin: 0;
@@ -1939,8 +1956,16 @@ th a,
 .all,
 .textLink,
 .favoriteText {
-  padding-block: 2px;
-  margin-block: -2px;
+  padding-block: 3px;
+}
+.site .brand,
+.mainnav > a,
+.mine,
+th a,
+.foot a,
+.all,
+.textLink {
+  margin-block: -3px;
 }
 .tabs button {
   min-width: 24px;

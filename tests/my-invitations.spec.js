@@ -90,9 +90,9 @@ test('the owner opens the tracker from My invitations in another browser', async
   const cards = other.page.locator('#myInvitationsList .project');
   await expect(other.page.getByRole('button', { name: 'Upcoming (1)' })).toHaveAttribute('aria-pressed', 'true');
   await expect(cards).toHaveCount(1);
-  await expect(cards.locator('h3')).toHaveText(TITLE);
+  await expect(cards.locator('h2')).toHaveText(TITLE);
   await other.page.getByRole('button', { name: 'Past (1)' }).click();
-  await expect(cards.locator('h3')).toHaveText('Last summer');
+  await expect(cards.locator('h2')).toHaveText('Last summer');
   await other.page.getByRole('button', { name: 'Upcoming (1)' }).click();
 
   await other.page.getByRole('link', { name: TITLE }).click();
@@ -102,7 +102,7 @@ test('the owner opens the tracker from My invitations in another browser', async
 
   await other.page.goto('ro/invitatiile-mele.html');
   await expect(other.page.getByRole('button', { name: 'Urmează (1)' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(cards.locator('h3')).toHaveText(TITLE);
+  await expect(cards.locator('h2')).toHaveText(TITLE);
   expect([...host.problems, ...past.problems, ...other.problems]).toEqual([]);
 });
 
@@ -140,10 +140,10 @@ test('a host duplicates a published invitation into a draft and deletes the copy
   await cards.locator('[data-act="duplicate"]').click();
   await expect(page.locator('#notice')).toHaveText(UI.en.myInvitations.duplicated);
   await expect(page.locator('[data-tab="drafts"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(cards.locator('h3')).toHaveText([TITLE]);
+  await expect(cards.locator('h2')).toHaveText([TITLE]);
   await page.reload();
   await page.click('[data-tab="drafts"]');
-  await cards.locator('h3 a').click();
+  await cards.locator('h2 a').click();
   await expect(page.locator('#title')).toHaveValue(TITLE);
   // The copy is a new invitation, which its first publish gives a link of its own.
   await editorTab(page, 'share');
@@ -154,6 +154,6 @@ test('a host duplicates a published invitation into a draft and deletes the copy
   await page.click('#confirmDelete');
   await expect(cards).toHaveCount(0);
   await page.click('[data-tab="upcoming"]');
-  await expect(cards.locator('h3')).toHaveText([TITLE]);
+  await expect(cards.locator('h2')).toHaveText([TITLE]);
   expect(problems).toEqual([]);
 });

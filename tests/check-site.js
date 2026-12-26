@@ -218,7 +218,7 @@ test("every Romanian page's footer Guides list links to every Romanian guide", (
   const missing = allHtmlFiles
     .filter((file) => fileLang(file) === 'ro' && file !== 'ro/editor.html')
     .flatMap((file) => {
-      const group = attr(read(file), /<footer[\s\S]*?<h3>Ghiduri<\/h3>([\s\S]*?)<\/div>/) ?? '';
+      const group = attr(read(file), /<footer[\s\S]*?<h2>Ghiduri<\/h2>([\s\S]*?)<\/div>/) ?? '';
       return guides.filter((href) => !group.includes(`href="${href}"`)).map((href) => `${file}: ${href}`);
     });
   assert.deepEqual(missing, []);

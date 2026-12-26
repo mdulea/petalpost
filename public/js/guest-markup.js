@@ -59,11 +59,11 @@ export function guestMarkup(
       <button type="button" class="skipOpening" data-act="skipOpening" hidden>${copy.skip}</button>
     </div>
     <div class="guestBody" hidden>
-      <div class="guestArt">
+      <div class="guestArt"><div class="guestCard">
         ${renderCard(template, d.title)}
         <div class="guestButtons"><button type="button" class="textLink" data-act="seal">${icon('mail', 18)}${copy.envelope}</button>
         ${canReply ? `<button type="button" class="textLink" data-act="toReply">${icon('down', 17)}${copy.toReply}</button>` : ''}</div>
-      </div>
+      </div></div>
       <div class="guestDetails${replies ? '' : ' eventOnly'}">
         ${replies ? '' : `<div class="eventHeading">${SPRIG}${escapeHtml(d.eyebrow)}</div>`}
         <h2 tabindex="-1">${title}</h2>

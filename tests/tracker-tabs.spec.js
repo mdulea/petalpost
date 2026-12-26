@@ -5,7 +5,7 @@
 // draft; a click and the arrow keys open a tab, and a reload keeps it; under reduced motion the stat cards and the
 // donut show their values without an animation; a guest-list invitation shows every tab, counts parties in its stat
 // cards and donut, shows the days left and the countdowns on the Overview, and the Write an update and Send reminders
-// actions open the Messages tab at those sections.
+// actions open the Messages tab at those sections; on a phone the open tab scrolls into view in its row.
 // Run: pnpm test:browser tests/tracker-tabs.spec.js
 import {
   editorTab,
@@ -159,5 +159,19 @@ test('a guest-list invitation shows every tab, and the quick actions open the Me
   await host.page.click('#tab-overview');
   await host.page.click('#quickUpdate');
   await expect(host.page.locator('#updateText')).toBeFocused();
+  expect(host.problems).toEqual([]);
+});
+
+test('on a phone the open tab scrolls into view, also after a reload', async ({ browser }) => {
+  const host = await newHost(browser, { viewport: { width: 390, height: 844 } });
+  const { manage } = await publish(host.page, 'Zoe turns 30');
+  await host.page.goto(manage);
+  const settings = host.page.locator('#tab-settings');
+  await expect(settings).not.toBeInViewport({ ratio: 1 });
+  await settings.click();
+  await host.page.reload();
+  await expect(settings).toHaveAttribute('aria-selected', 'true');
+  await expect(settings).toBeInViewport({ ratio: 1 });
+  expect(await host.page.evaluate(() => scrollY)).toBe(0);
   expect(host.problems).toEqual([]);
 });

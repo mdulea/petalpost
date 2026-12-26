@@ -1,10 +1,11 @@
 // Checks on the tracker's Seating tab table creation, renaming, resizing, removal, over-capacity counts, assignment
-// from its party list by keyboard, touch or drag, the count of parties without a table, the drop animation with and
+// from its party list by keyboard, touch or drag, the count of parties without a table, the line
+// for an empty guest list, the drop animation with and
 // without reduced motion, the printed seating plan, and that only a published plan shows a seated party its table on
 // the personal link.
 // Run: pnpm test:browser tests/seating.spec.js
 import { readCredential, viewLink, viewLinkSecret } from '../public/js/rsvp.js';
-import { editorTab, expect, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
+import { editorTab, expect, newBrowser, newHost, publish, replyStatus, test } from './browser-setup.js';
 
 // The table rows of the seating plan. Each table row has a heading with the table name; its party rows have none.
 const tableRows = (plan) => plan.getByRole('listitem').filter({ has: plan.page().getByRole('heading') });
@@ -303,3 +304,12 @@ for (const lang of ['en', 'ro']) {
     expect([...problems, ...guest.problems]).toEqual([]);
   });
 }
+
+test('with an empty guest list, the Seating tab does not say that every party has a table', async ({ browser }) => {
+  const host = await newHost(browser);
+  const { manage } = await publish(host.page, 'Daria', { mode: 'guestList', fields: { date: '2099-06-20' } });
+  await host.page.goto(manage);
+  await host.page.click('#tab-seating');
+  await expect(host.page.locator('#seatingUnassigned')).toHaveText('No parties on the guest list yet.');
+  expect(host.problems).toEqual([]);
+});
