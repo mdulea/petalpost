@@ -5,11 +5,12 @@ import { expect, test as base } from '@playwright/test';
 
 export { expect };
 
-// Skips the envelope opening of a published invitation whenever its screen covers the page as the test is about to act
-// on the page, with the skip button a guest has, and waits for the screen to close.
+// Opens the envelope of a published invitation whenever it covers the page as the test is about to act on the page,
+// and skips its animation with the button a guest has.
 export async function skipOpening(page) {
-  await page.addLocatorHandler(page.locator('.opening-screen'), async () => {
-    await page.locator('.opening-skip').click();
+  await page.addLocatorHandler(page.locator('.guestPage .welcome'), async () => {
+    await page.locator('.guestPage .welcome > .btn').click();
+    await page.locator('.guestPage .skipOpening').click();
   });
 }
 
@@ -92,10 +93,13 @@ export async function newHost(browser, options = {}) {
   return { ...host, email: await signIn(host.page, { baseURL: options.baseURL }) };
 }
 
-// Shows the editor step, as a host does with the step bar: design, details, rsvp or review.
-export async function editorStep(page, step) {
-  await page.click(`#steps [data-step="${step}"]`);
+// Shows the editor tab: text, design, details, rsvp, envelope or share.
+export async function editorTab(page, tab) {
+  await page.click(tab === 'share' ? '.studioHead [data-act="share"]' : `.tabs [data-value="${tab}"]`);
 }
+
+// The tab that holds each editor field, by input id.
+const FIELD_TABS = { date: 'details', time: 'details', venue: 'details', address: 'details', deadline: 'rsvp' };
 
 // Publishes from the selected editor. Fields are keyed by input id. Returns the invitation and management links.
 export async function publish(page, title, { lang = 'en', template = 'birthday', mode = '', fields = {} } = {}) {
@@ -103,16 +107,18 @@ export async function publish(page, title, { lang = 'en', template = 'birthday',
   await page.goto(`${prefix}editor.html?t=${encodeURIComponent(template)}`);
   await page.fill('#title', title);
   for (const [id, value] of Object.entries(fields)) {
-    const field = page.locator(`#${id}`);
-    await editorStep(page, await field.evaluate((el) => el.closest('[data-step-panel]').dataset.stepPanel));
-    await field.fill(value);
+    await editorTab(page, FIELD_TABS[id] ?? 'text');
+    await page.fill(`#${id}`, value);
   }
-  await editorStep(page, 'review');
-  if (mode) await page.check(`input[name="mode"][value="${mode}"]`);
+  if (mode === 'guestList') {
+    await editorTab(page, 'rsvp');
+    await page.check('#restricted');
+  }
+  await editorTab(page, 'share');
   await page.click('#publish');
-  await expect(page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
+  await expect(page.locator('#eventLink')).toHaveAttribute('href', /\/e\/[A-Za-z0-9_-]{22}$/);
   return {
-    invitation: await page.locator('#eventLink').inputValue(),
+    invitation: await page.locator('#eventLink').getAttribute('href'),
     manage: await page.locator('#trackerLink').getAttribute('href'),
   };
 }
@@ -137,7 +143,7 @@ export const recordedAnimations = (page) => page.evaluate(() => /** @type {any} 
 // button is visually hidden, so the click goes to its label.
 export const filterParties = (page, value) => page.locator(`#partyFilter label:has(input[value="${value}"])`).click();
 
-const guestContent = { invitation: '#reportRow', openReply: '#rsvpForm', personalReply: '#personalReply' };
+const guestContent = { invitation: '#reportLink', openReply: '#rsvpForm', personalReply: '#personalReply' };
 
 // Opens a published guest link and waits for the invitation or the selected reply form.
 export async function openGuest(page, link, content = 'invitation') {
@@ -156,14 +162,17 @@ export async function openTracker(page, link) {
 export const replyStatus = (form) => form.locator('#rsvpStatus, #personalReplyStatus');
 
 // Submits an open reply and waits for its confirmation.
-export async function reply(page, { name, attending = true, partySize = 1, note = '', heading = 'Reply sent' }) {
+export async function reply(
+  page,
+  { name, attending = true, partySize = 1, note = '', heading = 'Thank you for replying' },
+) {
   await expect(page.locator('#rsvpForm')).toBeVisible();
   await page.fill('#guestName', name);
   await page.check(`input[name="attending"][value="${attending ? 'yes' : 'no'}"]`);
-  if (attending) await page.fill('#partySize', String(partySize));
+  if (attending) await page.selectOption('#partySize', String(partySize));
   await page.fill('#guestNote', note);
   await page.click('#sendReply');
-  const outcome = page.locator('#replyOutcome');
+  const outcome = page.locator('#replySaved .outcome');
   await expect(outcome).toBeVisible();
   await expect(outcome).toHaveText(heading);
 }

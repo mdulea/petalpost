@@ -6,6 +6,7 @@ import { isDeadlinePassed } from '../public/js/countdown.js';
 import { validPartyName } from '../public/js/guest-list.js';
 import { normalizeLang } from '../public/js/i18n.js';
 import {
+  collectsReplies,
   menuOptionIds,
   modeOf,
   normalizePartySubEvents,
@@ -365,6 +366,12 @@ async function currentPartyReply(tx, partyId, ids) {
   return hydratePartyReply(reply, ids);
 }
 
+// Refuses a guest's reply to an invitation that does not collect replies or whose RSVP deadline has passed.
+function refuseClosedReplies(d, now) {
+  if (!collectsReplies(d)) throw new Refusal(403, 'repliesOff');
+  if (isDeadlinePassed(d.deadline, now)) throw new Refusal(403, 'deadlinePassed');
+}
+
 // Serializes guest reply changes through the party row after locking the parent invitation in deletion order.
 async function lockPartyForGuestReply(tx, eventId, partyId, secret, now) {
   const {
@@ -379,7 +386,7 @@ async function lockPartyForGuestReply(tx, eventId, partyId, secret, now) {
   );
   if (!party && (await isEnded(tx, eventId))) throw new Refusal(410, 'eventEnded');
   verifyPartyLink(party, secret);
-  if (isDeadlinePassed(event?.d?.deadline, now())) throw new Refusal(403, 'deadlinePassed');
+  refuseClosedReplies(event.d, now());
   const ids = partySubEventIds(event.d, party.sub_events);
   return { ...party, d: event.d, subEventIds: ids, reply: await currentPartyReply(tx, partyId, ids) };
 }
@@ -566,6 +573,7 @@ export function saveOpenReply(db, eventId, replyId, secret, body, { ip, now }) {
     // The event row lock serializes the count and insert below across concurrent replies to one event.
     const event = await readInvitation(tx, eventId, { lock: 'update' });
     if (modeOf(event.d) === 'guestList') throw new Refusal(403, 'guestListReply');
+    refuseClosedReplies(event.d, now);
     const { reply } = makeReply(body, {
       subEventIds: subEventIds(event.d),
       ...choiceIds(event.d),

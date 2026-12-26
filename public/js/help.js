@@ -1,5 +1,5 @@
 // Entry module of the Help page. On top of page.js, each question's button opens and closes its answer, and
-// css/styles.css animates the answer's height over 300ms. The search field shows only the questions whose question and
+// css/app.css animates the answer's height over 300ms. The search field shows only the questions whose question and
 // answer text hold every word of the search, through matchesSearch in help-search.js, hides a group without a match,
 // and announces the number of matches, or the contact hint when none match.
 import './page.js';

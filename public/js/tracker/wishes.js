@@ -51,7 +51,7 @@ async function refresh(page) {
   status.textContent = result.data.visible ? copy.shared : copy.private;
   renderWishes(display, result.data.wishes, copy.empty, formatTime, (card, wish) => {
     const button = document.createElement('button');
-    button.className = 'btn btn-ghost btn-small';
+    button.className = 'textLink';
     button.type = 'button';
     button.textContent = wish.hidden ? copy.show : copy.hide;
     button.setAttribute('aria-label', wish.hidden ? copy.showFrom(wish.name) : copy.hideFrom(wish.name));

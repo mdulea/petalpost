@@ -134,7 +134,7 @@ function init(page) {
 function button(label, click) {
   const element = document.createElement('button');
   element.type = 'button';
-  element.className = 'btn btn-ghost btn-small';
+  element.className = 'textLink';
   element.textContent = label;
   element.addEventListener('click', () => click(element));
   return element;
@@ -151,10 +151,9 @@ function subEventChoice(labels, checked, { legend, submit, lang, runAction }, sa
   title.className = 'field-label';
   title.textContent = legend;
   const choices = document.createElement('div');
-  choices.className = 'choices';
+  choices.className = 'row decisions';
   const boxes = labels.map(({ id, name }) => {
     const label = document.createElement('label');
-    label.className = 'choice';
     const box = document.createElement('input');
     box.type = 'checkbox';
     box.value = id;
@@ -165,7 +164,7 @@ function subEventChoice(labels, checked, { legend, submit, lang, runAction }, sa
   });
   const submitBtn = document.createElement('button');
   submitBtn.type = 'submit';
-  submitBtn.className = 'btn btn-ghost btn-small';
+  submitBtn.className = 'textLink';
   submitBtn.textContent = submit;
   fieldset.append(title, choices, submitBtn);
   form.append(fieldset);
@@ -194,7 +193,7 @@ function seatEditor(party, { client, cred, lang, runAction }, menu, words) {
   input.setAttribute('aria-label', `${words.seatsLabel} · ${party.name}`);
   const save = document.createElement('button');
   save.type = 'submit';
-  save.className = 'btn btn-ghost btn-small';
+  save.className = 'textLink';
   save.textContent = words.saveSeats;
   row.append(input, save);
   const meals = menu.length
@@ -260,11 +259,11 @@ function buildHostReplyForm(party, { client, cred, lang, runAction }, labels, me
   const actions = document.createElement('div');
   actions.className = 'reply-actions';
   const submit = document.createElement('button');
-  submit.className = 'btn btn-primary btn-small';
+  submit.className = 'btn small';
   submit.type = 'submit';
   submit.textContent = words.saveReply;
   const cancel = document.createElement('button');
-  cancel.className = 'btn btn-ghost btn-small';
+  cancel.className = 'textLink';
   cancel.type = 'button';
   cancel.textContent = words.cancel;
   actions.append(submit, cancel);
@@ -319,7 +318,7 @@ function personalLinkControls(party, invite, words, linkControls) {
   const controls = document.createElement('div');
   controls.className = 'copy-row';
   const preview = document.createElement('a');
-  preview.className = 'btn btn-ghost btn-small';
+  preview.className = 'textLink';
   preview.href = '#';
   preview.target = '_blank';
   preview.rel = 'noopener';
@@ -348,7 +347,7 @@ function personalLinkControls(party, invite, words, linkControls) {
     window.open(url, '_blank', 'noopener');
   });
   const whatsapp = document.createElement('a');
-  whatsapp.className = 'btn btn-ghost btn-small';
+  whatsapp.className = 'textLink';
   whatsapp.href = whatsappUrl(message);
   whatsapp.target = '_blank';
   whatsapp.rel = 'noopener noreferrer';

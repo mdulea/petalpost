@@ -49,7 +49,7 @@ function row(text, buttonText, action, accessibleName = buttonText) {
   label.textContent = text;
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'btn btn-ghost btn-small';
+  button.className = 'textLink';
   button.textContent = buttonText;
   button.setAttribute('aria-label', accessibleName);
   button.addEventListener('click', () => action(button));

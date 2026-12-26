@@ -38,7 +38,7 @@ function renderParty(party, { cred }, words) {
     row.append(status);
   } else if (party.links) {
     const link = document.createElement('a');
-    link.className = 'btn btn-ghost btn-small';
+    link.className = 'textLink';
     link.href = whatsappUrl(reminderMessage(party, party.links.personal));
     link.target = '_blank';
     link.rel = 'noopener noreferrer';

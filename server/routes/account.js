@@ -11,7 +11,7 @@
 //                                          200 {email, verified}
 // POST /api/account/sign-out               public; {} ends the request's session and removes its cookie; 204
 // GET  /api/account                        session; {email, verified}
-// GET  /api/account/invitations            session; {invitations: [{id, t, d}]}, the published invitations the
+// GET  /api/account/invitations            session; {invitations: [{id, isOwner, t, d}]}, the published invitations the
 //                                          account owns or co-hosts, newest first
 //
 // Sign-up and sign-in hash a password whether or not the address has an account, so both answer the same and take
@@ -253,5 +253,7 @@ async function listInvitations({ db, request, now }) {
   const account = await signedInAccount(db, request, now());
   if (!account) throw new Refusal(401, 'signedOut');
   const rows = await listAccountInvitations(db, account.id);
-  return json(200, { invitations: rows.map((row) => ({ id: row.id, ...projectInvitation(row) })) });
+  return json(200, {
+    invitations: rows.map((row) => ({ id: row.id, isOwner: row.is_owner, ...projectInvitation(row) })),
+  });
 }

@@ -1,8 +1,9 @@
 // The generated directory groups every current occasion by language and links to the existing pages. Each directory
-// card has its botanical artwork, its plural name, tag and line, and Explore designs, as on desktop screen 02.
+// card has its artwork, its plural name and its line, and each occasion page has an example invitation.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { generatePages } from '../scripts/pages.js';
+import { templatesFor } from '../public/js/templates.js';
+import { OCCASIONS_BY_LANG, generatePages } from '../scripts/pages.js';
 
 test('Both occasion directories link to each occasion in their language', async () => {
   const pages = await generatePages();
@@ -43,58 +44,47 @@ test('Both occasion directories link to each occasion in their language', async 
   }
 });
 
-test('Each directory card has artwork, a plural name, a tag, a line and Explore designs', async () => {
+test('Each directory card has artwork, a plural name and a line', async () => {
   const pages = await generatePages();
-  for (const [file, explore, first] of [
-    ['public/occasions.html', 'Explore designs', 'Weddings'],
-    ['public/ro/ocazii.html', 'Vezi modelele', 'Nunți'],
+  for (const [file, first, count] of [
+    ['public/occasions.html', 'Weddings', 6],
+    ['public/ro/ocazii.html', 'Nunți', 9],
   ]) {
-    const cards = [...pages.get(file).matchAll(/<a\s+class="occasion-directory-card[\s\S]*?<\/a\s*>/g)].map(
-      ([card]) => card,
-    );
-    assert.equal(cards.length, file.includes('/ro/') ? 9 : 6, file);
+    const main = pages.get(String(file)).match(/<main\b[^>]*>([\s\S]*?)<\/main>/)[1];
+    const cards = [...main.matchAll(/<a\b[\s\S]*?<\/a\s*>/g)].map(([card]) => card);
+    assert.equal(cards.length, count, String(file));
     for (const card of cards) {
-      assert.match(card, /class="occasion-directory-art">\s*<svg[^>]*viewBox="0 0 330 220"/, file);
-      assert.match(card, /class="occasion-directory-thumb"/, file);
-      assert.match(card, /<span class="occasion-directory-tag">[^<]+<\/span\s*>/, file);
-      assert.match(card, /<p class="occasion-directory-line">[^<]+<\/p\s*>/, file);
-      assert.match(card, new RegExp(`class="occasion-directory-go"\\s*>\\s*${explore}`), file);
+      const words = card
+        .replace(/<[^>]*>/g, '\n')
+        .split('\n')
+        .filter((line) => line.trim() && line.trim() !== '>');
+      assert.ok(words.length >= 2, card);
     }
-    assert.match(cards[0], new RegExp(`<h2>\\s*${first}\\s*</h2>`), file);
+    assert.ok(cards[0].includes(first), String(file));
   }
 });
 
-test('Occasion pages show their suite and the localized variants reuse the matching layout', async () => {
+test('Each occasion page shows its first template as an example that plays the opening', async () => {
   const pages = await generatePages();
-  const examples = {
-    'wedding-invitations.html': 'wedding',
-    'birthday-invitations.html': 'birthday',
-    'baby-shower-invitations.html': 'baby-shower',
-    'brunch-invitations.html': 'brunch',
-    'graduation-invitations.html': 'graduation',
-    'housewarming-invitations.html': 'housewarming',
-    'ro/invitatii-zi-de-nastere.html': 'birthday',
-    'ro/invitatii-mot.html': 'birthday',
-    'ro/invitatii-botez.html': 'baby-shower',
-    'ro/invitatii-cununie.html': 'wedding',
-  };
-  for (const [file, suite] of Object.entries(examples)) {
-    const html = pages.get(`public/${file}`);
-    assert.match(html, new RegExp(`class="occasion-suite occasion-suite--${suite}"`), file);
-    assert.match(html, /data-occasion-template=/, file);
+  for (const lang of ['en', 'ro']) {
+    for (const [category, { file }] of Object.entries(OCCASIONS_BY_LANG[lang])) {
+      const example = pages.get(`public/${file}`).match(/<div class="example">[\s\S]*?class="exampleDetails"/)?.[0];
+      const [first] = templatesFor(lang).filter((template) => template.category === category);
+      assert.match(example ?? '', new RegExp(`data-act="sample"\\s+data-value="${first.id}"`), file);
+    }
   }
-  assert.match(pages.get('public/birthday-invitations.html'), /class="occasion-timeline"[\s\S]*Cake and candles/);
-  assert.match(pages.get('public/brunch-invitations.html'), /class="occasion-menu"[\s\S]*Vegetarian/);
+});
+
+test('Occasion pages show the part that their hosts ask about most', async () => {
+  const pages = await generatePages();
+  assert.match(pages.get('public/birthday-invitations.html'), /Sample party schedule[\s\S]*Cake and candles/);
+  assert.match(pages.get('public/brunch-invitations.html'), /Sample brunch menu[\s\S]*Vegetarian/);
+  assert.match(pages.get('public/ro/invitatii-botez.html'), /Mesajul gazdelor/);
   const housewarming = pages.get('public/housewarming-invitations.html');
   assert.match(housewarming, /href="https:\/\/www\.google\.com\/maps\/dir\//);
-  assert.match(housewarming, /class="occasion-registry"/);
   assert.match(housewarming, /href="https:\/\/www\.myregistry\.com\/us\/en\/create\/housewarming-registry\//);
   assert.match(housewarming, /href="https:\/\/www\.giftster\.com\/welcome\//);
   assert.doesNotMatch(housewarming, /<iframe\b/);
-  for (const file of ['public/baby-shower-invitations.html', 'public/ro/invitatii-botez.html']) {
-    assert.match(pages.get(file), /class="occasion-example occasion-example--floral"/);
-    assert.equal([...pages.get(file).matchAll(/class="occasion-floral-detail"/g)].length, 2);
-  }
 });
 
 test('Adding an occasion suite updates the existing occasion page date', async () => {

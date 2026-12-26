@@ -18,7 +18,7 @@ import {
   readPublished,
   REGISTRY_LIMITS,
   removeRegistryLink,
-  resetInvite,
+  resetWording,
   updateRegistryLink,
 } from '../public/js/invite.js';
 import { passSummary } from '../public/js/reply-format.js';
@@ -70,8 +70,8 @@ test('the editor adds, changes and removes registry links, cuts each field and s
   assert.equal(state.d.registry.length, MAX_REGISTRY_LINKS);
   assert.equal(removeRegistryLink(state, 0), true);
   assert.equal(state.d.registry.length, MAX_REGISTRY_LINKS - 1);
-  resetInvite(state);
-  assert.equal(Object.hasOwn(state.d, 'registry'), false);
+  resetWording(state);
+  assert.equal(Object.hasOwn(state.d, 'registry'), true);
   const extra = makeInviteData(getTemplate('wedding'), { registry: Array(12).fill(shop) });
   assert.equal(extra.registry.length, MAX_REGISTRY_LINKS);
 });

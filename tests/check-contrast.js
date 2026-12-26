@@ -1,6 +1,6 @@
 // Fails when a template's text colors, or any accent swatch as rendered on it, drop below WCAG AA (4.5:1) on its card
-// background, when a core site text-on-surface token pair in css/styles.css drops below 4.5:1, or when a css/styles.css
-// rule pairing color and background tokens drops below 4.5:1.
+// background, when a core site text-on-surface pair drops below 4.5:1, or when a rule of the stylesheets that sets
+// both a color and a background drops below 4.5:1.
 // Run: pnpm exec node tests/check-contrast.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -23,7 +23,7 @@ for (const t of ctx.TEMPLATES) {
     const shown = [
       ['ink', t.colors.ink],
       ['accent', t.colors.accent],
-      ...ctx.ACCENTS.map((a) => [`${a.name} accent`, ctx.inviteColors(t, a.hex).accent]),
+      ...ctx.ACCENTS.map((a) => [`${a.name} accent`, ctx.accentOn(t, a.hex)]),
     ];
     const low = shown
       .map(([name, hex]) => [name, hex, ratio(hex, t.colors.bg)])
@@ -33,34 +33,33 @@ for (const t of ctx.TEMPLATES) {
   });
 }
 
-const css = readFileSync(new URL('../public/css/styles.css', import.meta.url), 'utf8');
+const css = ['site', 'studio', 'stationery', 'app']
+  .map((name) => readFileSync(new URL(`../public/css/${name}.css`, import.meta.url), 'utf8'))
+  .join('\n');
 const tokens = Object.fromEntries(
   [...css.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-f]{6});/gi)].map(([, name, hex]) => [name, hex]),
 );
 const resolveColor = (value) => {
   const token = value.match(/var\(--([a-z0-9-]+)\)/i)?.[1];
   if (token) return tokens[token] ?? null;
-  if (/^#fff(?:fff)?$/i.test(value.trim())) return '#ffffff';
+  if (/^(?:white|#fff(?:fff)?)$/i.test(value.trim())) return '#ffffff';
   return /^#[0-9a-f]{6}$/i.test(value.trim()) ? value.trim() : null;
 };
 
-test('core site text and surface token pairs reach 4.5:1 in css/styles.css', () => {
+test('core site text and surface pairs reach 4.5:1', () => {
   const pairs = [
-    ...['ink', 'muted', 'rose-deep'].flatMap((fg) =>
-      ['bg', 'surface', 'surface-2', 'sand', 'sage-soft', 'rose-soft'].map((bg) => [fg, bg]),
-    ),
-    ...['bg', 'surface', 'surface-2'].map((bg) => ['sage-deep', bg]),
-    ['sage-hover', 'sage-soft'],
-    ...['sage-deep', 'sage-hover', 'rose-deep', 'ink'].map((bg) => ['#ffffff', bg]),
+    ...['ink', 'muted', 'wine', 'deep'].flatMap((fg) => ['paper', 'rose', '#ffffff'].map((bg) => [fg, bg])),
+    ['#ffffff', 'wine'],
+    ['#ffffff', 'deep'],
   ];
   const low = pairs
-    .map(([fg, bg]) => ({ fg, bg, r: ratio(fg.startsWith('#') ? fg : tokens[fg], tokens[bg]) }))
+    .map(([fg, bg]) => ({ fg, bg, r: ratio(tokens[fg] ?? fg, tokens[bg] ?? bg) }))
     .filter(({ r }) => r < 4.5)
     .map(({ fg, bg, r }) => `${fg} on ${bg} at ${r.toFixed(2)}:1`);
   assert.deepEqual(low, []);
 });
 
-test('every css/styles.css rule pairing color and background tokens reaches 4.5:1', () => {
+test('every rule that sets a color and a background reaches 4.5:1', () => {
   const clean = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const low = [];
   for (const [, selector, body] of clean.matchAll(/([^{}]+)\{([^{}]+)\}/g)) {

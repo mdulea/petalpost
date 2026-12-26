@@ -40,7 +40,7 @@ README.md sections, by need:
 ## Gotchas
 
 - `scripts/server.js` matches Vercel: `vercel.json` headers; clean URLs off so `/editor.html` loads without redirect; serves `public/`; `/` -> `public/index.html`, `/ro/` -> `public/ro/index.html`; dir listings off; `/api/*`, `/e/{id}`, `/ro/e/{id}` -> PGlite, never Neon; `check-site.js` checks it
-- inline scripts blocked by CSP -> page scripts in files; inline `style` attributes allowed for `renderInvite`
+- inline scripts blocked by CSP -> page scripts in files; inline `style` attributes allowed for the envelope colors of `renderEnvelope`
 - package store: `.pnpm-store/` inside repo
 - `public/js/analytics.js` == classic script; ESLint `sourceType: 'script'`
 - new page-level global from classic script -> declare in `types/globals.d.ts` + ESLint globals

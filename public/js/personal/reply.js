@@ -1,6 +1,9 @@
 // A personal-link reply stays on the same page for save, edit and withdrawal. Uses the unified reply-fields module
 // and locks on mid-session deadline closing through the explicit page.onDeadlineClosed / page.closeDeadline seam.
-// renderReply returns the reply form followed by the confirmation pass panel of the saved reply.
+// renderReply returns the reply form, the confirmation that takes its place after a save, and the confirmation pass
+// panel of the saved reply.
+import { openPanel } from '../editor-shared.js';
+import { icon } from '../glyphs.js';
 import { menuLabels, questionLabels, subEventLabels } from '../invite.js';
 import { createPass } from '../pass.js';
 import { createReplyFields } from '../reply-fields.js';
@@ -11,15 +14,14 @@ export function renderReply(
   { client, eventId, credential, copy, guestCopy, lang, unavailable, onDeadlineClosed, closeDeadline },
 ) {
   const form = document.createElement('form');
-  form.className = 'panel rsvp';
+  form.className = 'reply';
   form.id = 'personalReply';
   form.autocomplete = 'off';
   form.noValidate = true;
 
-  const heading = document.createElement('h2');
+  const heading = document.createElement('h3');
   heading.textContent = copy.heading;
   const fields = document.createElement('fieldset');
-  fields.className = 'field';
   const replyFields = createReplyFields({
     lang,
     limit: PARTY_LIMITS.seats,
@@ -36,17 +38,16 @@ export function renderReply(
       no: copy.no,
       seats: copy.seats,
       note: copy.note,
-      noteHint: copy.noteHint,
     },
   });
   const actions = document.createElement('div');
   actions.className = 'reply-actions';
   const submit = document.createElement('button');
-  submit.className = 'btn btn-primary';
+  submit.className = 'btn';
   submit.type = 'submit';
   submit.textContent = copy.send;
   const withdraw = document.createElement('button');
-  withdraw.className = 'btn btn-rose btn-small';
+  withdraw.className = 'textLink danger';
   withdraw.type = 'button';
   withdraw.hidden = true;
   withdraw.textContent = copy.withdraw;
@@ -58,9 +59,28 @@ export function renderReply(
   status.className = 'status';
   status.setAttribute('role', 'status');
   form.append(heading, fields, status);
+  // The confirmation takes the form's place after each save, and its button brings the form back.
+  const done = document.createElement('div');
+  done.className = 'replyDone';
+  done.id = 'personalDone';
+  done.tabIndex = -1;
+  done.hidden = true;
+  done.innerHTML = `${icon('check', 28)}<h3 class="outcome"></h3><p></p>`;
+  done.querySelector('h3').textContent = copy.thanks;
+  done.querySelector('p').textContent = copy.saved;
+  const change = document.createElement('button');
+  change.className = 'textLink';
+  change.type = 'button';
+  change.textContent = copy.changeReply;
+  change.addEventListener('click', () => {
+    done.hidden = true;
+    form.hidden = false;
+    heading.focus({ preventScroll: true });
+  });
+  heading.tabIndex = -1;
+  done.append(change);
   // The pass sits after the form, so a guest downloads it after the deadline locks the form.
   const pass = createPass(lang);
-  pass.element.classList.add('panel');
   replyFields.bind(form);
 
   const cred = { ...credential, version: undefined };
@@ -71,6 +91,7 @@ export function renderReply(
     fields.disabled = true;
     submit.hidden = true;
     withdraw.hidden = true;
+    change.hidden = true;
     if (message) status.textContent = message;
   }
 
@@ -120,6 +141,10 @@ export function renderReply(
       showPass(reply);
     }
     finish(result, first ? guestCopy.replySent : guestCopy.replyUpdated);
+    if (result.ok) {
+      form.hidden = true;
+      openPanel(done);
+    }
   });
 
   withdraw.addEventListener('click', async () => {
@@ -135,6 +160,6 @@ export function renderReply(
   onDeadlineClosed(lockClosed);
   if (!party.reply) status.textContent = copy.noReply;
   const page = document.createDocumentFragment();
-  page.append(form, pass.element);
+  page.append(form, done, pass.element);
   return page;
 }

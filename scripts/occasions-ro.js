@@ -11,7 +11,7 @@ export const OCCASIONS_RO = {
     heading: 'Invitații de nuntă',
     description:
       'Modele ilustrate de invitații de nuntă online, de la flori și arcade de ceremonie până la seri de gală în catifea. Trimite linkul pe WhatsApp și urmărește confirmările.',
-    lead: 'Flori de grădină, arcade de ceremonie, tort cu etaje, măslin cu teracotă și seri de gală în catifea. Adaugă numele voastre și detaliile ceremoniei, apoi alege fonturile și culorile.',
+    lead: 'Flori de grădină, arcade de ceremonie, tort cu etaje, măslin cu teracotă și seri de gală în catifea. Adaugă numele voastre și detaliile ceremoniei, apoi alege plicul și sigiliul.',
     sections: [
       {
         heading: 'Ce conține o invitație de nuntă',

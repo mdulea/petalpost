@@ -6,90 +6,50 @@
     <meta name="robots" content="noindex" />
     <title>Petalpost | Social preview card</title>
     <link rel="stylesheet" href="../css/fonts.css" />
-    <link rel="stylesheet" href="../css/styles.css" />
-    <script src="../vendor/html-to-image.js" defer></script>
+    <link rel="stylesheet" href="../css/site.css" />
+    <link rel="stylesheet" href="../css/stationery.css" />
     <style>
-      body {
-        margin: 0;
-      }
       #card {
         width: 1200px;
         height: 630px;
-        box-sizing: border-box;
-        display: grid;
-        grid-template-columns: 1fr 560px;
-        align-items: center;
-        gap: 24px;
-        padding: 0 64px 0 80px;
-        background: var(--bg);
-        overflow: hidden;
+        min-height: 0;
       }
-      #card .brand {
-        font-size: 30px;
-      }
-      #card .brand-mark {
-        width: 52px;
-        height: 52px;
+      #card .copy {
+        position: absolute;
+        left: 72px;
+        top: 50%;
+        width: 560px;
+        transform: translateY(-50%);
       }
       #card h1 {
-        font-size: 104px;
-        margin: 28px 0 24px;
-        line-height: 0.98;
+        margin: 40px 0 24px;
+        font-size: 76px;
       }
-      #card h1 em {
-        font-style: normal;
-        color: var(--sage-deep);
-      }
-      #card .lead {
-        font-size: 26px;
-        color: var(--muted);
+      #card .copy p {
+        max-width: 420px;
         margin: 0;
-        max-width: 480px;
+        font-size: 24px;
       }
-      #card .stage {
-        position: relative;
-        height: 520px;
-      }
-      #card .fan .invite-wrap {
+      #card .suite {
         position: absolute;
-        width: 42%;
-        left: 29%;
-        top: 12%;
-        filter: drop-shadow(0 18px 24px rgba(92, 64, 44, 0.22));
-      }
-      #card .fan .invite-wrap:nth-child(1) {
-        transform: translate(-58%, 6%) rotate(-10deg);
-      }
-      #card .fan .invite-wrap:nth-child(2) {
-        z-index: 2;
-        transform: translateY(-2%);
-      }
-      #card .fan .invite-wrap:nth-child(3) {
-        transform: translate(58%, 6%) rotate(10deg);
-      }
-      #save {
-        margin: 24px;
+        left: 770px;
+        top: 50%;
+        width: 320px;
+        transform: translateY(-50%);
       }
     </style>
   </head>
   <body>
-    <!-- Open this page from a local static server, then click the button to save og-image.png at the repository root. -->
-    <div id="card">
-      <div>
-        <span class="brand">
-          <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
-            <rect x="4" y="10" width="32" height="22" rx="4" fill="#F9E6E2" stroke="#A9524C" stroke-width="2" />
-            <path d="M5 12l15 11 15-11" fill="none" stroke="#A9524C" stroke-width="2" stroke-linejoin="round" />
-            <path d="M20 19c-1.6-2.4-5-1.4-5 1.2 0 2.4 5 5.3 5 5.3s5-2.9 5-5.3c0-2.6-3.4-3.6-5-1.2z" fill="#7C9A74" />
-          </svg>
-          Petalpost
-        </span>
-        <h1>Your day,<br /><em>your</em> invite.</h1>
-        <p class="lead">Hand-drawn invitations you make in a minute and share with a link.</p>
+    <!-- pnpm previews opens this page and saves #card as public/og-image.jpg, and with ?lang=ro as
+         public/ro/og-image.jpg. -->
+    <section class="hero" id="card">
+      <div class="copy">
+        <span class="brand"><img alt="" src="../art/mark.svg" width="43" height="43" />Petalpost</span>
+        <h1>An invitation<br /><em>worth keeping.</em></h1>
+        <p>Design it for free, send a link and see who is coming.</p>
       </div>
-      <div class="stage"><div class="fan" id="fan"></div></div>
-    </div>
-    <button class="btn btn-primary" id="save" type="button">Save og-image.png</button>
+      <span id="art" style="display: contents"></span>
+    </section>
 
     <script type="module" src="og-card.js"></script>
   </body>

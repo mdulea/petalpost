@@ -5,7 +5,7 @@ This README tells developers how to install, run, test, deploy and contribute to
 
 ## Overview
 
-A visitor chooses a template on its preview page, then adds names, a date and an address and picks the fonts and colors.
+A visitor chooses a template on its preview page, then adds names, a date and an address and picks the accent color, the envelope and the wax seal.
 The editor then downloads the invitation as a PNG or publishes it to collect replies.
 Guests reply from the invitation link, and the host sees the replies and totals on the tracker, which the host's account opens.
 The pages are static HTML, CSS and JavaScript.
@@ -51,14 +51,14 @@ Opening the HTML files directly does not work, because browsers refuse ES module
 
 With `pnpm dev` running:
 
-1. Open `http://localhost:3000/templates.html`, choose a template and click "Customize this template" on its preview page.
-2. In the editor's Design step, write the card text, pick the font, size and color of each text block and pick an accent color. Click "Continue" and add the date, the time, the venue, the address and any registry links in the Details step. In the RSVP step, add sub-events, menu options and questions for the guests, and check the guest preview of the reply form.
+1. Open `http://localhost:3000/templates.html`, choose a template and click "Personalize this design" on its preview page.
+2. The editor has the tabs Text, Design, Details, RSVP and Envelope, and the preview follows every change. Write the card text in Text, pick the design and an accent color in Design, and add the date, the time, the venue, the address and any registry links in Details. In RSVP, choose whether to collect replies, set a deadline, and add sub-events, menu options and questions. Dress the envelope, its liner and its seal in Envelope.
 3. Click "Download PNG" to save the invitation as an image.
-4. Open the Review step and click "Publish", sign up or sign in when the editor asks, and confirm the email address through the link in the capture outbox. Back in the editor with the same draft, open the Review step and click "Publish" again to store the invitation and get an invitation link.
+4. Click "Share", then "Publish", sign up or sign in when the editor asks, and confirm the email address through the link in the capture outbox. Back in the editor with the same draft, click "Share" and "Publish" again to store the invitation and get an invitation link.
 5. Open the invitation link in another browser and send a reply.
 6. Click "Open the tracker", or open the invitation from "My invitations" in the account menu, to see the replies and totals, or to delete the invitation.
 
-Publishing stores the text, the template, the accent color, the text style and the envelope style on the server.
+Publishing stores the text, the template, the accent color and the envelope style on the server.
 "Guest view" opens a share link that carries the same fields after the `#`. Share links sent before the editor dropped "Copy share link" still open.
 A signed-out host's editor keeps the draft and the published invitation's id and link key in the browser's local storage, so a reload restores them.
 The link key is the secret that the party links derive from. It opens nothing.
@@ -88,15 +88,18 @@ A host can:
 - create an account with an email address and a password of at least 10 characters that is not one of the 10,000 most common passwords, confirm the address through a link that works once for 1 hour, ask for a new link, stay signed in for 30 days and sign out;
 - reset a forgotten password through an emailed link that works once for 1 hour, and that signs the account out on every device;
 - change the email address after confirming the new one. Account settings also lets hosts change their password, sign out everywhere, export account data as JSON, or delete the account. The export includes drafts, owned invitations, parties, replies and wishes. It lists co-hosted invitations separately;
-- choose a template from its preview page, add names, a date, a time, a venue, an address and a note, pick one of six accent colors, and give each text block one of four fonts, one of five sizes and the template's ink or accent color;
-- pick the envelope color, the liner pattern, the seal color and the seal emblem in the Envelope step, and see the envelope open or sealed. The emblem is a leaf, a flower, a laurel, rings, a heart, a star or initials of up to 3 characters that the host types. Each template has its own default for the color, the liner, the seal color and the emblem;
-- on a desktop, edit in the studio: pick a text block on the card or in the text blocks list, undo and redo changes, and zoom the preview;
-- see the directions link that guests get for the address, and review the invitation in a desktop and a phone preview before publishing;
-- add up to 10 registry links in the Details step, each with a title, an https address and an optional note of up to 140 characters. Publishing stops at an address that does not start with https://. Guests see no amounts, progress bars or payments;
-- add up to 8 sub-events, such as the civil ceremony, the church and the party, each with a name, a date, a time and a venue, and change, reorder and remove them in the editor's RSVP step;
-- add up to 6 menu options, such as standard, vegetarian and child, each with a name of up to 40 characters, and rename and remove them in the RSVP step;
-- add up to 3 questions of their own, such as a song request, each of up to 100 characters, and change and remove them in the RSVP step. The RSVP step shows a guest preview of the reply form that follows each change. Petalpost offers no ready-made dietary question, as [decision 0005](docs/decisions/0005-custom-questions-and-no-dietary-question.md) records;
-- download the invitation as a PNG without an account;
+- choose a template from its preview page, add names, a date, a time, a venue, an address and a note, and pick one of six accent colors. The template sets the fonts;
+- keep favorite designs in the browser's local storage, without an account, and see them alone in the gallery;
+- pick the envelope color, the liner pattern, the seal color and the seal emblem in the editor's Envelope tab, and see the envelope open or sealed. The emblem is a leaf, a flower, a laurel, rings, a heart, a star or initials of up to 3 characters that the host types. Each template has its own default for the color, the liner, the seal color and the emblem;
+- pick a text block on the card to edit it, undo and redo changes, see the card at full size, and return the text to the template's sample wording;
+- see the directions link that guests get for the address, and open a guest preview, with the envelope opening and the reply form, before publishing;
+- add up to 10 registry links in the Details tab, each with a title, an https address and an optional note of up to 140 characters. Publishing stops at an address that does not start with https://. Guests see no amounts, progress bars or payments;
+- add up to 8 sub-events, such as the civil ceremony, the church and the party, each with a name, a date, a time and a venue, and change, reorder and remove them in the editor's RSVP tab;
+- add up to 6 menu options, such as standard, vegetarian and child, each with a name of up to 40 characters, and rename and remove them in the RSVP tab;
+- add up to 3 questions of their own, such as a song request, each of up to 100 characters, and change and remove them in the RSVP tab. The guest preview shows the reply form with them. Petalpost offers no ready-made dietary question, as [decision 0005](docs/decisions/0005-custom-questions-and-no-dietary-question.md) records;
+- download the invitation as a PNG without an account, or as one HTML file that plays the envelope opening without a connection. The HTML file takes no replies;
+- turn off replies for an invitation. Its guest page then has no reply form;
+- duplicate an invitation or a draft from My invitations as a new draft;
 - publish the invitation and get an invitation link. A signed-out host goes to the sign-in page, and an unconfirmed one to the confirmation page, and both return to the same draft in the editor;
 - keep invitation drafts in the account while signed in. Every change in the editor saves to the account without a save button. The Drafts tab of My invitations lists the drafts, opens each one in the editor in any browser and deletes them. A draft started while signed out moves to the account at sign-in. A change to a published invitation stays in a draft until the host publishes it;
 - choose the open mode or the guest-list mode on the first publish. The open mode is the default, and any guest with the invitation link replies in it. In the guest-list mode, the invitation link shows the invitation without a reply form, and the tracker shows the guest list;
@@ -105,7 +108,7 @@ A host can:
 - import parties from a dropped or chosen CSV file. The browser reads the file, and nothing reaches the server until the host confirms. The host picks the name, seats and language columns and sees each row before the import, with an error for each bad row, which the import skips;
 - add a party with a name, default seats and language, share its personal link message by copying it or opening WhatsApp, and preview the party's page without recording an opened time. The host can revoke the link or generate a new one without changing the party's reply. The tracker shows each party's status, when its personal link was first and last opened, its reply, note and any seats over its default. The host can edit each party's reply seats, or with sub-events the answer and seats of each sub-event through the reply form. With menu options, the host edits the meal counts in the same place as the seats. With sub-events, every party is invited to all of them by default, and the host picks the sub-events of one party in its row or of every party that the search and the filters show at once;
 - use the tracker to see how many parties have yet to reply and open a WhatsApp reminder for each party with an active personal link. Each reminder uses the party's language and includes its personal link. The tracker marks which reminders the host opened in the current tab session;
-- set, change and clear an optional RSVP deadline in the tracker, checked in Europe/Bucharest time, and edit a party's reply in the tracker even after the deadline;
+- set, change and clear an optional RSVP deadline in the editor or the tracker, in the open and the guest-list mode, checked in Europe/Bucharest time, and edit a party's reply in the tracker even after the deadline;
 - see in the tracker of a guest-list invitation the time left before the RSVP deadline and before the guest list is deleted. In the last 7 days before the deadline, the tracker adds how many parties have not replied. In the last 3 days before the deletion, it asks the host to download the guest-list CSV;
 - create, rename, resize and remove tables in the guest-list tracker. The host can move a party to a table with a picker or, on a desktop, by dragging the party onto the table, and see filled and free seats from accepting replies. The host can print the seating plan with each table and its parties. Removing a table clears its parties' assignments. The host can publish and unpublish the seating plan;
 - write, change or remove one update of up to 500 characters for a guest-list invitation, such as "The party starts at 19:00". Every personal link and view link shows it at the top. The tracker lists one WhatsApp message per party with the update and the party's personal link, in the party's language;
@@ -135,7 +138,7 @@ A guest can:
 - leave a wish of up to 280 characters without replying. Each browser can send three wishes per invitation. An IP address can send 20 wishes per day;
 - reply with a name of up to 80 characters, whether the party attends, a party size of up to 10 and an optional note of up to 300 characters for the host. With sub-events, the guest answers yes or no with a party size for each sub-event in place of the single answer, and the reply's party size is the largest of them. With menu options, a guest who attends gives the number of people for each menu option, and the numbers add up to the reply's party size. A guest who declines gives none. With the host's questions, the guest may answer each one with up to 100 characters, whether or not the party attends. Without a personal link, one IP address can send 20 new replies to one invitation per day;
 - download a confirmation pass after replying through the invitation link or a personal link: a PNG image with the event, the guest's name, each sub-event's answer or else the attendance, the seats and the menu counts. The browser makes it, and it has no QR code;
-- view, change or withdraw an open-mode reply through its reply edit link;
+- view, change or withdraw an open-mode reply through its reply edit link until the RSVP deadline passes;
 - open a personal link to see the party's greeting and reply on its behalf with up to 20 seats. The guest can view, change or withdraw the reply through the same link until the RSVP deadline passes, and sees the time left before it. After it passes, the personal link shows the reply read-only. While the host's seating plan is published, the personal link also shows the party's table. With sub-events, the personal link and the view link show only the sub-events the host invited the party to, and the guest answers only those;
 - share a view link from the personal link. The view link shows the party's greeting and invitation and keeps the reply private;
 - see the host's latest update at the top of the personal link and the view link.
@@ -152,9 +155,10 @@ A guest cannot see other guests' replies or the totals.
   - `invitation-wording.html` and `when-to-send-invitations.html` are the guides, and `sign-up.html`, `sign-in.html`, `verify-email.html`, `reset-password.html` and `account-settings.html` are the account pages, and `my-invitations.html` lists the account's drafts and invitations. `help.html` is the Help page with its searchable questions and the contact address, and `invitation-ended.html` is the ended page, which the server sends with status 410 for every link of an ended invitation. `about.html`, `privacy.html`, `terms.html` and `404.html` are the remaining pages.
   - `ro/` holds the Romanian site: `ro/index.html`, `ro/editor.html`, `ro/manage.html`, the template feed `ro/modele.html`, the template preview `ro/model.html`, the Romanian occasion pages, the hand-written guides `ro/text-invitatii.html`, `ro/cand-sa-trimiti-invitatiile.html` and `ro/invitatii-digitale-sau-tiparite.html`, which is the only guide without an English pair, the account pages `ro/creare-cont.html`, `ro/autentificare.html`, `ro/confirmare-email.html`, `ro/resetare-parola.html` and `ro/setari-cont.html`, `ro/invitatiile-mele.html`, the Help page `ro/ajutor.html`, the ended page `ro/invitatie-incheiata.html`, and `ro/despre.html`, `ro/confidentialitate.html` and `ro/termeni.html`.
   - `js/` holds the page scripts:
-    - `templates.js` is the template catalog, the text blocks and style choices of the Design step, and the `renderInvite` renderer.
-    - `envelope.js` holds the envelope style choices, each template's default envelope style and the envelope and seal SVG. It has no DOM access, so the Node checks import it.
-    - `invite.js` handles invite records with their text style, envelope style and registry links, share links, the storage policy, update and party sub-event validation, the calendar entries with their Google Calendar and Outlook links, and the calendar file. It has no DOM access, so the Node checks import it.
+    - `templates.js` is the template catalog with the accent colors and the date formats, and `templates-ro.js` its Romanian copy. Each template's artwork is `art/<id>.webp`.
+    - `card-layout.js` places and scales the text of a card, without DOM access, so the Node checks import it. `card.js` paints the artwork and that text on a canvas for every preview and the PNG. It runs only in the browser.
+    - `envelope.js` holds the envelope style choices, each template's default envelope style and the markup of the envelope, its seal and the suite of envelope and card. It has no DOM access, so the Node checks import it.
+    - `invite.js` handles invite records with their envelope style and registry links, share links, the storage policy, update and party sub-event validation, the calendar entries with their Google Calendar and Outlook links, and the calendar file. It has no DOM access, so the Node checks import it.
     - `rsvp.js` validates replies, builds and reads private links, and provides base64url helpers. It has no DOM access, so the server and the Node checks import it.
     - `api-client.js` is the browser HTTP client and anonymous action counter, with a `410` ended-invitation hook. It has no DOM access, so the Node checks import it.
     - `csv.js` builds the replies CSV file of the management page. It has no DOM access, so the Node checks import it.
@@ -163,20 +167,21 @@ A guest cannot see other guests' replies or the totals.
     - `pass.js` shows the confirmation pass under a saved reply and downloads it as a PNG through html-to-image. It runs only in the browser.
     - `reply-fields.js` builds the unified reply form fields shared by the open-mode, personal-link and tracker host reply forms, including sub-event answers, menu meal counts, custom question answers, validation, counters and tab sanitization. It runs only in the browser.
     - `publish-recovery.js` and `guest-route.js` hold the DOM-free host publish recovery and five-way guest-view route transitions.
-    - `mount.js` puts rendered invites into the page and fits their text. It runs only in the browser.
+    - `gallery.js` wires every template card: the sample opening, the favorites of `favorites.js` and the filters. `dialog.js` opens the site's dialogs and shows its notices, and `session.js` remembers the signed-in state and the page to return to.
+    - `guest-markup.js` builds the guest page, which `guest-view.js` shows for a published invitation and `guest-preview.js` for the preview of the host. `keepsake.js` builds the animated HTML download.
     - `motion.js` holds the motion rules: Web Animations API only, a new animation cancels the running one, and nothing animates under reduced motion. It runs only in the browser.
-    - `opening.js` seals the invitation card of a published invitation's guest page in its envelope on a full-screen opening and plays the opening: the seal glows and breaks, the flap unfolds, and the card slides out and scales up. A tap then closes the screen and moves to the reply form. Occasion pages open their sample card in place. Reduced motion shows the card without the envelope. It runs only in the browser.
-    - `editor.js` dispatches `editor.html` and `ro/editor.html` to `host-editor.js` or `guest-view.js` so guest visits skip host setup. `host-editor.js` runs the editor in the steps Design, Details, RSVP, Envelope and Review, and the live preview follows every control; `manage.js` and `landing.js` are the entry modules of the tracker and the landing page, `feed.js` is the entry module of the template feed, and `template-preview.js` of the template preview. `spring.js` holds the DOM-free spring easing, and `site-header.js`, which every page loads from its generated header, shrinks the sticky header on scroll.
+    - `opening.js` plays the envelope opening of the guest page and the samples: the flap lifts, and the card rises out of the envelope. A button skips it, and reduced motion shows the card at once. It runs only in the browser.
+    - `editor.js` dispatches `editor.html` and `ro/editor.html` to `host-editor.js` or `guest-view.js` so guest visits skip host setup. `host-editor.js` runs the editor in the tabs Text, Design, Details, RSVP and Envelope and the Share panel, and the live preview follows every control; `manage.js` and `landing.js` are the entry modules of the tracker and the landing page, `feed.js` is the entry module of the template feed, and `template-preview.js` of the template preview. `spring.js` holds the DOM-free spring easing, and `site-header.js`, which every page loads from its generated header, shrinks the sticky header on scroll.
     - `tracker/` holds the DOM-free `coordinator.js` and `batch-parties.js` modules alongside one module for each section of the tracker, and `guest-import.js`, the CSV import of the Guests tab. `public/js/tracker/sections.js` lists them with the modes that show each one. A new section adds its module, one entry in that list and its `<section>` element in `manage.html` and `ro/manage.html`, and `check-site.js` fails when the list and the pages disagree. `page.js` is the entry module of the occasion pages and the About page. `guide.js` adds "Copy wording to editor" to it for the guides, and `help.js` adds the question accordions and the search of `help-search.js`, which has no DOM access, for the Help page.
     - `drafts.js` keeps the editor's draft in the browser's local storage for a signed-out host and in the account for a signed-in one, and moves the browser's drafts to the account at sign-in. It has no DOM access, so the Node checks import it.
     - `account.js` is the entry module of the account pages, and `my-invitations.js` of My invitations. `site-header.js` shows the account menu in place of the Sign in link to a signed-in host, stores the page that sign-in and email confirmation return to, and opens the language sheet from the language chip.
     - `icons.js` injects the inline SVG sprite.
     - `analytics.js` is a classic script that sets up the Vercel Web Analytics queue.
-  - `css/` holds the styles, and `fonts/` holds the self-hosted fonts.
-  - `vendor/html-to-image.js` is html-to-image 1.11.11, the library that renders the PNG. Its license is in `THIRD_PARTY_NOTICES.txt`.
+  - `css/` holds the styles: `fonts.css`, `site.css` for the site shell and galleries, `studio.css` for the editor, `stationery.css` for the envelopes and the guest page, and `app.css` for the tracker, the account pages and the content pages. Pages load them in that order. `fonts/` holds the self-hosted fonts, and `art/` the artwork of the templates and the tabletops.
+  - `vendor/html-to-image.js` is html-to-image 1.11.11, the library that renders the confirmation pass. Its license is in `THIRD_PARTY_NOTICES.txt`.
   - `sitemap.xml` lists the indexed pages. `pnpm pages` generates it; do not edit it by hand.
-  - `previews/` holds one link preview image per template. `pnpm previews` generates them.
-  - `og-image.png`, `ro/og-image.png`, `favicon.svg` and `robots.txt` are the remaining site files.
+  - `previews/` holds one link preview image per template, and `og-image.jpg` and `ro/og-image.jpg` are the link previews of the site. `pnpm previews` generates them.
+  - `favicon.svg` and `robots.txt` are the remaining site files.
 - `types/globals.d.ts` declares the types of the `htmlToImage` and analytics globals for the type check.
 - `api/index.js` is the Vercel Function for `/api/`, `/e/{id}` and `/ro/e/{id}` paths. Vercel requires it in `api/`.
 - `server/` holds the server code. `server/api.js` matches each `/api/` request to a route and turns refusals into error responses. `server/invitations.js` owns published invitation lookup, ended-invitation checks, the one host access check of every tracker and management route, republish merging and settings updates, and `server/parties.js` owns guest-list party lookup, link secret verification, reply hydration and lockstep version updates. `server/routes/` holds the HTTP route modules, `server/routes/index.js` lists them, and `server/routes/shared.js` holds request helpers. `server/accounts.js` owns sessions and the session cookie, `server/passwords.js` holds the password rules and Argon2id hashing with `server/common-passwords.txt`, the unmodified `10k-most-common.txt` of SecLists, whose MIT license is in `public/THIRD_PARTY_NOTICES.txt`, and `server/mail.js` holds the account emails, the Brevo sender and the capture outbox. `server/event-page.js` serves the published invitations, `server/postgres.js` connects to Postgres, and `server/migrate.js` applies the SQL files in `server/migrations/`.
@@ -185,8 +190,7 @@ A guest cannot see other guests' replies or the totals.
   - `browser-port.js` picks the port that the browser tests run the server on.
   - `build.js` copies `public/` into `dist/`, which Vercel serves.
   - `pages.js` generates the HTML that search engines must read without running JavaScript: the English and Romanian occasion pages, the hreflang links, the JSON-LD structured data on the home, occasion and guide pages, the occasions directory, the occasion links, the template feed filters and cards, the outline of each guide from its `<h2 id>` headings, every page header with its language sheet and footer, and `sitemap.xml`. It fills the regions between `<!-- generated:NAME -->` markers. `lastmod.json` keeps each indexed page's sitemap date with a fingerprint of its content. `occasions.js` holds the English occasion copy, `occasions-ro.js` holds the Romanian occasion copy, and `occasion-art.js` holds the botanical artwork and the copy of the occasions directory cards.
-  - `og-card.html` and `og-card.js` generate `og-image.png`.
-  - `previews.js` writes the link preview image of each template through `preview-card.html` and `preview-card.js`.
+  - `previews.js` writes the link preview images of the site through `og-card.html` and `og-card.js`, and of each template through `preview-card.html` and `preview-card.js`.
   - `worktree.js` creates, lists and removes the worktrees that [Workflow](#workflow) describes.
   - `shot.js` writes a PNG of a page, including a locally published sample.
 - `tests/` holds the checks that `pnpm check` runs:
@@ -209,7 +213,7 @@ A guest cannot see other guests' replies or the totals.
 | One check file      | `pnpm exec node tests/check-invite.js`                             |
 | Filtered check file | `pnpm exec node --test-name-pattern="sitemap" tests/check-site.js` |
 | Check names         | `pnpm exec node --test --test-reporter=spec tests/check-site.js`   |
-| One browser test    | `pnpm test:browser tests/home.spec.js -g "hero fan"`               |
+| One browser test    | `pnpm test:browser tests/home.spec.js -g "hero"`                   |
 | Lint                | `pnpm lint`                                                        |
 | Format and fix      | `pnpm fix`                                                         |
 | Format check        | `pnpm format:check`                                                |
@@ -288,7 +292,7 @@ A new feature adds its own group under `en` and under `ro`, with the same keys i
 2. For a Romanian occasion, add the category to `RO_CATEGORIES` in `public/js/templates.js` at its place in the Romanian order. The English order follows the order of each category's first template in `TEMPLATES`.
 3. Add the category's label to `CATEGORY_LABELS` in `public/js/i18n.js` for each language that shows it.
 4. Add a route to `ROUTE_PAIRS` in `public/js/i18n.js` with a `key`, the page file for each language, `null` for a language without the occasion, and `indexed: true`.
-5. Add the page copy to `scripts/occasions.js`, `scripts/occasions-ro.js` or both, keyed by the category: `file`, `heading`, `description`, `lead` and `sections`. The heading is plain text without `<` or `&`. A Romanian description holds one of the Romanian search phrases from `check-site.js`. Choose its suite in `scripts/occasion-suites.js`. Add its directory card heading, tag and line to `DIRECTORY_COPY` and its colors to `PALETTES` in `scripts/occasion-art.js`.
+5. Add the page copy to `scripts/occasions.js`, `scripts/occasions-ro.js` or both, keyed by the category: `file`, `heading`, `description`, `lead` and `sections`. The heading is plain text without `<` or `&`. A Romanian description holds one of the Romanian search phrases from `check-site.js`. Choose its suite in `scripts/occasion-suites.js`. Add its directory card heading and line to `DIRECTORY_COPY` in `scripts/occasion-directory.js`.
 6. Run `pnpm pages`. It writes the occasion page, and the occasions directory card, occasion links, headers, footers, galleries, structured data and sitemap entries of the other pages.
 7. Update the tests that name occasions: the category order check in `check-invite.js` for a Romanian occasion, the card list in `check-occasion-suites.js`, and in `browser.spec.js` the list of pages that load their icons. Add the page to a page list in `layout.spec.js`.
 
@@ -296,15 +300,14 @@ A new feature adds its own group under `en` and under `ro`, with the same keys i
 
 ### Add a template
 
-1. Add an entry to `TEMPLATES` in `public/js/templates.js` with `id`, `name`, `category`, `style`, `color`, `tagline`, `frame`, `titleFont`, `colors`, `defaults` and `art`. `style` is a value of `TEMPLATE_STYLES` and `color` a value of `TEMPLATE_COLORS`, which the template feed filters by. A new style or color also needs its labels in `STYLE_LABELS` and `COLOR_LABELS` in `public/js/i18n.js`, and a new color needs its swatch rule in `public/css/styles.css`. Published invitations store the id, so never change it after release. Sample text that `defaults` leaves out comes from the category's first template.
+1. Add an entry to `TEMPLATES` in `public/js/templates.js` with `id`, `name`, `category`, `style`, `color`, `tagline`, `typeface`, `bounds`, `colors` and `defaults`, and its artwork without text at `public/art/<id>.webp`, 800 by 1200. The comment above `TEMPLATES` explains `typeface`, `bounds` and `colors.bg`. `style` is a value of `TEMPLATE_STYLES` and `color` a value of `TEMPLATE_COLORS`, which the template feed filters by. A new style or color also needs its labels in `STYLE_LABELS` and `COLOR_LABELS` in `public/js/i18n.js`, and a new color its entries in `public/js/envelope.js`. Published invitations store the id, so never change it after release. Sample text that `defaults` leaves out comes from the category's first template.
 2. For a template in one language only, set `locales`, such as `locales: ['ro']`, and write `name`, `tagline` and `defaults` in that language.
 3. For a template in both languages, add its Romanian `name`, `tagline` and `defaults` to `RO_TEMPLATE_COPY` in `public/js/templates-ro.js`, keyed by the id.
-4. For a new `frame` or `titleFont` value, add the `.frame-<frame>` or `.font-<titleFont>` rule to `public/css/styles.css`.
-5. Run `pnpm pages`. It writes the template into the gallery of the occasion page and into the template feed.
-6. Run `pnpm previews`. It writes the template's link preview image into `public/previews/`.
-7. Update the tests that count templates: for a Moț template, the id list in `check-invite.js` and the Moț preview and gallery tests in `browser.spec.js`.
+4. Run `pnpm pages`. It writes the template into the gallery of the occasion page and into the template feed.
+5. Run `pnpm previews`. It writes the template's link preview image into `public/previews/`.
+6. Update the tests that count templates: for a Moț template, the id list in `check-invite.js` and the Moț preview and gallery tests in `browser.spec.js`.
 
-`check-contrast.js` fails when the template's colors or an accent swatch on its background drop below 4.5:1, `check-invite.js` fails when a template in both languages has no Romanian copy, `check-template-feed.js` fails when its style or color is unknown, and `check-site.js` fails when a frame or font has no CSS rule or the template has no link preview image.
+`check-contrast.js` fails when the template's colors or an accent swatch on its background drop below 4.5:1, `check-invite.js` fails when a template in both languages has no Romanian copy, `check-template-feed.js` fails when its style or color is unknown, and `check-site.js` fails when the template has no artwork, a title face that `card-layout.js` does not know or no link preview image.
 
 ### Add an API route
 
@@ -432,19 +435,13 @@ Google Search Console verifies `petalpost.ro` as a Domain property through a `go
 
 Production is `https://www.petalpost.ro`. In the Vercel project's Domains settings, `www.petalpost.ro` is the primary domain, and `petalpost.ro` and `petalpost-beryl.vercel.app` redirect to it, so Google sees one origin.
 
-`og-image.png` is the 1200 by 630 link preview.
-To regenerate it:
-
-1. Run `pnpm dev`.
-2. Open `http://localhost:3000/scripts/og-card.html`.
-3. Click "Save og-image.png".
-4. Move the downloaded file to `public/` and commit it.
+`og-image.jpg` and `ro/og-image.jpg` are the 1200 by 630 link previews of the site.
 
 A published invitation's link preview names its template's image in `public/previews/` instead.
-Each image is a 1200 by 630 JPEG of the template's art on its background color with the Petalpost wordmark.
+Each image is a 1200 by 630 JPEG of the template's blank card in front of its envelope with the Petalpost wordmark.
 It has no other text, so English and Romanian invitations share it.
 After you change a template's art or add a template, run `pnpm previews` and commit the images.
-The command renders every template in Chromium and overwrites its image.
+The command renders the site cards and every template in Chromium and overwrites the images.
 `check-site.js` fails when a template has no image or an image is 300 KB or larger, because WhatsApp drops larger preview images.
 
 ## Workflow

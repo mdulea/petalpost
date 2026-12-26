@@ -21,7 +21,7 @@ import {
   questionLabels,
   readPublished,
   removeQuestion,
-  resetInvite,
+  resetWording,
   updateQuestion,
 } from '../public/js/invite.js';
 import { questionLines } from '../public/js/reply-format.js';
@@ -50,8 +50,8 @@ test('the editor adds, changes and removes questions, keeps their ids and stops 
   assert.equal(updateQuestion(state, MAX_QUESTIONS, 'Arrival'), false);
   assert.equal(removeQuestion(state, 0), true);
   assert.equal(questionIds(state.d).includes(first), false);
-  resetInvite(state);
-  assert.equal(Object.hasOwn(state.d, 'questions'), false);
+  resetWording(state);
+  assert.equal(Object.hasOwn(state.d, 'questions'), true);
   // A repeated or malformed id gets a new one.
   const repaired = questionIds(makeInviteData(getTemplate('wedding'), { questions: [song, song, { id: 'a b' }] }));
   assert.equal(repaired[0], 'song');

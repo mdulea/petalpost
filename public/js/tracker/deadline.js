@@ -1,6 +1,7 @@
-// Sets, changes and clears the optional RSVP deadline of a guest-list invitation in the tracker.
+// Sets, changes and clears the optional RSVP deadline of an invitation in the tracker.
 import { isDeadlinePassed } from '../countdown.js';
 import { UI } from '../i18n.js';
+import { MODES } from '../invite.js';
 import { formatDate } from '../templates.js';
 
 function init({ client, cred, lang, runAction }) {
@@ -44,4 +45,4 @@ function show({ d }, { lang, locale }) {
   document.getElementById('clearDeadline').hidden = !deadline;
 }
 
-export const section = { id: 'rsvpDeadline', modes: ['guestList'], init, show };
+export const section = { id: 'rsvpDeadline', modes: MODES, init, show };

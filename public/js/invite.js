@@ -1,7 +1,7 @@
 // Invite records, share links and the calendar file. No DOM access, so tests/check-invite.js runs it in Node.
 
 import { eventFields, isValidDate } from './countdown.js';
-import { ENVELOPE_STYLE, sealInitials } from './envelope.js';
+import { ENVELOPE_STYLE, envelopeChoice, sealInitials } from './envelope.js';
 import { UI, localeOf, normalizeLang } from './i18n.js';
 import {
   fromBase64url,
@@ -13,7 +13,7 @@ import {
   viewLink,
   viewLinkSecret,
 } from './rsvp.js';
-import { ACCENTS, formatWhen, getTemplate, localizeTemplate, TEMPLATES, TEXT_BLOCKS, TEXT_STYLE } from './templates.js';
+import { accentHex, formatWhen, getTemplate, localizeTemplate, TEMPLATES } from './templates.js';
 
 // Text fields and their length limits; editor.js copies each limit to its input. Date and time have none.
 export const FIELD_LIMITS = {
@@ -28,6 +28,8 @@ export const FIELD_LIMITS = {
   rsvp: 40,
 };
 export const FIELDS = Object.keys(FIELD_LIMITS);
+// The text of the invitation: the fields that "Copy wording to editor" on a guide fills and "Reset text" resets.
+export const WORDING_FIELDS = ['eyebrow', 'title', 'hosts', 'message', 'rsvp'];
 export const UPDATE_NOTICE_LIMIT = 500;
 // Validates and normalizes an untrusted updateNotice write: null clears it; otherwise a trimmed string of 1 to
 // UPDATE_NOTICE_LIMIT code points with \r\n normalized to \n, well-formed Unicode, and no control characters other
@@ -50,7 +52,12 @@ export const MODES = ['open', 'guestList'];
 // The mode of untrusted invitation data. A d without a mode, such as one stored before invitations had modes, is open.
 export const modeOf = (d) => (MODES.includes(d?.mode) ? d.mode : 'open');
 // Every name the editor form writes, and every key of a record.
-export const EDITABLE = [...FIELDS, 'accent', 'mode'];
+export const EDITABLE = [...FIELDS, 'accent', 'mode', 'collect', 'deadline'];
+// Whether guests can reply to the invitation d. A record without collect collects replies; the editor's Collect RSVPs
+// toggle stores collect: false.
+export const collectsReplies = (d) => d?.collect !== false;
+// A date of the RSVP deadline, or empty for a deadline the host cleared.
+const isDeadline = (v) => v === '' || isValidDate(v);
 // Date and time take the editor input formats, YYYY-MM-DD for a real day and HH:MM, or empty for a cleared input.
 const FIELD_FORMATS = {
   date: (v) => v === '' || isValidDate(v),
@@ -193,26 +200,14 @@ function validIdList(source, max, key, limit) {
   );
 }
 
-// The valid properties of an untrusted block style, or null when none is valid. A size is a number of TEXT_STYLE.size
-// or its text, as a select sends it.
-function makeBlockStyle(source) {
-  if (!source || typeof source !== 'object') return null;
-  const style = {};
-  if (TEXT_STYLE.font.includes(source.font)) style.font = source.font;
-  const size = typeof source.size === 'string' ? Number(source.size) : source.size;
-  if (TEXT_STYLE.size.includes(size)) style.size = size;
-  if (TEXT_STYLE.color.includes(source.color)) style.color = source.color;
-  return Object.keys(style).length ? style : null;
-}
-
 // The valid properties of an untrusted envelope style, with valid initials trimmed, or null when none is valid.
 function makeEnvelope(source) {
   if (!source || typeof source !== 'object') return null;
-  const envelope = Object.fromEntries(
-    Object.keys(ENVELOPE_STYLE)
-      .filter((p) => ENVELOPE_STYLE[p].includes(source[p]))
-      .map((p) => [p, source[p]]),
-  );
+  const envelope = {};
+  for (const property of Object.keys(ENVELOPE_STYLE)) {
+    const choice = envelopeChoice(property, source[property]);
+    if (choice) envelope[property] = choice;
+  }
   const initials = sealInitials(source.initials);
   if (initials) envelope.initials = initials;
   return Object.keys(envelope).length ? envelope : null;
@@ -241,8 +236,10 @@ export function makeInviteData(template, source, lang = 'en') {
     if (typeof s[f] !== 'string' || (FIELD_FORMATS[f] && !FIELD_FORMATS[f](s[f]))) return;
     d[f] = FIELD_LIMITS[f] ? s[f].slice(0, FIELD_LIMITS[f]) : s[f];
   });
-  d.accent = ACCENTS.some((a) => a.hex === s.accent) ? s.accent : null;
+  d.accent = accentHex(s.accent);
   d.mode = modeOf(s);
+  if (s.collect === false) d.collect = false;
+  if (isDeadline(s.deadline)) d.deadline = s.deadline;
   const subEvents = Array.isArray(s.subEvents) ? s.subEvents.slice(0, MAX_SUB_EVENTS).map(makeSubEvent) : [];
   // A repeated id gets a new one, so each id names one sub-event.
   const seen = new Set();
@@ -257,15 +254,7 @@ export function makeInviteData(template, source, lang = 'en') {
   if (questions.length) d.questions = questions;
   const registry = Array.isArray(s.registry) ? s.registry.slice(0, MAX_REGISTRY_LINKS).map(makeRegistryLink) : [];
   if (registry.length) d.registry = registry;
-  // A record whose blocks all keep the template's look has no styles key, so it keeps the shape of a record from
-  // before styles existed.
-  const styles = {};
-  for (const block of TEXT_BLOCKS) {
-    const style = makeBlockStyle(s.styles?.[block]);
-    if (style) styles[block] = style;
-  }
-  if (Object.keys(styles).length) d.styles = styles;
-  // Likewise a record that keeps the template's envelope style has no envelope key.
+  // A record that keeps the template's envelope style has no envelope key.
   const envelope = makeEnvelope(s.envelope);
   if (envelope) d.envelope = envelope;
   return d;
@@ -275,19 +264,6 @@ export function makeInviteData(template, source, lang = 'en') {
 export function updateInvite(state, name, value, lang = 'en') {
   if (!EDITABLE.includes(name)) return false;
   state.d = makeInviteData(getTemplate(state.t, lang), { ...state.d, [name]: value }, lang);
-  return true;
-}
-
-// Editor input for one style property of a text block, through the same rules as makeInviteData. An empty value
-// gives the property back to the template. Returns false for an unknown block or property.
-export function setTextStyle(state, block, property, value, lang = 'en') {
-  if (!TEXT_BLOCKS.includes(block) || !Object.hasOwn(TEXT_STYLE, property)) return false;
-  const style = { ...state.d.styles?.[block], [property]: value };
-  state.d = makeInviteData(
-    getTemplate(state.t, lang),
-    { ...state.d, styles: { ...state.d.styles, [block]: style } },
-    lang,
-  );
   return true;
 }
 
@@ -443,14 +419,21 @@ export function removeRegistryLink(state, index, lang = 'en') {
 // The index of the first registry link of d without an https address, which publishing refuses, or -1.
 export const invalidRegistryLink = (d) => (d.registry ?? []).findIndex((link) => !isHttpsUrl(link.url));
 
-// Text goes back to the template sample, the accent, the text style and the envelope style to the template's; the mode
-// stays.
-// Sub-events, menu options, custom questions and registry links are text, so a reset removes them.
-export function resetInvite(state, lang = 'en') {
-  state.d = makeInviteData(getTemplate(state.t, lang), { mode: state.d.mode }, lang);
+// The wording goes back to the template's sample text; everything else stays.
+export function resetWording(state, lang = 'en') {
+  const { defaults } = getTemplate(state.t, lang);
+  const text = Object.fromEntries(WORDING_FIELDS.map((f) => [f, defaults[f]]));
+  state.d = makeInviteData(getTemplate(state.t, lang), { ...state.d, ...text }, lang);
+}
+
+// The envelope goes back to the template's style. The seal initials stay.
+export function matchEnvelope(state, lang = 'en') {
+  const { initials } = state.d.envelope ?? {};
+  state.d = makeInviteData(getTemplate(state.t, lang), { ...state.d, envelope: { initials } }, lang);
 }
 
 // Fields still holding the old template's sample text take the new template's text; edited and cleared fields stay.
+// The accent goes back to the template's, since each artwork has its own.
 export function switchTemplate(state, id, lang = 'en') {
   const from = getTemplate(state.t, lang);
   const to = getTemplate(id, lang);
@@ -458,7 +441,7 @@ export function switchTemplate(state, id, lang = 'en') {
   FIELDS.forEach((f) => {
     if (kept[f] === from.defaults[f]) delete kept[f];
   });
-  state.d = makeInviteData(to, kept, lang);
+  state.d = makeInviteData(to, { ...kept, accent: null }, lang);
   state.t = to.id;
 }
 
@@ -482,12 +465,12 @@ function restoreInvite(value, lang = 'en') {
 // exactly a SUB_EVENT_ID id, which no other question has, and a text of at most QUESTION_LIMIT characters, with the
 // same rule for an empty list. d may also hold registry: up to MAX_REGISTRY_LINKS objects of exactly the registry
 // fields, each a string within its limit, with the same rule for an empty list. Each address is an https address, and
-// with draft, which the server's draft store passes, any text. d may also hold styles: an object keyed by blocks of
-// TEXT_BLOCKS, each a non-empty object of TEXT_STYLE properties with values from their lists. Empty styles leave the
-// key out of the result, and a page loaded before styles existed sends none. d may also hold envelope: a non-empty
-// object of ENVELOPE_STYLE properties with values from their lists, and a page loaded before envelopes existed sends
-// none. The envelope may also hold initials: 1 to SEAL_INITIALS_LIMIT characters of trimmed text without control
-// characters.
+// with draft, which the server's draft store passes, any text. d may also hold styles, the text styles that the editor
+// once had: the result leaves them out. d may also hold envelope: a non-empty object of ENVELOPE_STYLE properties with
+// values from their lists, and a page loaded before envelopes existed sends none. The envelope may also hold initials:
+// 1 to SEAL_INITIALS_LIMIT characters of trimmed text without control characters. d may also hold collect, a boolean
+// kept only when false, and deadline, a date or the empty string of a cleared one. A record without a deadline key
+// leaves the published invitation's deadline as it is.
 export function readPublished(value, { draft = false } = {}) {
   if (!value || typeof value !== 'object' || !TEMPLATES.some((t) => t.id === value.t)) return null;
   const s = value.d;
@@ -502,10 +485,14 @@ export function readPublished(value, { draft = false } = {}) {
     (Object.hasOwn(s, 'questions') ? 1 : 0) +
     (Object.hasOwn(s, 'registry') ? 1 : 0) +
     (Object.hasOwn(s, 'styles') ? 1 : 0) +
-    (Object.hasOwn(s, 'envelope') ? 1 : 0);
+    (Object.hasOwn(s, 'envelope') ? 1 : 0) +
+    (Object.hasOwn(s, 'collect') ? 1 : 0) +
+    (Object.hasOwn(s, 'deadline') ? 1 : 0);
   if (Object.keys(s).length !== keys || (hasMode && !MODES.includes(s.mode))) return null;
   const valid = FIELDS.every((f) => fits(s[f], FIELD_LIMITS[f], FIELD_FORMATS[f]));
-  if (!valid || !(s.accent === null || ACCENTS.some((a) => a.hex === s.accent))) return null;
+  if (!valid || !(s.accent === null || accentHex(s.accent))) return null;
+  if (Object.hasOwn(s, 'collect') && typeof s.collect !== 'boolean') return null;
+  if (Object.hasOwn(s, 'deadline') && !isDeadline(s.deadline)) return null;
   const subEvents = s.subEvents ?? [];
   const validSubEvent = (e) =>
     e &&
@@ -526,18 +513,9 @@ export function readPublished(value, { draft = false } = {}) {
     REGISTRY_FIELDS.every((f) => fits(link[f], REGISTRY_LIMITS[f])) &&
     (draft || isHttpsUrl(link.url));
   if (!Array.isArray(registry) || registry.length > MAX_REGISTRY_LINKS || !registry.every(validLink)) return null;
+  // Text styles are gone, so a stored or earlier record's are checked for shape only and left out of the result.
   const styles = s.styles ?? {};
-  const validStyle = (style) =>
-    style &&
-    typeof style === 'object' &&
-    Object.keys(style).length > 0 &&
-    Object.entries(style).every(([k, v]) => Object.hasOwn(TEXT_STYLE, k) && TEXT_STYLE[k].includes(v));
-  const validStyles =
-    styles &&
-    typeof styles === 'object' &&
-    !Array.isArray(styles) &&
-    Object.entries(styles).every(([block, style]) => TEXT_BLOCKS.includes(block) && validStyle(style));
-  if (!validStyles) return null;
+  if (typeof styles !== 'object' || Array.isArray(styles)) return null;
   const hasEnvelope = Object.hasOwn(s, 'envelope');
   // makeEnvelope keeps only valid properties, so an envelope is valid when it keeps every one of them unchanged.
   const envelope = makeEnvelope(s.envelope);
@@ -548,10 +526,13 @@ export function readPublished(value, { draft = false } = {}) {
     envelope.initials === s.envelope.initials;
   if (hasEnvelope && !validEnvelope) return null;
   const d = {};
-  [...FIELDS, 'accent'].forEach((f) => {
+  FIELDS.forEach((f) => {
     d[f] = s[f];
   });
+  d.accent = accentHex(s.accent);
   d.mode = modeOf(s);
+  if (s.collect === false) d.collect = false;
+  if (Object.hasOwn(s, 'deadline')) d.deadline = s.deadline;
   if (subEvents.length) {
     d.subEvents = subEvents.map((e, i) => ({
       id: ids[i],
@@ -561,9 +542,6 @@ export function readPublished(value, { draft = false } = {}) {
   if (s.menu?.length) d.menu = s.menu.map(({ id, name }) => ({ id, name }));
   if (s.questions?.length) d.questions = s.questions.map(({ id, text }) => ({ id, text }));
   if (registry.length) d.registry = registry.map(({ title, url, note }) => ({ title, url, note }));
-  if (Object.keys(styles).length) {
-    d.styles = Object.fromEntries(Object.entries(styles).map(([block, style]) => [block, { ...style }]));
-  }
   if (hasEnvelope) d.envelope = { ...envelope };
   return { t: value.t, d };
 }
@@ -824,11 +802,8 @@ export function savePublishedEvent(state, storage, lang = 'en') {
   return writeStorage(storage, storageKey('event', lang), state.publishedEvent && JSON.stringify(state.publishedEvent));
 }
 
-// The text fields that "Copy wording to editor" on a guide fills.
-export const WORDING_FIELDS = ['eyebrow', 'title', 'hosts', 'message', 'rsvp'];
-
 // Puts wording, an object of WORDING_FIELDS texts, over the text of the stored draft of lang, or of a new invite of
-// template id when the browser has no draft. The draft keeps its template, date, venue, address, colors and styles.
+// template id when the browser has no draft. The draft keeps its template, date, venue, address and colors.
 // The draft keeps its id, or gets one. Returns the editor path that opens the result: the editor path with
 // ?draft=<id> when storage takes the draft, which a signed-in editor opens after it moves the draft to the account
 // under that id, and else the editor path with the draft after #d=, which the editor opens as the host's invite.

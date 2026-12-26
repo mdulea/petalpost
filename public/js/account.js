@@ -10,7 +10,7 @@
 import { createClient } from './api-client.js';
 import { moveBrowserDrafts } from './drafts.js';
 import { normalizeLang, pagePath, UI } from './i18n.js';
-import { leaveFor, SIGNED_IN_KEY, takeReturn } from './site-header.js';
+import { leaveFor, SIGNED_IN_KEY, takeReturn } from './session.js';
 
 const lang = normalizeLang(document.documentElement.lang);
 const copy = UI[lang].account;

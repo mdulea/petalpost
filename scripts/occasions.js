@@ -8,7 +8,7 @@ export const OCCASIONS = {
     file: 'birthday-invitations.html',
     heading: 'Birthday invitations',
     description:
-      'Hand-drawn birthday invitation templates with balloons, cake and party hats. Add the party details, then share a link.',
+      'Illustrated birthday invitation templates with balloons, cake and party hats. Add the party details, then share a link.',
     lead: 'Balloons, cake, party hats and presents. Pick a design, add the birthday star and the party details, and send it with a link.',
     sections: [
       {
@@ -48,8 +48,8 @@ export const OCCASIONS = {
     file: 'wedding-invitations.html',
     heading: 'Wedding invitations',
     description:
-      'Hand-drawn wedding invitation templates from garden florals and ceremony arches to candlelit velvet galas. Add your details and share a link.',
-    lead: 'Garden florals, ceremony arches, tiered cake, sunlit terracotta and dark velvet galas. Add your names and the ceremony details, then pick the fonts and colors.',
+      'Illustrated wedding invitation templates from garden florals and ceremony arches to candlelit velvet galas. Add your details and share a link.',
+    lead: 'Garden florals, ceremony arches, tiered cake, sunlit terracotta and dark velvet galas. Add your names and the ceremony details, then pick the envelope and the seal.',
     sections: [
       {
         heading: 'What a wedding invitation says',
@@ -86,7 +86,7 @@ export const OCCASIONS = {
     file: 'baby-shower-invitations.html',
     heading: 'Baby shower invitations',
     description:
-      'Hand-drawn baby shower invitation templates with clouds, rubber ducks, bunnies and teddy bears. Add the details and share a link.',
+      'Illustrated baby shower invitation templates with clouds, rubber ducks, bunnies and teddy bears. Add the details and share a link.',
     lead: 'Sleepy clouds, rubber ducks, bunnies and a little bear. Add the parents-to-be, the date and the registry, and send it with a link.',
     sections: [
       {
@@ -120,7 +120,7 @@ export const OCCASIONS = {
     file: 'brunch-invitations.html',
     heading: 'Brunch invitations',
     description:
-      'Hand-drawn brunch invitation templates with pancakes, citrus, teapots and croissants. Add the details and share a link.',
+      'Illustrated brunch invitation templates with pancakes, citrus, teapots and croissants. Add the details and share a link.',
     lead: 'Pancake stacks, citrus slices, garden tea and a latte heart. For birthday brunches, bridal brunches, holiday mornings and lazy Sundays.',
     sections: [
       {
@@ -154,7 +154,7 @@ export const OCCASIONS = {
     file: 'graduation-invitations.html',
     heading: 'Graduation invitations',
     description:
-      'Hand-drawn graduation party invitation templates with tassels, diplomas, books and sunrises. Add the details and share a link.',
+      'Illustrated graduation party invitation templates with tassels, diplomas, books and sunrises. Add the details and share a link.',
     lead: "Gold tassels, a diploma scroll, a stack of books and a bright sunrise. Add the graduate's name and the party details.",
     sections: [
       {
@@ -191,7 +191,7 @@ export const OCCASIONS = {
     file: 'housewarming-invitations.html',
     heading: 'Housewarming invitations',
     description:
-      'Hand-drawn housewarming invitation templates with houseplants, new keys and a cozy window. Add your new address and share a link.',
+      'Illustrated housewarming invitation templates with houseplants, new keys and a cozy window. Add your new address and share a link.',
     lead: 'A terracotta roof, a shelf of plants, a new set of keys and a sleepy cat in the window. Show off the new place.',
     sections: [
       {

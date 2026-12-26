@@ -18,12 +18,12 @@ web
 
 ## Product Purpose
 
-Petalpost lets a host design a hand-drawn invitation in the browser, then download it as a PNG or publish it to collect replies.
+Petalpost lets a host design an illustrated invitation in the browser, then download it as a PNG or publish it to collect replies.
 It succeeds when the host sends an invitation they are happy with and knows how many people will attend.
 
 ## Positioning
 
-Petalpost combines hand-drawn invitations with full guest management, such as personal links, sub-events, menu options and a seating plan, at no cost and with little data collected.
+Petalpost combines illustrated invitations with full guest management, such as personal links, sub-events, menu options and a seating plan, at no cost and with little data collected.
 
 ## Operating Context
 
@@ -49,7 +49,7 @@ Undecided:
 ## Brand Commitments
 
 - The name Petalpost and the envelope mark.
-- Hand-drawn art, with a separate illustration for each template.
+- Illustrated art, with a separate illustration for each template.
 - The line "Made for the people you love to gather."
 
 ## Evidence on Hand
