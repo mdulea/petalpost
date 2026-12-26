@@ -70,7 +70,8 @@ test('an unconfirmed host confirms the email address from Publish and publishes 
 test('the owner opens the tracker from My invitations in another browser', async ({ browser }) => {
   const host = await newBrowser(browser);
   const email = await signIn(host.page);
-  await publish(host.page, TITLE);
+  // Explicit dates keep the tabs right after the template's sample date passes.
+  await publish(host.page, TITLE, { fields: { date: '2099-12-12' } });
   // The editor keeps publishing to its invitation, so the past one comes from a browser of its own.
   const past = await newBrowser(browser);
   await signInOnPage(past.page, email);
