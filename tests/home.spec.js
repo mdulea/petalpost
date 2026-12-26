@@ -1,167 +1,124 @@
 // Fails when the shared header or the home page hero breaks in Chromium. The header checks fail when the English or
-// Romanian header misses a link to Occasions, Guides, How it works, the other language, the sign-in page or the editor,
-// or the header does not shrink from 96px to 60px past 60px of scroll, moves the page below it, or misses its 250ms
-// ease-out. The hero checks fail when the home page shows more than the hero of desktop screen 01, Browse designs does
-// not open the occasions directory, the fan misses its three botanical cards, its envelope or its reply card, the cards
-// do not rise in on cubic-bezier(0.16, 1, 0.3, 1), or the cursor parallax runs on a touch screen or does not run with a
-// mouse. Under reduced motion they fail when the header, the fan or the parallax animate.
+// Romanian header misses a link to the designs, the guides, How it works, the other language, the sign-in page or the
+// editor, a drop-down does not close on Escape or a press outside, or the phone drawer does not open and close. The
+// hero checks fail when the arrows do not turn through the featured designs both ways, or Open example and Create
+// invitation do not follow the design on show. Under reduced motion they fail when the page animates.
 // Run: pnpm test:browser tests/home.spec.js
-import { devices, expect, test } from '@playwright/test';
-import { HERO_FAN } from '../public/js/templates.js';
+import { expect, test } from '@playwright/test';
+import { FEATURED, getTemplate } from '../public/js/templates.js';
 import { watch } from './browser-setup.js';
 
 const HEADERS = [
   {
     path: '/',
     links: [
-      ['Occasions', '/occasions.html'],
-      ['Guides', '/invitation-wording.html'],
-      ['How it works', '/about.html#how-it-works'],
-      ['Română', '/ro/'],
+      ['Designs', '/templates.html'],
+      ['How it works', '/#how-it-works'],
       ['Sign in', '/sign-in.html'],
-      ['Make your own', '/editor.html'],
+      ['My invitations', '/my-invitations.html'],
+      ['Create invitation', '/editor.html'],
+    ],
+    drops: [
+      ['Occasions', 'Wedding', '/wedding-invitations.html'],
+      ['Guides', 'Invitation wording', '/invitation-wording.html'],
+      ['Language EN', 'Română', '/ro/'],
     ],
   },
   {
     path: '/ro/',
     links: [
-      ['Ocazii', '/ro/ocazii.html'],
-      ['Ghiduri', '/ro/text-invitatii.html'],
-      ['Cum funcționează', '/ro/despre.html#cum-functioneaza'],
-      ['English', '/'],
+      ['Modele', '/ro/modele.html'],
       ['Conectare', '/ro/autentificare.html'],
-      ['Creează invitația', '/ro/editor.html'],
+      ['Invitațiile mele', '/ro/invitatiile-mele.html'],
+    ],
+    drops: [
+      ['Ocazii', 'Botez', '/ro/invitatii-botez.html'],
+      ['Limba RO', 'English', '/'],
     ],
   },
 ];
 
-for (const { path, links } of HEADERS) {
+for (const { path, links, drops } of HEADERS) {
   test(`the header on ${path} links the main pages, the other language and the editor`, async ({ page }) => {
     const problems = watch(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(path);
-    const header = page.locator('.site-header');
+    const header = page.locator('header.site');
     for (const [name, href] of links) {
-      await expect(header.getByRole('link', { name, exact: true })).toHaveAttribute('href', href);
+      await expect(header.getByRole('link', { name, exact: true }), name).toHaveAttribute('href', href);
     }
-    await expect(page.locator('#main > section')).toHaveCount(1);
-    await expect(page.locator('#heroCards .hero-fan-card')).toHaveCount(3);
+    for (const [name, item, href] of drops) {
+      const drop = header.locator('details').filter({ has: page.getByText(name.split(' ')[0], { exact: true }) });
+      const link = drop.getByRole('link', { name: item, exact: true });
+      await expect(link).toBeHidden();
+      await drop.locator('summary').click();
+      await expect(link).toHaveAttribute('href', href);
+      await page.keyboard.press('Escape');
+      await expect(link).toBeHidden();
+      await expect(drop.locator('summary')).toBeFocused();
+      await drop.locator('summary').click();
+      await expect(link).toBeVisible();
+      await page.mouse.click(5, 700);
+      await expect(link).toBeHidden();
+    }
     expect(problems).toEqual([]);
   });
 }
 
-// Scrolls to top and waits until no animation runs, then returns the header's bottom edge in the viewport and the
-// document position of the main content.
-const scrollAndMeasure = (page, top) =>
-  page.evaluate(async (top) => {
-    scrollTo({ top, behavior: 'instant' });
-    await new Promise(requestAnimationFrame);
-    await new Promise(requestAnimationFrame);
-    const running = () => document.getAnimations().filter((a) => a.playState === 'running');
-    while (running().length) await Promise.allSettled(running().map((a) => a.finished));
-    return {
-      headerBottom: document.querySelector('.site-header').getBoundingClientRect().bottom,
-      mainTop: document.getElementById('main').getBoundingClientRect().top + scrollY,
-    };
-  }, top);
-
-test('the header shrinks from 96px to 60px past 60px of scroll in 250ms without moving the page', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  for (const path of ['/', '/privacy.html', '/editor.html']) {
-    await page.goto(path);
-    const before = await scrollAndMeasure(page, 0);
-    expect(before.headerBottom).toBe(96);
-    expect(await scrollAndMeasure(page, 60)).toEqual(before);
-    const after = await scrollAndMeasure(page, 200);
-    expect(after.headerBottom).toBe(60);
-    expect(after.mainTop).toBe(before.mainTop);
-    const style = await page.locator('.site-header').evaluate((el) => {
-      const { transitionDuration, transitionTimingFunction } = getComputedStyle(el);
-      return [transitionDuration, transitionTimingFunction];
-    });
-    expect(style).toEqual(['0.25s, 0.25s', 'ease-out, ease-out']);
-    expect((await scrollAndMeasure(page, 0)).headerBottom).toBe(96);
-  }
-});
-
-test('the hero fans out three botanical cards in front of the envelope and links to the occasions', async ({
-  page,
-}) => {
+test('on a phone the drawer opens from the menu button and closes on its button and on a link', async ({ page }) => {
   const problems = watch(page);
-  await page.setViewportSize({ width: 1376, height: 768 });
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  const fan = page.locator('#heroCards .hero-fan-card');
-  await expect(fan.locator('.invite')).toHaveCount(HERO_FAN.en.length);
-  await expect(page.locator('#heroEnvelope svg')).toBeVisible();
-  await expect(page.locator('.hero-rsvp')).toBeVisible();
-  // The cards rise in one after another on the entrance easing of the motion sheets.
-  const easings = await fan.evaluateAll((cards) =>
-    cards.map((card) => card.getAnimations()[0]?.effect.getTiming().easing),
-  );
-  expect(easings).toEqual(Array(3).fill('cubic-bezier(0.16, 1, 0.3, 1)'));
-  const tilts = await fan.evaluateAll((cards) =>
-    cards.map((card) => {
-      const [a, b] = getComputedStyle(card).transform.slice('matrix('.length, -1).split(',').map(Number);
-      return Math.round((Math.atan2(b, a) * 180) / Math.PI);
-    }),
-  );
-  expect(tilts[0]).toBeLessThan(tilts[1]);
-  expect(Number.isNaN(tilts[2]) || tilts[2] === 0).toBe(true);
-  await page.getByRole('link', { name: 'Browse designs' }).click();
-  await expect(page).toHaveURL(/\/occasions\.html$/);
+  const drawer = page.locator('#menu');
+  const open = page.locator('header.site [data-act="menu"]');
+  await open.click();
+  await expect(drawer.getByRole('link', { name: 'My invitations' })).toHaveAttribute('href', '/my-invitations.html');
+  await drawer.getByRole('button', { name: 'Close' }).click();
+  await expect(drawer).toBeHidden();
+  await open.click();
+  await drawer.getByRole('link', { name: 'How it works' }).click();
+  await expect(drawer).toBeHidden();
+  await expect(page.locator('#how-it-works')).toBeInViewport();
   expect(problems).toEqual([]);
 });
 
-// Moves the mouse to the hero's top left corner and returns the fan's parallax offsets.
-const parallaxAfterMouse = async (page) => {
-  const box = await page.locator('.hero').boundingBox();
-  await page.mouse.move(box.x + 10, box.y + 10);
-  return page
-    .locator('#heroFan')
-    .evaluate((el) => [el.style.getPropertyValue('--px'), el.style.getPropertyValue('--py')]);
-};
-
-test('the cursor moves the fan layers on a desktop and leaves them still on a touch screen', async ({
-  page,
-  browser,
-}) => {
-  await page.goto('/');
-  const [px, py] = await parallaxAfterMouse(page);
-  expect(Number(px)).toBeLessThan(0);
-  expect(Number(py)).toBeLessThan(0);
-  const phone = await (await browser.newContext({ ...devices['Pixel 7'] })).newPage();
-  await phone.goto('/');
-  expect(await parallaxAfterMouse(phone)).toEqual(['', '']);
-});
-
-test('under reduced motion the header, the fan and the parallax do not animate', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
-  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
-  expect(await parallaxAfterMouse(page)).toEqual(['', '']);
-  await page.evaluate(() => scrollTo({ top: 300, behavior: 'instant' }));
-  await expect(page.locator('.site-header')).toHaveAttribute('data-scrolled', '');
-  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
-});
-
-test('phone carousel cycles in both directions and keeps template cards in two columns', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  for (const path of ['/', '/ro/']) {
+for (const [lang, path] of [
+  ['en', '/'],
+  ['ro', '/ro/'],
+]) {
+  test(`the hero on ${path} turns through the featured designs, and its buttons follow the design on show`, async ({
+    page,
+  }) => {
+    const problems = watch(page);
     await page.goto(path);
-    const current = page.locator('#fanCurrent');
-    const original = await current.innerText();
-    expect(original).toBeTruthy();
-    await page.locator('#fanNext').click();
-    await expect(current).not.toHaveText(original);
-    await page.locator('#fanPrev').click();
-    await expect(current).toHaveText(original);
-    await expect(page.locator('[data-fan="2"]')).toHaveCount(1);
-    expect(await page.locator('#heroCards').evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
-  }
-  await page.goto('/templates.html');
-  const cards = page.locator('#feedGrid .feed-card');
-  const first = await cards.first().boundingBox();
-  const second = await cards.nth(1).boundingBox();
-  expect(first.y).toBe(second.y);
-  expect(second.x).toBeGreaterThan(first.x);
+    const name = page.locator('.heroSwitch span');
+    const [first, second] = FEATURED.map((id) => getTemplate(id, lang));
+    await expect(name).toHaveText(first.name);
+    await page.click('.heroSwitch [data-value="1"]');
+    await expect(name).toHaveText(second.name);
+    await expect(page.locator('.heroImage')).toHaveAttribute('data-value', second.id);
+    await expect(page.locator('header.site [data-create]')).toHaveAttribute(
+      'href',
+      new RegExp(`/editor\\.html\\?t=${second.id}$`),
+    );
+    await page.click('.heroSwitch [data-value="-1"]');
+    await expect(name).toHaveText(first.name);
+    await page.click('.heroSwitch [data-value="-1"]');
+    const last = getTemplate(FEATURED.at(-1), lang);
+    await expect(name).toHaveText(last.name);
+    await page.locator('.hero .cta [data-act="sample"]').click();
+    await page.locator('#modal .welcome > .btn').click();
+    await page.locator('#modal .skipOpening').click();
+    await expect(page.locator('#modal .guestBanner a')).toHaveAttribute('href', new RegExp(`\\?t=${last.id}$`));
+    expect(problems).toEqual([]);
+  });
+}
+
+test('under reduced motion the home page does not animate', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await page.click('.heroSwitch [data-value="1"]');
+  await expect(page.locator('.heroSwitch span')).toHaveText(getTemplate(FEATURED[1]).name);
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 });

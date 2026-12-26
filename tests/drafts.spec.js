@@ -5,7 +5,7 @@
 // invitation unchanged until the host publishes it, and publishing removes the draft; no page breaks the
 // Content-Security-Policy or throws.
 // Run: pnpm test:browser tests/drafts.spec.js
-import { editorStep, expect, newBrowser, signIn, signInOnPage, test } from './browser-setup.js';
+import { editorTab, expect, newBrowser, signIn, signInOnPage, test } from './browser-setup.js';
 
 const DRAFT_URL = /\/editor\.html\?draft=([A-Za-z0-9_-]{22})$/;
 
@@ -37,8 +37,8 @@ test('a draft follows the account to another browser, and My invitations deletes
   const second = await signedInBrowser(browser, email);
   await second.page.goto('my-invitations.html');
   await second.page.getByRole('button', { name: 'Drafts (1)' }).click();
-  const card = second.page.locator('#myInvitationsList .feed-card');
-  await expect(card.locator('.feed-occasion')).toContainText('Draft');
+  const card = second.page.locator('#myInvitationsList .project');
+  await expect(card.locator('.kicker')).toContainText('Draft');
   await card.getByRole('link', { name: 'Zoe turns 30' }).click();
   await expect(second.page).toHaveURL(DRAFT_URL);
   await expect(second.page.locator('#title')).toHaveValue('Zoe turns 30');
@@ -50,10 +50,10 @@ test('a draft follows the account to another browser, and My invitations deletes
 
   await second.page.goto('my-invitations.html');
   await second.page.getByRole('button', { name: 'Drafts (1)' }).click();
-  second.page.once('dialog', (dialog) => dialog.accept());
   await card.getByRole('button', { name: 'Delete the draft Zoe turns 31' }).click();
+  await second.page.click('#confirmDelete');
   await expect(second.page.getByRole('button', { name: 'Drafts (0)' })).toBeVisible();
-  await expect(second.page.locator('#myInvitationsStatus')).toHaveText('The draft is deleted.');
+  await expect(second.page.locator('#notice')).toHaveText('The draft is deleted.');
   expect(await accountDrafts(second.page)).toEqual([]);
   expect([...first.problems, ...second.problems]).toEqual([]);
 });
@@ -63,14 +63,14 @@ test('a change to a published invitation waits in a draft until the host publish
   const { page, problems } = await signedInBrowser(browser, email);
   await page.goto('editor.html?t=birthday');
   await page.fill('#title', 'Zoe turns 30');
-  await editorStep(page, 'review');
+  await editorTab(page, 'share');
   await page.click('#publish');
-  await expect(page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
-  const id = (await page.locator('#eventLink').inputValue()).split('/').pop();
+  await expect(page.locator('#eventLink')).toHaveAttribute('href', /\/e\/[A-Za-z0-9_-]{22}$/);
+  const id = (await page.locator('#eventLink').getAttribute('href')).split('/').pop();
   await expect(page).toHaveURL(new RegExp(`/editor\\.html\\?event=${id}$`));
   expect(await accountDrafts(page)).toEqual([]);
 
-  await editorStep(page, 'design');
+  await editorTab(page, 'text');
   await page.fill('#title', 'Zoe turns 31');
   await expect
     .poll(async () => (await accountDrafts(page)).map((d) => [d.eventId, d.d.title]))
@@ -82,12 +82,12 @@ test('a change to a published invitation waits in a draft until the host publish
   await expect(page.locator('#title')).toHaveValue('Zoe turns 31');
   await page.goto('my-invitations.html');
   await page.getByRole('button', { name: 'Drafts (1)' }).click();
-  await expect(page.locator('#myInvitationsList .feed-occasion')).toContainText('Unpublished changes');
+  await expect(page.locator('#myInvitationsList .kicker')).toContainText('Unpublished changes');
   await page.getByRole('link', { name: 'Zoe turns 31' }).click();
   // The editor fills the form once the draft has loaded.
   await expect(page.locator('#title')).toHaveValue('Zoe turns 31');
 
-  await editorStep(page, 'review');
+  await editorTab(page, 'share');
   await page.click('#publish');
   await expect.poll(() => publishedTitle(browser, id)).toBe('Zoe turns 31');
   expect(await accountDrafts(page)).toEqual([]);

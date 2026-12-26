@@ -29,14 +29,14 @@ test('a host signs up, confirms the email address, signs in and signs out', asyn
 
   await submit(page, 'sign-in.html', email, PASSWORD);
   await expect(page).toHaveURL(/\/$/);
-  const header = page.locator('.site-header');
+  const header = page.locator('header.site');
   await expect(header.getByRole('link', { name: 'Sign in' })).toBeHidden();
-  await header.locator('.account-menu summary').click();
+  await header.locator('.account summary').click();
   await expect(header.locator('[data-account-email]')).toHaveText(email);
 
   await header.getByRole('button', { name: 'Sign out' }).click();
   await expect(header.getByRole('link', { name: 'Sign in' })).toBeVisible();
-  await expect(header.locator('.account-menu')).toBeHidden();
+  await expect(header.locator('.account')).toBeHidden();
   expect((await page.request.get('/api/account')).status()).toBe(401);
   expect(problems).toEqual([]);
 });
@@ -45,7 +45,7 @@ test('a wrong password shows the sign-in error', async ({ page }) => {
   const problems = watch(page);
   await submit(page, 'sign-in.html', freshEmail(), 'not the password');
   await expect(page.locator('#accountStatus')).toHaveText('The email address or the password is wrong.');
-  await expect(page.locator('.site-header').getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await expect(page.locator('header.site').getByRole('link', { name: 'Sign in' })).toBeVisible();
   expect(problems).toEqual([]);
 });
 

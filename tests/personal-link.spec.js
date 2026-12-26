@@ -1,6 +1,15 @@
 // Covers personal links, guest-list filters, reply changes, revocation and regeneration.
 // Run: pnpm test:browser tests/personal-link.spec.js
-import { editorStep, expect, filterParties, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
+import {
+  editorTab,
+  expect,
+  filterParties,
+  newBrowser,
+  newHost,
+  replyStatus,
+  test,
+  skipOpening,
+} from './browser-setup.js';
 
 const COPY = {
   en: {
@@ -14,7 +23,7 @@ const COPY = {
     pending: (count) => `${count} ${count === 1 ? 'party' : 'parties'} without a reply`,
     reminderText: 'Please let us know if you can come.',
     greeting: (name) => `Hello, ${name}!`,
-    replyHeading: 'Reply to the host',
+    replyHeading: 'Will you be there?',
     add: 'Add to guest list',
     preview: 'Preview as this guest',
     notOpened: 'Not opened',
@@ -25,7 +34,7 @@ const COPY = {
     sent: 'Reply sent',
     updated: 'Reply updated',
     withdrawn: 'Reply withdrawn',
-    decline: 'No, I cannot come',
+    decline: 'Can’t make it',
     copied: 'Message copied.',
     linkPath: /\/e\/[\w-]+#p=[\w-]+\.[\w-]+$/,
     excludeRo: true,
@@ -50,7 +59,7 @@ const COPY = {
     pending: (count) => `${count} ${count === 1 ? 'grup' : 'grupuri'} fără răspuns`,
     reminderText: 'Te rugăm să ne spui dacă poți veni.',
     greeting: (name) => `Bună, ${name}!`,
-    replyHeading: 'Confirmă participarea',
+    replyHeading: 'Vei participa?',
     add: 'Adaugă pe lista de invitați',
     preview: 'Previzualizează ca acest invitat',
     notOpened: 'Nedeschis',
@@ -61,7 +70,7 @@ const COPY = {
     sent: 'Răspuns trimis',
     updated: 'Răspuns actualizat',
     withdrawn: 'Răspuns retras',
-    decline: 'Nu pot ajunge',
+    decline: 'Nu particip',
     copied: 'Mesajul a fost copiat.',
     linkPath: /\/ro\/e\/[\w-]+#p=[\w-]+\.[\w-]+$/,
     excludeRo: false,
@@ -86,9 +95,9 @@ for (const lang of ['en', 'ro']) {
     const otherCopy = COPY[otherLang];
     const host = await newHost(browser);
     await host.page.goto(copy.editor);
-    await editorStep(host.page, 'review');
-    await host.page.check('input[name="mode"][value="guestList"]');
-    await editorStep(host.page, 'review');
+    await editorTab(host.page, 'rsvp');
+    await host.page.check('#restricted');
+    await editorTab(host.page, 'share');
     await host.page.click('#publish');
     const manage = host.page.locator('#trackerLink');
     await expect(manage).toHaveAttribute('href', /manage\.html#/);
@@ -150,11 +159,11 @@ for (const lang of ['en', 'ro']) {
     const otherCopy = COPY[otherLang];
     const host = await newHost(browser, { permissions: ['clipboard-read', 'clipboard-write'] });
     await host.page.goto(copy.editor);
-    await editorStep(host.page, 'review');
-    await host.page.check('input[name="mode"][value="guestList"]');
-    await editorStep(host.page, 'design');
+    await editorTab(host.page, 'rsvp');
+    await host.page.check('#restricted');
+    await editorTab(host.page, 'text');
     await host.page.fill('#title', 'Daria');
-    await editorStep(host.page, 'review');
+    await editorTab(host.page, 'share');
     await host.page.click('#publish');
     const manage = host.page.locator('#trackerLink');
     await expect(manage).toHaveAttribute('href', /manage\.html#/);
@@ -182,7 +191,8 @@ for (const lang of ['en', 'ro']) {
       host.page.context().waitForEvent('page'),
       row.getByRole('link', { name: copy.preview }).click(),
     ]);
-    await expect(previewPage.locator('#previewCard .invite-title')).toHaveText('Daria');
+    await skipOpening(previewPage);
+    await expect(previewPage.locator('#guest .guestDetails h2')).toHaveText('Daria');
     await expect(previewPage.getByRole('heading', { name: copy.greeting('Familia Radu') })).toBeVisible();
     await expect(previewPage.locator('#personalReply')).toHaveCount(0);
     await expect(previewPage.locator('#rsvpForm')).toBeHidden();
@@ -205,7 +215,7 @@ for (const lang of ['en', 'ro']) {
     const guest = await newBrowser(browser);
     await guest.page.goto(link);
     await expect(guest.page.locator('html')).toHaveAttribute('lang', lang);
-    await expect(guest.page.locator('#previewCard .invite-title')).toHaveText('Daria');
+    await expect(guest.page.locator('#guest .guestDetails h2')).toHaveText('Daria');
     await expect(guest.page.getByRole('heading', { name: copy.greeting('Familia Radu') })).toBeVisible();
 
     await host.page.reload();
@@ -227,7 +237,7 @@ for (const lang of ['en', 'ro']) {
 
     const form = guest.page.locator('#personalReply');
     await expect(form.locator('[name="partySize"]')).toHaveValue('3');
-    await form.locator('[name="partySize"]').fill('2');
+    await form.locator('[name="partySize"]').selectOption('2');
     await form.locator('[name="note"]').fill('Fără nuci');
     await form.locator('button[type="submit"]').click();
     await expect(replyStatus(form)).toHaveText(copy.sent);
@@ -266,6 +276,7 @@ for (const lang of ['en', 'ro']) {
       host.page.context().waitForEvent('page'),
       row.getByRole('link', { name: copy.preview }).click(),
     ]);
+    await skipOpening(regeneratedPreview);
     await expect(regeneratedPreview.getByRole('heading', { name: copy.greeting('Familia Radu') })).toBeVisible();
     await regeneratedPreview.close();
     await row.getByRole('button', { name: copy.copy }).click();
@@ -276,13 +287,15 @@ for (const lang of ['en', 'ro']) {
     await expectUnavailable();
 
     await guest.page.goto(newLink);
+    await expect(form).toBeVisible();
     await expect(form.locator('[name="note"]')).toHaveValue('Fără nuci');
-    await form.getByRole('radio', { name: copy.decline }).check();
+    await form.getByRole('radio', { name: copy.decline, exact: true }).check();
     await form.locator('button[type="submit"]').click();
     await expect(replyStatus(form)).toHaveText(copy.updated);
     await host.page.reload();
     await expect(row).toContainText(/No, 0|Nu, 0/);
 
+    await guest.page.locator('#personalDone button').click();
     guest.page.once('dialog', (dialog) => dialog.accept());
     await form.locator('button[type="button"]').click();
     await expect(replyStatus(form)).toHaveText(copy.withdrawn);
@@ -329,11 +342,11 @@ for (const lang of ['en', 'ro']) {
     const copy = COPY[lang];
     const host = await newHost(browser, { permissions: ['clipboard-read', 'clipboard-write'] });
     await host.page.goto(copy.editor);
-    await editorStep(host.page, 'review');
-    await host.page.check('input[name="mode"][value="guestList"]');
-    await editorStep(host.page, 'design');
+    await editorTab(host.page, 'rsvp');
+    await host.page.check('#restricted');
+    await editorTab(host.page, 'text');
     await host.page.fill('#title', 'Daria');
-    await editorStep(host.page, 'review');
+    await editorTab(host.page, 'share');
     await host.page.click('#publish');
     const manage = host.page.locator('#trackerLink');
     await expect(manage).toHaveAttribute('href', /manage\.html#/);
@@ -352,13 +365,11 @@ for (const lang of ['en', 'ro']) {
     const form = guest.page.locator('#personalReply');
     await expect(form.locator('[name="partySize"]')).toHaveValue('3');
 
-    // Above 20 is refused with a clear message naming 20.
-    await form.locator('[name="partySize"]').fill('21');
-    await form.locator('button[type="submit"]').click();
-    await expect(replyStatus(form)).toContainText('20');
+    // The list of seats ends at 20.
+    await expect(form.locator('[name="partySize"] option').last()).toHaveText('20');
 
     // Above default (3) up to 20 is accepted.
-    await form.locator('[name="partySize"]').fill('5');
+    await form.locator('[name="partySize"]').selectOption('5');
     await form.locator('button[type="submit"]').click();
     await expect(replyStatus(form)).toHaveText(copy.sent);
 

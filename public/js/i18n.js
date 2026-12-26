@@ -453,11 +453,7 @@ export const UI = {
       none: 'No answer matches your search. Write to us and we will help.',
     },
     editor: {
-      envelopePreview: ({ color, liner, seal, emblem }) =>
-        `Envelope: ${color}. Liner: ${liner}. Seal: ${seal}, ${emblem}.`,
-      defaultSwatch: 'Template default',
       charsLeft: (n) => `${n} left`,
-      resetConfirm: 'Replace all your text with the template sample?',
       resetDone: 'Text reset to the template sample.',
       copyPrompt: 'Copy this link:',
       imageToolLoading: 'The image tool is still loading. Try again in a moment.',
@@ -499,8 +495,6 @@ export const UI = {
         partySize: `Enter a number from 1 to ${limits.partySize}.`,
         note: `Use at most ${limits.note} characters.`,
       }),
-      sampleReply:
-        'Sample reply checked locally. Nothing was sent. Use Make your own to collect real replies and track headcount.',
       sendingReply: 'Sending your reply.',
       replySent: 'Reply sent',
       replyUpdated: 'Reply updated',
@@ -555,14 +549,6 @@ export const UI = {
       invalid: 'Give each registry link an address that starts with https://, or remove the link.',
       heading: 'Gift registry',
       open: 'Open the registry',
-      openLabel: (title) => `Open ${title} in a new tab`,
-    },
-    // The labels of the sealed envelope on the guest page, in opening.js.
-    opening: {
-      open: 'Open the invitation',
-      skip: 'Skip the animation',
-      tap: 'Tap to open the envelope',
-      next: 'Tap to continue',
     },
     personal: {
       greeting: (name) => `Hello, ${name}!`,
@@ -1083,11 +1069,7 @@ export const UI = {
       none: 'Niciun răspuns nu se potrivește căutării. Scrie-ne și te ajutăm.',
     },
     editor: {
-      envelopePreview: ({ color, liner, seal, emblem }) =>
-        `Plic: ${color}. Căptușeală: ${liner}. Sigiliu: ${seal}, ${emblem}.`,
-      defaultSwatch: 'Culoarea modelului',
       charsLeft: (n) => (n === 1 ? 'Mai rămâne 1' : `Mai rămân ${n}`),
-      resetConfirm: 'Înlocuiești tot textul cu exemplul modelului?',
       resetDone: 'Textul a fost resetat la exemplul modelului.',
       copyPrompt: 'Copiază acest link:',
       imageToolLoading: 'Instrumentul pentru imagine încă se încarcă. Încearcă din nou imediat.',
@@ -1130,8 +1112,6 @@ export const UI = {
         partySize: `Scrie un număr de la 1 la ${limits.partySize}.`,
         note: `Folosește cel mult ${limits.note} de caractere.`,
       }),
-      sampleReply:
-        'Răspunsul demonstrativ a fost verificat local. Nimic nu a fost trimis. Apasă „Creează invitația ta” pentru răspunsuri reale.',
       sendingReply: 'Se trimite răspunsul.',
       replySent: 'Răspuns trimis',
       replyUpdated: 'Răspuns actualizat',
@@ -1151,7 +1131,6 @@ export const UI = {
       replyLinkUnavailable:
         'Acest link nu mai funcționează. Folosește linkul personal trimis de gazdă pentru a vedea sau modifica răspunsul.',
     },
-    // The labels of the sealed envelope on the guest page, in opening.js.
     pass: {
       heading: 'Confirmarea ta',
       hint: 'Păstrează o imagine a răspunsului tău, cu răspunsurile și locurile.',
@@ -1184,13 +1163,6 @@ export const UI = {
       invalid: 'Dă fiecărei liste de cadouri o adresă care începe cu https:// sau șterge lista.',
       heading: 'Lista de cadouri',
       open: 'Deschide lista',
-      openLabel: (title) => `Deschide ${title} într-o filă nouă`,
-    },
-    opening: {
-      open: 'Deschide invitația',
-      skip: 'Sari peste animație',
-      tap: 'Atinge pentru a deschide plicul',
-      next: 'Atinge pentru a continua',
     },
     personal: {
       greeting: (name) => `Bună, ${name}!`,

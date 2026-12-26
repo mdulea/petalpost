@@ -1,7 +1,7 @@
 // Covers sub-event answers in open, personal and host replies in both languages.
 // Run: pnpm test:browser tests/sub-event-replies.spec.js
 import { UI } from '../public/js/i18n.js';
-import { editorStep, expect, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
+import { addItem, editorTab, expect, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding' },
@@ -13,20 +13,19 @@ const church = { name: 'Church', date: '2027-06-12', time: '14:00', venue: 'St. 
 
 // Adds a sub-event and fills the fields of its name, date, time and venue.
 async function addSubEvent(page, { name, date, time, venue }) {
-  await editorStep(page, 'rsvp');
-  await page.click('#addSubEvent');
-  const item = page.locator('#subEvents > li').last();
-  await item.locator('[data-field="name"]').fill(name);
-  await item.locator('[data-field="date"]').fill(date);
-  await item.locator('[data-field="time"]').fill(time);
-  await item.locator('[data-field="venue"]').fill(venue);
+  await addItem(page, 'subEvents');
+  const item = page.locator('#subEvents .sub').last();
+  await item.locator('[data-key$=".name"]').fill(name);
+  await item.locator('[data-key$=".date"]').fill(date);
+  await item.locator('[data-key$=".time"]').fill(time);
+  await item.locator('[data-key$=".venue"]').fill(venue);
 }
 
 // Chooses yes with partySize people, or no when partySize is 0, in the answer fieldset of the sub-event called name.
 async function answer(form, name, partySize, copy) {
   const fieldset = form.getByRole('group', { name });
   await fieldset.getByLabel(partySize ? copy.yes : copy.no, { exact: true }).check();
-  if (partySize) await fieldset.getByLabel(copy.people).fill(String(partySize));
+  if (partySize) await fieldset.getByLabel(copy.people).selectOption(String(partySize));
 }
 
 // The text of the downloaded CSV after the click on selector.
@@ -49,10 +48,10 @@ for (const { lang, editor } of LANGS) {
     await host.page.fill('#title', 'Ana & Mihai');
     await addSubEvent(host.page, civil);
     await addSubEvent(host.page, church);
-    await editorStep(host.page, 'review');
+    await editorTab(host.page, 'share');
     await host.page.click('#publish');
-    await expect(host.page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
-    const invitation = await host.page.locator('#eventLink').inputValue();
+    await expect(host.page.locator('#eventLink')).toHaveAttribute('href', /\/e\/[A-Za-z0-9_-]{22}$/);
+    const invitation = await host.page.locator('#eventLink').getAttribute('href');
     const manage = await host.page.locator('#trackerLink').getAttribute('href');
 
     const guest = await newBrowser(browser);
@@ -64,9 +63,10 @@ for (const { lang, editor } of LANGS) {
     await answer(form, 'Civil', 2, copy);
     await answer(form, 'Church', 0, copy);
     await guest.page.click('#sendReply');
-    await expect(guest.page.locator('#replyOutcome')).toHaveText(UI[lang].guest.replySent);
+    await expect(guest.page.locator('#replySaved .outcome')).toHaveText(UI[lang].personal.thanks);
     await guest.page.reload();
-    await expect(guest.page.locator('#rsvpStatus')).toHaveText(UI[lang].guest.savedReplyShown);
+    await expect(guest.page.locator('#replySaved .outcome')).toHaveText(UI[lang].guest.savedHeading);
+    await guest.page.click('#changeReply');
     await expect(form.getByRole('group', { name: 'Civil' }).getByLabel(copy.people)).toHaveValue('2');
     await expect(form.getByRole('group', { name: 'Church' }).getByLabel(copy.no, { exact: true })).toBeChecked();
 
@@ -92,9 +92,9 @@ for (const { lang, editor } of LANGS) {
     await host.page.goto(editor);
     await addSubEvent(host.page, civil);
     await addSubEvent(host.page, church);
-    await editorStep(host.page, 'review');
-    await host.page.check('input[name="mode"][value="guestList"]');
-    await editorStep(host.page, 'review');
+    await editorTab(host.page, 'rsvp');
+    await host.page.check('#restricted');
+    await editorTab(host.page, 'share');
     await host.page.click('#publish');
     await expect(host.page.locator('#trackerLink')).toHaveAttribute('href', /manage\.html#/);
     await host.page.goto(await host.page.locator('#trackerLink').getAttribute('href'));
@@ -145,22 +145,22 @@ test('a reply saved before the host added sub-events shows no answer to them unt
   const copy = UI.en.subEventReplies;
   const host = await newHost(browser);
   await host.page.goto('editor.html?t=wedding');
-  await editorStep(host.page, 'review');
+  await editorTab(host.page, 'share');
   await host.page.click('#publish');
-  await expect(host.page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
-  const invitation = await host.page.locator('#eventLink').inputValue();
+  await expect(host.page.locator('#eventLink')).toHaveAttribute('href', /\/e\/[A-Za-z0-9_-]{22}$/);
+  const invitation = await host.page.locator('#eventLink').getAttribute('href');
   const manage = await host.page.locator('#trackerLink').getAttribute('href');
   const guest = await newBrowser(browser);
   await guest.page.goto(invitation);
   await guest.page.fill('#guestName', 'Sam');
   await guest.page.click('#sendReply');
-  await expect(guest.page.locator('#replyOutcome')).toHaveText(UI.en.guest.replySent);
+  await expect(guest.page.locator('#replySaved .outcome')).toHaveText(UI.en.personal.thanks);
   const editLink = await guest.page.locator('#replyLink').inputValue();
 
   await addSubEvent(host.page, civil);
-  await editorStep(host.page, 'review');
+  await editorTab(host.page, 'share');
   await host.page.click('#publish');
-  await expect(host.page.locator('#publishOutcome')).toHaveText(UI.en.editor.changesPublishedHeading);
+  await expect(host.page.locator('#publishStatus')).toContainText(UI.en.editor.changesPublishedHeading);
   await host.page.goto(manage);
   await host.page.click('#tab-guests');
   await expect(host.page.locator('#responseList > li')).toContainText(copy.line('Civil', copy.noAnswer));
@@ -171,7 +171,8 @@ test('a reply saved before the host added sub-events shows no answer to them unt
   await guest.page.goto(editLink);
   await guest.page.reload();
   const civilAnswer = guest.page.locator('#rsvpForm').getByRole('group', { name: 'Civil' });
-  await expect(guest.page.locator('#rsvpStatus')).toHaveText(UI.en.guest.savedReplyShown);
+  await expect(guest.page.locator('#replySaved .outcome')).toHaveText(UI.en.guest.savedHeading);
+  await guest.page.click('#changeReply');
   await expect(civilAnswer.getByRole('radio', { checked: true })).toHaveCount(0);
   await guest.page.click('#sendReply');
   await expect(guest.page.locator('#answersError')).toHaveText(copy.error(10));

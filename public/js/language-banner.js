@@ -39,9 +39,10 @@ const href = romanianBannerHref({
     null,
   closed: isClosed(storage),
 });
-const header = document.querySelector('header.site');
+// The editor has a top bar of its own inside its main element.
+const top = document.querySelector('header.site, main.studio');
 
-if (href && header) {
+if (href && top) {
   const banner = document.createElement('aside');
   banner.className = 'lang-banner';
   banner.lang = 'ro';
@@ -53,5 +54,5 @@ if (href && header) {
     rememberClosed(storage);
     banner.remove();
   });
-  header.before(banner);
+  top.before(banner);
 }

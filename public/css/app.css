@@ -61,6 +61,21 @@ h1 + .lead {
 .lang-banner p {
   color: var(--ink);
 }
+/* The editor fills what the banner leaves of the window. */
+body:has(> .lang-banner + .studio) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.lang-banner + .studio {
+  flex: 1;
+  min-height: 0;
+}
+@media (min-width: 801px) {
+  .lang-banner + .studio .stagePaper {
+    width: min(90%, calc((100dvh - 270px) / 1.5), 530px);
+  }
+}
 .detailPage {
   max-width: 1100px;
   margin: auto;
@@ -174,7 +189,8 @@ form.reply fieldset {
   margin-top: 26px;
 }
 .replyDone:focus,
-.guestDetails h3:focus {
+.guestDetails h3:focus,
+#published:focus {
   outline: none;
 }
 .guestDetails .calendar {
@@ -1778,7 +1794,7 @@ form.reply fieldset {
 
 /* With the Seating tab open, printing shows only the event heading and each table with its parties and seats. */
 @media print {
-  body:has(#panel-seating:not([hidden])) .site-header,
+  body:has(#panel-seating:not([hidden])) header.site,
   body:has(#panel-seating:not([hidden])) #manageStatus,
   #seatingPlan form,
   #h-seating-parties,
@@ -1909,5 +1925,103 @@ body {
   input[type='time'] {
     -webkit-appearance: none;
     appearance: none;
+  }
+}
+
+/* Press areas. The text links and small buttons are lower than a finger, so their press area reaches past what shows:
+   at least 24px high everywhere, and 44px on a touch screen, or up to the next one where swatches
+   sit side by side and the footer's links one under another. */
+.site .brand,
+.mainnav > a,
+.mine,
+th a,
+.foot a,
+.all,
+.textLink,
+.favoriteText {
+  padding-block: 2px;
+  margin-block: -2px;
+}
+.tabs button {
+  min-width: 24px;
+}
+@media (pointer: coarse) {
+  :is(
+    .brand,
+    .all,
+    .textLink,
+    .favoriteText,
+    .btn.small,
+    th a,
+    .stageTools button,
+    .tabs button,
+    .foot a,
+    .mainnav > a,
+    .mine,
+    .drop > summary
+  ),
+  .tool:not(.design .tool, .close) {
+    position: relative;
+  }
+  :is(
+    .brand,
+    .all,
+    .textLink,
+    .favoriteText,
+    .btn.small,
+    .tool,
+    th a,
+    .stageTools button,
+    .tabs button,
+    .foot a,
+    .mainnav > a,
+    .mine,
+    .drop > summary
+  )::after {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+  .swatch,
+  .welcome > .btn {
+    position: relative;
+  }
+  .swatch::after,
+  .welcome > .btn::after {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: calc(100% + 10px);
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+  .foot > div:not(:first-child) a::after {
+    height: calc(100% + 6px);
+  }
+  .filterrow select,
+  .drop > div :is(a, button) {
+    min-height: 44px;
+  }
+}
+
+/* The links to the other occasions wrap where one row does not hold them. */
+.extras {
+  flex-wrap: wrap;
+}
+
+/* Small phones */
+@media (max-width: 720px) {
+  .ocDirectory {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 28px;
+  }
+}
+@media (max-width: 350px) {
+  .pills {
+    margin-inline: -13px;
+    padding-inline: 13px;
   }
 }

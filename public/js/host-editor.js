@@ -69,7 +69,7 @@ const HISTORY_LIMIT = 60;
 // The tab that holds the field of each block of the card, for a press on the card.
 const BLOCK_FIELDS = {
   ...Object.fromEntries(WORDING_FIELDS.map((f) => [f, ['text', f]])),
-  details: ['details', 'date'],
+  ...Object.fromEntries(['date', 'venue', 'address'].map((f) => [f, ['details', f]])),
 };
 
 // The lists that the host adds to: the most items, and the functions that add, change and remove one.
@@ -319,7 +319,7 @@ export function initHostEditor({ state, drafts, notice = null, lang }) {
         ${canShareFile ? button('sharePng', icon('share') + copy.sharePng, 'btn outline') : ''}
         ${button('keepsake', icon('open') + copy.keepsake, 'btn outline')}
         <p class="fileNote">${copy.keepsakeNote}</p>
-        <div class="group" id="published"><h3>${copy.link}</h3>
+        <div class="group" id="published" tabindex="-1"><h3>${copy.link}</h3>
           <p id="publishStatus" role="status">${escapeHtml(publishMessage)}</p>
           ${
             live
@@ -481,13 +481,17 @@ export function initHostEditor({ state, drafts, notice = null, lang }) {
     drafts.save(state);
     showSaved();
     let message = '';
+    let published = false;
     await drafts.publish(state, async (draftId) => {
       const result = await client.publish(cred, state, draftId);
+      published = result.ok;
       message = applyPublishResult(cred, result);
       return result;
     });
     publishing = false;
     say(message);
+    // The panel is new after a publish, so the focus goes to the links, or back to the button when it failed.
+    if (tab === 'share') document.getElementById(published ? 'published' : 'publish')?.focus();
   }
 
   // Applies the result to the state and gives the message to show.

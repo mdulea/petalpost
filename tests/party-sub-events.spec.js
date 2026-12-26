@@ -1,7 +1,7 @@
 // Covers sub-event assignment in the tracker and restricted views and replies for parties.
 // Run: pnpm test:browser tests/party-sub-events.spec.js
 import { UI } from '../public/js/i18n.js';
-import { editorStep, expect, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
+import { addItem, editorTab, expect, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding' },
@@ -13,13 +13,12 @@ const church = { name: 'Church', date: '2027-06-12', time: '14:00', venue: 'St. 
 
 // Adds a sub-event and fills the fields of its name, date, time and venue.
 async function addSubEvent(page, { name, date, time, venue }) {
-  await editorStep(page, 'rsvp');
-  await page.click('#addSubEvent');
-  const item = page.locator('#subEvents > li').last();
-  await item.locator('[data-field="name"]').fill(name);
-  await item.locator('[data-field="date"]').fill(date);
-  await item.locator('[data-field="time"]').fill(time);
-  await item.locator('[data-field="venue"]').fill(venue);
+  await addItem(page, 'subEvents');
+  const item = page.locator('#subEvents .sub').last();
+  await item.locator('[data-key$=".name"]').fill(name);
+  await item.locator('[data-key$=".date"]').fill(date);
+  await item.locator('[data-key$=".time"]').fill(time);
+  await item.locator('[data-key$=".venue"]').fill(venue);
 }
 
 for (const { lang, editor } of LANGS) {
@@ -34,9 +33,9 @@ for (const { lang, editor } of LANGS) {
     await host.page.goto(editor);
     await addSubEvent(host.page, civil);
     await addSubEvent(host.page, church);
-    await editorStep(host.page, 'review');
-    await host.page.check('input[name="mode"][value="guestList"]');
-    await editorStep(host.page, 'review');
+    await editorTab(host.page, 'rsvp');
+    await host.page.check('#restricted');
+    await editorTab(host.page, 'share');
     await host.page.click('#publish');
     await expect(host.page.locator('#trackerLink')).toHaveAttribute('href', /manage\.html#/);
     await host.page.goto(await host.page.locator('#trackerLink').getAttribute('href'));
@@ -82,23 +81,23 @@ for (const { lang, editor } of LANGS) {
       host.page.context().waitForEvent('page'),
       radu.getByRole('link', { name: words.preview }).click(),
     ]);
-    await expect(previewPage.locator('.schedule-name')).toHaveText(['Civil']);
+    await expect(previewPage.locator('.guestDetails > h3')).toHaveText(['Civil']);
     const preview = previewPage.url();
     await previewPage.close();
     const guest = await newBrowser(browser);
     await guest.page.goto(personal);
     const form = guest.page.locator('#personalReply');
     await expect(form.getByRole('group', { name: 'Church' })).toHaveCount(0);
-    await expect(guest.page.locator('.schedule-name')).toHaveText(['Civil']);
+    await expect(guest.page.locator('.guestDetails > h3')).toHaveText(['Civil']);
     const answer = form.getByRole('group', { name: 'Civil' });
     await answer.getByLabel(copy.yes, { exact: true }).check();
-    await answer.getByLabel(copy.people).fill('2');
+    await answer.getByLabel(copy.people).selectOption('2');
     await form.locator('button[type="submit"]').click();
     await expect(replyStatus(form)).toHaveText(UI[lang].guest.replySent);
 
     const viewer = await newBrowser(browser);
     await viewer.page.goto(preview);
-    await expect(viewer.page.locator('.schedule-name')).toHaveText(['Civil']);
+    await expect(viewer.page.locator('.guestDetails > h3')).toHaveText(['Civil']);
 
     await host.page.locator('#refreshParties').click();
     await expect(radu.locator('.sub-event-replies li')).toHaveText([

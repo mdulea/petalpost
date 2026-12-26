@@ -1,95 +1,202 @@
-// Fails when the desktop editor studio breaks. Checks: from 1100px wide the Text style panel sits in the right column
-// and moves back into the Design step on a narrower window; a click on a text block of the card picks it, frames it
-// and moves to its field, and the text blocks list picks a block too; undo and redo step through a change, and the
-// saved status follows; the zoom steps the canvas from 50% to 150%; the device buttons show the card in a phone frame,
-// and Review & share opens the Review step at the desktop size; no page breaks the Content-Security-Policy or throws.
+// Fails when the editor breaks. Checks: the tabs walk from Text to Share through the Next button, each showing its own
+// fields and no font, text color or photo control; a press on a text of the card moves to its field; undo and redo
+// step through a change of one field, of a list and of the design, and the saved status follows; a design change keeps
+// the edited text; an accent marks its swatch and survives a reload; Reset text brings the sample wording back; Guest
+// preview opens the draft from its envelope and records nothing; with Collect RSVPs off the preview has no reply form;
+// the PNG and the animated invitation download without an account; Full size opens the card in a dialog; no page breaks
+// the Content-Security-Policy or throws.
 // Run: pnpm test:browser tests/studio.spec.js
-import { expect, test, watch } from './browser-setup.js';
+import { readFile } from 'node:fs/promises';
+import { UI } from '../public/js/i18n.js';
+import { getTemplate } from '../public/js/templates.js';
+import { editorTab, expect, newBrowser, test, watch } from './browser-setup.js';
 
-test('the Text style panel sits in the right column of the studio and in the Design step below it', async ({
-  page,
-}) => {
+const act = (page, name) => page.locator(`main [data-act="${name}"]`).filter({ visible: true }).first();
+// The editor saves the draft 250ms after the last change.
+const savedDraft = (page) => page.evaluate(() => localStorage.getItem('petalpost:draft'));
+
+// Clicks Guest preview in the editor's top bar and opens the envelope of the preview, and gives the dialog.
+async function openPreview(page) {
+  await page.click('.studioHead [data-act="preview"]');
+  const preview = page.locator('dialog#modal');
+  await preview.locator('.welcome > .btn').click();
+  await preview.locator('.skipOpening').click();
+  await expect(preview.locator('.guestDetails h2')).toBeFocused();
+  return preview;
+}
+
+test('the tabs walk from the text to sharing and show the fields of each step', async ({ page }) => {
   const problems = watch(page);
   await page.goto('editor.html?t=wedding');
-  await expect(page.locator('#studioProps #style-panel')).toBeVisible();
-  await page.setViewportSize({ width: 900, height: 900 });
-  await expect(page.locator('#studioProps #style-panel')).toHaveCount(0);
-  await expect(page.locator('[data-step-panel="design"] #style-panel')).toBeVisible();
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await expect(page.locator('#studioProps #style-panel')).toBeVisible();
+  const current = page.locator('.tabs [aria-pressed="true"]');
+  const next = page.locator('.panelFoot button');
+  await expect(current).toHaveText('Text');
+  await expect(page.locator('#title')).toBeVisible();
+  await next.click();
+  await expect(current).toHaveText('Design');
+  await expect(page.locator('#templateName')).toHaveText(getTemplate('wedding').name);
+  await expect(page.locator('main select, input[type="file"], input[type="color"]')).toHaveCount(0);
+  await next.click();
+  await expect(current).toHaveText('Details');
+  await page.fill('#venue', 'The Glasshouse');
+  await next.click();
+  await expect(current).toHaveText('RSVP');
+  await expect(page.locator('#collect')).toBeChecked();
+  await next.click();
+  await expect(current).toHaveText('Envelope');
+  await expect(next).toHaveText('Review and share');
+  await next.click();
+  await expect(current).toHaveCount(0);
+  await expect(page.locator('.summary')).toContainText('The Glasshouse');
+  await expect(page.locator('#publish')).toBeVisible();
   expect(problems).toEqual([]);
 });
 
-test('a text block picked on the card or in the list is framed, and its field gets the focus', async ({ page }) => {
+test('a press on a text of the card moves to its field', async ({ page }) => {
   const problems = watch(page);
   await page.goto('editor.html?t=wedding');
-  await page.locator('#previewCard .invite-title').click();
-  await expect(page.locator('#title')).toBeFocused();
-  await expect(page.getByRole('button', { name: 'Event name' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#previewCard .invite-title')).toHaveAttribute('data-selected', '');
-  await expect(page.locator('#previewCard [data-selected]')).toHaveCount(1);
-
-  await page.getByRole('button', { name: 'Short note' }).click();
-  await expect(page.getByRole('button', { name: 'Short note' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('button', { name: 'Event name' })).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('#previewCard .invite-message')).toHaveAttribute('data-selected', '');
-  await expect(page.locator('#previewCard .invite-title')).not.toHaveAttribute('data-selected', '');
+  await editorTab(page, 'design');
+  const card = page.locator('.stagePaper canvas');
+  const pressAt = async (share) => {
+    const box = await card.boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height * share);
+  };
+  const found = new Set();
+  for (let share = 0.15; share < 0.95; share += 0.02) {
+    await pressAt(share);
+    const id = await page.evaluate(() => document.activeElement.id);
+    if (id) found.add(id);
+  }
+  expect([...found]).toEqual(expect.arrayContaining(['eyebrow', 'title', 'hosts', 'date', 'venue', 'message']));
   expect(problems).toEqual([]);
 });
 
-test('undo and redo step through a change of the invitation', async ({ page }) => {
+test('undo and redo step through a change of a field, a list and the design', async ({ page }) => {
   const problems = watch(page);
   await page.goto('editor.html?t=wedding');
-  const title = page.locator('#previewCard .invite-title');
-  const before = await page.locator('#title').inputValue();
+  const title = page.locator('#title');
+  const before = await title.inputValue();
   const undo = page.getByRole('button', { name: 'Undo' });
   const redo = page.getByRole('button', { name: 'Redo' });
   await expect(undo).toBeDisabled();
   await expect(redo).toBeDisabled();
-  await page.fill('#title', 'Elena & Toma');
-  await expect(title).toHaveText('Elena & Toma');
-  // A pause of 400ms ends the step.
-  await expect(undo).toBeEnabled();
-  await expect(page.locator('#studioSaved')).toHaveText('Saved');
+  await title.fill('Elena & Toma');
+  await expect(page.locator('#status')).toHaveText('Saved');
   await undo.click();
-  await expect(page.locator('#title')).toHaveValue(before);
-  await expect(title).toHaveText(before);
+  await expect(title).toHaveValue(before);
   await expect(undo).toBeDisabled();
-  await expect(redo).toBeEnabled();
   await redo.click();
-  await expect(page.locator('#title')).toHaveValue('Elena & Toma');
-  await expect(title).toHaveText('Elena & Toma');
+  await expect(title).toHaveValue('Elena & Toma');
   await expect(redo).toBeDisabled();
+
+  await editorTab(page, 'design');
+  await act(page, 'change').click();
+  await page.locator('#modal [data-act="switch"][data-value="serena"]').click();
+  await expect(page.locator('#modal')).toBeHidden();
+  await expect(page.locator('#templateName')).toHaveText(getTemplate('serena').name);
+  await editorTab(page, 'text');
+  await expect(title).toHaveValue('Elena & Toma');
+  await editorTab(page, 'details');
+  await page.click('[data-act="add"][data-value="subEvents"]');
+  await expect(page.locator('#subEvents .sub')).toHaveCount(1);
+  await undo.click();
+  await expect(page.locator('#subEvents .sub')).toHaveCount(0);
+  await undo.click();
+  await editorTab(page, 'design');
+  await expect(page.locator('#templateName')).toHaveText(getTemplate('wedding').name);
   expect(problems).toEqual([]);
 });
 
-test('the zoom and the device buttons change the canvas, and Review & share opens the Review step', async ({
+test('an accent and an edited text survive a reload, and Reset text brings the sample wording back', async ({
   page,
 }) => {
   const problems = watch(page);
   await page.goto('editor.html?t=wedding');
-  const main = page.locator('main');
-  const level = page.locator('#zoomLevel');
-  await expect(level).toHaveText('100%');
-  await page.getByRole('button', { name: 'Zoom in' }).click();
-  await expect(level).toHaveText('110%');
-  expect(await main.evaluate((el) => el.style.getPropertyValue('--zoom'))).toBe('1.1');
-  const zoomOut = page.getByRole('button', { name: 'Zoom out' });
-  for (let step = 0; step < 6; step++) await zoomOut.click();
-  await expect(level).toHaveText('50%');
-  await expect(zoomOut).toBeDisabled();
-
-  const phone = page.getByRole('button', { name: 'Phone preview' });
-  await phone.click();
-  await expect(phone).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('button', { name: 'Desktop preview' })).toHaveAttribute('aria-pressed', 'false');
-  await expect(main).toHaveAttribute('data-device', 'phone');
-  const card = await page.locator('#previewCard').boundingBox();
-  expect(card.width).toBeLessThan(420);
-
-  await page.getByRole('button', { name: 'Review & share' }).click();
-  await expect(main).toHaveAttribute('data-step', 'review');
-  await expect(main).toHaveAttribute('data-device', 'desktop');
-  await expect(page.locator('#publish')).toBeVisible();
+  const sample = await page.locator('#title').inputValue();
+  await page.fill('#title', 'Ana and Luca');
+  await editorTab(page, 'design');
+  const accent = page.locator('.swatch[data-value^="accent:#"]').nth(2);
+  await accent.click();
+  await expect(accent).toHaveAttribute('aria-pressed', 'true');
+  const hex = (await accent.getAttribute('data-value')).slice('accent:'.length);
+  await expect.poll(() => savedDraft(page)).toContain(hex);
+  await page.reload();
+  await expect(page.locator('#title')).toHaveValue('Ana and Luca');
+  await expect(page.locator('.stagePaper canvas')).toHaveAttribute('aria-label', /^Ana and Luca,/);
+  await act(page, 'reset').click();
+  await expect(page.locator('#title')).toHaveValue(sample);
+  await expect(page.locator('#notice')).toHaveText(UI.en.editor.resetDone);
+  await editorTab(page, 'design');
+  await expect(accent).toHaveAttribute('aria-pressed', 'true');
   expect(problems).toEqual([]);
+});
+
+test('Guest preview opens the draft from its envelope, and its reply records nothing', async ({ browser }) => {
+  const { page, problems } = await newBrowser(browser);
+  const sent = [];
+  await page.goto('editor.html?t=wedding');
+  await page.fill('#title', 'Elena & Toma');
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.startsWith('/api/')) sent.push(request.url());
+  });
+  const preview = await openPreview(page);
+  await expect(preview.locator('.guestDetails h2')).toHaveText('Elena & Toma');
+  await preview.getByRole('button', { name: UI.en.guestCard.tryReply }).click();
+  await expect(preview.getByRole('alert')).toHaveText('Enter your name.');
+  await expect(preview.getByLabel(UI.en.guestCard.name)).toBeFocused();
+  await preview.getByLabel(UI.en.guestCard.name).fill('Sam');
+  await preview.getByRole('button', { name: UI.en.guestCard.tryReply }).click();
+  await expect(preview.locator('.replyDone')).toContainText(UI.en.guestCard.previewNote);
+  await preview.getByRole('button', { name: UI.en.guestCard.back }).click();
+  await expect(preview).toBeHidden();
+
+  await editorTab(page, 'rsvp');
+  await page.uncheck('#collect');
+  await expect(page.locator('#restricted, #deadline, #menu, #questions')).toHaveCount(0);
+  const eventOnly = await openPreview(page);
+  await expect(eventOnly.locator('.guestDetails')).toHaveClass(/eventOnly/);
+  await expect(eventOnly.locator('form')).toHaveCount(0);
+  expect(sent).toEqual([]);
+  expect(problems).toEqual([]);
+});
+
+// The browser never signs in, so both files need no account.
+test('the PNG and the animated invitation download without an account', async ({ page, browser }) => {
+  const problems = watch(page);
+  await page.goto('editor.html?t=wedding');
+  await page.fill('#title', 'Elena & Toma');
+  await act(page, 'enlarge').click();
+  await expect(page.locator('#modal.fullCard canvas')).toHaveAttribute('aria-label', /^Elena & Toma,/);
+  await page.keyboard.press('Escape');
+  await editorTab(page, 'share');
+  const save = async (name) => {
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click(`#form [data-act="${name}"]`)]);
+    return { name: download.suggestedFilename(), path: await download.path() };
+  };
+  const png = await save('png');
+  expect(png.name).toBe('elena-toma.png');
+  const image = await readFile(png.path);
+  expect(image.subarray(1, 4).toString()).toBe('PNG');
+  expect([image.readUInt32BE(16), image.readUInt32BE(20)]).toEqual([1600, 2400]);
+  await expect(page.locator('#notice')).toHaveText('Invite downloaded.');
+
+  const keepsake = await save('keepsake');
+  expect(keepsake.name).toMatch(/\.html$/);
+  await expect(page.locator('#notice')).toHaveText(UI.en.studio.keepsakeDone);
+  const html = await readFile(keepsake.path, 'utf8');
+  // Opened offline, from the file alone.
+  const context = await browser.newContext({ offline: true });
+  const reader = await context.newPage();
+  const readerProblems = watch(reader);
+  const requests = [];
+  reader.on('request', (request) => {
+    if (/^https?:/.test(request.url())) requests.push(request.url());
+  });
+  await reader.setContent(html);
+  await reader.locator('.welcome > .btn').click();
+  await reader.locator('.skipOpening').click();
+  await expect(reader.locator('.guestDetails h2')).toHaveText('Elena & Toma');
+  await expect(reader.locator('form')).toHaveCount(0);
+  expect(requests).toEqual([]);
+  expect([...problems, ...readerProblems]).toEqual([]);
 });

@@ -1154,9 +1154,6 @@ const EN_CATEGORIES = [
 ];
 const RO_CATEGORIES = [...EN_CATEGORIES, 'Cununie', 'Botez', 'Moț'];
 
-// Occasions in the order their first template appears on English pages.
-export const CATEGORIES = EN_CATEGORIES;
-
 // Accent swatches. Templates marked dark render each swatch's light variant so text stays readable.
 export const ACCENTS = [
   { hex: '#85223c', name: 'Rose', light: '#ffc2c4' },
@@ -1214,19 +1211,11 @@ export function matchesSearch(template, query, lang) {
 export const FEATURED = ['serena', 'wedding', 'midnight-garden', 'amalfi', 'cloud', 'confetti'];
 export const SIGNATURE = FEATURED.slice(0, 4);
 
-// The social preview card fans out these three contrasting occasions.
-// scripts/og-card.html positions exactly three cards; check-invite.js asserts the count.
-export const HERO_TEMPLATES = ['midnight-garden', 'serena', 'amalfi'];
-export const RO_HERO_TEMPLATES = ['midnight-garden', 'serena', 'cununie-bujori'];
-
 // The editor opens this template when a link or draft names none or an unknown one.
 export const DEFAULT_TEMPLATE = 'serena';
 
 /** @param {string} [lang] */
 export const categoriesFor = (lang = 'en') => (normalizeLang(lang) === 'ro' ? RO_CATEGORIES : EN_CATEGORIES);
-
-/** @param {string} [lang] */
-export const heroTemplatesFor = (lang = 'en') => (normalizeLang(lang) === 'ro' ? RO_HERO_TEMPLATES : HERO_TEMPLATES);
 
 /**
  * Returns a template with its localized display name, tagline and sample defaults for lang.
@@ -1311,21 +1300,6 @@ export function displayDate({ date, time }, lang = 'en', { short = false } = {})
       })
     : '';
   return [day, formatTime(time, ro ? 'ro-RO' : 'en-US')].filter(Boolean).join(' · ');
-}
-
-// The guest view's list items for the sub-events of a record from makeInviteData, in order: each name, its date and
-// time, and its venue, leaving out empty lines. Empty without sub-events. locale formats as in renderInvite.
-export function renderSchedule(d, locale) {
-  return (d.subEvents ?? [])
-    .map((s) => {
-      const when = formatWhen(s.date, s.time, locale);
-      return `<li class="schedule-item">
-        ${s.name ? `<h3 class="schedule-name">${escapeHtml(s.name)}</h3>` : ''}
-        ${when ? `<p class="schedule-when">${escapeHtml(when)}</p>` : ''}
-        ${s.venue ? `<p class="schedule-venue">${escapeHtml(s.venue)}</p>` : ''}
-      </li>`;
-    })
-    .join('');
 }
 
 // The color of the accent as rendered on the template's card: a chosen swatch, or the template's own.

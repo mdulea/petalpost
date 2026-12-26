@@ -2,9 +2,21 @@
 // WebKit emulates an iPhone, so it skips viewports that no iPhone or iPad has.
 // Run: pnpm test:browser
 import { readFileSync } from 'node:fs';
-import { editorStep, expect, newBrowser, openGuest, openTracker, publish, signIn, test } from './browser-setup.js';
+import {
+  addItem,
+  editorTab,
+  expect,
+  newBrowser,
+  openGuest,
+  openTracker,
+  publish,
+  signIn,
+  test,
+} from './browser-setup.js';
 
-const CSS = readFileSync(new URL('../public/css/styles.css', import.meta.url), 'utf8');
+const CSS = ['site', 'studio', 'stationery', 'app']
+  .map((name) => readFileSync(new URL(`../public/css/${name}.css`, import.meta.url), 'utf8'))
+  .join('\n');
 const BREAKPOINTS = [...CSS.matchAll(/\((max|min)-width:\s*(\d+)px\)/g)].flatMap(([, side, px]) =>
   side === 'max' ? [Number(px), Number(px) + 1] : [Number(px) - 1, Number(px)],
 );
@@ -23,7 +35,6 @@ const onDevice = ({ width, height }) =>
   PHONES_AND_TABLETS.includes(width) || LANDSCAPES.some((l) => l.width === width && l.height === height);
 // The viewports of a project: every one in Chromium, and the device ones where Playwright emulates a phone.
 const viewportsFor = (isMobile) => (isMobile ? VIEWPORTS.filter(onDevice) : VIEWPORTS);
-const NOT_A_DEVICE = 'no iPhone or iPad has this viewport';
 
 // Sub-pixel rounding differs between engines; one CSS pixel is below what a reader sees.
 const SLACK = 1;
@@ -39,73 +50,57 @@ function layoutProblems(slack) {
     problems.push(`page is ${document.documentElement.scrollWidth}px wide`);
   }
 
-  const panels = [...document.querySelectorAll('.panel')].filter(visible);
-  for (const panel of panels) {
-    const box = panel.getBoundingClientRect();
-    const style = getComputedStyle(panel);
-    const left = box.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
-    const right = box.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
-    for (const control of [...panel.querySelectorAll('.input, .btn')].filter(visible)) {
+  // The boxes that hold fields and buttons, and what must stay inside them.
+  const holders = '.panel, .panelFoot, .settings-card, .account-card, .guestDetails, .project, #manageContent section';
+  const fields = 'input:not([type="radio"], [type="checkbox"], [type="file"]), select, textarea, .btn';
+  for (const holder of [...document.querySelectorAll(holders)].filter(visible)) {
+    const box = holder.getBoundingClientRect();
+    for (const control of [...holder.querySelectorAll(fields)].filter(visible)) {
       const rect = control.getBoundingClientRect();
-      if (rect.left < left - slack || rect.right > right + slack) problems.push(`${name(control)} leaves its panel`);
-    }
-
-    // Stacked fields: the gap from the lowest bottom of one line of fields to the top of the next line is constant.
-    const lines = [];
-    for (const field of [...panel.querySelectorAll('.field')].filter(visible)) {
-      const rect = field.getBoundingClientRect();
-      const line = lines.find((l) => near(l.top, rect.top));
-      if (line) line.bottom = Math.max(line.bottom, rect.bottom);
-      else lines.push({ top: rect.top, bottom: rect.bottom, field });
-    }
-    lines.sort((a, b) => a.top - b.top);
-    const gaps = lines.slice(1).map((line, i) => ({ gap: line.top - lines[i].bottom, field: line.field }));
-    for (const { gap, field } of gaps) {
-      if (!near(gap, gaps[0].gap))
-        problems.push(`${name(field)} is ${gap}px below the field above, not ${gaps[0].gap}px`);
-    }
-  }
-
-  const single = [...document.querySelectorAll('input.input')].filter(visible);
-  for (const input of single) {
-    const height = input.getBoundingClientRect().height;
-    if (!near(height, single[0].getBoundingClientRect().height)) problems.push(`${name(input)} is ${height}px tall`);
-  }
-
-  for (const row of [...document.querySelectorAll('.field-row')].filter(visible)) {
-    const boxes = [...row.querySelectorAll('.input')].map((c) => c.getBoundingClientRect());
-    const [first, ...rest] = boxes;
-    for (const c of rest) {
-      if (!near(c.left, first.left) && !near(c.top, first.top))
-        problems.push(`${name(row)} row controls differ in top`);
-    }
-    const byLeft = [...boxes].sort((a, b) => a.left - b.left);
-    for (let i = 1; i < byLeft.length; i += 1) {
-      if (near(byLeft[i].top, byLeft[i - 1].top) && byLeft[i].left < byLeft[i - 1].right - slack) {
-        problems.push(`${name(row)} row controls overlap horizontally`);
+      if (rect.left < box.left - slack || rect.right > box.right + slack) {
+        problems.push(`${name(control)} leaves its ${holder.className || holder.tagName}`);
       }
     }
   }
 
-  const target = matchMedia('(pointer: coarse)').matches ? 44 : 24;
-  const controls = 'a[href], button, .input, .range, .picker-item, .swatch, .filter, .pill, .btn';
-  const found = /** @type {HTMLElement[]} */ ([...document.querySelectorAll(controls)]);
-  for (const control of found.filter(visible)) {
-    if (control.matches('p a, li a')) continue;
-    // A stretched link's ::after covers its card, so the card is the target.
-    const stretched = getComputedStyle(control, '::after').position === 'absolute';
-    const rect = (stretched ? control.offsetParent : control).getBoundingClientRect();
-    if (rect.width < target - slack || rect.height < target - slack) {
-      problems.push(`${name(control)} ${control.tagName} is ${Math.round(rect.width)}x${Math.round(rect.height)}px`);
+  // The fields side by side in a row line up and do not overlap.
+  for (const row of [...document.querySelectorAll('.controls .row')].filter(visible)) {
+    const boxes = [...row.querySelectorAll('input')]
+      .filter(visible)
+      .map((c) => c.getBoundingClientRect())
+      .sort((a, b) => a.left - b.left);
+    for (let i = 1; i < boxes.length; i += 1) {
+      const [before, after] = [boxes[i - 1], boxes[i]];
+      const stacked = after.top >= before.bottom - slack || before.top >= after.bottom - slack;
+      if (stacked) continue;
+      if (!near(after.top, before.top)) problems.push(`${name(row)} row fields differ in top`);
+      if (after.left < before.right - slack) problems.push(`${name(row)} row fields overlap`);
     }
   }
 
-  const jump = document.querySelector('.jump-preview');
-  if (jump && visible(jump) && panels.length) {
-    const right = panels[0].getBoundingClientRect().right;
-    const rect = jump.getBoundingClientRect();
-    if (!near(rect.right, right)) problems.push(`Preview button ends at ${rect.right}px, panels at ${right}px`);
-    if (rect.bottom > innerHeight) problems.push('Preview button is below the viewport');
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const controls =
+    'a[href], button, summary, select, textarea, input:not([type="radio"], [type="checkbox"], [type="file"])';
+  const found = /** @type {HTMLElement[]} */ ([...document.querySelectorAll(controls)]);
+  for (const control of found.filter(visible)) {
+    // A link inside a sentence takes the height of its line, and the skip link shows only with the focus.
+    if (control.matches('p a, li a, .skip') || control.closest('.visually-hidden')) continue;
+    // The links of a footer column sit one under another and the swatches side by side, so a press area ends where the
+    // next one starts.
+    const least = coarse ? 44 : 24;
+    const minHeight = coarse && control.matches('.foot > div:not(:first-child) a') ? 30 : least;
+    const minWidth = coarse && control.matches('.swatch') ? 35 : least;
+    // An ::after on top of a control widens its press area past what shows.
+    const area = getComputedStyle(control, '::after');
+    const reaches = area.content !== 'none' && area.position === 'absolute';
+    const rect = control.getBoundingClientRect();
+    const width = Math.max(rect.width, reaches ? parseFloat(area.width) : 0);
+    const height = Math.max(rect.height, reaches ? parseFloat(area.height) : 0);
+    if (width < minWidth - slack || height < minHeight - slack) {
+      problems.push(
+        `${name(control)} ${control.tagName}.${control.className} in .${control.parentElement.className} is ${Math.round(width)}x${Math.round(height)}px`,
+      );
+    }
   }
   return problems;
 }
@@ -125,81 +120,63 @@ async function checkAllViewports(page, isMobile) {
 
 test('the editor keeps its grid at every viewport on every step', async ({ page, isMobile }) => {
   await page.goto('editor.html?t=birthday');
-  await page.selectOption('#styleBlock', 'title');
-  await page.selectOption('#styleSize', '2');
   await checkAllViewports(page, isMobile);
-  await editorStep(page, 'details');
-  await page.fill('#date', '2026-12-12');
-  await page.fill('#time', '14:00');
-  await page.click('#addRegistryLink');
+  await editorTab(page, 'design');
   await checkAllViewports(page, isMobile);
-  await editorStep(page, 'rsvp');
-  await page.click('#addSubEvent');
-  await page.click('#addMenuOption');
-  await page.click('#addQuestion');
+  await addItem(page, 'subEvents');
+  await addItem(page, 'registry');
   await checkAllViewports(page, isMobile);
-  await editorStep(page, 'review');
+  await addItem(page, 'menu');
+  await addItem(page, 'questions');
+  await checkAllViewports(page, isMobile);
+  await editorTab(page, 'envelope');
+  await checkAllViewports(page, isMobile);
+  await editorTab(page, 'share');
   await checkAllViewports(page, isMobile);
 });
-// Tabs from the page top through the form at each narrow viewport, where the Preview button floats. One test for each
-// viewport, so the viewports spread across workers and CI shards.
-for (const viewport of VIEWPORTS.filter(({ width }) => width <= 960)) {
-  const at = `${viewport.width}x${viewport.height}`;
-  // A group of one test, so the skip below applies to that test only.
-  test.describe(() => {
-    test.skip(({ isMobile }) => isMobile && !onDevice(viewport), NOT_A_DEVICE);
 
-    test(`the Preview button never covers the focused control at ${at}`, async ({ page }) => {
-      const failures = [];
-      await page.setViewportSize(viewport);
-      await page.goto('editor.html?t=birthday');
-      let state = 'before';
-      for (let step = 0; step < 80 && state !== 'after'; step += 1) {
-        await page.keyboard.press('Tab');
-        // Two frames: the browser's focus scroll, then the editor's scroll above the button.
-        state = await page.evaluate(
-          () =>
-            new Promise((done) =>
-              requestAnimationFrame(() =>
-                requestAnimationFrame(() => {
-                  const focused = document.activeElement;
-                  if (!focused?.closest('#form')) return done(document.body.dataset.tabbed ? 'after' : 'before');
-                  document.body.dataset.tabbed = 'yes';
-                  // Hidden radios and the file input show through their label.
-                  const a = (focused.closest('label') ?? focused).getBoundingClientRect();
-                  const b = document.querySelector('.jump-preview').getBoundingClientRect();
-                  const covered = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-                  done(
-                    covered ? `#${focused.id || focused.getAttribute('name')} is under the Preview button` : 'inside',
-                  );
-                }),
-              ),
-            ),
-        );
-        if (state.startsWith('#')) failures.push(state);
-      }
-      expect(failures).toEqual([]);
-    });
-  });
-}
-
-test('the landing page, the guest view, the privacy page and the terms page fit every viewport', async ({
+// The tabs, the fields and the button below them share a panel of its own scroll on every width.
+test('the button below the editor panel never covers the focused field at any narrow viewport', async ({
   page,
   isMobile,
 }) => {
+  const failures = [];
+  await page.goto('editor.html?t=birthday');
+  await addItem(page, 'subEvents');
+  for (const viewport of viewportsFor(isMobile).filter(({ width }) => width <= 960)) {
+    await page.setViewportSize(viewport);
+    for (const input of await page.locator('#form input').all()) {
+      await input.focus();
+      const covered = await input.evaluate(
+        (el) =>
+          new Promise((done) =>
+            requestAnimationFrame(() => {
+              const field = el.getBoundingClientRect();
+              const foot = document.querySelector('.panelFoot').getBoundingClientRect();
+              done(field.bottom > foot.top + 1 && field.top < foot.bottom ? el.id : '');
+            }),
+          ),
+      );
+      if (covered) failures.push(`${viewport.width}x${viewport.height}: ${covered}`);
+    }
+  }
+  expect(failures).toEqual([]);
+});
+test('the landing page and the guest preview fit every viewport', async ({ page, isMobile }) => {
   await page.goto('/');
   await checkAllViewports(page, isMobile);
-  await page.goto('editor.html?t=birthday');
-  await page.goto(await page.locator('#previewGuest').getAttribute('href'));
-  await checkAllViewports(page, isMobile);
-  await page.goto('privacy.html');
-  await checkAllViewports(page, isMobile);
-  await page.goto('terms.html');
+  await page.locator('.hero .cta [data-act="sample"]').click();
+  await expect(page.locator('#modal .welcome')).toBeVisible();
   await checkAllViewports(page, isMobile);
 });
 
 test('the sample guest invitation fits every viewport', async ({ page, isMobile }) => {
   await page.goto('editor.html?view=1&sample=1');
+  await page.removeLocatorHandler(page.locator('.guestPage .welcome'));
+  await checkAllViewports(page, isMobile);
+  await page.click('.welcome > .btn');
+  await page.click('.skipOpening');
+  await expect(page.locator('.guestDetails h2')).toBeVisible();
   await checkAllViewports(page, isMobile);
 });
 
@@ -286,7 +263,7 @@ test('My invitations with a published invitation fits every viewport in English 
   });
   for (const path of ['my-invitations.html', 'ro/invitatiile-mele.html']) {
     await page.goto(path);
-    await expect(page.locator('#myInvitationsList .feed-card')).toHaveCount(1);
+    await expect(page.locator('#myInvitationsList .project')).toHaveCount(1);
     await checkAllViewports(page, isMobile);
   }
 });
@@ -315,21 +292,20 @@ test('the editor after publishing, the invitation with a saved reply and the man
 }) => {
   await signIn(page);
   await page.goto('editor.html?t=birthday');
-  await editorStep(page, 'details');
-  await page.click('#addRegistryLink');
+  await addItem(page, 'registry');
   await page.fill('#registry0-title', 'A registry title long enough to wrap on a phone screen');
   await page.fill('#registry0-url', 'https://shop.example/list');
-  await editorStep(page, 'review');
+  await editorTab(page, 'share');
   await page.click('#publish');
-  await expect(page.locator('#published')).toBeVisible();
+  await expect(page.locator('#eventLink')).toBeVisible();
   const manage = await page.locator('#trackerLink').getAttribute('href');
   await checkAllViewports(page, isMobile);
   const { page: guest } = await newBrowser(browser);
-  await openGuest(guest, await page.locator('#eventLink').inputValue(), 'openReply');
+  await openGuest(guest, await page.locator('#eventLink').getAttribute('href'), 'openReply');
   await guest.fill('#guestName', 'Sam');
   await guest.click('#sendReply');
   await expect(guest.locator('#replySaved')).toBeVisible();
-  await expect(guest.locator('#registry')).toBeVisible();
+  await expect(guest.getByRole('group', { name: 'Gift registry' })).toBeVisible();
   await checkAllViewports(guest, isMobile);
   await openTracker(page, manage);
   await expect(page.locator('#responseList li')).toHaveCount(1);

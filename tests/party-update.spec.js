@@ -4,7 +4,7 @@
 // count their parties and narrow the queue to them, each with its personal link; and that the Messages tab has no
 // email, SMS or rich text controls.
 // Run: pnpm test:browser tests/party-update.spec.js
-import { editorStep, expect, newBrowser, newHost, test } from './browser-setup.js';
+import { editorTab, expect, newBrowser, newHost, test } from './browser-setup.js';
 
 const COPY = {
   en: {
@@ -43,11 +43,11 @@ for (const lang of ['en', 'ro']) {
     const otherLang = lang === 'en' ? 'ro' : 'en';
     const host = await newHost(browser);
     await host.page.goto(copy.editor);
-    await editorStep(host.page, 'review');
-    await host.page.check('input[name="mode"][value="guestList"]');
-    await editorStep(host.page, 'design');
+    await editorTab(host.page, 'rsvp');
+    await host.page.check('#restricted');
+    await editorTab(host.page, 'text');
     await host.page.fill('#title', 'Daria');
-    await editorStep(host.page, 'review');
+    await editorTab(host.page, 'share');
     await host.page.click('#publish');
     const manage = host.page.locator('#trackerLink');
     await expect(manage).toHaveAttribute('href', /manage\.html#/);
@@ -147,9 +147,9 @@ test('the host sends the update to everyone, the attending parties or the partie
   const host = await newHost(browser);
   const { page } = host;
   await page.goto('/editor.html?t=birthday');
-  await editorStep(page, 'review');
-  await page.check('input[name="mode"][value="guestList"]');
-  await editorStep(page, 'review');
+  await editorTab(page, 'rsvp');
+  await page.check('#restricted');
+  await editorTab(page, 'share');
   await page.click('#publish');
   const manage = page.locator('#trackerLink');
   await expect(manage).toHaveAttribute('href', /manage\.html#/);
@@ -173,7 +173,7 @@ test('the host sends the update to everyone, the attending parties or the partie
     const reply = guest.page.locator('#personalReply');
     await reply.locator(`input[name="attending"][value="${attending}"]`).check();
     await reply.locator('button[type="submit"]').click();
-    await expect(reply.getByRole('status')).toHaveText('Reply sent');
+    await expect(guest.page.locator('#personalDone')).toBeVisible();
   }
 
   await page.reload();

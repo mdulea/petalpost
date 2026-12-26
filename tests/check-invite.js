@@ -879,12 +879,13 @@ test('the card leaves out empty fields, splits a couple over the ampersand and w
   assert.equal(wrapped.join(''), word);
 });
 
-check(
-  'the hero templates exist',
-  ctx.HERO_TEMPLATES.map((id) => ctx.getTemplate(id).id),
-  ctx.HERO_TEMPLATES,
-);
-check('there are three hero templates, one per card of the social preview card', ctx.HERO_TEMPLATES.length, 3);
+for (const lang of ['en', 'ro']) {
+  check(
+    `the featured designs of the home page exist in ${lang}, and its collection shows four of them`,
+    [ctx.FEATURED.map((id) => ctx.getTemplate(id, lang).id), ctx.SIGNATURE.length],
+    [ctx.FEATURED, 4],
+  );
+}
 const ids = ctx.TEMPLATES.map((t) => t.id);
 check('the default template exists', ids.includes(ctx.DEFAULT_TEMPLATE), true);
 check(
@@ -1171,11 +1172,6 @@ check(
       .map(([f]) => `${t.id}.${f}`),
   ),
   [],
-);
-check(
-  'Romanian hero templates exist and there are three',
-  [ctx.RO_HERO_TEMPLATES.length, ctx.RO_HERO_TEMPLATES.map((id) => ctx.getTemplate(id, 'ro').id)],
-  [3, ctx.RO_HERO_TEMPLATES],
 );
 test('the card writes Romanian dates with a 24-hour time', () => {
   const template = ctx.getTemplate('botez-porumbel', 'ro');

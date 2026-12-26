@@ -1,35 +1,24 @@
 // Covers the public pages, editor, guest preview, localization and browser downloads.
 // Run: pnpm test:browser
 import { readFile } from 'node:fs/promises';
-import { ROUTE_PAIRS, canonicalPath } from '../public/js/i18n.js';
-import { HERO_TEMPLATES, RO_HERO_TEMPLATES, inviteColors, templatesFor } from '../public/js/templates.js';
+import { ROUTE_PAIRS, UI, canonicalPath } from '../public/js/i18n.js';
+import { makeInviteData, shareLink } from '../public/js/invite.js';
+import { getTemplate } from '../public/js/templates.js';
 import { OCCASIONS } from '../scripts/occasions.js';
 import { OCCASIONS_RO } from '../scripts/occasions-ro.js';
-import { editorStep, expect, skipOpening, test, watch } from './browser-setup.js';
+import {
+  calendarFile,
+  expect,
+  newBrowser,
+  newHost,
+  openGuest,
+  publish,
+  skipOpening,
+  test,
+  watch,
+} from './browser-setup.js';
 
-// Records each Web Animations API call on an element that matches selector as {id, category, keyframes, duration,
-// startedAt} in window.animations, where category is the element's data-category and startedAt is the
-// performance.now() time of the call.
-const recordAnimations = (page, selector) =>
-  page.addInitScript((selector) => {
-    const record = /** @type {any} */ (window);
-    const animate = Element.prototype.animate;
-    record.animations = [];
-    Element.prototype.animate = function (keyframes, options) {
-      if (this.matches(selector)) {
-        record.animations.push({
-          id: this.id,
-          category: /** @type {HTMLElement} */ (this).dataset.category,
-          keyframes,
-          duration: typeof options === 'number' ? options : options?.duration,
-          startedAt: performance.now(),
-        });
-      }
-      return animate.call(this, keyframes, options);
-    };
-  }, selector);
-const recordedAnimations = (page) => page.evaluate(() => /** @type {any} */ (window).animations);
-// The occasion pages, guides and About page load js/page.js for the icon sprite and the sample invite fit.
+// The occasion pages, guides and About page.
 for (const path of [
   'birthday-invitations.html',
   'invitation-wording.html',
@@ -41,10 +30,11 @@ for (const path of [
   'ro/invitatii-digitale-sau-tiparite.html',
   'ro/despre.html',
 ]) {
-  test(`${path} loads its icons without errors`, async ({ page }) => {
+  test(`${path} loads without errors and has the header and one main heading`, async ({ page }) => {
     const problems = watch(page);
     await page.goto(path);
-    await expect(page.locator('#i-pen')).toHaveCount(1);
+    await expect(page.locator('header.site .brand')).toBeVisible();
+    await expect(page.locator('h1')).toHaveCount(1);
     expect(problems).toEqual([]);
   });
 }
@@ -70,125 +60,29 @@ test('an edit shows in the preview and survives a reload', async ({ page }) => {
   const problems = watch(page);
   await page.goto('editor.html?t=wedding');
   await page.fill('#title', 'Ana and Luca');
-  await expect(page.locator('#previewCard .invite-title')).toHaveText('Ana and Luca');
+  await expect(page.locator('.stagePaper canvas')).toHaveAttribute('aria-label', /^Ana and Luca,/);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('petalpost:draft'))).toContain('Ana and Luca');
   await page.reload();
   await expect(page.locator('#title')).toHaveValue('Ana and Luca');
   expect(problems).toEqual([]);
 });
 
-const PREVIEW_SETTLE = [{ opacity: 0.6 }, { opacity: 1 }];
-const GUEST_REVEAL = [
-  { opacity: 0, transform: 'translateY(12px)' },
-  { opacity: 1, transform: 'none' },
-];
-const runningPreviewAnimations = (page) =>
-  page.evaluate(() => document.getElementById('previewCard').getAnimations().length);
-const wedding = templatesFor('en').find((t) => t.id === 'wedding');
-
-test('a text style or accent change settles the preview from opacity 0.6 to 1 over 180ms, and a text edit does not', async ({
-  page,
-}) => {
-  await recordAnimations(page, '#previewCard');
-  await page.goto('editor.html?t=wedding');
-  await page.fill('#title', 'Ana and Luca');
-  await page.selectOption('#styleFont', 'script');
-  await page.click('.swatch:has(input[value="#52704C"])');
-  await expect.poll(() => runningPreviewAnimations(page)).toBe(0);
-  expect((await recordedAnimations(page)).map((call) => [call.keyframes, call.duration])).toEqual([
-    [PREVIEW_SETTLE, 180],
-    [PREVIEW_SETTLE, 180],
-  ]);
-  expect(await page.locator('#previewCard').evaluate((card) => getComputedStyle(card).opacity)).toBe('1');
-});
-
-// The changes land in one task, so each one starts before the previous one finishes.
-test('rapid text style and accent changes leave the latest preview fully visible with no animation running', async ({
-  page,
-}) => {
-  await page.goto('editor.html?t=wedding');
-  const running = await page.evaluate(() => {
-    const font = /** @type {HTMLSelectElement} */ (document.getElementById('styleFont'));
-    font.value = 'script';
-    font.dispatchEvent(new Event('input', { bubbles: true }));
-    for (const value of ['#52704C', '#4F6993']) {
-      const input = /** @type {HTMLInputElement} */ (document.querySelector(`input[name="accent"][value="${value}"]`));
-      input.checked = true;
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-    return document.getElementById('previewCard').getAnimations().length;
+// The link of an invite that holds its content after #d=, as hosts shared it before publishing existed.
+const contentLink = (baseURL, fields, { lang = 'en', template = 'birthday' } = {}) =>
+  shareLink(`${new URL(baseURL).origin}${lang === 'ro' ? '/ro' : ''}/editor.html`, {
+    t: template,
+    d: { ...makeInviteData(getTemplate(template, lang), undefined, lang), ...fields },
   });
-  expect(running).toBe(1);
-  await expect.poll(() => runningPreviewAnimations(page)).toBe(0);
-  expect(await page.locator('#previewCard').evaluate((card) => getComputedStyle(card).opacity)).toBe('1');
-  await expect(page.locator('#previewCard .invite')).toHaveAttribute(
-    'style',
-    new RegExp(`--i-accent:${inviteColors(wedding, '#4F6993').accent}`),
-  );
-});
 
-test('a share link reveals the invitation once, fading it in and raising it 12px over 400ms', async ({
-  page,
-  browser,
-}) => {
-  await page.goto('editor.html?t=birthday');
-  await page.fill('#title', 'Zoe turns 30');
-  const link = await page.locator('#previewGuest').getAttribute('href');
-
-  const guest = await (await browser.newContext()).newPage();
-  await skipOpening(guest);
-  await recordAnimations(guest, '#previewCard');
-  await guest.goto(link);
-  await expect(guest.locator('h1')).toHaveText('Zoe turns 30');
-  await expect.poll(() => runningPreviewAnimations(guest)).toBe(0);
-  expect((await recordedAnimations(guest)).map((call) => [call.keyframes, call.duration])).toEqual([
-    [GUEST_REVEAL, 400],
-  ]);
-  expect(
-    await guest
-      .locator('#previewCard')
-      .evaluate((card) => [getComputedStyle(card).opacity, getComputedStyle(card).transform]),
-  ).toEqual(['1', 'none']);
-});
-
-test('under reduced motion the preview and the guest view change without animation', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await recordAnimations(page, '#previewCard');
-  await page.goto('editor.html?t=wedding');
-  await page.selectOption('#styleFont', 'script');
-  await page.click('.swatch:has(input[value="#52704C"])');
-  await expect(page.locator('#previewCard .invite')).toHaveAttribute(
-    'style',
-    new RegExp(`--i-accent:${inviteColors(wedding, '#52704C').accent}`),
-  );
-  await editorStep(page, 'details');
-  await editorStep(page, 'review');
-  await expect(page.locator('#phoneCard .invite')).toBeVisible();
-  expect(await recordedAnimations(page)).toEqual([]);
-  expect(await page.locator('[data-step-panel="review"]').evaluate((panel) => panel.getAnimations().length)).toBe(0);
-  expect(await runningPreviewAnimations(page)).toBe(0);
-  await page.goto(await page.locator('#previewGuest').getAttribute('href'));
-  await expect(page.locator('body')).toHaveClass(/view-mode/);
-  await expect(page.locator('#previewCard .invite')).toBeVisible();
-  expect(await recordedAnimations(page)).toEqual([]);
-  expect(await runningPreviewAnimations(page)).toBe(0);
-});
-
-test('a share link opens the guest view and its calendar file in another browser', async ({ page, browser }) => {
-  await page.goto('editor.html?t=birthday');
-  await page.fill('#title', 'Zoe turns 30');
-  const link = await page.locator('#previewGuest').getAttribute('href');
-
-  const guest = await (await browser.newContext()).newPage();
-  await skipOpening(guest);
-  const problems = watch(guest);
-  await guest.goto(link);
-  await expect(guest.locator('body')).toHaveClass(/view-mode/);
-  await expect(guest.locator('h1')).toHaveText('Zoe turns 30');
-  await expect(guest.locator('#sampleNotice')).toBeHidden();
-  const download = guest.waitForEvent('download');
-  await guest.click('#addCalendar');
-  const ics = await readFile(await (await download).path(), 'utf8');
+test('a content link opens the invitation and its calendar file without a reply form', async ({ browser, baseURL }) => {
+  const { page: guest, problems } = await newBrowser(browser);
+  await guest.goto(contentLink(baseURL, { title: 'Zoe turns 30' }));
+  await expect(guest.locator('.guestDetails h2')).toBeVisible();
+  await expect(guest.locator('.guestDetails h2')).toHaveText('Zoe turns 30');
+  await expect(guest.locator('.guestDetails')).toHaveClass(/eventOnly/);
+  await expect(guest.locator('.guestBanner')).toHaveCount(0);
+  await expect(guest.locator('#rsvpForm')).toBeHidden();
+  const ics = await readFile(await (await calendarFile(guest)).path(), 'utf8');
   expect(ics).toContain('SUMMARY:Zoe turns 30');
   expect(ics).toContain('TRIGGER:-P1D');
   expect(ics).toContain('TRIGGER:-PT2H');
@@ -196,33 +90,26 @@ test('a share link opens the guest view and its calendar file in another browser
   expect(problems).toEqual([]);
 });
 
-// The share link of an invite on 12 December 2026 at 14:00 in Bucharest, 12:00 UTC, opened by a guest in Bucharest
+// The content link of an invite on 12 December 2026 at 14:00 in Bucharest, 12:00 UTC, opened by a guest in Bucharest
 // whose clock reads now. The guest's timers run only when the test moves the clock.
-async function countdownGuest(page, browser, editor, now, date = '2026-12-12') {
-  await page.goto(editor);
-  await page.fill('#title', 'Zoe turns 30');
-  await editorStep(page, 'details');
-  await page.fill('#date', date);
-  await page.fill('#time', '14:00');
-  const link = await page.locator('#previewGuest').getAttribute('href');
-  const guest = await (await browser.newContext({ timezoneId: 'Europe/Bucharest' })).newPage();
-  await skipOpening(guest);
+async function countdownGuest(browser, baseURL, lang, now, date = '2026-12-12') {
+  const { page: guest } = await newBrowser(browser, { timezoneId: 'Europe/Bucharest', reducedMotion: 'reduce' });
   await guest.clock.install({ time: new Date(now) });
-  await guest.goto(link);
-  await expect(guest.locator('h1')).toHaveText('Zoe turns 30');
+  await guest.goto(contentLink(baseURL, { title: 'Zoe turns 30', date, time: '14:00' }, { lang }));
+  await expect(guest.locator('.guestDetails h2')).toBeVisible();
   return guest;
 }
 const HOUR = 60 * 60 * 1000;
 
-for (const [editor, days, hours] of [
-  ['editor.html', 'Starts in 11 days', 'Starts in 3 hours'],
-  ['ro/editor.html', 'Începe peste 11 zile', 'Începe peste 3 ore'],
+for (const [lang, days, hours] of [
+  ['en', 'Starts in 11 days', 'Starts in 3 hours'],
+  ['ro', 'Începe peste 11 zile', 'Începe peste 3 ore'],
 ]) {
-  test(`the guest view of ${editor} counts down in days, then in hours on the last day, and hides at the start`, async ({
-    page,
+  test(`in ${lang}, the guest page counts down in days, then in hours on the last day, and hides at the start`, async ({
     browser,
+    baseURL,
   }) => {
-    const guest = await countdownGuest(page, browser, editor, '2026-12-01T08:00:00Z');
+    const guest = await countdownGuest(browser, baseURL, lang, '2026-12-01T08:00:00Z');
     await expect(guest.locator('#countdown')).toHaveText(days);
     await guest.clock.fastForward(11 * 24 * HOUR + HOUR);
     await expect(guest.locator('#countdown')).toHaveText(hours);
@@ -231,213 +118,78 @@ for (const [editor, days, hours] of [
   });
 }
 
-test('the guest view of an invite without a date shows no countdown', async ({ page, browser }) => {
-  const guest = await countdownGuest(page, browser, 'editor.html', '2026-12-01T08:00:00Z', '');
-  await expect(guest.locator('#previewCard .invite')).toBeVisible();
+test('the guest page of an invite without a date shows no countdown', async ({ browser, baseURL }) => {
+  const guest = await countdownGuest(browser, baseURL, 'en', '2026-12-01T08:00:00Z', '');
   await expect(guest.locator('#countdown')).toBeHidden();
 });
 
-test('under reduced motion the countdown shows and changes without animation', async ({ page, browser }) => {
-  const guest = await countdownGuest(page, browser, 'editor.html', '2026-12-12T08:00:00Z');
-  await guest.emulateMedia({ reducedMotion: 'reduce' });
-  await recordAnimations(guest, '#countdown');
-  await guest.reload();
-  await expect(guest.locator('#countdown')).toHaveText('Starts in 4 hours');
-  await guest.clock.fastForward(HOUR);
-  await expect(guest.locator('#countdown')).toHaveText('Starts in 3 hours');
-  expect(await recordedAnimations(guest)).toEqual([]);
-  expect(await guest.locator('#countdown').evaluate((element) => element.getAnimations().length)).toBe(0);
-});
-
-// The steps show one at a time, Back and Continue walk them in order, and every control changes the preview at once.
-test('the editor walks through Design, Details, RSVP, Envelope and Review, and each control updates the preview', async ({
-  page,
-}) => {
-  const problems = watch(page);
-  await page.goto('editor.html?t=wedding');
-  const step = () => page.locator('#steps [aria-current="step"]');
-  await expect(step()).toHaveAttribute('data-step', 'design');
-  await expect(page.locator('#stepBack')).toBeHidden();
-  await expect(page.locator('#templateName')).toHaveText('Sage Vows');
-  await page.fill('#hosts', 'With love, Ana');
-  await expect(page.locator('#styleBlock')).toHaveValue('hosts');
-  await page.selectOption('#styleFont', 'sans');
-  await expect(page.locator('#previewCard .invite-hosts')).toHaveText('With love, Ana');
-  await expect(page.locator('#previewCard .invite-hosts')).toHaveCSS('font-family', /Nunito/);
-  await page.selectOption('#styleBlock', 'title');
-  await expect(page.locator('#styleFont')).toHaveValue('');
-  await page.selectOption('#styleColor', 'accent');
-  await expect(page.locator('#previewCard .invite-title')).toHaveAttribute('style', /color:var\(--i-accent\)/);
-  await page.click('#stepNext');
-  await expect(step()).toHaveAttribute('data-step', 'details');
-  await expect(page.locator('[data-step-panel="details"]')).toBeFocused();
-  await expect(page.locator('#title')).toBeHidden();
-  await page.fill('#venue', 'The Glasshouse');
-  await expect(page.locator('#previewCard .invite-venue')).toHaveText('The Glasshouse');
-  await page.fill('#address', '1200 Flora Way');
-  await expect(page.locator('#directionsLink')).toHaveAttribute(
-    'href',
-    'https://www.google.com/maps/dir/?api=1&destination=1200%20Flora%20Way',
-  );
-  await page.fill('#address', '');
-  await expect(page.locator('#directions')).toBeHidden();
-  await page.click('#stepNext');
-  await expect(step()).toHaveAttribute('data-step', 'rsvp');
-  await expect(page.locator('#venue')).toBeHidden();
-  await expect(page.locator('#rsvpPreview')).toBeVisible();
-  await page.click('#stepNext');
-  await expect(step()).toHaveAttribute('data-step', 'envelope');
-  await expect(page.locator('[data-step-panel="envelope"]')).toBeFocused();
-  await page.click('label:has(> input[data-envelope="liner"][value="stripes"])');
-  await expect(page.locator('#envelopePreview .envelope-art').last().locator('pattern')).toHaveId('env-liner-stripes');
-  await page.click('#stepNext');
-  await expect(step()).toHaveAttribute('data-step', 'review');
-  await expect(page.locator('#rsvpPreview')).toBeHidden();
-  await expect(page.locator('#stepNext')).toBeHidden();
-  await expect(page.locator('#summaryWhere')).toHaveText('The Glasshouse');
-  await expect(page.locator('#phoneCard .invite-title')).toHaveAttribute('style', /color:var\(--i-accent\)/);
-  await page.click('#stepBack');
-  await expect(step()).toHaveAttribute('data-step', 'envelope');
-  await page.reload();
-  await expect(page.locator('#previewCard .invite-hosts')).toHaveCSS('font-family', /Nunito/);
-  expect(problems).toEqual([]);
-});
-
-// Publish and Download PNG are the only ways to send the invite. Download PNG sits under the preview on every step, and
-// Publish sits in the Review step.
-test('Download PNG sits under the preview and Publish in the Review step', async ({ page }) => {
-  await page.goto('editor.html');
-  await expect(page.locator('#share-panel button#downloadPng')).toHaveCount(1);
-  await expect(page.locator('[data-step-panel="review"] #publish')).toHaveCount(1);
-  await expect(page.locator('#copyLink')).toHaveCount(0);
-  await expect(page.locator('#publish')).toBeHidden();
-  await editorStep(page, 'review');
-  await expect(page.locator('#publish')).toBeVisible();
-  await expect(page.locator('#downloadPng')).toBeVisible();
-});
-
-// The editor has no photo upload, and the PNG needs no account: this browser never signs in.
-test('the PNG download works with the text style and without a photo or an account', async ({ page }) => {
-  const problems = watch(page);
-  await page.goto('editor.html');
-  await expect(page.locator('input[type="file"]')).toHaveCount(0);
-  await page.selectOption('#styleBlock', 'title');
-  await page.selectOption('#styleColor', 'accent');
-  await page.waitForFunction(() => typeof htmlToImage === 'object');
-  const download = page.waitForEvent('download');
-  await page.click('#downloadPng');
-  const png = await readFile(await (await download).path());
-  expect(png.subarray(1, 4).toString()).toBe('PNG');
-  expect(png.length).toBeGreaterThan(10000);
-  await expect(page.locator('#status')).toHaveText('Invite downloaded.');
-  expect(problems).toEqual([]);
-});
-
-test('the sample link opens a client-only sample guest invitation with local RSVP handling', async ({ browser }) => {
-  const page = await (await browser.newContext()).newPage();
-  await skipOpening(page);
-  const problems = watch(page);
+test('the sample link opens a client-only sample invitation whose reply records nothing', async ({ browser }) => {
+  const { page, problems } = await newBrowser(browser);
   const apiRequests = [];
   page.on('request', (req) => {
     if (new URL(req.url()).pathname.startsWith('/api/')) apiRequests.push(req.url());
   });
-
-  await recordAnimations(page, '#previewCard');
   await page.goto('/editor.html?view=1&sample=1');
-  await expect(page.locator('body')).toHaveClass(/view-mode/);
-  await expect(page.locator('#previewCard .invite')).toBeVisible();
-  await expect(page.locator('#sampleNotice')).toBeVisible();
-  await expect(page.locator('#addCalendar')).toBeVisible();
-  await expect(page.locator('#openMap')).toBeVisible();
-  await expect(page.locator('#rsvpForm')).toBeVisible();
-  await expect(page.locator('#reportRow')).toBeHidden();
+  await expect(page.locator('.guestDetails h2')).toBeVisible();
+  await expect(page.locator('.guestBanner')).toContainText(UI.en.guest.sampleNotice);
+  await expect(page.locator('#reportLink')).toBeHidden();
+  const title = await page.locator('.guestDetails h2').textContent();
+  expect(await readFile(await (await calendarFile(page)).path(), 'utf8')).toContain(`SUMMARY:${title}`);
 
-  const sampleTitle = await page.locator('#previewCard .invite-title').textContent();
-  const download = page.waitForEvent('download');
-  await page.click('#addCalendar');
-  expect(await readFile(await (await download).path(), 'utf8')).toContain(`SUMMARY:${sampleTitle}`);
-
-  await page.click('#sendReply');
-  await expect(page.locator('#guestName')).toHaveAccessibleDescription('Enter your name.');
-  await expect(page.locator('#replySaved')).toBeHidden();
-
-  await page.fill('#guestName', 'Alex');
-  await page.fill('#partySize', '2');
-  await page.click('#sendReply');
-  await expect(page.locator('#rsvpStatus')).toContainText('Nothing was sent');
-  await expect(page.locator('#replySaved')).toBeHidden();
+  const send = page.getByRole('button', { name: UI.en.guestCard.tryReply });
+  await send.click();
+  await expect(page.locator('#reply').getByRole('alert')).toHaveText('Enter your name.');
+  await expect(page.locator('#reply').getByLabel('Your name')).toBeFocused();
+  await page.locator('#reply').getByLabel('Your name').fill('Alex');
+  await send.click();
+  await expect(page.locator('.replyDone').filter({ visible: true })).toContainText(UI.en.guestCard.previewNote);
   expect(await page.evaluate(() => location.hash)).toBe('');
   expect(apiRequests).toEqual([]);
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
-  // The sample reveals once, and the replies above do not replay it.
-  expect((await recordedAnimations(page)).map((call) => [call.keyframes, call.duration])).toEqual([
-    [GUEST_REVEAL, 400],
-  ]);
   expect(problems).toEqual([]);
 });
 
-test('the guest view opens calendars and directions in new tabs and embeds no map', async ({ page }) => {
+test('the guest page opens calendars and directions in new tabs and embeds no map', async ({ page }) => {
   const problems = watch(page);
   await page.goto('editor.html?view=1&sample=1');
-  const where = page.locator('#whenWhere');
-  await expect(where).toBeVisible();
-  const google = where.getByRole('link', { name: 'Google Calendar' });
-  const outlook = where.getByRole('link', { name: 'Outlook' });
-  const directions = where.getByRole('link', { name: 'Get directions' });
+  await page.click('.calendar summary');
+  const google = page.getByRole('link', { name: 'Google Calendar' });
+  const outlook = page.getByRole('link', { name: 'Outlook' });
+  const directions = page.getByRole('link', { name: 'Directions' });
   for (const link of [google, outlook, directions]) await expect(link).toHaveAttribute('target', '_blank');
   await expect(google).toHaveAttribute('href', /^https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE&/);
   await expect(outlook).toHaveAttribute('href', /^https:\/\/outlook\.live\.com\/calendar\/0\/action\/compose\?/);
   await expect(directions).toHaveAttribute('href', /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=/);
   await expect(page.locator('iframe, embed, object')).toHaveCount(0);
+  await page.locator('.guestDetails h2').click();
+  await expect(google).toBeHidden();
   expect(problems).toEqual([]);
 });
 
-test('the reply toggle slides its fill in 250ms and holds still under reduced motion', async ({ page }) => {
-  const problems = watch(page);
-  await page.goto('editor.html?view=1&sample=1');
-  const toggle = page.locator('#rsvpForm .segmented');
-  const fill = () =>
-    toggle.evaluate((el) => {
-      const style = getComputedStyle(el, '::before');
-      return { duration: style.transitionDuration, translate: style.translate };
-    });
-  expect(await fill()).toEqual({ duration: '0.25s, 0.25s', translate: 'none' });
-  await page.getByRole('radio', { name: 'No, I cannot come' }).check();
-  await expect.poll(async () => (await fill()).translate).toBe('100%');
-
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  expect((await fill()).duration).toBe('0s');
-  expect(problems).toEqual([]);
-});
-
-// The note hint in each page language, the note field's description before any counter or error.
-const NOTE_HINTS = {
-  en: 'Dietary needs or a message. Visible only to the host.',
-  ro: 'Restricții alimentare sau un mesaj. Doar gazda îl vede.',
-};
+// The reply form of a new open invitation, in a guest's browser.
+async function replyForm(browser, lang) {
+  const host = await newHost(browser);
+  const template = lang === 'ro' ? 'botez-porumbel' : 'birthday';
+  const { invitation } = await publish(host.page, 'Zoe turns 30', { lang, template });
+  const guest = await newBrowser(browser);
+  await openGuest(guest.page, invitation, 'openReply');
+  return guest;
+}
 
 // The reply form's invalid fields: each name in invalid has aria-invalid and its error as its description after any
-// hint and counter, and every other field has neither, only its hint and counter. counts holds the counter text of
-// each field name that shows one.
+// counter, and every other field has neither, only its counter. counts holds the counter text of each field name that
+// shows one.
 async function expectFieldErrors(page, invalid, counts = {}) {
-  const noteHint = NOTE_HINTS[await page.locator('html').getAttribute('lang')];
-  const fields = {
-    '#guestName': ['name', ''],
-    '[role="radiogroup"]': ['attending', ''],
-    '#partySize': ['partySize', ''],
-    '#guestNote': ['note', noteHint],
-  };
-  for (const [selector, [field, hint]] of Object.entries(fields)) {
+  const fields = { '#guestName': 'name', '[role="radiogroup"]': 'attending', '#guestNote': 'note' };
+  for (const [selector, field] of Object.entries(fields)) {
     const locator = page.locator(`#rsvpForm ${selector}`);
     if (field in invalid) {
       await expect(locator).toHaveAttribute('aria-invalid', 'true');
-      await expect(locator).toHaveAccessibleDescription(
-        [hint, counts[field], invalid[field]].filter(Boolean).join(' '),
-      );
+      await expect(locator).toHaveAccessibleDescription([counts[field], invalid[field]].filter(Boolean).join(' '));
       await expect(page.getByText(invalid[field], { exact: true })).toBeVisible();
     } else {
       await expect(locator).not.toHaveAttribute('aria-invalid');
-      await expect(locator).toHaveAccessibleDescription([hint, counts[field]].filter(Boolean).join(' '));
+      await expect(locator).toHaveAccessibleDescription(counts[field] ?? '');
     }
   }
 }
@@ -448,86 +200,55 @@ const clearAnswer = (page) =>
     for (const radio of /** @type {HTMLInputElement[]} */ (radios)) radio.checked = false;
   });
 
-test(
-  'an invalid reply shows an error under each invalid field, focuses the first and clears each fixed one',
-  { tag: '@webkit' },
-  async ({ page }) => {
-    const problems = watch(page);
-    await page.goto('editor.html?view=1&sample=1');
-    await page.fill('#partySize', '0');
-    await page.click('#sendReply');
-    await expectFieldErrors(page, { name: 'Enter your name.', partySize: 'Enter a number from 1 to 10.' });
-    await expect(page.locator('#guestName')).toBeFocused();
-    await expect(page.locator('#rsvpStatus')).toBeEmpty();
+for (const [lang, name, attending, note, left] of [
+  ['en', 'Enter your name.', 'Choose whether you will attend.', 'Use at most 300 characters.', '0 left'],
+  ['ro', 'Scrie-ți numele.', 'Alege dacă participi.', 'Folosește cel mult 300 de caractere.', 'Mai rămân 0'],
+]) {
+  test(
+    `in ${lang}, an invalid reply shows an error under each invalid field, focuses the first and clears each fixed one`,
+    { tag: '@webkit' },
+    async ({ browser }) => {
+      const { page, problems } = await replyForm(browser, lang);
+      const tooLong = 'x'.repeat(301);
+      await clearAnswer(page);
+      await page.fill('#guestNote', tooLong);
+      // The seats leave the form with the answer, which moves the button.
+      await page.locator('#guestNote').blur();
+      await expect(page.locator('#partySize')).toBeHidden();
+      await page.click('#sendReply');
+      await expectFieldErrors(page, { name, attending, note }, { note: left });
+      await expect(page.locator('#guestName')).toBeFocused();
+      await expect(page.locator('#rsvpStatus')).toBeEmpty();
 
-    await page.fill('#guestName', 'Alex');
-    await page.click('#sendReply');
-    await expectFieldErrors(page, { partySize: 'Enter a number from 1 to 10.' });
-    await expect(page.locator('#partySize')).toBeFocused();
+      await page.fill('#guestName', 'Alex');
+      await page.click('#sendReply');
+      await expectFieldErrors(page, { attending, note }, { note: left });
+      await expect(page.locator('#rsvpForm input[name="attending"]').first()).toBeFocused();
 
-    await clearAnswer(page);
-    await page.click('#sendReply');
-    await expectFieldErrors(page, { attending: 'Choose whether you will attend.' });
-    await expect(page.locator('#rsvpForm input[name="attending"]').first()).toBeFocused();
+      await page.check('#rsvpForm input[name="attending"][value="yes"]');
+      await page.click('#sendReply');
+      await expectFieldErrors(page, { note }, { note: left });
+      await expect(page.locator('#guestNote')).toBeFocused();
 
-    await page.check('#rsvpForm input[name="attending"][value="yes"]');
-    await page.fill('#partySize', '2');
-    await page.click('#sendReply');
-    await expectFieldErrors(page, {});
-    await expect(page.locator('#rsvpStatus')).toContainText('Nothing was sent');
-    expect(problems).toEqual([]);
-  },
-);
-
-test('the Romanian reply form shows its field errors in Romanian', { tag: '@webkit' }, async ({ page }) => {
-  await page.goto('ro/editor.html?view=1&sample=1');
-  await page.fill('#partySize', '11');
-  await page.click('#sendReply');
-  await expectFieldErrors(page, { name: 'Scrie-ți numele.', partySize: 'Scrie un număr de la 1 la 10.' });
-  await clearAnswer(page);
-  await page.click('#sendReply');
-  await expectFieldErrors(page, { name: 'Scrie-ți numele.', attending: 'Alege dacă participi.' });
-});
-
-test(
-  'a note over 300 characters shows its error under the note in English and Romanian',
-  { tag: '@webkit' },
-  async ({ page }) => {
-    const problems = watch(page);
-    await page.goto('editor.html?view=1&sample=1');
-    await expect(page.locator('#guestNote')).toHaveAccessibleName('Note (optional)');
-    await page.fill('#guestName', 'Alex');
-    await page.fill('#guestNote', 'x'.repeat(301));
-    await page.click('#sendReply');
-    await expectFieldErrors(page, { note: 'Use at most 300 characters.' }, { note: '0 left' });
-    await expect(page.locator('#guestNote')).toBeFocused();
-    await page.fill('#guestNote', 'x'.repeat(300));
-    await page.click('#sendReply');
-    await expectFieldErrors(page, {}, { note: '0 left' });
-    await expect(page.locator('#rsvpStatus')).toContainText('Nothing was sent');
-    // A tab pasted from a spreadsheet becomes a space instead of an error that names the length.
-    await page.fill('#guestNote', 'Vegan\tno nuts');
-    await page.click('#sendReply');
-    await expectFieldErrors(page, {});
-
-    await page.goto('ro/editor.html?view=1&sample=1');
-    await expect(page.locator('#guestNote')).toHaveAccessibleName('Notă (opțional)');
-    await page.fill('#guestName', 'Ana');
-    await page.fill('#guestNote', 'x'.repeat(301));
-    await page.click('#sendReply');
-    await expectFieldErrors(page, { note: 'Folosește cel mult 300 de caractere.' }, { note: 'Mai rămân 0' });
-    expect(problems).toEqual([]);
-  },
-);
+      // A tab pasted from a spreadsheet becomes a space instead of an error that names the length.
+      await page.fill('#guestNote', 'Vegan\tno nuts');
+      await page.click('#sendReply');
+      await expect(page.locator('#replySaved')).toBeVisible();
+      await page.click('#changeReply');
+      await expectFieldErrors(page, {});
+      expect(problems).toEqual([]);
+    },
+  );
+}
 
 // The counter of a limited field: hidden with an empty live region up to 80% of the limit, then the text left as the
-// field's description after any hint, and in the live region only at the limit.
-async function expectCounter(page, field, length, text, { announced = false, hint = '' } = {}) {
+// field's description, and in the live region only at the limit.
+async function expectCounter(page, field, length, text, { announced = false } = {}) {
   await page.fill(field, 'x'.repeat(length));
   const counter = page.locator(`${field} + .counter`);
   if (text) await expect(counter).toHaveText(text);
   else await expect(counter).toBeHidden();
-  await expect(page.locator(field)).toHaveAccessibleDescription([hint, text].filter(Boolean).join(' '));
+  await expect(page.locator(field)).toHaveAccessibleDescription(text);
   await expect(page.locator('#limitAlert')).toHaveText(announced ? text : '');
 }
 
@@ -548,71 +269,61 @@ test('a limited editor field counts the characters left above 80% of its limit',
   expect(problems).toEqual([]);
 });
 
-test('the guest name counts the characters left in English and Romanian', async ({ page }) => {
-  await page.goto('editor.html?view=1&sample=1');
+test('the guest name and note count the characters left in English and Romanian', async ({ browser }) => {
+  const { page } = await replyForm(browser, 'en');
   await expectCounter(page, '#guestName', 64, '');
   await expectCounter(page, '#guestName', 65, '15 left');
-  await page.fill('#partySize', '0');
-  await page.click('#sendReply');
-  await expect(page.locator('#guestName')).toHaveAccessibleDescription('15 left');
-  await expect(page.locator('#partySize')).toHaveAccessibleDescription('Enter a number from 1 to 10.');
   await expectCounter(page, '#guestName', 80, '0 left', { announced: true });
-
-  await page.goto('ro/editor.html?view=1&sample=1');
-  await expectCounter(page, '#guestName', 70, 'Mai rămân 10');
-  await expectCounter(page, '#guestName', 79, 'Mai rămâne 1');
-  await expectCounter(page, '#guestName', 80, 'Mai rămân 0', { announced: true });
-  await page.goto('ro/editor.html?t=birthday');
-  await expectCounter(page, '#message', 100, 'Mai rămân 10');
-});
-
-// The note's counter follows its hint in the description.
-test('the guest note counts the characters left after its hint in English and Romanian', async ({ page }) => {
-  await page.goto('editor.html?view=1&sample=1');
-  await expectCounter(page, '#guestNote', 240, '', { hint: NOTE_HINTS.en });
-  await expectCounter(page, '#guestNote', 241, '59 left', { hint: NOTE_HINTS.en });
-  await expectCounter(page, '#guestNote', 300, '0 left', { hint: NOTE_HINTS.en, announced: true });
+  await expectCounter(page, '#guestNote', 240, '');
+  await expectCounter(page, '#guestNote', 241, '59 left');
+  await expectCounter(page, '#guestNote', 300, '0 left', { announced: true });
   // The note counts code points, as the server does, so 250 emoji leave 50 although they take 500 UTF-16 units.
   await page.fill('#guestNote', '🎂'.repeat(250));
   await expect(page.locator('#guestNote + .counter')).toHaveText('50 left');
   // Text past the limit stays in the field, the counter stops at 0, and only the arrival at the limit announces.
-  await expectCounter(page, '#guestNote', 300, '0 left', { hint: NOTE_HINTS.en, announced: true });
+  await expectCounter(page, '#guestNote', 300, '0 left', { announced: true });
   await page.locator('#guestNote').pressSequentially('xy');
   await expect(page.locator('#guestNote')).toHaveValue('x'.repeat(300) + 'xy');
   await expect(page.locator('#guestNote + .counter')).toHaveText('0 left');
   await expect(page.locator('#limitAlert')).toHaveText('');
-  await page.goto('ro/editor.html?view=1&sample=1');
-  await expectCounter(page, '#guestNote', 299, 'Mai rămâne 1', { hint: NOTE_HINTS.ro });
+
+  const { page: romanian } = await replyForm(browser, 'ro');
+  await expectCounter(romanian, '#guestName', 70, 'Mai rămân 10');
+  await expectCounter(romanian, '#guestName', 79, 'Mai rămâne 1');
+  await expectCounter(romanian, '#guestName', 80, 'Mai rămân 0', { announced: true });
+  await expectCounter(romanian, '#guestNote', 299, 'Mai rămâne 1');
+  await romanian.goto('ro/editor.html?t=birthday');
+  await expectCounter(romanian, '#message', 100, 'Mai rămân 10');
 });
 
-test('the link preview generator draws the hero templates in English and Romanian', async ({ page }) => {
+test('the link preview generator draws its card in English and Romanian', async ({ page }) => {
   const problems = watch(page);
   await page.goto('scripts/og-card.html');
-  await expect(page.locator('#fan .invite')).toHaveCount(HERO_TEMPLATES.length);
+  await expect(page.locator('#card canvas')).toHaveCount(1);
+  const english = await page.locator('#card h1').innerText();
   await page.goto('scripts/og-card.html?lang=ro');
-  await expect(page.locator('#fan .invite')).toHaveCount(RO_HERO_TEMPLATES.length);
-  await expect(page.locator('#card h1')).toContainText('Ziua ta');
+  await expect(page.locator('#card canvas')).toHaveCount(1);
+  await expect(page.locator('#card h1')).not.toHaveText(english);
   expect(problems).toEqual([]);
 });
 
-test('the Romanian template preview shows Foarfecă și șuviță and opens it in the editor', async ({ page }) => {
+test('the page of a Romanian design shows it and opens it in the editor', async ({ page }) => {
   const problems = watch(page);
   await page.goto('/ro/model.html?t=mot-foarfeca');
   await expect(page.locator('h1')).toHaveText('Foarfecă și șuviță');
-  await expect(page.locator('#previewTags .feed-tag').first()).toHaveText('Moț');
-  await expect(page.locator('#previewArt .invite-title')).toHaveText('Moțul Sofiei');
+  await expect(page.locator('#templateDetail .kicker')).toHaveText('Moț');
+  await expect(page.locator('#templateDetail canvas')).toHaveAttribute('aria-label', /^Moțul Sofiei/);
   await expect(page.locator('main')).not.toContainText(/lei|preț|hârtie|mostră|tipăr/i);
-  await page.click('#previewCustomize');
+  await page.click('#templateDetail a.btn');
   await expect(page).toHaveURL(/\/ro\/editor\.html\?t=mot-foarfeca$/);
-  await expect(page.locator('#templateName')).toHaveText('Foarfecă și șuviță');
-  await expect(page.locator('#previewCard .invite-title')).toHaveText('Moțul Sofiei');
+  await expect(page.locator('#title')).toHaveValue('Moțul Sofiei');
   expect(problems).toEqual([]);
 });
 
 test('the Moț occasion page gallery shows the four Moț templates', async ({ page }) => {
   const problems = watch(page);
   await page.goto('/ro/invitatii-mot.html');
-  await expect(page.locator('.gallery .card-link')).toHaveText([
+  await expect(page.locator('.gallery .design h2, .gallery .design h3')).toHaveText([
     'Foarfecă și șuviță',
     'Tava cu obiecte',
     'Turta',
@@ -624,8 +335,7 @@ test('the Moț occasion page gallery shows the four Moț templates', async ({ pa
 test('the Romanian editor uses Romanian samples, 24-hour times and isolated draft storage', async ({ page }) => {
   const problems = watch(page);
   await page.goto('/ro/editor.html?t=botez-porumbel');
-  await expect(page.locator('#previewCard .invite-title')).toHaveText('Botezul lui Matei');
-  await expect(page.locator('#previewCard .invite-when')).toContainText('ora 11:00');
+  await expect(page.locator('.stagePaper canvas')).toHaveAttribute('aria-label', /^Botezul lui Matei,.*11:00/);
   await page.fill('#title', 'Botezul lui Ștefan');
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('petalpost:ro:draft')))
@@ -662,9 +372,6 @@ test.describe('a Romanian browser', () => {
       const banner = page.locator('.lang-banner');
       await expect(banner).toHaveText(new RegExp(BANNER_TEXT));
       await expect(banner).toHaveAttribute('lang', 'ro');
-      expect(await page.evaluate(() => document.querySelector('.lang-banner').nextElementSibling.className)).toBe(
-        'site-header',
-      );
       expect(page.url()).toContain(path);
 
       const english = await (await browser.newContext({ locale: 'en-US' })).newPage();
@@ -684,7 +391,7 @@ test.describe('a Romanian browser', () => {
   for (const path of ['/manage.html', '/missing-page']) {
     test(`sees no banner on ${path}, which has no Romanian pair`, async ({ page }) => {
       await page.goto(path);
-      await expect(page.locator('.site-header')).toBeVisible();
+      await expect(page.locator('header.site')).toBeVisible();
       await expect(page.locator('.lang-banner')).toHaveCount(0);
     });
   }
@@ -695,10 +402,10 @@ test.describe('a Romanian browser', () => {
     await page.getByRole('button', { name: 'Închide' }).click();
     await expect(page.locator('.lang-banner')).toHaveCount(0);
     await page.reload();
-    await expect(page.locator('.site-header')).toBeVisible();
+    await expect(page.locator('header.site')).toBeVisible();
     await expect(page.locator('.lang-banner')).toHaveCount(0);
     await page.goto('/');
-    await expect(page.locator('#heroCards .hero-fan-card').first()).toBeVisible();
+    await expect(page.locator('.heroImage')).toBeVisible();
     await expect(page.locator('.lang-banner')).toHaveCount(0);
     expect(problems).toEqual([]);
   });
@@ -716,7 +423,7 @@ test.describe('a Romanian browser', () => {
     await page.getByRole('button', { name: 'Închide' }).click();
     await expect(page.locator('.lang-banner')).toHaveCount(0);
     await page.fill('#title', 'Ana and Luca');
-    await expect(page.locator('#previewCard .invite-title')).toHaveText('Ana and Luca');
+    await expect(page.locator('.stagePaper canvas')).toHaveAttribute('aria-label', /^Ana and Luca,/);
     await page.reload();
     await expect(page.locator('.lang-banner')).toBeVisible();
     expect(problems).toEqual([]);
@@ -728,7 +435,7 @@ test('an English browser sees no Romanian banner on a paired English page', asyn
   await skipOpening(page);
   for (const [path] of PAIRED) {
     await page.goto(path);
-    await expect(page.locator('.site-header')).toBeVisible();
+    await expect(page.locator('header.site, main.studio')).toBeVisible();
     await expect(page.locator('.lang-banner')).toHaveCount(0);
   }
 });

@@ -31,6 +31,10 @@ function init({ client, cred, lang, runAction }) {
   clear.addEventListener('click', () => save(null));
 }
 
+// The deadline that the field last took from a loaded invitation.
+let loaded = null;
+
+// A reload that brings no new deadline, such as after the mode switch, leaves a date the host is typing.
 function show({ d }, { lang, locale }) {
   const words = UI[lang].deadline;
   const summary = document.getElementById('deadlineSummary');
@@ -41,7 +45,8 @@ function show({ d }, { lang, locale }) {
     const formatted = formatDate(deadline, locale);
     summary.textContent = isDeadlinePassed(deadline) ? words.closed(formatted) : words.open(formatted);
   }
-  /** @type {HTMLInputElement} */ (document.getElementById('deadlineDate')).value = deadline;
+  if (deadline !== loaded) /** @type {HTMLInputElement} */ (document.getElementById('deadlineDate')).value = deadline;
+  loaded = deadline;
   document.getElementById('clearDeadline').hidden = !deadline;
 }
 

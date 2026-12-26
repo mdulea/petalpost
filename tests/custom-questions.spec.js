@@ -5,7 +5,7 @@
 // column for each question; no page breaks the Content-Security-Policy or throws.
 // Run: pnpm test:browser tests/custom-questions.spec.js
 import { UI } from '../public/js/i18n.js';
-import { editorStep, expect, newBrowser, newHost, test } from './browser-setup.js';
+import { addItem, addButton, editorTab, expect, newBrowser, newHost, test } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding' },
@@ -20,46 +20,40 @@ async function csvText(page, selector) {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-test('the RSVP step holds the sub-events, the menu and the questions, and its guest preview follows them', async ({
+test('the RSVP tab holds the menu and the questions, and the guest preview shows them with the sub-events', async ({
   page,
 }) => {
   await page.goto('editor.html?t=wedding');
-  await editorStep(page, 'details');
-  await expect(page.locator('#addSubEvent')).toBeHidden();
-  await page.click('#stepNext');
-  await expect(page.locator('#steps [aria-current="step"]')).toHaveAttribute('data-step', 'rsvp');
-  await expect(page.locator('[data-step-panel="rsvp"]')).toBeFocused();
-  const preview = page.locator('#rsvpPreview');
-  await expect(preview).toBeVisible();
-  await expect(preview.getByRole('textbox')).toBeDisabled();
-  await expect(preview.getByRole('textbox')).toHaveCount(1);
-
-  await page.click('#addQuestion');
+  await addItem(page, 'questions');
   await expect(page.locator('#question0')).toBeFocused();
   await page.fill('#question0', 'Which song gets you dancing?');
-  await expect(preview.getByLabel('Which song gets you dancing?')).toBeVisible();
-  await page.click('#addQuestion');
-  await page.click('#addQuestion');
-  await expect(page.locator('#addQuestion')).toBeDisabled();
-  await expect(preview.getByLabel(UI.en.questions.untitled(3))).toBeVisible();
-  await page.getByRole('button', { name: UI.en.questions.question(3).removeLabel }).click();
+  await addItem(page, 'questions');
+  await addItem(page, 'questions');
+  await expect(addButton(page, 'questions')).toBeHidden();
+  await page.click('[data-act="remove"][data-value="questions.2"]');
   await expect(page.locator('#question1')).toBeFocused();
-  await expect(page.locator('#addQuestion')).toBeEnabled();
-  await expect(preview.getByRole('textbox')).toHaveCount(3);
+  await expect(addButton(page, 'questions')).toBeVisible();
 
-  await page.click('#addMenuOption');
-  await page.locator('#menuOptions input').fill('Vegetarian');
-  await expect(preview.getByRole('group', { name: UI.en.menu.legend }).getByLabel('Vegetarian')).toBeVisible();
-  await page.click('#addSubEvent');
-  await page.locator('#sub0-name').fill('Civil ceremony');
+  await addItem(page, 'menu');
+  await page.fill('#menu0', 'Vegetarian');
+  await addItem(page, 'subEvents');
+  await page.fill('#sub0-name', 'Civil ceremony');
+
+  await page.click('.studioHead [data-act="preview"]');
+  const preview = page.locator('dialog');
+  await preview.locator('.welcome > .btn').click();
+  await preview.locator('.skipOpening').click();
+  await expect(preview.getByLabel('Which song gets you dancing?')).toBeVisible();
+  await expect(preview.getByLabel(UI.en.questions.untitled(2))).toBeVisible();
   await expect(preview.getByRole('group', { name: 'Civil ceremony' })).toBeVisible();
-
-  await page.click('#stepNext');
+  await expect(preview.getByRole('group', { name: UI.en.menu.legend }).getByLabel('Vegetarian')).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(preview).toBeHidden();
+
   // The editor saves the draft 250ms after the last change, so the reload waits for the save.
   await expect.poll(() => page.evaluate(() => JSON.stringify(localStorage))).toContain('Which song gets you dancing?');
   await page.reload();
-  await editorStep(page, 'rsvp');
+  await editorTab(page, 'rsvp');
   await expect(page.locator('#question0')).toHaveValue('Which song gets you dancing?');
 });
 
@@ -71,15 +65,15 @@ for (const { lang, editor } of LANGS) {
     const host = await newHost(browser);
     await host.page.goto(editor);
     await host.page.fill('#title', 'Ana & Mihai');
-    await editorStep(host.page, 'rsvp');
-    await host.page.click('#addQuestion');
+    await editorTab(host.page, 'rsvp');
+    await addItem(host.page, 'questions');
     await host.page.fill('#question0', question);
-    await host.page.click('#addQuestion');
+    await addItem(host.page, 'questions');
     await host.page.fill('#question1', 'Arrival time');
-    await editorStep(host.page, 'review');
+    await editorTab(host.page, 'share');
     await host.page.click('#publish');
-    await expect(host.page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
-    const invitation = await host.page.locator('#eventLink').inputValue();
+    await expect(host.page.locator('#eventLink')).toHaveAttribute('href', /\/e\/[A-Za-z0-9_-]{22}$/);
+    const invitation = await host.page.locator('#eventLink').getAttribute('href');
     const manage = await host.page.locator('#trackerLink').getAttribute('href');
 
     const guest = await newBrowser(browser);
@@ -88,9 +82,9 @@ for (const { lang, editor } of LANGS) {
     await guest.page.fill('#guestName', 'Sam');
     await form.getByLabel(question).fill('Dancing Queen');
     await guest.page.click('#sendReply');
-    await expect(guest.page.locator('#replyOutcome')).toHaveText(UI[lang].guest.replySent);
+    await expect(guest.page.locator('#replySaved .outcome')).toHaveText(UI[lang].personal.thanks);
     await guest.page.reload();
-    await expect(guest.page.locator('#rsvpStatus')).toHaveText(UI[lang].guest.savedReplyShown);
+    await expect(guest.page.locator('#replySaved .outcome')).toHaveText(UI[lang].guest.savedHeading);
     await expect(form.getByLabel(question)).toHaveValue('Dancing Queen');
     await expect(form.getByLabel('Arrival time')).toHaveValue('');
 

@@ -1,6 +1,6 @@
 // Checks sharing, clipboard fallback, and the invitation shown by view links in both languages.
 // Run: pnpm test:browser tests/view-link.spec.js
-import { editorStep, expect, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
+import { editorTab, expect, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
 
 const COPY = {
   en: {
@@ -35,11 +35,11 @@ for (const lang of ['en', 'ro']) {
     const options = { permissions: ['clipboard-read', 'clipboard-write'] };
     const host = await newHost(browser, options);
     await host.page.goto(copy.editor);
-    await editorStep(host.page, 'review');
-    await host.page.check('input[name="mode"][value="guestList"]');
-    await editorStep(host.page, 'design');
+    await editorTab(host.page, 'rsvp');
+    await host.page.check('#restricted');
+    await editorTab(host.page, 'text');
     await host.page.fill('#title', 'Daria');
-    await editorStep(host.page, 'review');
+    await editorTab(host.page, 'share');
     await host.page.click('#publish');
     const manage = host.page.locator('#trackerLink');
     await expect(manage).toHaveAttribute('href', /manage\.html#/);
@@ -81,7 +81,7 @@ for (const lang of ['en', 'ro']) {
     const friend = await newBrowser(browser);
     await friend.page.goto(view);
     await expect(friend.page.getByRole('heading', { name: copy.greeting })).toBeVisible();
-    await expect(friend.page.locator('#previewCard .invite-title')).toHaveText('Daria');
+    await expect(friend.page.locator('#guest .guestDetails h2')).toHaveText('Daria');
     await expect(friend.page.locator('#personalReply')).toHaveCount(0);
     await expect(friend.page.locator('#rsvpForm')).toBeHidden();
     await expect(friend.page.getByText('Fără nuci')).toHaveCount(0);
@@ -89,7 +89,7 @@ for (const lang of ['en', 'ro']) {
 
     await friend.page.goto(link.replace('#p=', '#v='));
     await expect(friend.page.getByText(copy.unavailable)).toBeVisible();
-    await expect(friend.page.locator('#previewCard')).toBeHidden();
+    await expect(friend.page.locator('#guest')).toBeHidden();
     await expect(friend.page.getByRole('heading', { name: copy.greeting })).toHaveCount(0);
 
     host.page.once('dialog', (dialog) => dialog.accept());
@@ -97,7 +97,7 @@ for (const lang of ['en', 'ro']) {
     await expect(host.page.locator('#partyStatus')).toHaveText(copy.regenerated);
     await friend.page.goto(view);
     await expect(friend.page.getByText(copy.unavailable)).toBeVisible();
-    await expect(friend.page.locator('#previewCard')).toBeHidden();
+    await expect(friend.page.locator('#guest')).toBeHidden();
     await expect(friend.page.getByRole('heading', { name: copy.greeting })).toHaveCount(0);
     expect([...host.problems, ...guest.problems, ...friend.problems]).toEqual([]);
   });

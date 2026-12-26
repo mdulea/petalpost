@@ -10,7 +10,9 @@ export { expect };
 export async function skipOpening(page) {
   await page.addLocatorHandler(page.locator('.guestPage .welcome'), async () => {
     await page.locator('.guestPage .welcome > .btn').click();
-    await page.locator('.guestPage .skipOpening').click();
+    // Under reduced motion the page shows at once.
+    const skip = page.locator('.guestPage .skipOpening');
+    if (await skip.isVisible()) await skip.click();
   });
 }
 
@@ -98,6 +100,15 @@ export async function editorTab(page, tab) {
   await page.click(tab === 'share' ? '.studioHead [data-act="share"]' : `.tabs [data-value="${tab}"]`);
 }
 
+// The button that adds an item to one of the lists subEvents, registry, menu and questions. A full list has none.
+export const addButton = (page, list) => page.locator(`[data-act="add"][data-value="${list}"]`);
+
+// Opens the tab of the list and adds an item to it.
+export async function addItem(page, list) {
+  await editorTab(page, ['subEvents', 'registry'].includes(list) ? 'details' : 'rsvp');
+  await addButton(page, list).click();
+}
+
 // The tab that holds each editor field, by input id.
 const FIELD_TABS = { date: 'details', time: 'details', venue: 'details', address: 'details', deadline: 'rsvp' };
 
@@ -143,6 +154,13 @@ export const recordedAnimations = (page) => page.evaluate(() => /** @type {any} 
 // button is visually hidden, so the click goes to its label.
 export const filterParties = (page, value) => page.locator(`#partyFilter label:has(input[value="${value}"])`).click();
 
+// Saves the invitation's calendar file from the guest page's "Add to calendar" menu and gives the download.
+export async function calendarFile(page) {
+  await page.click('.calendar summary');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('[data-act="calendar"]')]);
+  return download;
+}
+
 const guestContent = { invitation: '#reportLink', openReply: '#rsvpForm', personalReply: '#personalReply' };
 
 // Opens a published guest link and waits for the invitation or the selected reply form.
@@ -161,11 +179,12 @@ export async function openTracker(page, link) {
 // The status line that reports the result of submitting a guest reply.
 export const replyStatus = (form) => form.locator('#rsvpStatus, #personalReplyStatus');
 
-// Submits an open reply and waits for its confirmation.
+// Submits an open reply, or a change of the saved one, and waits for its confirmation.
 export async function reply(
   page,
   { name, attending = true, partySize = 1, note = '', heading = 'Thank you for replying' },
 ) {
+  if (await page.locator('#replySaved').isVisible()) await page.click('#changeReply');
   await expect(page.locator('#rsvpForm')).toBeVisible();
   await page.fill('#guestName', name);
   await page.check(`input[name="attending"][value="${attending ? 'yes' : 'no'}"]`);

@@ -68,4 +68,6 @@ else {
   const account = await accountEditor();
   if (account) initHostEditor({ ...account, lang });
   else initHostEditor({ state, drafts: browserDrafts(storage, lang), lang });
+  // After the editor drew itself, because the banner goes above its top bar.
+  await import('./language-banner.js');
 }

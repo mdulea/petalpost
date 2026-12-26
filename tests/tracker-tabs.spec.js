@@ -8,7 +8,7 @@
 // actions open the Messages tab at those sections.
 // Run: pnpm test:browser tests/tracker-tabs.spec.js
 import {
-  editorStep,
+  editorTab,
   expect,
   newBrowser,
   newHost,
@@ -24,9 +24,9 @@ async function reply(browser, invitation, name, attending, partySize = 1) {
   await guest.page.goto(invitation);
   await guest.page.fill('#guestName', name);
   await guest.page.check(`input[name="attending"][value="${attending ? 'yes' : 'no'}"]`);
-  if (attending) await guest.page.fill('#partySize', String(partySize));
+  if (attending) await guest.page.selectOption('#partySize', String(partySize));
   await guest.page.click('#sendReply');
-  await expect(guest.page.locator('#replyOutcome')).toBeVisible();
+  await expect(guest.page.locator('#replySaved')).toBeVisible();
   return guest.problems;
 }
 
@@ -121,13 +121,13 @@ test('under reduced motion the Overview shows its stat cards and donut without a
 test('a guest-list invitation shows every tab, and the quick actions open the Messages tab', async ({ browser }) => {
   const host = await newHost(browser);
   await host.page.goto('/editor.html?t=birthday');
-  await editorStep(host.page, 'review');
-  await host.page.check('input[name="mode"][value="guestList"]');
-  await editorStep(host.page, 'design');
+  await editorTab(host.page, 'rsvp');
+  await host.page.check('#restricted');
+  await editorTab(host.page, 'text');
   await host.page.fill('#title', 'Daria');
-  await editorStep(host.page, 'details');
+  await editorTab(host.page, 'details');
   await host.page.fill('#date', '2099-06-20');
-  await editorStep(host.page, 'review');
+  await editorTab(host.page, 'share');
   await host.page.click('#publish');
   await expect(host.page.locator('#trackerLink')).toHaveAttribute('href', /manage\.html#/);
   await host.page.goto(await host.page.locator('#trackerLink').getAttribute('href'));

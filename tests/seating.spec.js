@@ -4,7 +4,7 @@
 // the personal link.
 // Run: pnpm test:browser tests/seating.spec.js
 import { readCredential, viewLink, viewLinkSecret } from '../public/js/rsvp.js';
-import { editorStep, expect, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
+import { editorTab, expect, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
 
 // The table rows of the seating plan. Each table row has a heading with the table name; its party rows have none.
 const tableRows = (plan) => plan.getByRole('listitem').filter({ has: plan.page().getByRole('heading') });
@@ -60,11 +60,11 @@ for (const lang of ['en', 'ro']) {
       touch ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : {},
     );
     await page.goto(words.editor);
-    await editorStep(page, 'review');
-    await page.check('input[name="mode"][value="guestList"]');
-    await editorStep(page, 'design');
+    await editorTab(page, 'rsvp');
+    await page.check('#restricted');
+    await editorTab(page, 'text');
     await page.fill('#title', 'Daria');
-    await editorStep(page, 'review');
+    await editorTab(page, 'share');
     await page.click('#publish');
     const manage = page.locator('#trackerLink');
     await expect(manage).toHaveAttribute('href', /manage\.html#/);
@@ -125,11 +125,11 @@ async function trackerWithTable(browser, options = {}) {
   const host = await newHost(browser, options);
   const { page } = host;
   await page.goto(words.editor);
-  await editorStep(page, 'review');
-  await page.check('input[name="mode"][value="guestList"]');
-  await editorStep(page, 'design');
+  await editorTab(page, 'rsvp');
+  await page.check('#restricted');
+  await editorTab(page, 'text');
   await page.fill('#title', 'Daria');
-  await editorStep(page, 'review');
+  await editorTab(page, 'share');
   await page.click('#publish');
   const manage = page.locator('#trackerLink');
   await expect(manage).toHaveAttribute('href', /manage\.html#/);
@@ -224,7 +224,7 @@ test('the printed seating plan lists each table with its parties and seats', asy
   await expect(plan.locator('#seatingSummary')).toBeHidden();
   await expect(page.getByRole('region', { name: 'Guest list' })).toBeHidden();
   await expect(page.locator('#seatingParties')).toBeHidden();
-  await expect(page.locator('.site-header')).toBeHidden();
+  await expect(page.locator('header.site')).toBeHidden();
   expect(problems).toEqual([]);
 });
 
@@ -234,11 +234,11 @@ for (const lang of ['en', 'ro']) {
   test(`in ${lang}, only a published plan shows a seated party its table on the personal link`, async ({ browser }) => {
     const { page, problems } = await newHost(browser);
     await page.goto(words.editor);
-    await editorStep(page, 'review');
-    await page.check('input[name="mode"][value="guestList"]');
-    await editorStep(page, 'design');
+    await editorTab(page, 'rsvp');
+    await page.check('#restricted');
+    await editorTab(page, 'text');
     await page.fill('#title', 'Daria');
-    await editorStep(page, 'review');
+    await editorTab(page, 'share');
     await page.click('#publish');
     const manage = page.locator('#trackerLink');
     await expect(manage).toHaveAttribute('href', /manage\.html#/);
@@ -290,10 +290,10 @@ for (const lang of ['en', 'ro']) {
     const [invitation, hash] = links['Familia Radu'].split('#');
     const personal = readCredential(`#${hash}`, 'p=');
     await guest.page.goto(viewLink(invitation, personal.id, await viewLinkSecret(personal.secret, personal.id)));
-    await expect(guest.page.locator('#personalSections h2')).toContainText('Familia Radu');
+    await expect(guest.page.locator('#personalSections h3')).toContainText('Familia Radu');
     await expect(tableRegion).toHaveCount(0);
     await guest.page.goto(invitation);
-    await expect(guest.page.locator('#guestListNotice')).toBeVisible();
+    await expect(guest.page.locator('#replyNotice')).toBeVisible();
     await expect(guest.page.getByText('Window')).toHaveCount(0);
 
     await plan.getByRole('button', { name: words.unpublish }).click();
