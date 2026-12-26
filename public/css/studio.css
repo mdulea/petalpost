@@ -215,6 +215,14 @@ body:has(> main .studio, > .studio) > #notice {
 .swatch[aria-pressed='true'] {
   outline: 2px solid var(--color);
 }
+/* The picked swatch keeps its own ring inside the focus ring. */
+.swatch[aria-pressed='true']:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 5px;
+  box-shadow:
+    0 0 0 2px white,
+    0 0 0 4px var(--color);
+}
 .stage {
   grid-area: preview;
   background: radial-gradient(ellipse at 68% 32%, #fff7ef, #f3e7e2 65%, #ebddd7);
@@ -394,13 +402,6 @@ body:has(> main .studio, > .studio) > #notice {
 .decisions label:has(:checked) {
   border-color: var(--print, var(--wine));
   box-shadow: inset 0 0 0 1px var(--print, var(--wine));
-}
-.decisions label:has(:focus-visible) {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
-.decisions input:focus-visible {
-  outline: none;
 }
 .decisions.row {
   gap: 10px;

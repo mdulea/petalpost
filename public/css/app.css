@@ -749,10 +749,6 @@ li.reply p {
   border-color: var(--wine);
   background: var(--rose);
 }
-.audience:has(input:focus-visible) {
-  outline: 3px solid var(--wine);
-  outline-offset: 2px;
-}
 .audience input {
   margin: 0;
   accent-color: var(--wine);
@@ -816,10 +812,6 @@ li.reply p {
 .drop-zone:hover {
   border-color: var(--wine);
   background: var(--rose);
-}
-.drop-zone:has(:focus-visible) {
-  outline: 3px solid var(--wine);
-  outline-offset: 2px;
 }
 .import-preview {
   display: grid;
@@ -900,10 +892,6 @@ li.reply p {
   border-color: var(--wine);
   background: var(--wine);
   color: white;
-}
-.filter-chip:has(:focus-visible) {
-  outline: 3px solid var(--wine);
-  outline-offset: 2px;
 }
 .chip-count {
   min-width: 28px;
