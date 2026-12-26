@@ -196,7 +196,7 @@ A guest cannot see other guests' replies or the totals.
   - Playwright writes its output to `node_modules/.cache/playwright/`. Every tool already ignores `node_modules/`.
 - `.github/workflows/checks.yml` runs the scripts of `pnpm check` on each pull request event and on each push to `main`, in parallel jobs. `tests/check-ci.js` fails when the workflow leaves a script out.
 - `docs/petalpost-flow.html` is a diagram of the site flow, and `docs/decisions/` holds the recorded decisions.
-- The root keeps the configs that ESLint, TypeScript, Playwright, pnpm and Vercel look for there, `package.json` with the Prettier settings, and `README.md`, `AGENTS.md` and `GLOSSARY.md`.
+- The root keeps the configs that ESLint, TypeScript, Playwright, pnpm and Vercel look for there, `package.json` with the Prettier settings, and `README.md`, `AGENTS.md`, `GLOSSARY.md` and `PRODUCT.md`, the product context for design work.
 
 ## Development
 
