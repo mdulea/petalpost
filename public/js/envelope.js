@@ -158,8 +158,8 @@ const EMBLEMS = {
   star: stroked('<path d="M32 5l8 18 19 2-14 13 4 20-17-10-17 10 4-20L5 25l19-2Z"/>'),
 };
 
-export const renderCard = (template, label, { sample = false } = {}) =>
-  `<canvas role="img" aria-label="${escapeHtml(label)}" class="card" width="480" height="720"${
+export const renderCard = (template, label, { sample = false, decorative = false } = {}) =>
+  `<canvas ${decorative ? 'aria-hidden="true"' : `role="img" aria-label="${escapeHtml(label)}"`} class="card" width="480" height="720"${
     sample ? ` data-template="${template.id}"` : ''
   }></canvas>`;
 

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { guestMarkup } from '../public/js/guest-markup.js';
 import * as templates from '../public/js/templates.js';
 import * as invite from '../public/js/invite.js';
 import * as envelope from '../public/js/envelope.js';
@@ -1256,4 +1257,35 @@ test('normalizePartySubEvents validates subsets and stores all sub-events as the
     assert.equal(invite.normalizePartySubEvents(d, bad), null);
   }
   assert.equal(invite.normalizePartySubEvents({}, ['1']), null);
+});
+
+test('opened invitations expose the wording once from the focused heading through the reply instructions', () => {
+  for (const lang of ['en', 'ro']) {
+    const template = ctx.getTemplate('wedding', lang);
+    const d = ctx.makeInviteData(template, {
+      eyebrow: 'Vă invităm <3',
+      title: 'Ana & Mihai',
+      hosts: 'Părinții & familia',
+      message: 'Cu drag',
+      rsvp: 'Răspundeți <azi>',
+    });
+    for (const options of [
+      {},
+      { party: 'Familia Popescu' },
+      { canReply: false },
+      { replies: false },
+      { party: 'Ana', replies: false },
+    ]) {
+      const [, opened] = guestMarkup(template, d, { lang, ...options }).split('class="guestBody"');
+      assert.match(opened, /<canvas aria-hidden="true"/);
+      assert.match(opened, /<h1 tabindex="-1" aria-label="Vă invităm &lt;3 Ana &amp; Mihai">Ana &amp; Mihai<\/h1>/);
+      const details = opened.slice(opened.indexOf('<h1'));
+      let previous = -1;
+      for (const text of ['Părinții &amp; familia', 'Cu drag', 'Răspundeți &lt;azi&gt;']) {
+        assert.ok(details.indexOf(text) > previous);
+        assert.equal(details.indexOf(text), details.lastIndexOf(text));
+        previous = details.indexOf(text);
+      }
+    }
+  }
 });

@@ -4,7 +4,7 @@ import { guestMarkup } from './guest-markup.js';
 import { UI } from './i18n.js';
 import { buildIcs, slug } from './invite.js';
 import { wireEnvelope } from './opening.js';
-import { displayDate, escapeHtml } from './templates.js';
+import { escapeHtml } from './templates.js';
 
 const STYLESHEETS = ['/css/fonts.css', '/css/site.css', '/css/studio.css', '/css/stationery.css'];
 const LICENSES = ['/fonts/dm-sans-OFL.txt', '/fonts/great-vibes-OFL.txt', '/fonts/newsreader-OFL.txt'];
@@ -52,9 +52,7 @@ export async function downloadKeepsake(template, d, lang) {
   root.innerHTML = guestMarkup(template, d, { lang, replies: false, calendar });
   const print = document.createElement('img');
   print.className = 'card';
-  print.alt = [d.eyebrow, d.title, d.hosts, displayDate(d, lang), d.venue, d.address, d.message, d.rsvp]
-    .filter(Boolean)
-    .join(', ');
+  print.alt = '';
   print.src = canvas.toDataURL('image/webp', 0.94);
   root.querySelector('.guestArt canvas').replaceWith(print);
   const title = escapeHtml(d.title.trim() || UI[lang].myInvitations.untitled);
