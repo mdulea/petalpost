@@ -27,7 +27,8 @@ function toDataUrl(blob) {
 const URLS = /url\((['"]?)(\/[^'")]+)\1\)/g;
 
 async function inlineStyles() {
-  const css = (await Promise.all(STYLESHEETS.map(async (path) => (await load(path)).text()))).join('\n');
+  const sheets = await Promise.all(STYLESHEETS.map(async (path) => (await load(path)).text()));
+  const css = sheets.join('\n').replaceAll('url(../', 'url(/');
   const paths = [...new Set([...css.matchAll(URLS)].map((match) => match[2]))];
   const files = Object.fromEntries(
     await Promise.all(paths.map(async (path) => [path, await toDataUrl(await (await load(path)).blob())])),

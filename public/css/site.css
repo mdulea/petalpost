@@ -10,11 +10,13 @@
 
   --field: #a0878f;
   --focus: var(--wine);
-  --serif: Reader, 'Times New Roman', serif;
+  --serif: Reader, 'Reader Times', 'Reader Noto', 'Times New Roman', serif;
   --gutter: 6%;
   color: var(--ink);
   font:
     400 100%/1.5 DM,
+    'DM Arial',
+    'DM Roboto',
     Arial,
     sans-serif;
   background: var(--paper);

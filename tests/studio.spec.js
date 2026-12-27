@@ -198,6 +198,15 @@ test('the PNG and the animated invitation download without an account', async ({
   await reader.locator('.skipOpening').click();
   await expect(reader.locator('.guestDetails h1')).toHaveText('Elena & Toma');
   await expect(reader.locator('form')).toHaveCount(0);
+  expect(html).not.toMatch(/url\(['"]?\.\.\//);
+  const faces = await reader.evaluate(() =>
+    Promise.all(
+      ['400 16px DM', '500 16px Reader', '16px Script'].map((font) =>
+        document.fonts.load(font).then((loaded) => loaded.map(({ status }) => status)),
+      ),
+    ),
+  );
+  expect(faces).toEqual([['loaded'], ['loaded'], ['loaded']]);
   expect(requests).toEqual([]);
   expect([...problems, ...readerProblems]).toEqual([]);
 });

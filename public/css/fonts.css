@@ -2,55 +2,195 @@
   font-family: DM;
   font-style: normal;
   font-weight: 400;
-  src: url(../fonts/dm-sans-400.woff) format('woff');
+  src: url(../fonts/dm-sans-400.woff2) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: DM;
   font-style: normal;
   font-weight: 500;
-  src: url(../fonts/dm-sans-500.woff) format('woff');
+  src: url(../fonts/dm-sans-500.woff2) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: DM;
   font-style: normal;
   font-weight: 600;
-  src: url(../fonts/dm-sans-600.woff) format('woff');
+  src: url(../fonts/dm-sans-600.woff2) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: DM;
   font-style: normal;
   font-weight: 700;
-  src: url(../fonts/dm-sans-700.woff) format('woff');
+  src: url(../fonts/dm-sans-700.woff2) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: Script;
   font-style: normal;
   font-weight: 400;
-  src: url(../fonts/great-vibes-400.woff) format('woff');
+  src: url(../fonts/great-vibes-400.woff2) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: Reader;
   font-style: italic;
   font-weight: 400;
-  src: url(../fonts/newsreader-60pt-400-italic.woff) format('woff');
+  src: url(../fonts/newsreader-60pt-400-italic.woff2) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: Reader;
   font-style: normal;
   font-weight: 400;
-  src: url(../fonts/newsreader-60pt-400.woff) format('woff');
+  src: url(../fonts/newsreader-60pt-400.woff2) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: Reader;
   font-style: normal;
   font-weight: 500;
-  src: url(../fonts/newsreader-60pt-500.woff) format('woff');
+  src: url(../fonts/newsreader-60pt-500.woff2) format('woff2');
   font-display: swap;
+}
+@font-face {
+  font-family: 'DM Arial';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Arial'), local('Liberation Sans');
+  size-adjust: 104.4%;
+  ascent-override: 95.1%;
+  descent-override: 29.7%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'DM Arial';
+  font-style: normal;
+  font-weight: 500;
+  src: local('Arial'), local('Liberation Sans');
+  size-adjust: 106.4%;
+  ascent-override: 93.2%;
+  descent-override: 29.1%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'DM Arial';
+  font-style: normal;
+  font-weight: 600;
+  src: local('Arial Bold'), local('Liberation Sans Bold');
+  size-adjust: 100.9%;
+  ascent-override: 98.3%;
+  descent-override: 30.7%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'DM Arial';
+  font-style: normal;
+  font-weight: 700;
+  src: local('Arial Bold'), local('Liberation Sans Bold');
+  size-adjust: 102.7%;
+  ascent-override: 96.6%;
+  descent-override: 30.2%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'DM Roboto';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Roboto'), local('Roboto Regular');
+  size-adjust: 104.3%;
+  ascent-override: 95.1%;
+  descent-override: 29.7%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'DM Roboto';
+  font-style: normal;
+  font-weight: 500;
+  src: local('Roboto'), local('Roboto Regular');
+  size-adjust: 106.3%;
+  ascent-override: 93.3%;
+  descent-override: 29.2%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'DM Roboto';
+  font-style: normal;
+  font-weight: 600;
+  src: local('Roboto Bold');
+  size-adjust: 106.9%;
+  ascent-override: 92.8%;
+  descent-override: 29%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'DM Roboto';
+  font-style: normal;
+  font-weight: 700;
+  src: local('Roboto Bold');
+  size-adjust: 108.8%;
+  ascent-override: 91.2%;
+  descent-override: 28.5%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Reader Times';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Times New Roman'), local('Liberation Serif');
+  size-adjust: 108.2%;
+  ascent-override: 67.9%;
+  descent-override: 24.5%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Reader Times';
+  font-style: normal;
+  font-weight: 500;
+  src: local('Times New Roman'), local('Liberation Serif');
+  size-adjust: 111.3%;
+  ascent-override: 66%;
+  descent-override: 23.8%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Reader Times';
+  font-style: italic;
+  font-weight: 400;
+  src: local('Times New Roman Italic'), local('Liberation Serif Italic');
+  size-adjust: 100.1%;
+  ascent-override: 73.4%;
+  descent-override: 26.5%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Reader Noto';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Noto Serif'), local('Noto Serif Regular');
+  size-adjust: 91%;
+  ascent-override: 80.7%;
+  descent-override: 29.1%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Reader Noto';
+  font-style: normal;
+  font-weight: 500;
+  src: local('Noto Serif'), local('Noto Serif Regular');
+  size-adjust: 93.6%;
+  ascent-override: 78.5%;
+  descent-override: 28.3%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Reader Noto';
+  font-style: italic;
+  font-weight: 400;
+  src: local('Noto Serif Italic');
+  size-adjust: 86.9%;
+  ascent-override: 84.6%;
+  descent-override: 30.5%;
+  line-gap-override: 0%;
 }

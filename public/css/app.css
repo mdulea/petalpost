@@ -1587,7 +1587,7 @@ li.reply p {
   border-bottom: 1px solid var(--line);
 }
 .faq-question {
-  font-family: DM, Arial, sans-serif;
+  font-family: DM, 'DM Arial', 'DM Roboto', Arial, sans-serif;
   font-size: 1.125rem;
   font-weight: 600;
   letter-spacing: 0;

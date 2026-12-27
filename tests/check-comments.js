@@ -41,7 +41,7 @@ test('repository sources and documentation contain no comments', () => {
   const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0');
   const found = [];
   for (const file of files) {
-    if (!file || file.startsWith('public/vendor/') || /\.(woff|webp|jpg|png)$/.test(file)) continue;
+    if (!file || file.startsWith('public/vendor/') || /\.(woff2|webp|jpg|png)$/.test(file)) continue;
     if (hasComment(file, readFileSync(file, 'utf8'))) found.push(file);
   }
   assert.deepEqual(found, []);
