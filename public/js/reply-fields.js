@@ -1,6 +1,6 @@
 import { UI } from './i18n.js';
 import { charsLeft } from './invite.js';
-import { answerTo, makeReply, REPLY_FIELDS, REPLY_LIMITS } from './rsvp.js';
+import { answerTo, invalidAnswerIds, invalidQuestionIds, makeReply, REPLY_FIELDS, REPLY_LIMITS } from './rsvp.js';
 
 export function attachCounter(input, limit, { lang, codePoints = false, liveRegion = null }) {
   const copy = UI[lang].editor;
@@ -155,18 +155,25 @@ function createQuestionFields(labels, { prefix, lang, liveRegion }) {
     const counter = attachCounter(input, REPLY_LIMITS.questionAnswer, { lang, codePoints: true, liveRegion });
     return { id, input, counter };
   });
+  const read = () => Object.fromEntries(inputs.map(({ id, input }) => [id, input.value.replaceAll('\t', ' ')]));
   return {
     element,
+    inputs: inputs.map(({ input }) => input),
     focusTarget: inputs[0]?.input ?? null,
+    invalidTargets() {
+      const ids = invalidQuestionIds(
+        read(),
+        inputs.map(({ id }) => id),
+      );
+      return inputs.filter(({ id }) => ids.includes(id)).map(({ input }) => ({ element: input, focusTarget: input }));
+    },
     fill(reply) {
       for (const { id, input, counter } of inputs) {
         input.value = reply?.questionAnswers?.[id] ?? '';
         counter.refresh();
       }
     },
-    read() {
-      return Object.fromEntries(inputs.map(({ id, input }) => [id, input.value.replaceAll('\t', ' ')]));
-    },
+    read,
   };
 }
 
@@ -200,9 +207,10 @@ function createSubEventFields(labels, { prefix, limit, lang }) {
     const size = numberSelect(sizeLabel.htmlFor, 1, limit);
     size.name = `${prefix}-${i}-size`;
     fieldset.append(legend, choices, sizeLabel, size);
-    return { id, yes, no, size };
+    return { id, group: fieldset, yes, no, size };
   });
-  element.append(...rows.map(({ yes }) => yes.closest('fieldset')));
+  const groups = rows.map(({ group }) => group);
+  element.append(...groups);
   const sync = () => {
     for (const { yes, size } of rows) {
       size.disabled = !yes.checked;
@@ -211,9 +219,25 @@ function createSubEventFields(labels, { prefix, limit, lang }) {
     }
   };
   element.addEventListener('change', sync);
+  const read = () =>
+    Object.fromEntries(
+      rows.map(({ id, yes, no, size }) => [
+        id,
+        { attending: yes.checked || (no.checked ? false : null), partySize: yes.checked ? Number(size.value) : 0 },
+      ]),
+    );
   return {
     element,
+    groups,
     focusTarget: rows[0]?.yes ?? null,
+    invalidTargets() {
+      const ids = invalidAnswerIds(
+        read(),
+        rows.map(({ id }) => id),
+        limit,
+      );
+      return rows.filter(({ id }) => ids.includes(id)).map(({ group, yes }) => ({ element: group, focusTarget: yes }));
+    },
     sync,
     fill(reply, defaultSize) {
       for (const { id, yes, no, size } of rows) {
@@ -224,14 +248,7 @@ function createSubEventFields(labels, { prefix, limit, lang }) {
       }
       sync();
     },
-    read() {
-      return Object.fromEntries(
-        rows.map(({ id, yes, no, size }) => [
-          id,
-          { attending: yes.checked || (no.checked ? false : null), partySize: yes.checked ? Number(size.value) : 0 },
-        ]),
-      );
-    },
+    read,
     anyAttending() {
       return rows.some(({ yes }) => yes.checked);
     },
@@ -454,48 +471,63 @@ export function createReplyFields({
 
   const errorSlots = [];
   if (inlineErrors && existing) {
-    const fieldsByName = {
-      name: nameInput,
-      attending: attendingField,
-      partySize: partySizeInput,
-      answers: answersField,
-      meals: mealsField,
-      questionAnswers: questionsField,
-      note: noteInput,
+    const control = (name, element) => ({
+      container: element.closest('.field'),
+      elements: [element],
+      invalidTargets: () => [{ element, focusTarget: focusFor(name) }],
+    });
+    const slotsByName = {
+      name: control('name', nameInput),
+      attending: control('attending', attendingField),
+      partySize: control('partySize', partySizeInput),
+      ...(answers
+        ? { answers: { container: answersField, elements: answers.groups, invalidTargets: answers.invalidTargets } }
+        : {}),
+      ...(meals ? { meals: control('meals', meals.element) } : {}),
+      ...(questionFields
+        ? {
+            questionAnswers: {
+              container: questionsField,
+              elements: questionFields.inputs,
+              invalidTargets: questionFields.invalidTargets,
+            },
+          }
+        : {}),
+      note: control('note', noteInput),
     };
-    for (const name of REPLY_FIELDS) {
-      const field = fieldsByName[name];
+    for (const name of REPLY_FIELDS.filter((field) => slotsByName[field])) {
+      const { container, elements, invalidTargets } = slotsByName[name];
       const message = document.createElement('p');
       message.className = 'field-error';
       message.id = `${name}Error`;
       message.hidden = true;
-      field.closest('.field').append(message);
+      container.append(message);
       errorSlots.push({
         name,
-        field,
-        focusTarget: () => focusFor(name),
         message,
-        describedBy: field.getAttribute('aria-describedby'),
+        invalidTargets,
+        descriptions: elements.map((element) => ({ element, describedBy: element.getAttribute('aria-describedby') })),
       });
     }
   }
 
   function showErrors(invalid) {
-    if (!errorSlots.length) return;
-    for (const { name, field, message, describedBy } of errorSlots) {
-      const isInvalid = invalid.includes(name);
-      message.hidden = !isInvalid;
-      message.textContent = isInvalid ? errorFor(name) : '';
-      if (isInvalid) field.setAttribute('aria-invalid', 'true');
-      else field.removeAttribute('aria-invalid');
-      const ariaIds = [describedBy, isInvalid ? message.id : null].filter(Boolean);
-      if (ariaIds.length) field.setAttribute('aria-describedby', ariaIds.join(' '));
-      else field.removeAttribute('aria-describedby');
+    let firstInvalid = null;
+    for (const { name, message, invalidTargets, descriptions } of errorSlots) {
+      const targets = invalid.includes(name) ? invalidTargets() : [];
+      firstInvalid ??= targets[0]?.focusTarget;
+      message.hidden = !targets.length;
+      message.textContent = targets.length ? errorFor(name) : '';
+      for (const { element, describedBy } of descriptions) {
+        const isInvalid = targets.some((target) => target.element === element);
+        if (isInvalid) element.setAttribute('aria-invalid', 'true');
+        else element.removeAttribute('aria-invalid');
+        const ariaIds = [describedBy, isInvalid ? message.id : null].filter(Boolean);
+        if (ariaIds.length) element.setAttribute('aria-describedby', ariaIds.join(' '));
+        else element.removeAttribute('aria-describedby');
+      }
     }
-    errorSlots
-      .find(({ name }) => invalid.includes(name))
-      ?.focusTarget()
-      ?.focus();
+    firstInvalid?.focus();
   }
 
   function read(nameOverride) {

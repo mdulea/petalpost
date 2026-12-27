@@ -91,7 +91,7 @@ body:has(> .lang-banner + .studio) {
   color: var(--danger);
   font-size: 0.875rem;
 }
-:is(input, textarea, select)[aria-invalid='true'] {
+:is(input, textarea, select, fieldset)[aria-invalid='true'] {
   border-color: var(--danger);
 }
 .input {
