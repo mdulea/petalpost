@@ -31,6 +31,7 @@ The site is served at `http://localhost:3000`.
 `scripts/server.js` serves the files and answers the `/api/` paths from a PGlite database in `.pglite/`, so local replies never reach Neon.
 Delete `.pglite/` to start with no invitations or accounts.
 The local server records account emails in a capture outbox instead of sending them. Open `http://localhost:3000/api/outbox` to read every email since the server started, with its link.
+The browser reuses fonts, artwork and link preview images for 7 days, as in production. After you edit one, reload with the browser cache disabled.
 Opening the HTML files directly does not work, because browsers refuse ES modules loaded from the file system.
 
 ## Contributing
@@ -69,6 +70,7 @@ When a rebase or merge conflicts in `scripts/lastmod.json`, `sitemap.xml` or a g
 - Write plain JavaScript. Keep code, configuration and Markdown free of comments. Put durable design rationale in [decisions](docs/decisions/). Keep published files in `public/vendor/` byte-for-byte intact.
 - Use [Product facts](PRODUCT.md#product-facts) for claims and the [glossary](GLOSSARY.md) for terms. Update both languages together. Edit generated content at its source and include the regenerated output.
 - Keep fonts and code self-hosted. The only external script is `/_vercel/insights/script.js`. Justify new dependencies.
+- Publish an urgent artwork correction under a new file name, as [font and artwork caching](docs/decisions/0009-reuse-fonts-and-artwork.md) explains.
 - Keep credentials and environment files out of Git. Apply a Neon migration only with explicit authorization for the verified target and pending files. Use the direct connection for `pnpm migrate --plan`. Review the target and ordered filenames before `pnpm migrate --apply <target> <filename> ...`.
 
 ### Review

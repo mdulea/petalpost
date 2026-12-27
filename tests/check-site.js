@@ -600,9 +600,9 @@ test('the server command exits with a non-zero status and the same message on a 
     holder.close();
   }
 });
-const vercelHeaders = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')).headers.flatMap(
-  (rule) => rule.headers,
-);
+const vercelHeaders = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'))
+  .headers.filter((rule) => rule.source === '/(.*)')
+  .flatMap((rule) => rule.headers);
 
 for (const path of [
   '/',
@@ -621,6 +621,35 @@ for (const path of [
       vercelHeaders.filter(({ key, value }) => response.headers.get(key) !== value).map(({ key }) => key),
       [],
     );
+  });
+}
+
+for (const path of ['/fonts/dm-sans-400.woff2', '/art/wedding.webp', '/previews/wedding.jpg']) {
+  test(`browsers reuse ${path} for 7 days, then for 30 days while they revalidate`, async () => {
+    const response = await fetchLocal(path);
+    assert.deepEqual(
+      [response.status, response.headers.get('cache-control')],
+      [200, 'public, max-age=604800, stale-while-revalidate=2592000'],
+    );
+    assert.ok(
+      response.headers.has('vercel-cdn-cache-control'),
+      'Vercel removes stale-while-revalidate from Cache-Control unless a CDN cache header is set',
+    );
+  });
+}
+
+for (const [path, cacheControl] of [
+  ['/', null],
+  ['/editor.html', null],
+  ['/ro/', null],
+  ['/css/site.css', null],
+  ['/js/i18n.js', null],
+  [`/api/events/${'A'.repeat(22)}`, 'no-store'],
+  [`/e/${'A'.repeat(22)}`, 'no-store'],
+]) {
+  test(`${path} does not receive the font and artwork lifetime`, async () => {
+    const { headers } = await fetchLocal(path);
+    assert.deepEqual([headers.get('cache-control'), headers.get('vercel-cdn-cache-control')], [cacheControl, null]);
   });
 }
 
