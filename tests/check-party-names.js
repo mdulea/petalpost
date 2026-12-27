@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { normalizePartySearch, parsePartyNames, partyMatches, partyTotals } from '../public/js/guest-list.js';
+import {
+  recentParties,
+  normalizePartySearch,
+  parsePartyNames,
+  partyMatches,
+  attendanceCounts,
+  partyTotals,
+} from '../public/js/guest-list.js';
 
 test('pasted names keep their order, duplicates and punctuation and skip blank lines', () => {
   assert.deepEqual(parsePartyNames(' Ana, Jr. \r\n \r\nAna, Jr.\n\t\n Ștefan\rDana '), [
@@ -23,6 +30,7 @@ test('totals sum accepted seats, declined parties and parties without a reply', 
     { name: 'Sam', attending: true, partySize: 2 },
     { name: 'Lee', attending: false, partySize: 0 },
   ];
+  assert.deepEqual(attendanceCounts(parties, unattached), { people: 7, attending: 2, declined: 1, pending: 1 });
   assert.deepEqual(partyTotals(parties, unattached), { accepted: 7, declined: 2, pending: 1 });
 });
 
@@ -67,4 +75,23 @@ test('the sub-event filter matches the parties invited to that sub-event', () =>
     ],
     [true, false, true, true, false],
   );
+});
+
+test('recent order keeps pending parties last without changing the source order or filter scope', () => {
+  const parties = [
+    { name: 'Ana' },
+    { name: 'Dan', reply: { updatedAt: '2026-01-01', attending: true } },
+    { name: 'Dana', reply: { updatedAt: '2026-02-01', attending: false } },
+    { name: 'Ion' },
+  ];
+  const sorted = recentParties(parties);
+  assert.deepEqual(
+    sorted.map((p) => p.name),
+    ['Dana', 'Dan', 'Ana', 'Ion'],
+  );
+  assert.deepEqual(
+    sorted.filter((p) => partyMatches(p, 'dan', 'attending')).map((p) => p.name),
+    ['Dan'],
+  );
+  assert.equal(parties[0].name, 'Ana');
 });

@@ -276,7 +276,8 @@ for (const lang of ['en', 'ro']) {
     assert.deepEqual(partyTotals(after.parties, after.responses), { accepted: 3, declined: 1, pending: 1 });
     const attachedParty = after.parties.find((p) => p.id === partyA);
 
-    const { updatedAt, ...attachedReply } = attachedParty.reply;
+    const { createdAt, updatedAt, ...attachedReply } = attachedParty.reply;
+    assert.equal(createdAt, replyA.createdAt);
     assert.deepEqual(attachedReply, { attending: true, partySize: 3, note: 'Vegan', version: 2 });
     assert.ok(updatedAt >= replyA.updatedAt, `${updatedAt} is at or after ${replyA.updatedAt}`);
 

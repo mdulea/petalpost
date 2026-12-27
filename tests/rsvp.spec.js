@@ -69,6 +69,7 @@ test('a published invitation shows its guests the days left before the event', a
 async function managed(page) {
   await page.click('#tab-guests');
   await expect(page.locator('#responseList')).toBeVisible();
+  if (await page.locator('#attendance:not([open])').isVisible()) await page.click('#attendance summary');
   return {
     totals: await page.locator('#totals').innerText(),
     replies: await page.locator('#responseList li').allInnerTexts(),
@@ -783,6 +784,7 @@ test('a host sends the invitation link on WhatsApp from the Share sheet of the e
   };
   expect(await whatsappMessage(host.page)).toEqual(expected);
   await openTracker(host.page, manage);
+  await host.page.click('#tab-invitation');
   await host.page.click('#quickShare');
   await expect(host.page.locator('#eventLink')).toHaveAttribute('href', invitation);
   expect(await whatsappMessage(host.page)).toEqual(expected);
@@ -955,6 +957,7 @@ for (const { lang, editor } of [
     await image.click();
     await download;
     await page.goto(manage);
+    await page.click('#tab-invitation');
     await page.click('#quickShare');
     await page.click('[data-act="copyLink"]');
     await expect(notice).toHaveText(editorCopy.eventLinkCopied);
@@ -1115,6 +1118,7 @@ test('Romanian publishing, guest RSVP and management keep links and copy in Roma
   await expect(guest.page.getByText('Organizezi un eveniment?')).toHaveCount(1);
 
   await openTracker(host.page, manage);
+  await host.page.click('#tab-invitation');
   await host.page.click('#quickShare');
   expect(await whatsappMessage(host.page)).toEqual(whatsapp);
   await host.page.keyboard.press('Escape');

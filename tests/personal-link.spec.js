@@ -106,6 +106,7 @@ for (const lang of ['en', 'ro']) {
       ['Familia Radu', 'ro'],
       ['Anna & Tom', 'en'],
     ]) {
+      if (name === 'Anna & Tom') await host.page.click('#entrySummary');
       await host.page.locator('#partyName').fill(name);
       await host.page.locator('#partyLang').selectOption(partyLang);
       await host.page.getByRole('button', { name: copy.add }).click();
@@ -114,9 +115,9 @@ for (const lang of ['en', 'ro']) {
 
     const name = otherLang === 'ro' ? 'Familia Radu' : 'Anna & Tom';
     const expectedLink = await host.page.locator(`#partyList input[readonly][aria-label$=" · ${name}"]`).inputValue();
-    await host.page.click('#tab-messages');
-    const queue = host.page.getByRole('region', { name: copy.reminderQueue });
-    await expect(queue.getByText(copy.pending(2))).toBeVisible({ timeout: 5000 });
+    await host.page.click('#pendingFilter');
+    const queue = host.page.locator('#partyList');
+    await expect(host.page.locator('#pendingFilter')).toHaveText(copy.pending(2));
     const pending = queue.getByRole('listitem').filter({ hasText: name });
     const button = pending.getByRole('link', { name: copy.reminder });
     await host.page.context().route('https://wa.me/**', (route) => route.fulfill({ body: 'WhatsApp' }));
@@ -140,9 +141,10 @@ for (const lang of ['en', 'ro']) {
     await expect(replyStatus(form)).toHaveText(otherCopy.sent);
     await host.page.click('#tab-guests');
     await host.page.locator('#refreshParties').click();
-    await host.page.click('#tab-messages');
-    await expect(queue.getByText(copy.pending(1))).toBeVisible();
-    await expect(pending).toHaveCount(0);
+    await host.page.click('#pendingFilter');
+    await expect(host.page.locator('#pendingFilter')).toHaveText(copy.pending(1));
+    await expect(pending).toBeHidden();
+    await expect(pending.getByRole('link', { name: copy.reminder, includeHidden: true })).toHaveCount(0);
     await expect(queue.getByRole('link', { name: copy.reminder })).toHaveCount(1);
   });
 
@@ -172,6 +174,7 @@ for (const lang of ['en', 'ro']) {
     const row = host.page.locator('#partyList li').filter({ hasText: 'Familia Radu' });
     await expect(row).toContainText(copy.notOpened);
 
+    await host.page.click('#entrySummary');
     await host.page.locator('#partyName').fill('Anna & Tom');
     await host.page.locator('#defaultSeats').fill('2');
     await host.page.locator('#partyLang').selectOption(otherLang);

@@ -91,10 +91,10 @@ function tableForm({ client, cred, lang, runAction }, table) {
 const PARTY_TYPE = 'application/x-petalpost-party';
 const LANDING = [{ transform: 'scale(1.02)' }, { transform: 'none' }];
 
-async function assign(page, controls, partyId, tableId, afterUnlock) {
+async function assign(page, controls, partyId, tableId, afterUnlock, report = setStatus) {
   const result = await page.runAction({
     controls,
-    setStatus,
+    setStatus: report,
     action: () => page.client.assignParty(page.cred, partyId, tableId),
     reload: 'change',
     afterUnlock,
@@ -111,18 +111,25 @@ function partyHandle(element, party) {
   });
 }
 
-function tablePicker(party, tables, page) {
+export function tablePicker(party, tables, page, { prefix = 'party', report = setStatus } = {}) {
   const words = UI[page.lang].seating;
   const select = document.createElement('select');
-  select.id = `party-table-${party.id}`;
+  select.id = `${prefix}-table-${party.id}`;
   select.setAttribute('aria-label', `${words.picker} · ${party.name}`);
   select.add(new Option(words.unassigned, ''));
   for (const table of tables) select.add(new Option(table.name, table.id));
   select.value = tables.some((table) => table.id === party.tableId) ? party.tableId : '';
   select.addEventListener('change', () =>
-    assign(page, [select], party.id, select.value || null, () => {
-      document.getElementById(select.id)?.focus();
-    }),
+    assign(
+      page,
+      [select],
+      party.id,
+      select.value || null,
+      () => {
+        document.getElementById(select.id)?.focus();
+      },
+      report,
+    ),
   );
   const container = field(words.picker, select);
 

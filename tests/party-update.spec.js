@@ -50,12 +50,13 @@ for (const lang of ['en', 'ro']) {
     await host.page.locator('#partyName').fill('Familia Radu');
     await host.page.getByRole('button', { name: copy.add }).click();
     await expect(host.page.locator('#partyList li')).toHaveCount(1);
+    await host.page.click('#entrySummary');
     await host.page.locator('#partyName').fill('Anna & Tom');
     await host.page.locator('#partyLang').selectOption(otherLang);
     await host.page.getByRole('button', { name: copy.add }).click();
     await expect(host.page.locator('#partyList li')).toHaveCount(2);
 
-    await host.page.click('#tab-messages');
+    await host.page.click('#tab-invitation');
     const panel = host.page.locator('#partyUpdate');
     await expect(panel.getByRole('button', { name: copy.remove })).toBeHidden();
     await expect(host.page.locator('#updateQueue li')).toHaveCount(0);
@@ -118,7 +119,7 @@ for (const lang of ['en', 'ro']) {
     await expect(friend.page.locator('#personalSections #partyUpdate p')).toHaveText(update);
     await expect(friend.page.locator('#personalReply')).toHaveCount(0);
 
-    await host.page.click('#tab-messages');
+    await host.page.click('#tab-invitation');
     host.page.once('dialog', (dialog) => dialog.accept());
     await panel.getByRole('button', { name: copy.remove }).click();
     await expect(host.page.locator('#updateStatus')).toHaveText(copy.removed);
@@ -167,7 +168,7 @@ test('the host sends the update to everyone, the attending parties or the partie
   }
 
   await page.reload();
-  await page.click('#tab-messages');
+  await page.click('#tab-invitation');
   const audiences = page.getByRole('group', { name: 'Send the update on WhatsApp to' });
   await expect(audiences).toBeHidden();
   await page.locator('#updateText').fill('Doors open at 19:00.');

@@ -232,10 +232,6 @@
       >
       <div class="sectionHead">
         <h1 id="manageHeading">Your invitation</h1>
-        <div class="row" id="trackerActions" hidden>
-          <a class="btn outline small" href="#" id="quickEdit">Edit invitation</a>
-          <button class="btn small" type="button" id="quickShare">Share</button>
-        </div>
       </div>
       <p class="status" id="manageStatus" role="status"></p>
 
@@ -248,23 +244,11 @@
             class="pill"
             type="button"
             role="tab"
-            id="tab-overview"
-            data-tab="overview"
-            aria-controls="panel-overview"
-            aria-selected="true"
-            tabindex="0"
-          >
-            Overview
-          </button>
-          <button
-            class="pill"
-            type="button"
-            role="tab"
             id="tab-guests"
             data-tab="guests"
             aria-controls="panel-guests"
-            aria-selected="false"
-            tabindex="-1"
+            aria-selected="true"
+            tabindex="0"
           >
             Guests
           </button>
@@ -284,26 +268,15 @@
             class="pill"
             type="button"
             role="tab"
-            id="tab-messages"
-            data-tab="messages"
-            aria-controls="panel-messages"
+            id="tab-invitation"
+            data-tab="invitation"
+            aria-controls="panel-invitation"
             aria-selected="false"
             tabindex="-1"
           >
-            Messages
+            Invitation
           </button>
-          <button
-            class="pill"
-            type="button"
-            role="tab"
-            id="tab-wishes"
-            data-tab="wishes"
-            aria-controls="panel-wishes"
-            aria-selected="false"
-            tabindex="-1"
-          >
-            Wishes
-          </button>
+
           <button
             class="pill"
             type="button"
@@ -318,49 +291,54 @@
           </button>
         </div>
 
-        <div class="tab-panel overview-body" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+        <div class="tab-panel" id="panel-guests" role="tabpanel" aria-labelledby="tab-guests">
+          <section class="box" id="countdowns" aria-labelledby="h-countdowns" hidden>
+            <h2 id="h-countdowns">Deadlines</h2>
+            <p class="hint" id="deadlineCountdown" hidden></p>
+            <p class="hint" id="deletionCountdown" hidden></p>
+          </section>
+          <div id="openSharing" class="box" hidden>
+            <p id="shareEligibility"></p>
+            <div class="row">
+              <a class="btn small" id="homeWhatsapp" target="_blank" rel="noopener"></a>
+              <button class="textLink" type="button" id="homeCopy"></button>
+              <a class="textLink" id="homePreview" target="_blank" rel="noopener"></a>
+            </div>
+          </div>
           <section class="overview" id="overview" aria-labelledby="h-overview">
             <h2 class="visually-hidden" id="h-overview">Reply summary</h2>
             <ul class="stats" id="overviewTotals"></ul>
-          </section>
+            <p id="partyCounts"></p>
+            <details class="disclosure" id="attendance">
+              <summary class="textLink">Details</summary>
+              <ul class="stats" id="otherStats"></ul>
+              <ul class="totals" id="totals"></ul>
+              <ul class="totals" id="partyTotals"></ul>
+              <div class="dashboard-grid">
+                <section class="box breakdown" aria-labelledby="h-breakdown">
+                  <h2 id="h-breakdown">RSVP breakdown</h2>
+                  <div class="breakdown-body">
+                    <div class="overview-ring">
+                      <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+                        <circle class="ring-track" cx="60" cy="60" r="44" />
+                        <g id="ringSegments"></g>
+                      </svg>
+                      <p class="ring-center" id="ringCenter">
+                        <strong id="ringPercent"></strong><span id="ringLabel"></span>
+                      </p>
+                    </div>
+                    <ul class="breakdown-legend" id="breakdownLegend"></ul>
+                  </div>
+                </section>
 
-          <div class="dashboard-grid">
-            <section class="box breakdown" aria-labelledby="h-breakdown">
-              <h2 id="h-breakdown">RSVP breakdown</h2>
-              <div class="breakdown-body">
-                <div class="overview-ring">
-                  <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
-                    <circle class="ring-track" cx="60" cy="60" r="44" />
-                    <g id="ringSegments"></g>
-                  </svg>
-                  <p class="ring-center" id="ringCenter">
-                    <strong id="ringPercent"></strong><span id="ringLabel"></span>
-                  </p>
-                </div>
-                <ul class="breakdown-legend" id="breakdownLegend"></ul>
+                <section class="box recent" aria-labelledby="h-recent-replies">
+                  <h2 id="h-recent-replies">Recent responses</h2>
+                  <ul class="recent-list" id="recentReplies" aria-labelledby="h-recent-replies"></ul>
+                  <p class="hint" id="noRecentReplies" hidden>No replies yet.</p>
+                </section>
               </div>
-            </section>
-
-            <section class="box recent" aria-labelledby="h-recent-replies">
-              <h2 id="h-recent-replies">Recent responses</h2>
-              <ul class="recent-list" id="recentReplies" aria-labelledby="h-recent-replies"></ul>
-              <p class="hint" id="noRecentReplies" hidden>No replies yet.</p>
-            </section>
-
-            <section class="box" id="countdowns" aria-labelledby="h-countdowns" hidden>
-              <h2 id="h-countdowns">Deadlines</h2>
-              <p class="hint" id="deadlineCountdown" hidden></p>
-              <p class="hint" id="deletionCountdown" hidden></p>
-            </section>
-
-            <section class="box dashboard-card" aria-labelledby="h-your-invitation">
-              <h2 id="h-your-invitation">Your invitation</h2>
-              <div id="managePreview"></div>
-            </section>
-          </div>
-        </div>
-
-        <div class="tab-panel" id="panel-guests" role="tabpanel" aria-labelledby="tab-guests" hidden>
+            </details>
+          </section>
           <section class="box" id="replies" aria-labelledby="h-replies">
             <div class="sectionHead">
               <h2 id="h-replies">Replies</h2>
@@ -397,7 +375,7 @@
                 </button>
               </div>
             </div>
-            <ul class="totals" id="totals"></ul>
+
             <ul class="reply-list" id="responseList"></ul>
             <p class="hint" id="noReplies" hidden>No replies yet.</p>
           </section>
@@ -405,110 +383,120 @@
           <section class="box guests" id="guestList" aria-labelledby="h-guest-list" hidden>
             <div class="guests-head">
               <h2 id="h-guest-list">Guest list</h2>
-              <ul class="totals" id="partyTotals"></ul>
             </div>
 
-            <div class="add-guests">
-              <div class="add-guests-tabs" id="addGuestsTabs" role="tablist" aria-label="Add guests">
-                <button
-                  class="pill"
-                  type="button"
-                  role="tab"
-                  id="tab-type-names"
-                  aria-controls="typeNames"
-                  aria-selected="true"
-                >
-                  Type names
-                </button>
-                <button
-                  class="pill"
-                  type="button"
-                  role="tab"
-                  id="tab-import-csv"
-                  aria-controls="importCsv"
-                  aria-selected="false"
-                  tabindex="-1"
-                >
-                  Import a CSV file
-                </button>
-              </div>
-              <div id="typeNames" role="tabpanel" aria-labelledby="tab-type-names">
-                <form id="addParty">
-                  <div class="field">
-                    <label for="partyName">Party names, one per line</label>
-                    <textarea class="input" id="partyName" name="name" rows="3" required></textarea>
-                  </div>
-                  <div class="field">
-                    <label for="defaultSeats">Default seats</label>
-                    <input
-                      class="input"
-                      id="defaultSeats"
-                      name="defaultSeats"
-                      type="number"
-                      min="1"
-                      value="1"
-                      required
-                    />
-                  </div>
-                  <div class="field">
-                    <label for="partyLang">Language</label>
-                    <select class="input" id="partyLang" name="lang">
-                      <option value="en" selected>English</option>
-                      <option value="ro">Romanian</option>
-                    </select>
-                  </div>
-                  <button class="btn small" type="submit">Add to guest list</button>
-                </form>
-              </div>
-              <div id="importCsv" role="tabpanel" aria-labelledby="tab-import-csv" hidden>
-                <label class="drop-zone" id="importDrop">
-                  <svg class="icon"><use href="#i-upload" /></svg>
-                  <span><strong>Drop a CSV file here</strong> or choose one</span>
-                  <span class="hint">The file stays in this browser until you import it.</span>
-                  <input class="visually-hidden" id="importFile" type="file" accept=".csv,.txt,text/csv,text/plain" />
-                </label>
-                <div class="import-preview" id="importPreview" hidden>
-                  <label class="check-line">
-                    <input type="checkbox" id="importHeader" checked />The first row holds column names
+            <details class="disclosure" id="entry">
+              <summary id="entrySummary" class="textLink">Add guests or import CSV</summary>
+              <p class="hint" id="personalHint"></p>
+              <div class="add-guests">
+                <div class="add-guests-tabs" id="addGuestsTabs" role="tablist" aria-label="Add guests">
+                  <button
+                    class="pill"
+                    type="button"
+                    role="tab"
+                    id="tab-type-names"
+                    aria-controls="typeNames"
+                    aria-selected="true"
+                  >
+                    Type names
+                  </button>
+                  <button
+                    class="pill"
+                    type="button"
+                    role="tab"
+                    id="tab-import-csv"
+                    aria-controls="importCsv"
+                    aria-selected="false"
+                    tabindex="-1"
+                  >
+                    Import a CSV file
+                  </button>
+                </div>
+                <div id="typeNames" role="tabpanel" aria-labelledby="tab-type-names">
+                  <form id="addParty">
+                    <div class="field">
+                      <label for="partyName">Party names, one per line</label>
+                      <textarea
+                        class="input"
+                        id="partyName"
+                        placeholder="Familia Radu&#10;Ana"
+                        name="name"
+                        rows="3"
+                        required
+                      ></textarea>
+                    </div>
+                    <div class="field">
+                      <label for="defaultSeats">Default seats</label>
+                      <input
+                        class="input"
+                        id="defaultSeats"
+                        name="defaultSeats"
+                        type="number"
+                        min="1"
+                        value="1"
+                        required
+                      />
+                    </div>
+                    <div class="field">
+                      <label for="partyLang">Language</label>
+                      <select class="input" id="partyLang" name="lang">
+                        <option value="en" selected>English</option>
+                        <option value="ro">Romanian</option>
+                      </select>
+                    </div>
+                    <button class="btn small" type="submit">Add to guest list</button>
+                  </form>
+                </div>
+                <div id="importCsv" role="tabpanel" aria-labelledby="tab-import-csv" hidden>
+                  <label class="drop-zone" id="importDrop">
+                    <svg class="icon"><use href="#i-upload" /></svg>
+                    <span><strong>Drop a CSV file here</strong> or choose one</span>
+                    <span class="hint">The file stays in this browser until you import it.</span>
+                    <input class="visually-hidden" id="importFile" type="file" accept=".csv,.txt,text/csv,text/plain" />
                   </label>
-                  <div class="import-columns">
-                    <div class="field">
-                      <label for="importName">Name column</label>
-                      <select class="input" id="importName"></select>
+                  <div class="import-preview" id="importPreview" hidden>
+                    <label class="check-line">
+                      <input type="checkbox" id="importHeader" checked />The first row holds column names
+                    </label>
+                    <div class="import-columns">
+                      <div class="field">
+                        <label for="importName">Name column</label>
+                        <select class="input" id="importName"></select>
+                      </div>
+                      <div class="field">
+                        <label for="importSeats">Default seats column</label>
+                        <select class="input" id="importSeats"></select>
+                      </div>
+                      <div class="field">
+                        <label for="importLang">Language column</label>
+                        <select class="input" id="importLang"></select>
+                      </div>
                     </div>
-                    <div class="field">
-                      <label for="importSeats">Default seats column</label>
-                      <select class="input" id="importSeats"></select>
+                    <p class="hint">
+                      An empty or missing seats cell gives 1 seat. An empty or missing language cell gives English.
+                    </p>
+                    <div class="import-table-wrap">
+                      <table class="import-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">Row</th>
+                            <th scope="col">Name</th>
+                            <th scope="col">Seats</th>
+                            <th scope="col">Language</th>
+                          </tr>
+                        </thead>
+                        <tbody id="importRows"></tbody>
+                      </table>
                     </div>
-                    <div class="field">
-                      <label for="importLang">Language column</label>
-                      <select class="input" id="importLang"></select>
+                    <p class="hint" id="importSummary"></p>
+                    <div class="reply-actions">
+                      <button class="btn small" type="button" id="importSubmit">Import</button>
+                      <button class="textLink" type="button" id="importCancel">Cancel</button>
                     </div>
-                  </div>
-                  <p class="hint">
-                    An empty or missing seats cell gives 1 seat. An empty or missing language cell gives English.
-                  </p>
-                  <div class="import-table-wrap">
-                    <table class="import-table">
-                      <thead>
-                        <tr>
-                          <th scope="col">Row</th>
-                          <th scope="col">Name</th>
-                          <th scope="col">Seats</th>
-                          <th scope="col">Language</th>
-                        </tr>
-                      </thead>
-                      <tbody id="importRows"></tbody>
-                    </table>
-                  </div>
-                  <p class="hint" id="importSummary"></p>
-                  <div class="reply-actions">
-                    <button class="btn small" type="button" id="importSubmit">Import</button>
-                    <button class="textLink" type="button" id="importCancel">Cancel</button>
                   </div>
                 </div>
               </div>
-            </div>
+            </details>
             <p class="status" role="status" id="partyStatus"></p>
             <div id="unattachedReplies" hidden>
               <h3 id="h-unattached-replies">Replies without a personal link</h3>
@@ -541,7 +529,8 @@
                 <span class="chip-count" data-count="declined"></span>
               </label>
               <label class="filter-chip">
-                <input class="visually-hidden" type="radio" name="partyFilter" value="pending" />No reply yet
+                <input class="visually-hidden" type="radio" name="partyFilter" id="pendingStatus" value="pending" />No
+                reply yet
                 <span class="chip-count" data-count="pending"></span>
               </label>
               <label class="filter-chip">
@@ -554,11 +543,29 @@
               </label>
             </fieldset>
             <div class="reply-actions">
+              <label
+                >Sort
+                <select id="partySort" class="input">
+                  <option value="list">List order</option>
+                  <option value="recent">Recent replies</option>
+                </select></label
+              >
+              <details class="disclosure" id="exports">
+                <summary class="textLink">Downloads</summary>
+                <div class="row">
+                  <button class="textLink" id="partyRepliesCsv" type="button">Download replies CSV</button
+                  ><button class="textLink" id="downloadGuestList" type="button">Download guest-list CSV</button>
+                </div>
+                <p class="hint" id="deletionNote" hidden></p>
+              </details>
               <button class="textLink" id="refreshParties" type="button">Refresh</button>
-              <button class="textLink" id="downloadGuestList" type="button">Download guest-list CSV</button>
             </div>
-            <p class="hint" id="deletionNote" hidden></p>
-            <div id="bulkSubEvents" hidden></div>
+
+            <p class="hint" id="matched" role="status"></p>
+            <details class="disclosure" id="bulkActions" hidden>
+              <summary class="textLink">Assign sub-events</summary>
+              <div id="bulkSubEvents"></div>
+            </details>
             <p class="hint" id="noParties">No parties on the guest list yet.</p>
             <p class="hint" id="noMatchingParties" hidden>No parties match.</p>
             <ul class="reply-list party-list" id="partyList"></ul>
@@ -582,7 +589,15 @@
           </section>
         </div>
 
-        <div class="tab-panel" id="panel-messages" role="tabpanel" aria-labelledby="tab-messages" hidden>
+        <div class="tab-panel" id="panel-invitation" role="tabpanel" aria-labelledby="tab-invitation" hidden>
+          <section class="box dashboard-card" aria-labelledby="h-your-invitation">
+            <h2 id="h-your-invitation">Your invitation</h2>
+            <div class="row" id="trackerActions" hidden>
+              <a class="btn outline small" href="#" id="quickEdit">Edit invitation</a>
+              <button class="btn small" type="button" id="quickShare">Share</button>
+            </div>
+            <div id="managePreview"></div>
+          </section>
           <section class="box" id="partyUpdate" aria-labelledby="h-party-update" hidden>
             <h2 id="h-party-update">Update for every party</h2>
             <form id="updateForm" novalidate>
@@ -618,14 +633,6 @@
             <p class="hint" id="noAudienceParties" hidden>No parties in this group.</p>
           </section>
 
-          <section class="box" id="reminders" aria-labelledby="h-reminders" hidden>
-            <h2 id="h-reminders" tabindex="-1">Reminder queue</h2>
-            <ul class="totals" id="reminderCount"></ul>
-            <ul class="reply-list" id="reminderList"></ul>
-          </section>
-        </div>
-
-        <div class="tab-panel" id="panel-wishes" role="tabpanel" aria-labelledby="tab-wishes" hidden>
           <section class="box wishes" id="trackerWishes" aria-labelledby="h-tracker-wishes">
             <h2 id="h-tracker-wishes">Wishes tree</h2>
             <label class="wish-visibility" for="wishVisibility">

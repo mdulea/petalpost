@@ -155,6 +155,24 @@ async function trackerWithTable(browser, options = {}) {
 
 const DESKTOP = { viewport: { width: 1280, height: 1600 } };
 
+test('the party picker and seating plan share the same assignment', async ({ browser }) => {
+  const { page, plan, problems } = await trackerWithTable(browser, DESKTOP);
+  await page.click('#tab-guests');
+  await page.fill('#partySearch', 'Radu');
+  const details = page.locator('#partyList .party-more > summary');
+  await details.press('Enter');
+  const picker = page.getByRole('combobox', { name: 'Table · Familia Radu' });
+  await picker.selectOption({ label: '7' });
+  await expect(page.locator('.party-summary')).toContainText('7');
+  await expect(picker).toBeFocused();
+  await details.press('Enter');
+  await expect(details).toBeFocused();
+  await expect(page.locator('#partySearch')).toHaveValue('Radu');
+  await page.click('#tab-seating');
+  await expect(tableRows(plan)).toContainText(COPY.en.seats);
+  expect(problems).toEqual([]);
+});
+
 test('the host drags a party onto a table to seat it there', async ({ browser }) => {
   const { page, plan, problems } = await trackerWithTable(browser, DESKTOP);
   await expect(page.locator('#seatingUnassigned')).toHaveText('1 party has no table yet.');
@@ -273,6 +291,7 @@ for (const lang of ['en', 'ro']) {
     await page.click('#tab-guests');
     const links = {};
     for (const name of ['Familia Radu', 'Sam']) {
+      if (name === 'Sam') await page.click('#entrySummary');
       await page.locator('#partyName').fill(name);
       await page.getByRole('button', { name: words.addParty }).click();
       const link = page.locator('#partyList li').filter({ hasText: name }).locator('input[readonly]');

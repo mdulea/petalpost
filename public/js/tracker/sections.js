@@ -5,7 +5,6 @@ import { section as deleteInvitation } from './delete.js';
 import { section as endInvitation } from './end.js';
 import { section as guestList } from './guest-list.js';
 import { section as overview } from './overview.js';
-import { section as reminders } from './reminders.js';
 import { section as replies } from './replies.js';
 import { section as seating } from './seating.js';
 import { section as switchMode } from './switch-mode.js';
@@ -13,13 +12,12 @@ import { section as partyUpdate } from './update.js';
 import { section as wishes } from './wishes.js';
 
 export const SECTIONS = [
-  overview,
   countdowns,
+  overview,
   replies,
   guestList,
   seating,
   partyUpdate,
-  reminders,
   wishes,
   switchMode,
   rsvpDeadline,

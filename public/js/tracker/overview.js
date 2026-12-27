@@ -1,7 +1,8 @@
 import { createCounter } from '../api-client.js';
 import { countdown, eventStart } from '../countdown.js';
-import { UI, pagePath } from '../i18n.js';
-import { MODES, eventLink } from '../invite.js';
+import { copyLink } from '../editor-shared.js';
+import { UI, localeOf, pagePath } from '../i18n.js';
+import { MODES, eventLink, whatsappLink } from '../invite.js';
 import { animate, countUp } from '../motion.js';
 import { dashboardStats, recentReplies, replyBreakdown } from '../overview.js';
 import { getTemplate } from '../templates.js';
@@ -16,6 +17,19 @@ let template;
 let invite;
 
 function init({ cred, lang }) {
+  const url = eventLink(location.origin, cred.id, lang);
+  const { share, editor } = UI[lang];
+  document.getElementById('homePreview').href = url;
+  document.getElementById('homePreview').textContent = share.openLink;
+  document.getElementById('homeWhatsapp').textContent = share.whatsapp;
+  document.getElementById('homeCopy').textContent = share.copyLink;
+  document.getElementById('shareEligibility').textContent = share.openNote;
+  document.getElementById('homeCopy').addEventListener('click', () =>
+    copyLink(url, editor.copyPrompt, () => {
+      countAction('invitation_link_copy');
+      document.getElementById('manageStatus').textContent = editor.eventLinkCopied;
+    }),
+  );
   const edit = document.getElementById('quickEdit');
   edit.href = `${pagePath('editor', lang)}?event=${cred.id}`;
   const countAction = createCounter((url, data) => navigator.sendBeacon(url, data), lang);
@@ -97,7 +111,8 @@ function showTotals(view, lang, animated) {
     item.append(counts[index], ' ', text);
     return item;
   });
-  document.getElementById('overviewTotals').replaceChildren(...items);
+  document.getElementById('overviewTotals').replaceChildren(items[0]);
+  document.getElementById('otherStats').replaceChildren(...items.slice(1));
   stats.forEach(({ count }, index) => {
     if (count === null) {
       counts[index].textContent = '–';
@@ -109,8 +124,7 @@ function showTotals(view, lang, animated) {
   shownTotals = stats.map(({ count }) => count);
 }
 
-function showBreakdown(view, lang, animated) {
-  const { total, label, segments } = replyBreakdown(view, lang);
+function showBreakdown({ total, label, segments }, animated) {
   const drawn = segments.filter((segment) => segment.count > 0);
   let start = 0;
   const circles = drawn.map(({ kind, count }) => {
@@ -154,9 +168,44 @@ function show(view, page) {
   template = getTemplate(view.t, page.lang);
   invite = view.invite;
 
-  const animated = !document.getElementById('panel-overview').hidden;
+  const { lang } = page;
+  const listed = view.mode === 'guestList';
+  const breakdown = replyBreakdown(view, lang);
+  const { total, segments } = breakdown;
+  const tab = document.getElementById('tab-guests');
+  tab.dataset.guests ??= tab.textContent.trim();
+  tab.textContent = listed ? tab.dataset.guests : document.getElementById('h-replies').textContent;
+  document.getElementById('overview').hidden = !total && !view.responses.length;
+  document.getElementById('openSharing').hidden = listed;
+  document.getElementById('homeWhatsapp').href = whatsappLink(
+    invite,
+    localeOf(lang),
+    eventLink(location.origin, page.cred.id, lang),
+  );
+  document.getElementById('partyTotals').hidden = !listed;
+  document.getElementById('totals').hidden = listed;
+  const counts = document.getElementById('partyCounts');
+  if (listed && view.parties.length) {
+    const words = UI[lang].guestList;
+    const [yes, no, pending] = segments.map((segment) => segment.count);
+    const filter = document.createElement('button');
+    filter.type = 'button';
+    filter.className = 'textLink';
+    filter.id = 'pendingFilter';
+    filter.textContent = pending + ' ' + words.pendingParties(pending);
+    filter.addEventListener('click', () => {
+      document.getElementById('partySearch').value = '';
+      document.getElementById('partySubEvent').value = 'all';
+      const radio = document.getElementById('pendingStatus');
+      radio.click();
+      radio.focus();
+      document.getElementById('partyFilter').scrollIntoView({ block: 'center' });
+    });
+    counts.replaceChildren(words.coming(yes), ' · ', filter, ' · ', no + ' ' + words.declinedParties(no));
+  } else counts.textContent = listed ? '' : segments.map((segment) => segment.label).join(' · ');
+  const animated = !document.getElementById('panel-guests').hidden;
   showTotals(view, page.lang, animated);
-  showBreakdown(view, page.lang, animated);
+  showBreakdown(breakdown, animated);
   const recent = recentReplies(view);
   document.getElementById('recentReplies').replaceChildren(...recent.map((reply) => recentItem(reply, page)));
   document.getElementById('noRecentReplies').hidden = recent.length > 0;

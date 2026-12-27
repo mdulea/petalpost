@@ -90,6 +90,7 @@ test('the owner opens the tracker from My invitations in another browser', async
   await expect(other.page).toHaveURL(/\/manage\.html#[A-Za-z0-9_-]{22}$/);
   await expect(other.page.locator('#manageHeading')).toHaveText(TITLE);
   await expect(other.page.locator('#manageContent')).toBeVisible();
+  await expect(other.page.locator('#tab-guests')).toHaveAttribute('aria-selected', 'true');
 
   await other.page.goto('ro/invitatiile-mele.html');
   await expect(other.page.getByRole('button', { name: 'Urmează (1)' })).toHaveAttribute('aria-pressed', 'true');

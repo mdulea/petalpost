@@ -65,7 +65,15 @@ test('the host previews a chosen CSV file, fixes the mapping and imports the rea
   await expect(rows(page)).toHaveCount(3);
   const radu = rows(page).filter({ hasText: 'Familia Radu' });
   await expect(radu).toContainText('Default seats: 1');
-  await expect(radu).toContainText('Romanian');
+  await radu.locator('.party-more > summary').click();
+  await expect(radu.getByText('Romanian', { exact: true })).toBeVisible();
+  await radu.locator('.party-more > summary').click();
+  await page.reload();
+  await expect(page.locator('#partyName')).toBeHidden();
+  await page.fill('#partySearch', 'Nobody here');
+  await expect(page.locator('#noMatchingParties')).toBeVisible();
+  await page.fill('#partySearch', 'Radu');
+  await expect(rows(page).filter({ visible: true })).toHaveCount(1);
   await expect(page.locator('#importPreview')).toBeHidden();
   expect(host.problems).toEqual([]);
 });
@@ -92,6 +100,7 @@ test('in ro, a dropped file imports, and the import keeps the 300-party limit', 
 
   await expect(page.locator('#manageStatus')).toHaveText('');
 
+  await page.click('#entrySummary');
   await drop('Nume\nMaria\nIoana\n');
   await expect(page.locator('#importSummary')).toHaveText(
     '2 grupuri sunt pregătite pentru import. Lista de invitați poate avea cel mult 300 de grupuri.',

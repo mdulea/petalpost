@@ -27,6 +27,13 @@ export function partyTotals(parties, unattached = []) {
   return { accepted, declined, pending };
 }
 
+export function attendanceCounts(parties, earlier) {
+  const { accepted, declined, pending } = partyTotals(parties);
+  const attending = parties.length - declined - pending;
+  const people = accepted + partyTotals([], earlier).accepted;
+  return { people, attending, declined, pending };
+}
+
 export const partySubEventTally = (ids, parties, unattached = []) =>
   ids.map((id) => {
     const invited = parties.filter((party) => party.subEvents.includes(id));
@@ -38,6 +45,9 @@ export const partySubEventTally = (ids, parties, unattached = []) =>
 export const normalizePartySearch = (text) => text.trim().toLocaleLowerCase().normalize();
 
 export const PARTY_FILTERS = ['all', 'attending', 'declined', 'pending', 'notOpened', 'opened'];
+
+export const recentParties = (parties) =>
+  [...parties].sort((a, b) => (b.reply?.updatedAt ?? '').localeCompare(a.reply?.updatedAt ?? ''));
 
 export const partyReplyKind = (party) => (party.reply ? (party.reply.attending ? 'attending' : 'declined') : 'pending');
 
