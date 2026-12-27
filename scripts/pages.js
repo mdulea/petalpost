@@ -147,6 +147,11 @@ const hreflangLinks = (file) =>
     .map(({ hreflang, href }) => `<link rel="alternate" hreflang="${hreflang}" href="${href}" />`)
     .join('\n    ');
 
+const HERO_PRELOAD = '<link rel="preload" as="image" type="image/webp" href="/art/table.webp" fetchpriority="high" />';
+const TEXT_PRELOAD = '<link rel="preload" as="font" type="font/woff2" href="/fonts/dm-sans-400.woff2" crossorigin />';
+
+const preloads = (file) => `${routeForFile(file)?.key === 'home' ? HERO_PRELOAD : ''}${TEXT_PRELOAD}`;
+
 const jsonLd = (data) =>
   `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...data }).replace(/</g, '\\u003c')}</script>`;
 
@@ -413,6 +418,7 @@ const guideOutline = (file, html) => {
 const REGIONS = {
   header,
   hreflang: (file) => hreflangLinks(file),
+  preloads,
   structured: structuredData,
   feed,
   hero,
@@ -461,6 +467,7 @@ function occasionPage(category, lang) {
     <meta property="og:image:alt" content="${copy.ogImageAlt}" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <template data-start="preloads"></template>${preloads(o.file)}<template data-end="preloads"></template>
     <link rel="stylesheet" href="/css/fonts.css" />
     <link rel="stylesheet" href="/css/site.css" />
     <link rel="stylesheet" href="/css/studio.css" />
@@ -500,6 +507,8 @@ function occasionPage(category, lang) {
 
 const GENERATED = /(<template data-start="(\w+)"><\/template>)[\s\S]*?(<template data-end="\2"><\/template>)/g;
 
+const PRELOADS = /<template data-start="preloads"><\/template>[\s\S]*?<template data-end="preloads"><\/template>/g;
+
 const fillRegions = (file, html) =>
   html.replace(GENERATED, (match, open, name, close) =>
     REGIONS[name] ? `${open}${REGIONS[name](file, html)}${close}` : match,
@@ -516,6 +525,7 @@ function siteHtmlFiles() {
 
 export const contentFingerprint = (text) => {
   const content = text
+    .replace(PRELOADS, '')
     .replace(GENERATED, '$1$3')
     .replace(/\s+/g, ' ')
     .replace(/ ?([<>]) ?/g, '$1');

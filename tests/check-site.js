@@ -96,6 +96,9 @@ test('a change inside a generated region or in whitespace keeps the content fing
   assert.equal(contentFingerprint(page('<p>Hello</p>', '<a href="/about.html">About</a><a href="/ro/">RO</a>')), base);
   assert.equal(contentFingerprint(page('<p>\n  Hello\n</p>', '<a href="/about.html">About</a>')), base);
   assert.notEqual(contentFingerprint(page('<p>Hello, guests</p>', '<a href="/about.html">About</a>')), base);
+  const preloads =
+    '<template data-start="preloads"></template><link rel="preload" /><template data-end="preloads"></template>';
+  assert.equal(contentFingerprint(`${preloads}${page('<p>Hello</p>', '<a href="/about.html">About</a>')}`), base);
 });
 
 test('nextLedger keeps an unchanged date, dates a changed or new page today and drops a removed page', () => {
@@ -810,8 +813,35 @@ test('the first family of every font stack is self-hosted, and every font file e
     [],
   );
   const files = [...fonts.matchAll(/url\(\.\.\/fonts\/([^)]+)\)/g)].map(([, file]) => `fonts/${file}`);
+  assert.ok(files.length > 0 && files.every((file) => file.endsWith('.woff2')));
   assert.deepEqual(
     files.filter((file) => !existsSync(new URL(`../public/${file}`, import.meta.url))),
     [],
   );
+});
+
+test('every page preloads the text font, and only the home pages preload the hero image', () => {
+  const fonts = read('css/fonts.css');
+  assert.match(read('css/site.css'), /\.hero:before \{\s*background: var\(--table\)/);
+  assert.match(read('css/stationery.css'), /--table: url\(\.\.\/art\/table\.webp\)/);
+  for (const file of allHtmlFiles) {
+    const html = read(file);
+    const preloads = [...html.matchAll(/<link\b[^>]*\brel="preload"[^>]*>/g)].map(([tag]) => ({
+      as: attr(tag, /\bas="([^"]+)"/),
+      href: attr(tag, /\bhref="([^"]+)"/),
+      crossorigin: /\bcrossorigin\b/.test(tag),
+    }));
+    for (const { as, href, crossorigin } of preloads) {
+      assert.match(href, /^\/(?!\/)/, `${file} preloads ${href} from another origin`);
+      assert.ok(existsSync(new URL(`../public${href}`, import.meta.url)), `${file} preloads a missing ${href}`);
+      if (as !== 'font') continue;
+      assert.ok(crossorigin, `${file} preloads ${href} without crossorigin, so it downloads twice`);
+      assert.ok(fonts.includes(`url(..${href})`), `${file} preloads ${href}, which no font face uses`);
+    }
+    assert.deepEqual(
+      preloads.map(({ href }) => href),
+      [...(html.includes('class="hero"') ? ['/art/table.webp'] : []), '/fonts/dm-sans-400.woff2'],
+      file,
+    );
+  }
 });
