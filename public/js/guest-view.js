@@ -270,7 +270,8 @@ export function initGuestView({ state, lang, locale }) {
     const loaded = await client.loadReply(state.event, cred);
     if (!loaded.ok) {
       if (loaded.status !== 404) {
-        showNotice(loaded.message);
+        form.after(status);
+        status.textContent = loaded.message;
         return;
       }
       form.hidden = false;
