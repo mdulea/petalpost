@@ -470,7 +470,7 @@ test('interface text on public pages and the tracker grows with the root text si
     page.evaluate(() =>
       [...document.querySelectorAll('body *')]
         .filter((el) => !el.closest('.suite, .sheet, svg, .visually-hidden') && el.getClientRects().length > 0)
-        .filter((el) => [...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.data.trim()))
+        .filter((el) => [...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim()))
         .map((el) => ({
           name: `${el.tagName}.${el.className} "${el.textContent.trim().slice(0, 30)}"`,
           size: parseFloat(getComputedStyle(el).fontSize),
