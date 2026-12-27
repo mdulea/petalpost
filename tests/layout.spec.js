@@ -81,14 +81,13 @@ function layoutProblems(slack) {
 
     const least = coarse ? 44 : 24;
     const minHeight = coarse && control.matches('.foot > div:not(:first-child) a') ? 30 : least;
-    const minWidth = coarse && control.matches('.swatch') ? 35 : least;
 
     const area = getComputedStyle(control, '::after');
     const reaches = area.content !== 'none' && area.position === 'absolute';
     const rect = control.getBoundingClientRect();
     const width = Math.max(rect.width, reaches ? parseFloat(area.width) : 0);
     const height = Math.max(rect.height, reaches ? parseFloat(area.height) : 0);
-    if (width < minWidth - slack || height < minHeight - slack) {
+    if (width < least - slack || height < minHeight - slack) {
       problems.push(
         `${name(control)} ${control.tagName}.${control.className} in .${control.parentElement.className} is ${Math.round(width)}x${Math.round(height)}px`,
       );
@@ -124,6 +123,84 @@ test('the editor keeps its grid at every viewport on every step', async ({ page,
   await checkAllViewports(page, isMobile);
   await editorTab(page, 'share');
   await checkAllViewports(page, isMobile);
+});
+
+test.describe('color choices on a narrow touch screen', () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  const PALETTES = [
+    { tab: 'design', key: 'accent', wrapsAt: [320] },
+    { tab: 'envelope', key: 'color', wrapsAt: [320, 375, 390] },
+    { tab: 'envelope', key: 'seal', wrapsAt: [320, 375, 390] },
+  ];
+
+  for (const width of [320, 375, 390]) {
+    for (const { tab, key, wrapsAt } of PALETTES) {
+      test(`at ${width}px each ${key} choice has its own 44px touch area and keyboard focus`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('editor.html?t=birthday');
+        await editorTab(page, tab);
+        const choices = page.locator(`.swatch[data-value^="${key}:"]`);
+        const picked = page.locator(`.swatch[data-value^="${key}:"][aria-pressed="true"]`);
+        const others = page.locator(`.swatch[aria-pressed="true"]:not([data-value^="${key}:"])`);
+        const otherValues = () => others.evaluateAll((all) => all.map((el) => el.getAttribute('data-value')));
+        const untouched = await otherValues();
+
+        const centers = async () => {
+          await choices.first().evaluate((el) => el.parentElement.scrollIntoView({ block: 'center' }));
+          return choices.evaluateAll((all) =>
+            all.map((el) => {
+              const { left, top, width, height } = el.getBoundingClientRect();
+              return { value: el.getAttribute('data-value'), x: left + width / 2, y: top + height / 2 };
+            }),
+          );
+        };
+
+        const layout = await centers();
+        const missed = await page.evaluate(
+          (points) =>
+            points.flatMap(({ value, x, y }) =>
+              [
+                [-21, 0],
+                [21, 0],
+                [0, -21],
+                [0, 21],
+              ]
+                .filter(([dx, dy]) => document.elementFromPoint(x + dx, y + dy)?.getAttribute('data-value') !== value)
+                .map((offset) => `${value} at ${offset}`),
+            ),
+          layout,
+        );
+        expect(missed).toEqual([]);
+
+        const below = layout.findIndex(({ y }) => y > layout[0].y + 1);
+        expect(below > 0).toBe(wrapsAt.includes(width));
+        for (const [index, dx, dy] of [
+          [1, -20, 0],
+          [0, 20, 0],
+          [below > 0 ? below : 1, 0, -20],
+          [0, 0, 20],
+        ]) {
+          const { value, x, y } = (await centers())[index];
+          await page.touchscreen.tap(x + dx, y + dy);
+          await expect(picked).toHaveCount(1);
+          await expect(picked).toHaveAttribute('data-value', value);
+          expect(await otherValues()).toEqual(untouched);
+        }
+
+        await expect(choices.first()).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(choices.nth(1)).toBeFocused();
+        await expect(choices.nth(1)).toHaveCSS('outline-style', 'solid');
+        await expect(picked).toHaveAttribute('data-value', layout[0].value);
+        const overflow = await page.evaluate(() => {
+          const controls = document.querySelector('.controls');
+          return [document.documentElement.scrollWidth - innerWidth, controls.scrollWidth - controls.clientWidth];
+        });
+        expect(Math.max(...overflow)).toBeLessThanOrEqual(0);
+      });
+    }
+  }
 });
 
 test('the button below the editor panel never covers the focused field at any narrow viewport', async ({

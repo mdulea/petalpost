@@ -2006,7 +2006,8 @@ th a,
     .shortFooter a,
     .mainnav > a,
     .mine,
-    .drop > summary
+    .drop > summary,
+    .swatch
   ),
   .tool:not(.design .tool, .close) {
     position: relative;
@@ -2025,7 +2026,8 @@ th a,
     .shortFooter a,
     .mainnav > a,
     .mine,
-    .drop > summary
+    .drop > summary,
+    .swatch
   )::after {
     content: '';
     position: absolute;
@@ -2034,11 +2036,12 @@ th a,
     height: max(100%, 44px);
     transform: translate(-50%, -50%);
   }
-  .swatch,
+  .swatches {
+    gap: calc(44px - var(--dot));
+  }
   .welcome > .btn {
     position: relative;
   }
-  .swatch::after,
   .welcome > .btn::after {
     content: '';
     position: absolute;
