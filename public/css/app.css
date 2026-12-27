@@ -135,7 +135,8 @@ body:has(> .lang-banner + .studio) {
   font-size: 1.35rem;
 }
 .ocDirectory h2 {
-  margin: 14px 0 4px;
+  max-width: calc(100% + 10px);
+  margin: 14px -5px 4px;
   font-size: 1.35rem;
 }
 .ocDirectory p {
@@ -321,7 +322,7 @@ form.reply fieldset {
   margin-top: 16px;
 }
 .schedule-name {
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 .schedule-when,
 .schedule-venue {
@@ -343,13 +344,13 @@ form.reply fieldset {
   background: var(--rose);
   color: var(--ink);
   font-weight: 700;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .countdown {
   margin: 0;
   color: var(--wine);
   font-weight: 700;
-  font-size: 17px;
+  font-size: 1.0625rem;
   text-align: center;
 }
 .copy-row {
@@ -380,7 +381,7 @@ form.reply fieldset {
 }
 .reply-cta p {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 #panel-settings {
@@ -388,7 +389,7 @@ form.reply fieldset {
 }
 
 .tracker .tracker-settings-heading {
-  font-size: clamp(30px, 4vw, 46px);
+  font-size: clamp(1.875rem, 4vw, 2.875rem);
   margin-block: 40px 20px;
 }
 .tracker-settings-cards {
@@ -411,7 +412,7 @@ form.reply fieldset {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 21px;
+  font-size: 1.3125rem;
   margin-bottom: 10px;
 }
 
@@ -493,7 +494,7 @@ form.reply fieldset {
   box-shadow: none;
 }
 .dashboard-grid .box h2 {
-  font-size: 24px;
+  font-size: 1.5rem;
 }
 .breakdown-body {
   display: flex;
@@ -540,11 +541,11 @@ form.reply fieldset {
 }
 .ring-center strong {
   font-family: var(--serif);
-  font-size: 40px;
+  font-size: 2.5rem;
   line-height: 1;
 }
 .ring-center span {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink);
 }
 .breakdown-legend {
@@ -553,7 +554,7 @@ form.reply fieldset {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .breakdown-legend li::before,
 .recent-reply::before {
@@ -600,7 +601,7 @@ form.reply fieldset {
 }
 .recent-line {
   margin: 0;
-  font-size: 17px;
+  font-size: 1.0625rem;
   overflow-wrap: anywhere;
 }
 .recent-answer {
@@ -621,7 +622,7 @@ form.reply fieldset {
 .recent-time {
   grid-column: 2;
   grid-row: 1;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -644,13 +645,13 @@ form.reply fieldset {
   border-radius: 12px;
   background: var(--rose);
   text-align: center;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .total strong {
   color: var(--wine);
   font-family: var(--serif);
   font-weight: 500;
-  font-size: 26px;
+  font-size: 1.625rem;
 }
 .reply-list {
   margin: 0 0 16px;
@@ -664,11 +665,11 @@ li.reply {
   border-bottom: 1px solid var(--line);
 }
 li.reply span:last-child {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 li.reply .over-seats {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--wine);
 }
@@ -713,7 +714,7 @@ li.reply p {
 #seatingTables h3 {
   margin: 0;
   font-family: var(--serif);
-  font-size: 22px;
+  font-size: 1.375rem;
 }
 
 .audiences {
@@ -851,7 +852,7 @@ li.reply p {
 .import-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .import-table th,
 .import-table td {
@@ -906,7 +907,7 @@ li.reply p {
   border-radius: 999px;
   background: #f3dfe0;
   color: var(--ink);
-  font-size: 13px;
+  font-size: 0.8125rem;
   text-align: center;
 }
 .party-list .party {
@@ -921,16 +922,16 @@ li.reply p {
 }
 .party-summary strong {
   flex: 1 1 160px;
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .party-summary > span:not(.status-pill) {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 .status-pill {
   padding: 4px 12px;
   border-radius: 999px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 .status-pill.is-attending {
@@ -959,7 +960,7 @@ li.reply p {
   border-radius: 999px;
   background: var(--rose);
   color: var(--deep);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 @media (max-width: 640px) {
@@ -1087,13 +1088,13 @@ li.reply p {
   color: inherit;
 }
 .pass .pass-eyebrow {
-  font-size: 13px;
+  font-size: 0.8125rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .pass .pass-title {
   font-family: var(--serif);
-  font-size: 30px;
+  font-size: 1.875rem;
   font-weight: 600;
   line-height: 1.15;
 }
@@ -1129,7 +1130,7 @@ li.reply p {
   box-shadow: 0 12px 40px #44182215;
 }
 .account-card h1 {
-  font-size: clamp(32px, 5vw, 44px);
+  font-size: clamp(2rem, 5vw, 2.75rem);
 }
 .account-card .lead {
   margin: 0;
@@ -1165,7 +1166,7 @@ li.reply p {
 }
 .settings-nav-title {
   margin: 0 0 8px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1183,12 +1184,13 @@ li.reply p {
 }
 .settings-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 28px;
   padding: clamp(24px, 5vw, 56px) 0 0 clamp(24px, 4vw, 48px);
 }
 .settings-head h1 {
-  font-size: clamp(34px, 4.4vw, 52px);
+  font-size: clamp(2.125rem, 4.4vw, 3.25rem);
 }
 .settings-head p {
   max-width: 60ch;
@@ -1217,7 +1219,7 @@ li.reply p {
   scroll-margin-top: 96px;
 }
 .settings-card h2 {
-  font-size: 24px;
+  font-size: 1.5rem;
 }
 .settings-card p {
   margin: 0;
@@ -1267,11 +1269,11 @@ li.reply p {
   padding: 24px var(--gutter) 56px;
 }
 .prose h1 {
-  font-size: clamp(36px, 6vw, 56px);
+  font-size: min(clamp(2.25rem, 6vw, 3.5rem), 20vw);
   margin-bottom: 16px;
 }
 .prose h2 {
-  font-size: 24px;
+  font-size: 1.5rem;
   margin: 36px 0 8px;
 }
 .prose p {
@@ -1303,7 +1305,7 @@ li.reply p {
 .prose table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.5;
 }
 .prose th,
@@ -1352,7 +1354,7 @@ li.reply p {
 }
 .guide-outline-title {
   margin: 0 0 12px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1404,7 +1406,7 @@ li.reply p {
   box-shadow: 0 12px 40px #44182215;
 }
 .guide-copy-title {
-  font-size: 26px;
+  font-size: 1.625rem;
 }
 .guide-copy p {
   margin: 0;
@@ -1421,16 +1423,16 @@ li.reply p {
   text-align: center;
 }
 .guide-sample dt {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 .guide-sample dd {
   margin: 0 0 8px;
   font-family: var(--serif);
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .guide-sample dd[data-field='title'] {
-  font-size: 24px;
+  font-size: 1.5rem;
 }
 .guide-copy .btn.small {
   justify-self: center;
@@ -1532,7 +1534,7 @@ li.reply p {
   text-align: center;
 }
 .help-head h1 {
-  font-size: clamp(36px, 5vw, 56px);
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
 }
 .help-head .lead {
   max-width: 46ch;
@@ -1579,14 +1581,14 @@ li.reply p {
 .faq-group h2 {
   padding-bottom: 12px;
   border-bottom: 1.5px solid #d9c3c6;
-  font-size: clamp(26px, 3vw, 32px);
+  font-size: clamp(1.625rem, 3vw, 2rem);
 }
 .faq-item {
   border-bottom: 1px solid var(--line);
 }
 .faq-question {
   font-family: DM, Arial, sans-serif;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 600;
   letter-spacing: 0;
 }
@@ -1639,6 +1641,7 @@ li.reply p {
 }
 .help-contact {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   padding: 28px;
   border: 6px solid #f3dfe0;
@@ -1647,7 +1650,10 @@ li.reply p {
   box-shadow: 0 12px 40px #44182215;
 }
 .help-contact h2 {
-  font-size: 28px;
+  font-size: 1.75rem;
+}
+.help-contact a {
+  overflow-wrap: anywhere;
 }
 .help-contact p {
   margin: 0;
@@ -1675,7 +1681,7 @@ li.reply p {
   align-items: center;
 }
 .about-intro h1 {
-  font-size: clamp(40px, 5.6vw, 64px);
+  font-size: min(clamp(2.5rem, 5.6vw, 4rem), 22vw);
   margin-bottom: 16px;
 }
 .about-art {
@@ -1692,6 +1698,7 @@ li.reply p {
 }
 .about-value {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 8px;
   padding: 24px;
@@ -1701,7 +1708,7 @@ li.reply p {
   box-shadow: 0 12px 40px #44182215;
 }
 .about-value h3 {
-  font-size: 24px;
+  font-size: 1.5rem;
 }
 .about-value p {
   margin: 0;
@@ -1751,7 +1758,7 @@ li.reply p {
   }
 }
 .ended h1 {
-  font-size: clamp(34px, 5vw, 52px);
+  font-size: clamp(2.125rem, 5vw, 3.25rem);
   margin-top: 12px;
 }
 .ended .lead {
@@ -2065,7 +2072,7 @@ th a,
 
 @media (max-width: 720px) {
   .ocDirectory {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(max(8.2rem, 34%), 1fr));
     row-gap: 28px;
   }
 }

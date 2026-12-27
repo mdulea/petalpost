@@ -395,3 +395,103 @@ test.describe('a Romanian browser', () => {
     }
   });
 });
+
+const TEXT_PAGES = [
+  '/',
+  '/ro/',
+  '/help.html',
+  '/ro/ajutor.html',
+  '/about.html',
+  '/templates.html',
+  '/occasions.html',
+  '/wedding-invitations.html',
+  '/invitation-wording.html',
+  '/sign-in.html',
+];
+
+const TEXT_SETTINGS = {
+  'a 200% root text size': 'html { font-size: 200% !important; }',
+  'WCAG 1.4.12 text spacing': `
+    * { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }
+    p { margin-bottom: 2em !important; }
+  `,
+};
+
+const applyTextSetting = (page, css) =>
+  page.evaluate((css) => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(css);
+    document.adoptedStyleSheets = [sheet];
+  }, css);
+
+async function expectUsableHeader(page) {
+  const { width } = page.viewportSize();
+  const label = `${page.url()} at ${width}px`;
+  const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect.soft(pageWidth, `${label} page width`).toBeLessThanOrEqual(width);
+  const header = page.locator('header.site');
+  const menu = header.locator('[data-act="menu"]');
+  for (const control of [header.locator('.brand'), header.locator('[data-create]'), menu]) {
+    await expect.soft(control, label).toBeInViewport({ ratio: 1 });
+    const { x, width: controlWidth } = await control.boundingBox();
+    expect.soft(x + controlWidth, `${label} right edge`).toBeLessThanOrEqual(width);
+  }
+  await menu.click();
+  await expect(page.locator('#menu'), label).toBeVisible();
+  await page.locator('#menu [data-act="close-menu"]').click();
+}
+
+for (const [setting, css] of Object.entries(TEXT_SETTINGS)) {
+  for (const width of [320, 390]) {
+    test(`public pages keep the header usable at ${width}px with ${setting}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of TEXT_PAGES) {
+        await page.goto(path);
+        await applyTextSetting(page, css);
+        await expectUsableHeader(page);
+      }
+    });
+
+    test(`the tracker keeps the header usable at ${width}px with ${setting}`, async ({ page }) => {
+      await signIn(page);
+      const { manage } = await publish(page, 'Alex turns 30');
+      await page.setViewportSize({ width, height: 900 });
+      for (const link of [manage, manage.replace('/manage.html', '/ro/manage.html')]) {
+        await openTracker(page, link);
+        await applyTextSetting(page, css);
+        await expectUsableHeader(page);
+      }
+    });
+  }
+}
+
+test('interface text on public pages and the tracker grows with the root text size', async ({ page }) => {
+  const textSizes = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('body *')]
+        .filter((el) => !el.closest('.suite, .sheet, svg, .visually-hidden') && el.getClientRects().length > 0)
+        .filter((el) => [...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim()))
+        .map((el) => ({
+          name: `${el.tagName}.${el.className} "${el.textContent.trim().slice(0, 30)}"`,
+          size: parseFloat(getComputedStyle(el).fontSize),
+        })),
+    );
+  const expectGrowth = async () => {
+    const before = await textSizes();
+    await applyTextSetting(page, TEXT_SETTINGS['a 200% root text size']);
+    const after = await textSizes();
+    expect(before.length).toBeGreaterThan(0);
+    expect(after.map(({ name }) => name)).toEqual(before.map(({ name }) => name));
+    const fixed = after.filter(({ size }, index) => size < before[index].size * 1.2).map(({ name }) => name);
+    expect.soft(fixed, page.url()).toEqual([]);
+  };
+  await signIn(page);
+  const { manage } = await publish(page, 'Alex turns 30');
+  await page.setViewportSize({ width: 390, height: 900 });
+  for (const path of TEXT_PAGES) {
+    await page.goto(path);
+    await expectGrowth();
+  }
+  await openTracker(page, manage);
+  await expectGrowth();
+});
