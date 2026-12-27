@@ -1,4 +1,4 @@
-const DEFAULT_TAB = 'overview';
+const DEFAULT_TAB = 'guests';
 
 const tabs = () => [...document.querySelectorAll('#trackerTabs [role="tab"]')];
 const panelOf = (tab) => document.getElementById(tab.getAttribute('aria-controls'));
@@ -12,6 +12,7 @@ function reveal(tab) {
 }
 
 export function openTab(name) {
+  if (name === 'messages' || name === 'wishes') name = 'invitation';
   const all = tabs();
   const target =
     all.find((tab) => tab.dataset.tab === name && !tab.hidden) ?? all.find((tab) => tab.dataset.tab === DEFAULT_TAB);

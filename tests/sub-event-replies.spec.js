@@ -139,6 +139,7 @@ for (const { lang, editor } of LANGS) {
       copy.totals({ name: 'Civil', yes: 1, no: 0, attending: 3, unanswered: 0 }),
       copy.totals({ name: 'Church', yes: 1, no: 0, attending: 2, unanswered: 0 }),
     ]);
+    await host.page.click('#exports summary');
     const header = (await csvText(host.page, '#downloadGuestList')).split('\r\n')[0];
     expect(header).toContain(copy.csvAnswer('Civil'));
     expect([...host.problems, ...guest.problems]).toEqual([]);

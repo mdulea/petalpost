@@ -39,13 +39,22 @@ interface Document {
       | 'wishVisibility',
   ): HTMLInputElement;
   getElementById(
-    id: 'style' | 'color' | 'partySize' | 'importName' | 'importSeats' | 'importLang' | 'partySubEvent' | 'partyLang',
+    id:
+      | 'style'
+      | 'color'
+      | 'partySize'
+      | 'importName'
+      | 'importSeats'
+      | 'importLang'
+      | 'partySort'
+      | 'partySubEvent'
+      | 'partyLang',
   ): HTMLSelectElement;
   getElementById(id: 'guestNote' | 'wishText' | 'partyName' | 'updateText'): HTMLTextAreaElement;
   getElementById(id: 'guestSections'): HTMLTemplateElement;
-  getElementById(id: 'reportLink' | 'quickEdit'): HTMLAnchorElement;
+  getElementById(id: 'reportLink' | 'quickEdit' | 'homePreview' | 'homeWhatsapp'): HTMLAnchorElement;
   getElementById(id: 'menu'): HTMLDialogElement;
-  getElementById(id: 'addTable'): HTMLDetailsElement;
+  getElementById(id: 'addTable' | 'entry'): HTMLDetailsElement;
 }
 interface ParentNode {
   querySelector(selector: '.controls' | '#shareForm'): HTMLFormElement;

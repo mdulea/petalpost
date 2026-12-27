@@ -156,7 +156,7 @@ test('an open invitation takes its deadline from the editor or the tracker, and 
   await expect(guest.page.locator('#replyNotice')).toHaveText(UI.en.guestCard.deadlinePassed);
   await expect(guest.page.locator('#rsvpForm')).toBeHidden();
 
-  await host.page.click('#tab-overview');
+  await host.page.click('#tab-invitation');
   await host.page.click('#quickEdit');
   await editorTab(host.page, 'rsvp');
   await expect(host.page.locator('#deadline')).toHaveValue('2020-01-01');

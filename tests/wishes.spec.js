@@ -12,7 +12,7 @@ test('a guest leaves a wish and the host shares and hides it', async ({ browser 
   await expect(guest.page.getByText('Have a lovely day!')).toHaveCount(0);
 
   await host.page.goto(manage);
-  await host.page.getByRole('tab', { name: 'Wishes' }).click();
+  await host.page.getByRole('tab', { name: 'Invitation' }).click();
   await expect(host.page.getByText('Have a lovely day!')).toBeVisible();
 
   await host.page.route('**/wishes/manage', async (route) => {

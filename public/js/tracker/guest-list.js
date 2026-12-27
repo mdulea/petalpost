@@ -1,6 +1,7 @@
-import { guestListCsv, guestListCsvName } from '../csv.js';
+import { guestListCsv, guestListCsvName, repliesCsv, repliesCsvName } from '../csv.js';
 import {
   normalizePartySearch,
+  recentParties,
   PARTY_FILTERS,
   partyReplyKind,
   partyMatches,
@@ -11,15 +12,19 @@ import { UI } from '../i18n.js';
 import { menuLabels, personalMessage, questionLabels, subEventLabels, whatsappUrl } from '../invite.js';
 import { staggerInto } from '../motion.js';
 import { createMealFields, createReplyFields } from '../reply-fields.js';
-import { replyTotals } from '../overview.js';
+import { appendReminder } from './reminders.js';
+import { tablePicker } from './seating.js';
+import { orderedReplies, replyTotals } from '../overview.js';
 import { mealLine, questionLines } from '../reply-format.js';
 import { PARTY_LIMITS, partyStatus } from '../rsvp.js';
 import { applyBatchResult, prepareBatch } from './batch-parties.js';
 import { downloadCsv } from './download.js';
-import { initImport } from './guest-import.js';
+import { closeEntry, initImport } from './guest-import.js';
 import { answerList, answerTotals, mealTotals } from './reply-summary.js';
 import { renderTotals } from './totals.js';
 
+let loadedReplies = [];
+let matching = (count) => String(count);
 let loadedParties = [];
 let loadedLabels = [];
 let loadedMenu = [];
@@ -51,6 +56,7 @@ function filterRows(slide = false) {
     document.querySelector(`#partyFilter [data-count="${filter}"]`).textContent = String(count);
   }
   const shown = rows.filter(({ row }) => !row.hidden).map(({ row }) => row);
+  document.getElementById('matched').textContent = rows.length ? matching(shown.length) : '';
   document.getElementById('noParties').hidden = rows.length > 0;
   document.getElementById('noMatchingParties').hidden = rows.length === 0 || shown.length > 0;
   if (slide) staggerInto(shown, tops);
@@ -71,6 +77,16 @@ function init(page) {
   });
 
   const words = UI[lang].guestList;
+  matching = words.matching;
+  document.getElementById('personalHint').textContent = UI[lang].share.guestListNote;
+  document.getElementById('pendingStatus').addEventListener('click', () => filterRows());
+  document.getElementById('partySort').addEventListener('change', sortRows);
+  document.getElementById('partyRepliesCsv').addEventListener('click', () => {
+    downloadCsv(
+      repliesCsv(loadedReplies, lang, loadedLabels, loadedMenu, loadedQuestions),
+      repliesCsvName(lang, new Date()),
+    );
+  });
   refreshImport = initImport(page, setStatus, () => loadedParties);
   const namesInput = document.getElementById('partyName');
   const seats = document.getElementById('defaultSeats');
@@ -110,6 +126,7 @@ function init(page) {
         batchState = next;
         if (next.reset) {
           form.reset();
+          closeEntry();
           return result;
         }
         namesInput.value = next.remainingText;
@@ -351,13 +368,10 @@ function personalLinkControls(party, message, words, linkControls) {
   return controls;
 }
 
-const openParties = new Set();
-
-function moreActions(party, words) {
+function moreActions(party, words, expanded) {
   const more = document.createElement('details');
   more.className = 'party-more';
-  more.open = openParties.has(party.id);
-  more.addEventListener('toggle', () => (more.open ? openParties.add(party.id) : openParties.delete(party.id)));
+  more.open = expanded;
   const summary = document.createElement('summary');
   summary.className = 'textLink';
   const whose = document.createElement('span');
@@ -368,7 +382,7 @@ function moreActions(party, words) {
   return more;
 }
 
-function renderParty(party, page, invite, words) {
+function renderParty(party, page, invite, words, tables, expanded) {
   const { client, cred, lang, formatTime, runAction } = page;
   const allLabels = subEventLabels(invite, lang);
   const labels = allLabels.filter(({ id }) => party.subEvents.includes(id));
@@ -389,7 +403,13 @@ function renderParty(party, page, invite, words) {
     : words[partyStatus(party)];
   const summary = document.createElement('div');
   summary.className = 'party-summary';
-  summary.append(name, reply, seats, language);
+  summary.append(name, reply, seats);
+  const more = moreActions(party, words, expanded);
+  more.append(language);
+  const table = tables.find((table) => table.id === party.tableId);
+  if (table) summary.append(textSpan(table.name));
+  if (tables.length) more.append(tablePicker(party, tables, page, { prefix: 'guest', report: setStatus }));
+  if (party.reply?.updatedAt) more.append(textSpan(formatTime(party.reply.updatedAt)));
   if (labels.length) {
     const chips = document.createElement('ul');
     chips.className = 'party-chips';
@@ -399,23 +419,23 @@ function renderParty(party, page, invite, words) {
       chip.textContent = label.name;
       chips.append(chip);
     }
-    summary.append(chips);
+    more.append(chips);
   }
   row.append(summary);
   if (party.reply?.attending && party.reply.partySize > party.defaultSeats) {
     const over = document.createElement('span');
     over.className = 'over-seats';
     over.textContent = words.overBy(party.reply.partySize - party.defaultSeats);
-    row.append(over);
+    more.append(over);
   }
-  if (party.reply && labels.length) row.append(answerList(labels, party.reply, lang));
+  if (party.reply && labels.length) more.append(answerList(labels, party.reply, lang));
   const meals = mealLine(menu, party.reply, lang);
   if (meals) {
     const line = document.createElement('span');
     line.textContent = meals;
-    row.append(line);
+    more.append(line);
   }
-  row.append(...questionLines(questions, party.reply).map(textSpan));
+  more.append(...questionLines(questions, party.reply).map(textSpan));
   if (party.firstOpenedAt) {
     const opened = document.createElement('span');
     opened.textContent = `${words.firstOpened(formatTime(party.firstOpenedAt))} · ${words.lastOpened(formatTime(party.lastOpenedAt))}`;
@@ -424,7 +444,7 @@ function renderParty(party, page, invite, words) {
   if (party.reply?.note) {
     const note = document.createElement('p');
     note.textContent = party.reply.note;
-    row.append(note);
+    more.append(note);
   }
   if (party.revoked) {
     const revoked = document.createElement('span');
@@ -433,9 +453,9 @@ function renderParty(party, page, invite, words) {
   }
   const main = document.createElement('div');
   main.className = 'party-main';
-  const more = moreActions(party, words);
   const message = party.links && !party.revoked ? personalMessage(party, invite, party.links.personal) : null;
-  if (message) main.append(whatsappButton(message, party, words));
+  if (message) more.append(whatsappButton(message, party, words));
+  appendReminder(main, party, page, words);
   main.append(more);
   row.append(main);
   if (labels.length) {
@@ -506,7 +526,7 @@ function renderParty(party, page, invite, words) {
       return runAction({ controls: [element], setStatus, action: () => client.renameParty(cred, party.id, value) });
     }),
   );
-  return { party, row };
+  return { party, row, more };
 }
 
 function unattachedRow(reply, available, labels, menu, questions, { client, cred, copy, lang, runAction }, words) {
@@ -563,8 +583,20 @@ function unattachedRow(reply, available, labels, menu, questions, { client, cred
   return row;
 }
 
+function sortRows() {
+  const byParty = new Map(rows.map(({ party, row }) => [party, row]));
+  const parties =
+    document.getElementById('partySort').value === 'recent' ? recentParties(loadedParties) : loadedParties;
+  document.getElementById('partyList').replaceChildren(...parties.map((party) => byParty.get(party)));
+}
+
 function show(view, page) {
   const { parties, invite, responses } = view;
+  const focused = rows.find(({ row }) => row.contains(document.activeElement))?.party.id;
+  const entry = document.getElementById('entry');
+  if (!parties.length) entry.open = true;
+  document.getElementById('guestList').classList.toggle('empty-list', !parties.length);
+  loadedReplies = orderedReplies(view);
   loadedParties = parties;
   const labels = subEventLabels(invite, page.lang);
   loadedLabels = labels;
@@ -573,12 +605,13 @@ function show(view, page) {
   const questions = questionLabels(invite, page.lang);
   loadedQuestions = questions;
   const words = UI[page.lang].guestList;
-  rows = parties.map((party) => renderParty(party, page, invite, words));
+  const expanded = new Set(rows.filter(({ more }) => more.open).map(({ party }) => party.id));
+  rows = parties.map((party) => renderParty(party, page, invite, words, view.tables ?? [], expanded.has(party.id)));
   renderBulkChoice(labels, page);
   renderSubEventPicker(labels);
   refreshImport();
   renderTotals(document.getElementById('partyTotals'), replyTotals(view, page.lang));
-  const replies = [...parties.map((party) => party.reply).filter(Boolean), ...responses];
+
   const tallies = partySubEventTally(
     labels.map(({ id }) => id),
     parties,
@@ -586,7 +619,7 @@ function show(view, page) {
   );
   document
     .getElementById('partyTotals')
-    .append(...answerTotals(labels, tallies, page.lang), ...mealTotals(menu, replies, page.lang));
+    .append(...answerTotals(labels, tallies, page.lang), ...mealTotals(menu, loadedReplies, page.lang));
   const available = parties.filter((party) => !party.reply);
   document.getElementById('unattachedReplies').hidden = responses.length === 0;
   document
@@ -594,8 +627,15 @@ function show(view, page) {
     .replaceChildren(
       ...responses.map((reply) => unattachedRow(reply, available, labels, menu, questions, page, words)),
     );
-  document.getElementById('partyList').replaceChildren(...rows.map(({ row }) => row));
+  sortRows();
   filterRows();
+  if (focused) {
+    const current = rows.find(({ party, row }) => party.id === focused && !row.hidden);
+    const target =
+      current?.row.querySelector('.party-more > summary') ??
+      document.getElementById(parties.length ? 'partySearch' : 'entrySummary');
+    target.focus({ preventScroll: true });
+  }
 }
 
 function renderSubEventPicker(labels) {
@@ -609,7 +649,7 @@ function renderSubEventPicker(labels) {
 
 function renderBulkChoice(labels, { client, cred, lang, runAction }) {
   const container = document.getElementById('bulkSubEvents');
-  container.hidden = !labels.length || !rows.length;
+  document.getElementById('bulkActions').hidden = container.hidden = !labels.length || !rows.length;
   if (container.hidden) return container.replaceChildren();
   const copy = UI[lang].subEventReplies;
   const all = labels.map(({ id }) => id);

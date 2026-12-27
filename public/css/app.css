@@ -477,11 +477,6 @@ form.reply fieldset {
   min-width: 0;
 }
 
-.overview-body {
-  display: grid;
-  gap: 20px;
-  max-width: 1120px;
-}
 .dashboard-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1831,13 +1826,15 @@ li.reply p {
   overflow: visible;
 }
 @media (max-width: 480px) {
-  #trackerTabs {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(30%, 1fr));
+  .tracker #trackerTabs {
+    display: flex;
+    gap: 4px;
   }
   #trackerTabs .pill {
     min-height: 44px;
-    padding-inline: 8px;
+    flex: 1 1 auto;
+    padding-inline: 5px;
+    font-size: 0.875rem;
   }
 }
 .disclosure[open] > summary {
@@ -2074,4 +2071,65 @@ th a,
     margin-inline: -13px;
     padding-inline: 13px;
   }
+}
+.tracker #overview {
+  margin-top: 20px;
+  padding: 18px clamp(14px, 3vw, 28px) 6px;
+  background: #f9eeeb;
+  border-radius: 16px;
+}
+#overview .stats {
+  padding: 0;
+  margin: 0;
+  flex-wrap: wrap;
+}
+#overviewTotals li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  font-weight: 600;
+}
+#overviewTotals strong {
+  font-size: 3.5rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+#otherStats li {
+  flex-basis: 100px;
+}
+#partyCounts {
+  margin: 4px 0;
+}
+#partyCounts button {
+  min-height: 44px;
+}
+#attendance[open] {
+  padding-bottom: 16px;
+}
+#attendance .dashboard-grid {
+  margin-top: 20px;
+}
+#guestList.empty-list :is(.guests-tools, .guest-filters, #matched, .reply-actions label) {
+  display: none;
+}
+#entry > summary {
+  font-weight: 700;
+}
+#entry[open] {
+  margin-bottom: 18px;
+}
+#partyList .party-more[open] {
+  min-width: 0;
+}
+#partyList .party-more > span {
+  display: block;
+}
+#partyList .party-summary strong,
+#partyList .party-more {
+  overflow-wrap: anywhere;
+}
+.tracker :is(summary, button, a):focus-visible {
+  outline: 2px solid var(--wine);
+  outline-offset: 3px;
 }

@@ -463,7 +463,7 @@ for (const file of ['manage.html', 'ro/manage.html']) {
     }));
     assert.deepEqual(
       tabs.map(({ id }) => id),
-      ['tab-overview', 'tab-guests', 'tab-seating', 'tab-messages', 'tab-wishes', 'tab-settings'],
+      ['tab-guests', 'tab-seating', 'tab-invitation', 'tab-settings'],
     );
     const panels = body.split(/(?=<div class="tab-panel\b[^>]*role="tabpanel")/).slice(1);
     assert.deepEqual(

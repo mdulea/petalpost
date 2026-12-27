@@ -403,6 +403,7 @@ export const UI = {
       openLink: 'Open link',
       tracker: 'Guest list and replies',
       addGuests: 'Add guests and send their links',
+      openNote: 'Anyone with the invitation link can reply while replies are enabled and open.',
       guestListNote: 'Guests reply through their personal links. This link shows the invitation without a reply form.',
       sendImage: 'Share the image',
       saveImage: 'Save the image',
@@ -623,7 +624,9 @@ export const UI = {
       whatsapp: 'Send on WhatsApp',
       more: 'Manage',
       remind: 'Remind on WhatsApp',
-      reminderUsed: 'WhatsApp opened',
+      reminderUsed: 'WhatsApp opened in this tab · delivery unknown',
+      matching: (n) => (n === 1 ? '1 matching party' : n + ' matching parties'),
+      coming: (n) => (n === 1 ? '1 party attending' : n + ' parties attending'),
       revoke: 'Revoke personal link',
       regenerate: 'Regenerate personal link',
       revokeConfirm: 'Revoke this personal link? It will stop working.',
@@ -640,7 +643,8 @@ export const UI = {
       no: 'No',
       seats: 'People attending',
       note: 'Note',
-      openCurrent: 'Anyone with the invitation link can reply.',
+      openCurrent:
+        'Anyone with the link can reply while replies are open. Switch to a guest list to collect replies through personal links only.',
       guestListCurrent: 'Only guests with a personal link can reply.',
       switchToOpenConfirm: 'Switch to open mode? Anyone with the invitation link will be able to reply.',
       switchConfirm:
@@ -1041,6 +1045,7 @@ export const UI = {
       openLink: 'Deschide linkul',
       tracker: 'Invitați și confirmări',
       addGuests: 'Adaugă invitați și trimite-le linkurile',
+      openNote: 'Oricine are linkul invitației poate răspunde cât timp confirmările sunt activate și deschise.',
       guestListNote:
         'Invitații confirmă prin linkurile personale. Acest link arată invitația fără formular de răspuns.',
       sendImage: 'Distribuie imaginea',
@@ -1268,7 +1273,9 @@ export const UI = {
       whatsapp: 'Trimite pe WhatsApp',
       more: 'Gestionează',
       remind: 'Trimite un memento pe WhatsApp',
-      reminderUsed: 'WhatsApp a fost deschis',
+      reminderUsed: 'WhatsApp a fost deschis din această filă · livrare necunoscută',
+      matching: (n) => (n === 1 ? 'Un grup găsit' : n + ' grupuri găsite'),
+      coming: (n) => (n === 1 ? 'Un grup participă' : n + ' grupuri participă'),
       revoke: 'Revocă linkul personal',
       regenerate: 'Generează un link personal nou',
       revokeConfirm: 'Revoci linkul personal? Nu va mai funcționa.',
@@ -1285,7 +1292,8 @@ export const UI = {
       no: 'Nu',
       seats: 'Număr de persoane',
       note: 'Notă',
-      openCurrent: 'Oricine are linkul invitației poate răspunde.',
+      openCurrent:
+        'Oricine are linkul poate răspunde cât timp confirmările sunt deschise. Treci la lista de invitați pentru a primi răspunsuri doar prin linkuri personale.',
       guestListCurrent: 'Doar invitații cu un link personal pot răspunde.',
       switchToOpenConfirm: 'Treci la modul deschis? Oricine are linkul invitației va putea răspunde.',
       switchConfirm:

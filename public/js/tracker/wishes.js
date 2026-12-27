@@ -3,7 +3,7 @@ import { MODES } from '../invite.js';
 import { renderWishes } from '../wishes.js';
 
 let latestRead = 0;
-const panel = () => document.getElementById('panel-wishes');
+const panel = () => document.getElementById('panel-invitation');
 const controls = () => ({
   toggle: document.getElementById('wishVisibility'),
   status: document.getElementById('hostWishStatus'),

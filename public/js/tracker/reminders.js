@@ -1,7 +1,4 @@
-import { UI } from '../i18n.js';
 import { reminderMessage, whatsappUrl } from '../invite.js';
-import { renderTotals } from './totals.js';
-
 const opened = new Set();
 
 function markReminderOpened(key) {
@@ -21,45 +18,24 @@ function isReminderOpened(key) {
   }
 }
 
-function renderParty(party, { cred }, words) {
-  const row = document.createElement('li');
-  row.className = 'reply';
-  const name = document.createElement('strong');
-  name.textContent = party.name;
-  row.append(name);
-  if (party.revoked) {
-    const status = document.createElement('span');
-    status.textContent = words.revoked;
-    row.append(status);
-  } else if (party.links) {
-    const link = document.createElement('a');
-    link.className = 'textLink';
-    link.href = whatsappUrl(reminderMessage(party, party.links.personal));
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.textContent = words.remind;
-    const status = document.createElement('span');
-    status.setAttribute('role', 'status');
-    const key = `petalpost:reminder:${cred.id}:${party.id}`;
-    if (isReminderOpened(key)) status.textContent = words.reminderUsed;
-    link.addEventListener('click', () => {
-      markReminderOpened(key);
-      status.textContent = words.reminderUsed;
-    });
-    const actions = document.createElement('div');
-    actions.className = 'reply-actions';
-    actions.append(link, status);
-    row.append(actions);
-  }
-  return row;
+export function appendReminder(row, party, { cred }, words) {
+  if (party.reply || party.revoked || !party.links) return;
+  const link = document.createElement('a');
+  link.className = 'textLink';
+  link.href = whatsappUrl(reminderMessage(party, party.links.personal));
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.textContent = words.remind;
+  const status = document.createElement('span');
+  status.setAttribute('role', 'status');
+  const key = `petalpost:reminder:${cred.id}:${party.id}`;
+  if (isReminderOpened(key)) status.textContent = words.reminderUsed;
+  link.addEventListener('click', () => {
+    markReminderOpened(key);
+    status.textContent = words.reminderUsed;
+  });
+  const actions = document.createElement('div');
+  actions.className = 'reply-actions';
+  actions.append(link, status);
+  row.append(actions);
 }
-
-function show({ parties }, page) {
-  const pending = parties.filter((party) => !party.reply);
-  const words = UI[page.lang].guestList;
-  const rows = pending.map((party) => renderParty(party, page, words));
-  renderTotals(document.getElementById('reminderCount'), [[pending.length, words.pendingParties(pending.length)]]);
-  document.getElementById('reminderList').replaceChildren(...rows);
-}
-
-export const section = { id: 'reminders', modes: ['guestList'], show };

@@ -20,7 +20,7 @@ function show({ d, parties }, { lang }) {
     showLine(document.getElementById('deadlineCountdown'), due.deadline, words.deadline, words.pending(pending));
     const nudge = due.deletion?.nudge ? due.deletion : null;
     showLine(document.getElementById('deletionCountdown'), nudge, deletionText, words.download);
-    showLine(document.getElementById('deletionNote'), nudge ? null : due.deletion, deletionText, words.download);
+    showLine(document.getElementById('deletionNote'), due.deletion, deletionText, words.download);
     document.getElementById('countdowns').hidden = !due.deadline && !nudge;
     return Boolean(due.deadline || due.deletion?.left);
   };

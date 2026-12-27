@@ -114,6 +114,7 @@ for (const lang of ['en', 'ro']) {
     await expect(host.page.locator('#managePreview canvas')).toHaveAttribute('aria-label', new RegExp(copy.title));
     await expect(host.page.locator('#guestList')).toContainText(copy.emptyGuestList);
     await expect(host.page.locator('#replies')).toBeHidden();
+    await host.page.click('#tab-invitation');
     await host.page.click('#quickShare');
     await expect(host.page.locator('#eventLinkNoReplies')).toHaveText(copy.noReplies);
     await expect(host.page.locator('#eventLink')).toHaveAttribute('href', invitation);
@@ -137,6 +138,7 @@ for (const lang of ['en', 'ro']) {
     await expect(host.page.locator('#replies')).toBeVisible();
     await expect(host.page.locator('#noReplies')).toBeVisible();
     await expect(host.page.locator('#guestList')).toBeHidden();
+    await host.page.click('#tab-invitation');
     await host.page.click('#quickShare');
     await expect(host.page.locator('#eventLink')).toHaveAttribute('href', invitation);
     await expect(host.page.locator('#eventLinkNoReplies')).toHaveCount(0);
@@ -173,6 +175,8 @@ for (const lang of ['en', 'ro']) {
 
     await page.locator('#refreshParties').click();
     await expect(page.locator('#partyTotals li')).toHaveText(copy.totals);
+    await page.selectOption('#partySort', 'recent');
+    await expect(rows.locator('.party-summary strong')).toHaveText(['Daria', 'Ana', 'Victor']);
     await page.locator('#partySearch').fill('i');
     await expect(rows.filter({ visible: true })).toHaveCount(2);
     await expect(rows.filter({ hasText: 'Daria' })).toBeVisible();
@@ -183,6 +187,12 @@ for (const lang of ['en', 'ro']) {
     await filterParties(page, 'pending');
     await expect(rows.filter({ visible: true }).locator('strong')).toHaveText(['Victor']);
     await expect(page.locator('#partyTotals li')).toHaveText(copy.totals);
+    await page.click('#exports summary');
+    const repliesReady = page.waitForEvent('download');
+    await page.click('#partyRepliesCsv');
+    const replies = await readFile(await (await repliesReady).path(), 'utf8');
+    expect(replies).toContain('Fără nuci');
+    expect(replies).not.toContain('Victor');
     const downloadReady = page.waitForEvent('download');
     await page.getByRole('button', { name: copy.csv }).click();
     const download = await downloadReady;
@@ -238,6 +248,7 @@ for (const lang of ['en', 'ro']) {
       const response = await host.page.request.get('/api/retention');
       expect(response.status()).toBe(200);
 
+      await host.page.click('#entrySummary');
       await host.page.locator('#partyName').fill('Another party');
       await host.page.locator('#defaultSeats').fill('2');
       await host.page.getByRole('button', { name: copy.add }).click();
@@ -289,10 +300,12 @@ for (const lang of ['en', 'ro']) {
     await host.page.click('#tab-guests');
     await expect(host.page.locator('#guestList')).toBeVisible();
     await expect(host.page.locator('#replies')).toBeHidden();
+    await host.page.click('#tab-invitation');
     await host.page.click('#quickShare');
     await expect(host.page.locator('#eventLink')).toHaveAttribute('href', invitation);
     await expect(host.page.locator('#eventLinkNoReplies')).toHaveText(copy.noReplies);
     await host.page.keyboard.press('Escape');
+    await host.page.click('#tab-guests');
     await expect(host.page.locator('#partyTotals li').first()).toHaveText(copy.totals[0]);
     await expect(host.page.locator('#h-unattached-replies')).toHaveText(copy.unattachedHeading);
     await expect(host.page.locator('#unattachedList')).toContainText('Sam');
@@ -308,13 +321,16 @@ for (const lang of ['en', 'ro']) {
     await host.page.getByRole('button', { name: copy.add }).click();
     const partyRow = host.page.locator('#partyList li').filter({ hasText: 'Familia Sam' });
     await expect(partyRow).toBeVisible();
+    await expect(host.page.locator('#partyCounts')).toContainText(UI[lang].guestList.coming(0));
 
     const unattachedRow = host.page.locator('#unattachedList li').filter({ hasText: 'Sam' });
     await unattachedRow.getByRole('button', { name: copy.attach }).click();
     await expect(host.page.locator('#unattachedReplies')).toBeHidden();
     await expect(host.page.locator('#partyTotals li').first()).toHaveText(copy.totals[0]);
+    await expect(host.page.locator('#partyCounts')).toContainText(UI[lang].guestList.coming(1));
     await expect(partyRow).toContainText(/Yes, 2|Da, 2/);
-    await expect(partyRow).toContainText('Fără nuci');
+    await manageParty(partyRow);
+    await expect(partyRow.getByText('Fără nuci', { exact: true })).toBeVisible();
 
     const personalLink = await partyRow.locator('input[readonly]').inputValue();
     await guest.page.goto(personalLink);
@@ -337,6 +353,7 @@ test('the tracker fills a list with 300 maximum-length names and refuses the 301
   await page.locator('#partyName').fill(names.join('\n'));
   await page.getByRole('button', { name: COPY.en.add }).click();
   await expect(page.locator('#partyList > li')).toHaveCount(300);
+  await page.click('#entrySummary');
   await page.locator('#partyName').fill('One more');
   await page.getByRole('button', { name: COPY.en.add }).click();
   await expect(page.locator('#partyStatus')).toHaveText('The guest list can have up to 300 parties.');
@@ -371,6 +388,7 @@ test('a lost batch response retries the same names, default seats and language',
   await expect(rows).toHaveCount(30);
   await expect(rows.filter({ hasText: 'Default seats: 3' })).toHaveCount(30);
   await expect(rows.filter({ hasText: 'Romanian' })).toHaveCount(30);
+  await page.click('#entrySummary');
   await expect(page.locator('#partyName')).toBeEditable();
   await expect(language).toBeEnabled();
   await expect(language).toHaveValue('en');

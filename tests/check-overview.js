@@ -2,7 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { partyTotals } from '../public/js/guest-list.js';
 import { COUNT_SPRING, springSettle, springValue } from '../public/js/motion.js';
-import { RECENT_REPLIES, dashboardStats, recentReplies, replyBreakdown, replyTotals } from '../public/js/overview.js';
+import {
+  RECENT_REPLIES,
+  orderedReplies,
+  dashboardStats,
+  recentReplies,
+  replyBreakdown,
+  replyTotals,
+} from '../public/js/overview.js';
 
 const at = (minute) => `2026-11-29T12:${String(minute).padStart(2, '0')}:00.000Z`;
 const reply = (attending, partySize, minute) => ({ attending, partySize, note: '', updatedAt: at(minute) });
@@ -81,10 +88,10 @@ test('the stat cards show attending, declined, and pending parties or replies', 
 
 test('the breakdown counts parties by answer in a guest list and yes and no replies when open', () => {
   assert.deepEqual(replyBreakdown(guestList, 'en'), {
-    total: 5,
+    total: 4,
     label: 'Parties invited',
     segments: [
-      { kind: 'attending', count: 2, label: 'Yes (2)' },
+      { kind: 'attending', count: 1, label: 'Yes (1)' },
       { kind: 'declined', count: 1, label: 'No (1)' },
       { kind: 'pending', count: 2, label: 'No reply yet (2)' },
     ],
@@ -137,4 +144,12 @@ test('the count spring overshoots and settles on its target', () => {
   assert.ok(settle > 0.3 && settle < 1, `settles in ${settle}s`);
   for (let t = settle; t < settle + 2; t += 0.01) assert.equal(Math.round(springValue(0, 24, t)), 24);
   assert.equal(springSettle(5, 5), 0);
+});
+
+test('the replies export includes every linked and earlier reply in recent order', () => {
+  const responses = Array.from({ length: 6 }, (_, i) => ({ name: String(i), ...reply(true, 1, i + 6) }));
+  assert.deepEqual(
+    orderedReplies({ ...guestList, responses }).map((r) => r.name),
+    ['5', '4', '3', '2', '1', '0', 'Popescu', 'Ionescu'],
+  );
 });

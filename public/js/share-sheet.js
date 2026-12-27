@@ -69,7 +69,7 @@ export function openShareSheet({
     const guests = tracker
       ? `<a class="btn${personal && !stale ? '' : ' outline'}" id="trackerLink" href="${escapeHtml(tracker)}">${personal ? copy.addGuests : copy.tracker}</a>`
       : '';
-    return `${guestList ? `<p class="shareNote" id="eventLinkNoReplies">${copy.guestListNote}</p>` : ''}
+    return `${guestList ? `<p class="shareNote" id="eventLinkNoReplies">${copy.guestListNote}</p>` : `<p class="shareNote">${copy.openNote}</p>`}
       ${personal ? guests + whatsapp : whatsapp}
       <div class="row links"><button type="button" class="textLink" data-act="copyLink">${icon('copy', 17)}${copy.copyLink}</button>
       ${canShareLink ? `<button type="button" class="textLink" data-act="shareLink">${icon('share', 17)}${copy.otherApps}</button>` : ''}

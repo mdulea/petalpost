@@ -55,6 +55,8 @@ for (const { lang, editor } of LANGS) {
     await expect(raduChoice.getByLabel('Civil')).toBeChecked();
 
     await host.page.fill('#partySearch', 'ion');
+    await host.page.click('#bulkActions summary');
+    await expect(host.page.locator('#matched')).toHaveText(/1 matching party|Un grup găsit/);
     const bulk = host.page.getByRole('group', { name: copy.bulkInvitedTo });
     await bulk.getByLabel('Civil').uncheck();
     await bulk.getByRole('button', { name: copy.bulkSave }).click();

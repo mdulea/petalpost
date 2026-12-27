@@ -195,7 +195,7 @@ export async function listTrackerResponses(db, eventId, host) {
       const { rows: partyRows } = await tx.query(
         `select p.id, p.name, p.lang, p.default_seats, p.sub_events, p.revoked, p.link_generation, p.secret_hash,
                 p.view_hash, p.table_id, p.first_opened_at, p.last_opened_at, ${PARTY_REPLY_COLUMNS},
-                r.updated_at as reply_updated_at
+                r.created_at as reply_created_at, r.updated_at as reply_updated_at
          from parties p left join responses r on r.party_id = p.id
          where p.event_id = $1 order by p.created_at, p.id`,
         [eventId],
@@ -218,7 +218,11 @@ export async function listTrackerResponses(db, eventId, host) {
             tableId: p.table_id,
             subEvents,
 
-            reply: reply && { ...reply, updatedAt: new Date(p.reply_updated_at).toISOString() },
+            reply: reply && {
+              ...reply,
+              createdAt: new Date(p.reply_created_at).toISOString(),
+              updatedAt: new Date(p.reply_updated_at).toISOString(),
+            },
             secret: p.revoked ? null : await signPartySecret(signingKey, p.id, 'personal', p.link_generation),
           };
         }),

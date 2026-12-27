@@ -6,6 +6,12 @@ const MAX_BYTES = 1024 * 1024;
 
 const byId = (id) => document.getElementById(id);
 
+export function closeEntry() {
+  const entry = document.getElementById('entry');
+  entry.open = false;
+  byId('entrySummary').focus({ preventScroll: true });
+}
+
 function bindTabs() {
   const list = byId('addGuestsTabs');
   const tabs = [...list.querySelectorAll('[role="tab"]')];
@@ -185,6 +191,7 @@ export function initImport({ client, cred, lang, runAction }, setStatus, parties
           }
         }
         clear();
+        closeEntry();
         return { ok: true, message: words.added(added) };
       },
     }),
