@@ -50,24 +50,3 @@ export function countUp(element, from, to) {
   element.textContent = String(from);
   requestAnimationFrame(frame);
 }
-
-const ROW_STAGGER = 30;
-const ROW_RISE = 12;
-
-export function staggerInto(elements, tops) {
-  stopMotion(elements);
-  if (reducedMotion()) return;
-  let index = 0;
-  for (const element of elements) {
-    const before = tops.get(element);
-    const offset = before === undefined ? ROW_RISE : before - element.getBoundingClientRect().top;
-    if (offset === 0) continue;
-    element.animate(
-      [
-        { transform: `translateY(${offset}px)`, opacity: before === undefined ? 0 : 1 },
-        { transform: 'none', opacity: 1 },
-      ],
-      { duration: 400, delay: index++ * ROW_STAGGER, easing: 'cubic-bezier(0.34, 1.4, 0.64, 1)', fill: 'backwards' },
-    );
-  }
-}

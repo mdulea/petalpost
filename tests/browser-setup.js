@@ -94,6 +94,15 @@ export async function addItem(page, list) {
   await addButton(page, list).click();
 }
 
+export async function addSubEvent(page, { name, date, time, venue }) {
+  await addItem(page, 'subEvents');
+  const item = page.locator('#subEvents .sub').last();
+  await item.locator('[data-key$=".name"]').fill(name);
+  await item.locator('[data-key$=".date"]').fill(date);
+  await item.locator('[data-key$=".time"]').fill(time);
+  await item.locator('[data-key$=".venue"]').fill(venue);
+}
+
 const FIELD_TABS = { date: 'details', time: 'details', venue: 'details', address: 'details', deadline: 'rsvp' };
 
 export async function publish(page, title, { lang = 'en', template = 'birthday', mode = '', fields = {} } = {}) {

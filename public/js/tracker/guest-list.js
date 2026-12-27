@@ -10,7 +10,6 @@ import {
 } from '../guest-list.js';
 import { UI } from '../i18n.js';
 import { menuLabels, personalMessage, questionLabels, subEventLabels, whatsappUrl } from '../invite.js';
-import { staggerInto } from '../motion.js';
 import { createMealFields, createReplyFields } from '../reply-fields.js';
 import { appendReminder } from './reminders.js';
 import { tablePicker } from './seating.js';
@@ -42,24 +41,20 @@ const setStatus = (message) => {
   document.getElementById('partyStatus').textContent = message;
 };
 
-function filterRows(slide = false) {
+function filterRows() {
   const search = document.getElementById('partySearch');
   const status = document.querySelector('#partyFilter input:checked');
   const subEvent = document.getElementById('partySubEvent');
   const query = normalizePartySearch(search.value);
-  const tops = new Map(
-    slide ? rows.filter(({ row }) => !row.hidden).map(({ row }) => [row, row.getBoundingClientRect().top]) : [],
-  );
   for (const { party, row } of rows) row.hidden = !partyMatches(party, query, status.value, subEvent.value);
   for (const filter of PARTY_FILTERS) {
     const count = loadedParties.filter((party) => partyMatches(party, query, filter, subEvent.value)).length;
     document.querySelector(`#partyFilter [data-count="${filter}"]`).textContent = String(count);
   }
-  const shown = rows.filter(({ row }) => !row.hidden).map(({ row }) => row);
-  document.getElementById('matched').textContent = rows.length ? matching(shown.length) : '';
+  const shown = rows.filter(({ row }) => !row.hidden).length;
+  document.getElementById('matched').textContent = rows.length ? matching(shown) : '';
   document.getElementById('noParties').hidden = rows.length > 0;
-  document.getElementById('noMatchingParties').hidden = rows.length === 0 || shown.length > 0;
-  if (slide) staggerInto(shown, tops);
+  document.getElementById('noMatchingParties').hidden = rows.length === 0 || shown > 0;
 }
 
 function init(page) {
@@ -67,7 +62,7 @@ function init(page) {
   const form = document.getElementById('addParty');
   document.getElementById('refreshParties').addEventListener('click', load);
   for (const id of ['partySearch', 'partyFilter', 'partySubEvent']) {
-    document.getElementById(id).addEventListener(id === 'partySearch' ? 'input' : 'change', () => filterRows(true));
+    document.getElementById(id).addEventListener(id === 'partySearch' ? 'input' : 'change', filterRows);
   }
   document.getElementById('downloadGuestList').addEventListener('click', () => {
     downloadCsv(
@@ -79,7 +74,7 @@ function init(page) {
   const words = UI[lang].guestList;
   matching = words.matching;
   document.getElementById('personalHint').textContent = UI[lang].share.guestListNote;
-  document.getElementById('pendingStatus').addEventListener('click', () => filterRows());
+  document.getElementById('pendingStatus').addEventListener('click', filterRows);
   document.getElementById('partySort').addEventListener('change', sortRows);
   document.getElementById('partyRepliesCsv').addEventListener('click', () => {
     downloadCsv(

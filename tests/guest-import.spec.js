@@ -24,9 +24,6 @@ async function guestListTracker(page, path = '/editor.html?t=birthday') {
 const csvFile = (name, text) => ({ name, mimeType: 'text/csv', buffer: Buffer.from(text) });
 const rows = (page) => page.locator('#partyList > li');
 
-const settle = (page) =>
-  page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running'));
-
 test('the host previews a chosen CSV file, fixes the mapping and imports the ready rows', async ({ browser }) => {
   const host = await newHost(browser);
   const { page } = host;
@@ -112,15 +109,8 @@ test('in ro, a dropped file imports, and the import keeps the 300-party limit', 
   expect(host.problems).toEqual([]);
 });
 
-const RISE = [0, 30, 60, 90].map((delay) => ({ delay, from: { transform: 'translateY(12px)', opacity: 0 } }));
-const rises = async (page) =>
-  (await recordedAnimations(page)).map(({ delay, keyframes }) => ({ delay: delay ?? 0, from: keyframes[0] }));
-
 for (const reducedMotion of ['no-preference', 'reduce']) {
-  const still = reducedMotion === 'reduce';
-  test(`with ${reducedMotion} motion, a filter change ${still ? 'keeps rows still' : 'slides rows 30ms apart'}`, async ({
-    browser,
-  }) => {
+  test(`with ${reducedMotion} motion, a filter change keeps rows still`, async ({ browser }) => {
     const host = await newHost(browser, { reducedMotion });
     const { page } = host;
     await recordAnimations(page, '#partyList > li');
@@ -133,17 +123,12 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
     await expect(rows(page).filter({ visible: true })).toHaveCount(0);
     await page.fill('#partySearch', '');
     await expect(rows(page).filter({ visible: true })).toHaveCount(4);
-    expect(await rises(page)).toEqual(still ? [] : RISE);
 
     await filterParties(page, 'declined');
     await expect(rows(page).filter({ visible: true })).toHaveCount(0);
-    await settle(page);
-    await page.evaluate(() => {
-      window.animations = [];
-    });
     await filterParties(page, 'all');
     await expect(rows(page).filter({ visible: true })).toHaveCount(4);
-    expect(await rises(page)).toEqual(still ? [] : RISE);
+    expect(await recordedAnimations(page)).toEqual([]);
     expect(host.problems).toEqual([]);
   });
 }

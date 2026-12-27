@@ -1,7 +1,7 @@
 import { UI } from '../public/js/i18n.js';
 import {
   accept,
-  addItem,
+  addSubEvent,
   editorTab,
   expect,
   manageParty,
@@ -18,15 +18,6 @@ const LANGS = [
 
 const civil = { name: 'Civil', date: '2027-06-12', time: '11:00', venue: 'City Hall' };
 const church = { name: 'Church', date: '2027-06-12', time: '14:00', venue: 'St. Mary' };
-
-async function addSubEvent(page, { name, date, time, venue }) {
-  await addItem(page, 'subEvents');
-  const item = page.locator('#subEvents .sub').last();
-  await item.locator('[data-key$=".name"]').fill(name);
-  await item.locator('[data-key$=".date"]').fill(date);
-  await item.locator('[data-key$=".time"]').fill(time);
-  await item.locator('[data-key$=".venue"]').fill(venue);
-}
 
 async function answer(form, name, partySize, copy) {
   const fieldset = form.getByRole('group', { name });
