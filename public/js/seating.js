@@ -14,19 +14,18 @@ export function tableSeats(tables, parties) {
 export const isSeatingPublished = (d) => d?.seatingPublished === true;
 export const TABLE_LIMITS = { name: 80, capacity: 2_147_483_647 };
 
-export function makeTable(source) {
-  if (!source || typeof source !== 'object') return null;
-  const trimmed = typeof source.name === 'string' ? source.name.trim() : '';
+const trimmedName = ({ name }) => (typeof name === 'string' ? name.trim() : '');
+
+export function invalidTableFields(source) {
+  const name = trimmedName(source);
   const { capacity } = source;
-  if (
-    !trimmed ||
-    [...trimmed].length > TABLE_LIMITS.name ||
-    /\p{Cc}/u.test(trimmed) ||
-    !Number.isInteger(capacity) ||
-    capacity < 1 ||
-    capacity > TABLE_LIMITS.capacity
-  ) {
-    return null;
-  }
-  return { name: trimmed, capacity };
+  const invalid = [];
+  if (!name || [...name].length > TABLE_LIMITS.name || /\p{Cc}/u.test(name)) invalid.push('name');
+  if (!Number.isInteger(capacity) || capacity < 1 || capacity > TABLE_LIMITS.capacity) invalid.push('capacity');
+  return invalid;
+}
+
+export function makeTable(source) {
+  if (!source || typeof source !== 'object' || invalidTableFields(source).length) return null;
+  return { name: trimmedName(source), capacity: source.capacity };
 }

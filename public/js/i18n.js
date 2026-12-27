@@ -588,6 +588,8 @@ export const UI = {
       published: 'Guests see their table on their personal link.',
       guestHeading: 'Your table',
       invalid: 'Enter a name and a valid number of seats for the table.',
+      invalidName: (max) => `Enter a table name or number of 1 to ${max} characters.`,
+      invalidCapacity: 'Enter a whole number of seats, at least 1.',
     },
     guestList: {
       invalidName: (max) => `Enter a name of up to ${max} characters on each line.`,
@@ -1236,6 +1238,8 @@ export const UI = {
       published: 'Invitații își văd masa pe linkul personal.',
       guestHeading: 'Masa ta',
       invalid: 'Introdu un nume și un număr valid de locuri pentru masă.',
+      invalidName: (max) => `Introdu un nume sau un număr de masă de 1 până la ${max} de caractere.`,
+      invalidCapacity: 'Introdu un număr întreg de locuri, cel puțin 1.',
     },
     guestList: {
       invalidName: (max) => `Introdu un nume de cel mult ${max} de caractere pe fiecare rând.`,

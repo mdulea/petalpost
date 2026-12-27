@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { newId, partyLinkSecret, viewLinkSecret } from '../public/js/rsvp.js';
-import { makeTable, TABLE_LIMITS, tableSeats } from '../public/js/seating.js';
+import { invalidTableFields, makeTable, TABLE_LIMITS, tableSeats } from '../public/js/seating.js';
 import { host, party, setup } from './api-setup.js';
 
 test('makeTable accepts trimmed names within code-point limits and integer capacities, and rejects invalid tables', () => {
@@ -25,6 +25,13 @@ test('makeTable accepts trimmed names within code-point limits and integer capac
   ]) {
     assert.equal(makeTable(bad), null);
   }
+});
+
+test('an invalid table names each field to correct, in form order', () => {
+  assert.deepEqual(invalidTableFields({ name: '7', capacity: 8 }), []);
+  assert.deepEqual(invalidTableFields({ name: ' ', capacity: 8 }), ['name']);
+  assert.deepEqual(invalidTableFields({ name: '7', capacity: Number.NaN }), ['capacity']);
+  assert.deepEqual(invalidTableFields({ name: '', capacity: 0 }), ['name', 'capacity']);
 });
 
 test('table seats count accepting replies and show how many seats are free or over capacity', () => {

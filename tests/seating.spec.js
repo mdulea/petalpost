@@ -24,6 +24,8 @@ const COPY = {
     published: 'Guests see their table on their personal link.',
     unpublished: 'Guests do not see their table yet.',
     guestTable: 'Your table',
+    invalidName: 'Enter a table name or number of 1 to 80 characters.',
+    invalidCapacity: 'Enter a whole number of seats, at least 1.',
   },
   ro: {
     editor: '/ro/editor.html?t=botez-porumbel',
@@ -45,6 +47,8 @@ const COPY = {
     published: 'Invitații își văd masa pe linkul personal.',
     unpublished: 'Invitații nu își văd încă masa.',
     guestTable: 'Masa ta',
+    invalidName: 'Introdu un nume sau un număr de masă de 1 până la 80 de caractere.',
+    invalidCapacity: 'Introdu un număr întreg de locuri, cel puțin 1.',
   },
 };
 
@@ -112,6 +116,78 @@ for (const lang of ['en', 'ro']) {
 
     await expect(picker).toHaveCount(0);
     expect([...problems, ...guest.problems]).toEqual([]);
+  });
+}
+
+async function expectFieldError(control, message) {
+  await expect(control).toBeFocused();
+  await expect(control).toHaveAttribute('aria-invalid', 'true');
+  await expect(control).toHaveAccessibleDescription(message);
+  await expect(control.locator('xpath=..').getByRole('alert')).toHaveText(message);
+}
+
+async function expectNoFieldError(control) {
+  await expect(control).not.toHaveAttribute('aria-invalid');
+  await expect(control).toHaveAccessibleDescription('');
+}
+
+for (const lang of ['en', 'ro']) {
+  const words = COPY[lang];
+
+  test(`in ${lang}, the host adds tables by name alone and corrects an invalid table in its form`, async ({
+    browser,
+  }) => {
+    const { page, problems } = await newHost(browser);
+    const { manage } = await publish(page, 'Daria', { lang, mode: 'guestList' });
+    await page.goto(manage);
+    await page.click('#tab-seating');
+    let saves = 0;
+    page.on('request', (request) => {
+      if (request.method() === 'PUT' && /\/tables\//.test(request.url())) saves += 1;
+    });
+    const plan = page.getByRole('region', { name: words.heading });
+    const add = page.locator('#addTable');
+    const tables = tableRows(plan);
+
+    const submitInvalid = async (form, submit) => {
+      const name = form.getByLabel(words.tableName);
+      const capacity = form.getByLabel(words.capacity);
+      const before = saves;
+      await name.fill(' ');
+      await capacity.fill('0');
+      await submit.click();
+      await expectFieldError(name, words.invalidName);
+      await expect(capacity).toHaveAccessibleDescription(words.invalidCapacity);
+      await name.fill('Window');
+      await submit.click();
+      await expectFieldError(capacity, words.invalidCapacity);
+      await expectNoFieldError(name);
+      await expect(page.locator('#seatingStatus')).toHaveText('');
+      expect(saves).toBe(before);
+    };
+
+    const addForm = add.locator('form');
+    const addButton = addForm.getByRole('button', { name: words.addTable });
+    await submitInvalid(addForm, addButton);
+    await expect(tables).toHaveCount(0);
+    await page.reload();
+
+    for (const [index, name] of ['1', '2'].entries()) {
+      if (index) await add.locator('summary').click();
+      await addForm.getByLabel(words.tableName).fill(name);
+      await addButton.click();
+      await expect(tables).toHaveCount(index + 1);
+      await expect(tables.nth(index).locator('input[type="number"]')).toHaveValue('8');
+    }
+
+    const table = tables.first();
+    await table.getByText(words.edit).click();
+    await submitInvalid(table.locator('.disclosure form'), table.getByRole('button', { name: words.save }));
+    await expect(table.getByRole('heading')).toHaveText('1');
+    await table.getByLabel(words.capacity).fill('5');
+    await table.getByRole('button', { name: words.save }).click();
+    await expect(table.getByRole('heading')).toHaveText('Window');
+    expect(problems).toEqual([]);
   });
 }
 
