@@ -14,7 +14,7 @@ import {
   updateQuestion,
 } from '../public/js/invite.js';
 import { questionLines } from '../public/js/reply-format.js';
-import { makeReply, newId, partyLinkSecret } from '../public/js/rsvp.js';
+import { invalidQuestionIds, makeReply, newId, partyLinkSecret } from '../public/js/rsvp.js';
 import { getTemplate } from '../public/js/templates.js';
 import { guest, host, setup } from './api-setup.js';
 
@@ -91,6 +91,13 @@ test('makeReply keeps optional answers of up to 100 code points and refuses othe
   }
 
   assert.equal(Object.hasOwn(makeReply({ ...base, questionAnswers: { song: 'x' } }).reply, 'questionAnswers'), false);
+});
+
+test('only the questions with an answer that is too long are reported as invalid, and a blank answer is valid', () => {
+  const ids = ['song', 'arrival'];
+  assert.deepEqual(invalidQuestionIds({ song: 'Dancing Queen', arrival: 'x'.repeat(101) }, ids), ['arrival']);
+  assert.deepEqual(invalidQuestionIds({ song: ` ${'🎂'.repeat(100)} `, arrival: ' ' }, ids), []);
+  assert.deepEqual(invalidQuestionIds({}, ids), []);
 });
 
 test('the answer lines show each answered question in order and nothing for the others', () => {

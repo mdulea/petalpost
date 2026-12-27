@@ -60,6 +60,11 @@ for (const { lang, editor } of LANGS) {
     await guest.page.fill('#guestName', 'Sam');
     await accept(guest.page);
 
+    const menuAnswer = form.getByRole('group', { name: copy.legend });
+    await guest.page.click('#sendReply');
+    await expect(menuAnswer.getByRole('radio', { name: 'Standard' })).toBeFocused();
+    await expect(menuAnswer).toHaveAccessibleDescription(`${copy.hintOne} ${copy.errorOne}`);
+    await expect(menuAnswer).toHaveAttribute('aria-invalid', 'true');
     await form.getByRole('radio', { name: 'Vegetarian' }).check();
     await guest.page.selectOption('#partySize', '3');
     await expect(form.getByRole('combobox', { name: 'Vegetarian' })).toHaveValue('1');
@@ -68,9 +73,14 @@ for (const { lang, editor } of LANGS) {
     await guest.page.click('#sendReply');
     await expect(guest.page.locator('#mealsError')).toHaveText(copy.error);
     await expect(form.getByRole('combobox', { name: 'Standard' })).toBeFocused();
+    await expect(menuAnswer).toHaveAccessibleDescription(`${copy.hint} ${copy.error}`);
+    await expect(menuAnswer).toHaveAttribute('aria-invalid', 'true');
     await fillMeals(form, { Standard: 2 }, copy);
     await guest.page.click('#sendReply');
     await expect(guest.page.locator('#replySaved .outcome')).toHaveText(UI[lang].personal.thanks);
+    await guest.page.click('#changeReply');
+    await expect(menuAnswer).toHaveAccessibleDescription(copy.hint);
+    await expect(menuAnswer).not.toHaveAttribute('aria-invalid');
     await guest.page.reload();
     await expect(guest.page.locator('#replySaved .outcome')).toHaveText(UI[lang].guest.savedHeading);
     await expect(form.locator('#meals-0')).toHaveValue('2');

@@ -9,7 +9,7 @@ import {
   subEventIds,
   subEventLabels,
 } from '../public/js/invite.js';
-import { makeReply, newId, partyLinkSecret, subEventTally } from '../public/js/rsvp.js';
+import { invalidAnswerIds, makeReply, newId, partyLinkSecret, subEventTally } from '../public/js/rsvp.js';
 import { getTemplate } from '../public/js/templates.js';
 import { guest, host, setup } from './api-setup.js';
 
@@ -95,6 +95,13 @@ test('makeReply with sub-events needs one valid answer for each and derives the 
     partySize: 1,
     note: '',
   });
+});
+
+test('only the sub-events without a valid answer are reported as invalid, in form order', () => {
+  const unanswered = { attending: null, partySize: 0 };
+  assert.deepEqual(invalidAnswerIds({ party: yes(11), civil: no, church: unanswered }, ids, 10), ['church', 'party']);
+  assert.deepEqual(invalidAnswerIds({ civil: no }, ids, 10), ['church', 'party']);
+  assert.deepEqual(invalidAnswerIds({ civil: no, church: yes(1), party: yes(10) }, ids, 10), []);
 });
 
 test('the totals of each sub-event count yes, no, the people attending and replies without an answer', () => {

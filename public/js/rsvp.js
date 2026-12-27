@@ -22,12 +22,15 @@ const validAnswer = (answer, limit) =>
   typeof answer.attending === 'boolean' &&
   !invalidPartySize(answer.attending, answer.partySize, limit);
 
+export const invalidAnswerIds = (answers, ids, limit) =>
+  ids.filter((id) => !Object.hasOwn(answers, id) || !validAnswer(answers[id], limit));
+
 const validAnswers = (answers, ids, limit) =>
   Boolean(answers) &&
   typeof answers === 'object' &&
   !Array.isArray(answers) &&
   Object.keys(answers).length === ids.length &&
-  ids.every((id) => Object.hasOwn(answers, id) && validAnswer(answers[id], limit));
+  invalidAnswerIds(answers, ids, limit).length === 0;
 
 const validMeals = (meals, ids, people) =>
   Boolean(meals) &&
@@ -37,19 +40,25 @@ const validMeals = (meals, ids, people) =>
   ids.every((id) => Object.hasOwn(meals, id) && Number.isInteger(meals[id]) && meals[id] >= 0) &&
   ids.reduce((sum, id) => sum + meals[id], 0) === people;
 
+const validQuestionAnswer = (value) => {
+  if (typeof value !== 'string') return false;
+  const text = value.trim();
+  return [...text].length <= REPLY_LIMITS.questionAnswer && !/\p{Cc}/u.test(text);
+};
+
+export const invalidQuestionIds = (questionAnswers, ids) =>
+  ids.filter((id) => Object.hasOwn(questionAnswers, id) && !validQuestionAnswer(questionAnswers[id]));
+
 function makeQuestionAnswers(questionAnswers, ids) {
   if (questionAnswers === undefined || questionAnswers === null) return {};
   if (typeof questionAnswers !== 'object' || Array.isArray(questionAnswers)) return null;
-  const keptAnswers = [];
-  for (const id of ids) {
-    if (!Object.hasOwn(questionAnswers, id)) continue;
-    const value = questionAnswers[id];
-    if (typeof value !== 'string') return null;
-    const text = value.trim();
-    if ([...text].length > REPLY_LIMITS.questionAnswer || /\p{Cc}/u.test(text)) return null;
-    if (text) keptAnswers.push([id, text]);
-  }
-  return Object.fromEntries(keptAnswers);
+  if (invalidQuestionIds(questionAnswers, ids).length) return null;
+  return Object.fromEntries(
+    ids
+      .filter((id) => Object.hasOwn(questionAnswers, id))
+      .map((id) => [id, questionAnswers[id].trim()])
+      .filter(([, text]) => text),
+  );
 }
 
 export function makeReply(
