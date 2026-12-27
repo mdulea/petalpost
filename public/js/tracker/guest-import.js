@@ -7,7 +7,7 @@ const MAX_BYTES = 1024 * 1024;
 const byId = (id) => document.getElementById(id);
 
 export function closeEntry() {
-  const entry = byId('entry');
+  const entry = document.getElementById('entry');
   entry.open = false;
   byId('entrySummary').focus({ preventScroll: true });
 }
