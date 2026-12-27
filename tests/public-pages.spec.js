@@ -37,9 +37,9 @@ test('every guide keeps its address in both languages and the Romanian-only guid
   expect(ROUTE_PAIRS.find((pair) => pair.key === 'help')).toMatchObject({ en: 'help.html', ro: 'ro/ajutor.html' });
 });
 
-for (const [path, wording] of [
-  ['/about.html', /^Sofia & Luca, .*June.*2027/],
-  ['/ro/despre.html', /^Bianca & Tudor, .*mai 2027/],
+for (const { path, wording } of [
+  { path: '/about.html', wording: /^Sofia & Luca, .*June.*2027/ },
+  { path: '/ro/despre.html', wording: /^Bianca & Tudor, .*mai 2027/ },
 ]) {
   test(`${path} shows a decorative invitation worded in the page language`, async ({ page }) => {
     const problems = watch(page);
