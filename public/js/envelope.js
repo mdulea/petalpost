@@ -1,10 +1,6 @@
-// The envelope style of an invitation: its choices, each template's default and the markup that css/stationery.css
-// folds, lines and seals. The same markup shows in the galleries, the editor and the guest page. No DOM access, so
-// tests/check-invite.js runs it in Node.
 import { UI, normalizeLang } from './i18n.js';
 import { escapeHtml } from './templates.js';
 
-// The paper of each envelope color and the wax of each seal color. Both lists share their names and order.
 export const PAPER = {
   rose: '#d29a93',
   sage: '#98a78b',
@@ -30,8 +26,6 @@ export const WAX = {
   burgundy: '#5c1829',
 };
 
-// The choices of each envelope style property, in the editor's order. i18n.js holds their labels. An invitation's
-// d.envelope holds any of these properties, and a property it leaves out keeps the template's default.
 export const ENVELOPE_STYLE = {
   color: Object.keys(PAPER),
   liner: ['petals', 'stars', 'stripe', 'floral', 'dots', 'plain'],
@@ -39,25 +33,20 @@ export const ENVELOPE_STYLE = {
   emblem: ['leaf', 'heart', 'initial', 'flower', 'laurel', 'rings', 'star', 'none'],
 };
 
-// The names that invitations stored before the 2027 collection use, and the choice that took each one's place.
 const RENAMED = {
   color: { cream: 'champagne', ochre: 'honey', forest: 'evergreen' },
   liner: { botanical: 'petals', stripes: 'stripe' },
   seal: { gold: 'honey', bronze: 'champagne' },
 };
 
-// The current name of an untrusted envelope style choice, or null for an unknown one.
 export function envelopeChoice(property, value) {
   const renamed = RENAMED[property];
   const name = renamed && Object.hasOwn(renamed, value) ? renamed[value] : value;
   return ENVELOPE_STYLE[property].includes(name) ? name : null;
 }
 
-// The most characters of the host's own initials that the initial emblem stamps, such as "C&J". d.envelope may also
-// hold initials: the trimmed text, without control characters, of 1 to SEAL_INITIALS_LIMIT characters.
 export const SEAL_INITIALS_LIMIT = 3;
 
-// The trimmed initials of untrusted text, or null when the text is empty, too long or holds a control character.
 export function sealInitials(text) {
   if (typeof text !== 'string') return null;
   const trimmed = text.trim();
@@ -65,7 +54,6 @@ export function sealInitials(text) {
   return length > 0 && length <= SEAL_INITIALS_LIMIT && !/\p{Cc}/u.test(trimmed) ? trimmed : null;
 }
 
-// The first letters of the two names in a title, such as "SL" for "Sofia & Luca", or one letter for one name.
 export const monogram = (title) =>
   (title ?? '')
     .trim()
@@ -75,11 +63,8 @@ export const monogram = (title) =>
     .join('')
     .toLocaleUpperCase();
 
-// The initials the seal of an invitation stamps: the host's own, or else the monogram of its title.
 export const initialsOf = (d) => d?.envelope?.initials ?? monogram(d?.title);
 
-// A template's default envelope style follows its feed color, with its own paper and wax for the designs that need a
-// closer match. Weddings and civil ceremonies take the initials of the couple.
 const BY_COLOR = {
   blush: ['rose', 'rose'],
   sage: ['sage', 'evergreen'],
@@ -107,7 +92,6 @@ const BY_TEMPLATE = {
   'bunny-hop': ['rose', 'lilac'],
 };
 
-/** @param {{ id: string, category: string, color: string, style: string, dark?: boolean }} template */
 export function templateEnvelope(template) {
   const [color, seal] = BY_TEMPLATE[template.id] ?? BY_COLOR[template.color];
   const liner = template.dark
@@ -118,15 +102,8 @@ export function templateEnvelope(template) {
   return { color, liner, seal, emblem: ['Wedding', 'Cununie'].includes(template.category) ? 'initial' : 'leaf' };
 }
 
-// The envelope style as rendered: the template's default with each property of d.envelope in its place.
-/**
- * @param {Parameters<typeof templateEnvelope>[0]} template
- * @param {Record<string, any>} d
- */
 export const envelopeStyle = (template, d) => ({ ...templateEnvelope(template), ...d.envelope });
 
-// The custom properties of the tabletop under a template's card: the hue of the peony photo or the plain linen, and
-// the face and color of the titles printed around the envelope.
 const TONES = {
   blush: [0, 1],
   sage: [66, 0.5],
@@ -166,7 +143,6 @@ export const SPRIG = stroked(
   '<path d="M16 59C20 37 37 25 43 19M41 21Q43 10 55 4Q51 17 41 21ZM30 33C24 22 29 15 31 11C34 17 34 25 30 33ZM20 47Q11 38 14 26Q22 34 20 47ZM31 34Q45 21 55 25Q46 34 31 34ZM21 48Q30 38 44 41Q34 49 21 48Z"/>',
 );
 
-// The emblems other than the initials, in the line weight of the sprig.
 const petalsAround = (count, d) =>
   Array.from({ length: count }, (_, i) => `<path transform="rotate(${(360 / count) * i} 32 32)" d="${d}"/>`).join('');
 const EMBLEMS = {
@@ -182,18 +158,11 @@ const EMBLEMS = {
   star: stroked('<path d="M32 5l8 18 19 2-14 13 4 20-17-10-17 10 4-20L5 25l19-2Z"/>'),
 };
 
-// The canvas that card.js paints. It paints a canvas with data-template by itself, as the sample of that template.
 export const renderCard = (template, label, { sample = false } = {}) =>
   `<canvas role="img" aria-label="${escapeHtml(label)}" class="card" width="480" height="720"${
     sample ? ` data-template="${template.id}"` : ''
   }></canvas>`;
 
-// The sealed envelope of an invitation. filled puts the invitation card inside it, for the opening on the guest page.
-/**
- * @param {any} template
- * @param {Record<string, any>} d
- * @param {{ filled?: boolean }} [options]
- */
 export function renderEnvelope(template, d, { filled = false } = {}) {
   const style = envelopeStyle(template, d);
   const initials = Array.from(initialsOf(d)).slice(0, SEAL_INITIALS_LIMIT).join('');
@@ -219,12 +188,6 @@ export function renderEnvelope(template, d, { filled = false } = {}) {
   </span>`;
 }
 
-// The card in front of its sealed envelope, as the galleries and the editor's last step show it.
-/**
- * @param {any} template
- * @param {Record<string, any>} d
- * @param {{ sample?: boolean, lang?: string }} [options]
- */
 export const renderSuite = (template, d, { sample = false, lang = 'en' } = {}) =>
   `<span class="suite">${renderEnvelope(template, d)}${renderCard(
     template,
@@ -232,5 +195,4 @@ export const renderSuite = (template, d, { sample = false, lang = 'en' } = {}) =
     { sample },
   )}</span>`;
 
-// The petals that settle on the tabletop once.
 export const PETALS = '<span class="petalDrift" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';

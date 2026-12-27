@@ -1,12 +1,3 @@
-// Checks the tracker's tabs and its Overview tab in Chromium against the real API of scripts/server.js: an open
-// invitation shows the Overview, Guests, Wishes and Settings tabs and hides Seating and Messages. The Overview rolls
-// its stat cards up, sweeps a breakdown donut segment for each answer in 450ms around the number of replies, lists the
-// newest reply first, offers the live link and the PNG from its one Share button, and links Edit invitation to the
-// invitation's draft; a click and the arrow keys open a tab, and a reload keeps it; under reduced motion the stat cards
-// and the donut show their values without an animation; a guest-list invitation shows every tab, counts parties in its
-// stat cards and donut, shows the days left on the Overview and the deletion date on Guests, and holds the update and
-// the reminders in Messages; on a phone every tab shows without scrolling.
-// Run: pnpm test:browser tests/tracker-tabs.spec.js
 import {
   editorTab,
   expect,
@@ -18,7 +9,6 @@ import {
   test,
 } from './browser-setup.js';
 
-// Sends a reply on the open invitation in a browser of its own.
 async function reply(browser, invitation, name, attending, partySize = 1) {
   const guest = await newBrowser(browser);
   await guest.page.goto(invitation);
@@ -32,8 +22,7 @@ async function reply(browser, invitation, name, attending, partySize = 1) {
 
 const shownTabs = (page) => page.locator('#trackerTabs [role="tab"]:visible');
 const MOTION = '.ring-segment, #ringCenter, #overviewTotals strong';
-// The duration of each recorded animation of the donut's segments and center and of the stat cards' count clocks, in
-// order.
+
 const overviewMotion = async (page) =>
   (await recordedAnimations(page)).map(({ id, keyframes, duration }) => [
     id || (keyframes[0]?.strokeDasharray ? 'segment' : 'count'),
@@ -72,7 +61,7 @@ test('an open invitation opens on the Overview tab, and a reload keeps the open 
   await expect(host.page.locator('#breakdownLegend li')).toHaveText(['Yes (2)', 'No (1)']);
   await expect(host.page.locator('#recentReplies li').first()).toContainText('Lee');
   await expect(host.page.locator('#recentReplies li')).toHaveCount(3);
-  // The one Share button offers the live link, and the image from the same sheet.
+
   await host.page.click('#quickShare');
   await expect(host.page.locator('#eventLink')).toHaveAttribute('href', invitation);
   await expect(host.page.locator('#publish')).toHaveCount(0);

@@ -1,21 +1,3 @@
-// The retention route of server/api.js:
-//
-// GET /api/retention                       public; deletes expired events, parties and responses, and expired
-//                                          accounts; {deleted, accounts, warned}: the counts of deleted invitations,
-//                                          deleted accounts and warned accounts
-//
-// The event date is the latest date of an invitation's sub-events, or the invitation's date when no sub-event has one.
-// A guest-list invitation expires at 23:59 Europe/Bucharest time on the day after its event date, and its id is
-// recorded in ended_events so every link and the tracker can show "This invitation has ended" without event details.
-// An open invitation expires RETENTION_DAYS days after the later of its event date and its last change; an open
-// invitation without a date counts only from its last change.
-// An unverified account is deleted UNVERIFIED_DAYS after its sign-up. An account is inactive INACTIVE_MONTHS after
-// its active_at, which sign-up, sign-in and a password reset set. WARNING_DAYS before that, the account gets an email
-// in its lang with the sign-in page link on siteOrigin of createApi, and warned_at records it; a warning that fails
-// to send is tried again on the next run. The account is deleted once it is inactive and WARNING_DAYS have passed
-// since the warning, and deleting it deletes its invitations. Vercel Cron calls /api/retention daily (vercel.json).
-// The route takes no secret, because it deletes only what the next scheduled run deletes and repeating it changes
-// nothing.
 import { pagePath } from '../../public/js/i18n.js';
 import { deliver, inactiveMail } from '../mail.js';
 import { json } from './shared.js';
@@ -27,8 +9,6 @@ export const WARNING_DAYS = 30;
 
 export const routes = [{ pattern: /^\/api\/retention$/, methods: { GET: deleteExpired } }];
 
-// SQL expression that casts expr to date only when it is a real YYYY-MM-DD calendar date, returning null otherwise
-// so a malformed date on one row cannot abort retention for other invitations.
 const safeDate = (expr) => `case
   when (${expr}) ~ '^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$'
     and substr(${expr}, 1, 4)::int >= 1
@@ -51,7 +31,6 @@ async function deleteExpired(context) {
   return json(200, { deleted, ...(await expireAccounts(context)) });
 }
 
-// Deletes the unverified and inactive accounts and warns the accounts that become inactive within WARNING_DAYS.
 async function expireAccounts({ db, request, mailer, now, siteOrigin }) {
   const time = now().toISOString();
   const inactiveSince = `active_at + make_interval(months => ${INACTIVE_MONTHS})`;
@@ -70,8 +49,6 @@ async function expireAccounts({ db, request, mailer, now, siteOrigin }) {
   const origin = siteOrigin ?? new URL(request.url).origin;
   let warned = 0;
   for (const { id } of rows) {
-    // Recheck eligibility under a row lock. Overlapping runs skip this account and an interrupted
-    // send leaves it eligible for another warning instead of starting the deletion clock.
     const sent = await db.transaction(async (tx) => {
       const [account] = (
         await tx.query(`select email, lang from accounts where ${due} and id = $3 for update skip locked`, [
@@ -92,7 +69,6 @@ async function expireAccounts({ db, request, mailer, now, siteOrigin }) {
   return { accounts: unverified.rows.length + inactive.rows.length, warned };
 }
 
-// Deletes the expired invitations and gives their count.
 async function deleteInvitations({ db, now }) {
   const timestamp = now().toISOString();
   const { rows } = await db.query(

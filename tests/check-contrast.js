@@ -1,7 +1,3 @@
-// Fails when a template's text colors, or any accent swatch as rendered on it, drop below WCAG AA (4.5:1) on its card
-// background, when a core site text-on-surface pair drops below 4.5:1, or when a rule of the stylesheets that sets
-// both a color and a background drops below 4.5:1.
-// Run: pnpm exec node tests/check-contrast.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';

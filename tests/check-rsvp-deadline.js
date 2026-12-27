@@ -1,7 +1,3 @@
-// Checks setting, changing and clearing an RSVP deadline, enforcing it in Europe/Bucharest time for guest replies,
-// changes and withdrawals in English and Romanian, preserving the deadline across editor updates, and allowing the
-// host to edit a party's reply after the deadline while refusing guest secrets.
-// Run: pnpm exec node --test tests/check-rsvp-deadline.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { newId, partyLinkSecret } from '../public/js/rsvp.js';
@@ -37,7 +33,6 @@ test('the host can set, change and clear the deadline, and editor updates preser
   assert.deepEqual([set.status, set.data], [200, { deadline: '2026-06-15' }]);
   assert.equal((await tracker.loadResponses(cred)).data.d.deadline, '2026-06-15');
 
-  // Publishing invitation changes from the editor keeps the stored deadline.
   const updated = await tracker.publish(cred, { ...party, d: { ...party.d, mode: 'guestList', title: 'Updated' } });
   assert.equal(updated.status, 200);
   cred.version = updated.data.version;
@@ -66,18 +61,15 @@ test('invalid deadlines are refused, and an open-mode invitation takes one', asy
 
 for (const lang of ['en', 'ro']) {
   test(`in ${lang}, guest replies work before the Europe/Bucharest deadline, are refused after, and host edits still work`, async () => {
-    // 2026-06-15T20:59:59Z is 2026-06-15 23:59:59 Europe/Bucharest (EEST, UTC+3).
     const clock = { current: new Date('2026-06-15T20:59:59Z') };
     const { cred, tracker, guest, partyId, personal } = await guestListSetup(clock, lang);
 
-    // Without a deadline, replies stay open.
     const secondId = newId();
     assert.equal((await tracker.addParty(cred, secondId, { name: 'Familia Dima', defaultSeats: 2 })).status, 201);
     const second = { id: secondId, secret: await partyLinkSecret(cred.secret, secondId, 'personal') };
 
     assert.equal((await tracker.setDeadline(cred, '2026-06-15')).status, 200);
 
-    // One second before Bucharest midnight: still open.
     const before = await guest.loadParty(cred.id, personal);
     assert.equal(before.status, 200);
     assert.equal(before.data.deadlineClosed, false);
@@ -88,14 +80,12 @@ for (const lang of ['en', 'ro']) {
     assert.equal(edited.status, 200);
     personal.version = edited.data.version;
 
-    // One second later: 2026-06-15T21:00:00Z is 2026-06-16 00:00:00 Europe/Bucharest -> closed.
     clock.current = new Date('2026-06-15T21:00:00Z');
     const after = await guest.loadParty(cred.id, personal);
     assert.equal(after.status, 200);
     assert.equal(after.data.deadlineClosed, true);
     assert.deepEqual(after.data.reply, { attending: true, partySize: 3, note: 'Cu desert', version: personal.version });
 
-    // Refused: new reply, edit existing reply, withdraw existing reply.
     const refusedNew = await guest.savePartyReply(cred.id, second, { attending: true, partySize: 1, note: '' });
     const refusedEdit = await guest.savePartyReply(cred.id, personal, { attending: false, partySize: 0, note: '' });
     const refusedWithdraw = await guest.withdrawPartyReply(cred.id, personal);
@@ -103,11 +93,10 @@ for (const lang of ['en', 'ro']) {
       assert.equal(res.status, 403);
       assert.equal(res.message, CLOSED_MESSAGE[lang]);
     }
-    // Nothing changed in storage.
+
     assert.equal((await guest.loadParty(cred.id, second)).data.reply, null);
     assert.equal((await guest.loadParty(cred.id, personal)).data.reply.partySize, 3);
 
-    // Guest secret cannot use the host edit endpoint.
     assert.equal(
       (
         await guest.saveHostPartyReply({ id: cred.id, secret: personal.secret }, partyId, {
@@ -120,7 +109,6 @@ for (const lang of ['en', 'ro']) {
       401,
     );
 
-    // Host can still edit an existing reply and record a new reply after the deadline.
     const hostEdit = await tracker.saveHostPartyReply(cred, partyId, {
       attending: true,
       partySize: 4,
@@ -128,7 +116,7 @@ for (const lang of ['en', 'ro']) {
       version: personal.version,
     });
     assert.equal(hostEdit.status, 200);
-    // Stale version gets 409.
+
     assert.equal(
       (
         await tracker.saveHostPartyReply(cred, partyId, {
@@ -155,7 +143,6 @@ for (const lang of ['en', 'ro']) {
       version: hostEdit.data.version,
     });
 
-    // Clearing the deadline reopens guest edits and withdrawals.
     assert.equal((await tracker.setDeadline(cred, null)).status, 200);
     personal.version = hostEdit.data.version;
     assert.equal((await guest.loadParty(cred.id, personal)).data.deadlineClosed, false);

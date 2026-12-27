@@ -1,13 +1,3 @@
-// Keeps a reply that a guest has not sent, so a reload of the page does not lose it. The draft stays in this tab's
-// storage and goes with the tab. DOM-free, so tests/check-reply-draft.js runs it in Node.
-
-/**
- * The draft of one reply. storage has the sessionStorage methods, or is null when the browser blocks storage. The
- * draft holds the values of createReplyFields read() and the version of the saved reply they change, and load gives
- * them back only for that version, so a draft never hides a newer reply.
- * @param {Storage | null} storage
- * @param {string} key
- */
 export function replyDraft(storage, key) {
   const name = `petalpost-reply:${key}`;
   const attempt = (action) => {
@@ -32,7 +22,6 @@ export function replyDraft(storage, key) {
   };
 }
 
-// Reading sessionStorage throws when the browser blocks storage.
 export function tabStorage() {
   try {
     return sessionStorage;

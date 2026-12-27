@@ -1,5 +1,3 @@
-// Covers sub-event access, assignment and replies for parties invited to a subset of sub-events.
-// Run: pnpm exec node tests/check-party-sub-events.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { guestListCsv } from '../public/js/csv.js';
@@ -31,7 +29,7 @@ test('a party gets its chosen sub-events in invitation order, and all of them by
   );
   const withoutSubEvents = wedding(undefined).d;
   assert.equal(partyInvite(withoutSubEvents, ['civil']), withoutSubEvents);
-  // A sub-event stored before sub-events had ids keeps its position as its id.
+
   const { id: _civil, ...oldCivil } = civil;
   const { id: _church, ...oldChurch } = church;
   assert.deepEqual(partyInvite({ subEvents: [oldCivil, oldChurch] }, ['2']).subEvents, [{ ...oldChurch, id: '2' }]);
@@ -73,7 +71,6 @@ test('the totals of each sub-event count only the invited parties and the invite
   ]);
 });
 
-// A published guest-list wedding with the parties of names, and the personal and view credentials of each.
 const guestList = (subEvents, names, lang = 'en') =>
   guestListEvent({
     lang,
@@ -91,7 +88,7 @@ for (const lang of ['en', 'ro']) {
     const opened = (await guests.loadParty(cred.id, personal)).data;
     assert.deepEqual(subEventIds(opened.d), ['civil', 'dinner']);
     assert.deepEqual(subEventIds((await guests.loadPartyView(cred.id, view)).data.d), ['civil', 'dinner']);
-    // An answer to a sub-event of another party gets the refusal of a missing answer.
+
     const missing = await guests.savePartyReply(cred.id, personal, { answers: { civil: yes(2) } });
     assert.equal(missing.status, 400);
     const extra = await guests.savePartyReply(cred.id, personal, {
@@ -160,7 +157,7 @@ test('the API refuses an empty, unknown or repeated choice, an unknown party and
 test('a choice for the largest guest list fits in one request', async () => {
   const { tracker, cred } = await guestList([civil, church], []);
   const ids = Array.from({ length: PARTY_LIMITS.count }, () => newId());
-  // Unknown parties get 404, which the server sends only after it reads the whole body.
+
   assert.equal((await tracker.setPartySubEvents(cred, ids, ['civil'])).status, 404);
 });
 
@@ -171,7 +168,7 @@ test('the tracker narrows replies to the party sub-events and counts only the in
   const saved = await guests.savePartyReply(cred.id, ana.personal, { answers: { civil: yes(2), dinner: yes(4) } });
   assert.equal(saved.status, 201);
   await guests.savePartyReply(cred.id, ion.personal, { answers: { civil: no, dinner: yes(1) } });
-  // The host narrows Ana to the civil ceremony after her reply, and Maria to the dinner.
+
   await tracker.setPartySubEvents(cred, [ana.id], ['civil']);
   await tracker.setPartySubEvents(cred, [maria.id], ['dinner']);
   const listed = (await tracker.loadResponses(cred)).data.parties;

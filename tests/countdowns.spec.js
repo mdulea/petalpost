@@ -1,5 +1,3 @@
-// Covers tracker and guest countdowns, including tracker reminders near an RSVP deadline.
-// Run: pnpm test:browser tests/countdowns.spec.js
 import { editorTab, expect, newBrowser, newHost, signIn, test } from './browser-setup.js';
 
 const HOUR = 60 * 60 * 1000;
@@ -61,7 +59,6 @@ for (const lang of ['en', 'ro']) {
     await host.page.getByRole('button', { name: copy.saveDeadline }).click();
     await expect(host.page.locator('#deadlineStatus')).toHaveText(copy.deadlineSaved);
 
-    // Five days before the deadline, at noon in Bucharest, the party has not replied.
     const tracker = await newBrowser(browser, { timezoneId: 'Europe/Bucharest' });
     await signIn(tracker.page, { email: host.email, signUp: false });
     await tracker.page.clock.install({ time: new Date('2099-06-05T09:00:00Z') });
@@ -71,19 +68,17 @@ for (const lang of ['en', 'ro']) {
     const note = tracker.page.locator('#deletionNote');
     await expect(deadline).toHaveText(copy.deadlineNudge);
     await expect(deadline).toHaveClass('warning');
-    // The deletion is far off, so it shows beside the guest-list download and not on Overview.
+
     await expect(deletion).toBeHidden();
     await expect(note).toHaveText(copy.deletion);
     await expect(note).toHaveClass('hint');
 
-    // Two days before the deletion, the deadline has passed and the tracker nudges the host to download the CSV.
     await tracker.page.clock.fastForward(14 * 24 * HOUR);
     await expect(deadline).toBeHidden();
     await expect(note).toBeHidden();
     await expect(deletion).toHaveText(copy.deletionNudge);
     await expect(deletion).toHaveClass('warning');
 
-    // After 23:59 on the day after the event, the nudge stays until the daily retention run deletes the list.
     await tracker.page.reload();
     await tracker.page.clock.fastForward(3 * 24 * HOUR);
     await expect(deletion).toHaveText(copy.deletionDue);
@@ -94,11 +89,11 @@ for (const lang of ['en', 'ro']) {
     await guest.page.goto(link);
     const left = guest.page.locator('#personalDeadlineCountdown');
     await expect(left).toHaveText(copy.guest);
-    // At 23:59:30 on the deadline day in Bucharest, the countdown and reply form are still open.
+
     await guest.page.clock.fastForward(5 * 24 * HOUR + 11 * HOUR + 59 * 60 * 1000 + 30 * 1000);
     await expect(left).not.toHaveText('');
     await expect(guest.page.locator('#personalReply button[type="submit"]')).toBeVisible();
-    // Crossing 00:00 after the deadline day locks both the banner and the reply form mid-session.
+
     await guest.page.clock.fastForward(60 * 1000);
     await expect(left).toHaveText('');
     await expect(guest.page.locator('#personalReply button[type="submit"]')).toBeHidden();

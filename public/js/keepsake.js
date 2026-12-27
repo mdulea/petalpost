@@ -1,6 +1,3 @@
-// The animated invitation as one HTML file that opens offline: the envelope, its opening and the event details, without
-// a reply form. It is built in the browser at the press of the download, from the site's own stylesheets, artwork and
-// fonts, and holds no editor data. It runs only in the browser.
 import { cardCanvas, saveFile } from './card.js';
 import { tableStyle } from './envelope.js';
 import { guestMarkup } from './guest-markup.js';
@@ -29,19 +26,15 @@ function toDataUrl(blob) {
 
 const URLS = /url\((['"]?)(\/[^'")]+)\1\)/g;
 
-// The stylesheets as one text. Every file they name becomes a data URL on :root, once, however often it is used.
 async function inlineStyles() {
   const css = (await Promise.all(STYLESHEETS.map(async (path) => (await load(path)).text()))).join('\n');
   const paths = [...new Set([...css.matchAll(URLS)].map((match) => match[2]))];
-  const files = new Map(
-    await Promise.all(
-      paths.map(async (path) => /** @type {const} */ ([path, await toDataUrl(await (await load(path)).blob())])),
-    ),
+  const files = Object.fromEntries(
+    await Promise.all(paths.map(async (path) => [path, await toDataUrl(await (await load(path)).blob())])),
   );
-  return css.replace(URLS, (_, _quote, path) => `url("${files.get(path)}")`);
+  return css.replace(URLS, (_, _quote, path) => `url("${files[path]}")`);
 }
 
-// Downloads the invitation of template and d as petal-<title>.html, in lang.
 export async function downloadKeepsake(template, d, lang) {
   const [styles, canvas, licenses] = await Promise.all([
     inlineStyles(),

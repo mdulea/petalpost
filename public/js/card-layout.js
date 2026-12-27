@@ -1,6 +1,3 @@
-// Lays out the text of an invitation card on a sheet of 800 by 1200 units. card.js draws the result on a canvas for
-// every preview and download, so they all wrap and scale the same way. It has no DOM access: measure gives the width
-// of a text, so the Node checks run it with a fixed-width measure.
 import { accentOn, displayDate } from './templates.js';
 
 export const FACES = {
@@ -13,10 +10,6 @@ export const FACES = {
 const TITLE_FACES = { script: 'script', italic: 'italic', modern: 'bold' };
 const TITLE_SIZES = { roman: 99, display: 114, italic: 108, modern: 90 };
 
-/** @typedef {(font: string, spacing: number, text: string) => number} Measure */
-
-// The lines of value that fit width. A line breaks at spaces and after hyphens, as in a double surname, and only a part
-// wider than the line breaks between its characters.
 function wrapLines(measure, value, width) {
   const lines = [];
   for (const paragraph of value.trim().split('\n')) {
@@ -45,8 +38,6 @@ function wrapLines(measure, value, width) {
   return lines;
 }
 
-// The text blocks of a card from top to bottom. Each has its field id, face, size, the gap above it, its color, its
-// letter spacing, and whether the foil ornament sits above it.
 function cardBlocks(template, d, lang) {
   const couple = ['Wedding', 'Cununie'].includes(template.category);
   const roman = template.typeface === 'roman';
@@ -55,7 +46,7 @@ function cardBlocks(template, d, lang) {
   const upper = (text) => (text ?? '').toLocaleUpperCase();
   const title = roman ? upper(d.title) : (d.title ?? '');
   const titleSize = template.typeface === 'script' ? (couple ? 158 : 119) : TITLE_SIZES[template.typeface];
-  /** @type {[string, string, string, number, number, string, number, boolean?][]} */
+
   const rows = [
     ['eyebrow', upper(d.eyebrow), formal ? 'serif' : 'bold', formal ? 23 : 22, 0, 'ink', 2.45],
     [
@@ -89,14 +80,6 @@ function cardBlocks(template, d, lang) {
     }));
 }
 
-// The placed blocks of a card and the scale that fits them between the top and the bottom of the template's text
-// area. Each block has its font, its top y and its lines, each with its text and its height.
-/**
- * @param {any} template
- * @param {Record<string, any>} d
- * @param {Measure} measure
- * @param {string} [lang]
- */
 export function layoutCard(template, d, measure, lang = 'en') {
   const couple = ['Wedding', 'Cununie'].includes(template.category);
   const [top, bottom, width] = template.bounds;
@@ -108,7 +91,6 @@ export function layoutCard(template, d, measure, lang = 'en') {
       let size = block.size * scale;
       const fontAt = (px) => FACES[block.face].replace('@', String(px));
       if (block.id === 'title') {
-        // Fit the longest name or word before wrapping the whole heading.
         const chunks = block.text.split(couple ? /\n/ : /\s+/);
         const widest = Math.max(...chunks.map((text) => measure(fontAt(size), spacing, text)));
         size *= Math.max(0.46, Math.min(1, (width - 22) / widest));
@@ -135,7 +117,6 @@ export function layoutCard(template, d, measure, lang = 'en') {
   return { scale, width, blocks: result.placed.map(({ start, ...block }) => ({ ...block, y: base + start })) };
 }
 
-// The field id of the block at y on the 1200 unit sheet, within a margin of 14 units, or null between blocks.
 export function blockAt(blocks, y) {
   const hit = blocks.find((block) => {
     const height = block.lines.reduce((sum, line) => sum + line.step, 0);

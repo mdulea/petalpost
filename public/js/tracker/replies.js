@@ -1,7 +1,3 @@
-// The tracker section of an open invitation's replies: the totals, the reply list, a refresh and the CSV download.
-// With sub-events, the totals add a line for each sub-event, and each reply and the CSV add the answer to each. With
-// menu options, the totals add the meals of each option, and each reply and the CSV add its meal counts. With custom
-// questions, each reply and the CSV add its answers.
 import { repliesCsv, repliesCsvName } from '../csv.js';
 import { menuLabels, questionLabels, subEventLabels } from '../invite.js';
 import { replyTotals } from '../overview.js';
@@ -11,13 +7,11 @@ import { downloadCsv } from './download.js';
 import { answerTotals, mealTotals } from './reply-summary.js';
 import { renderTotals } from './totals.js';
 
-// The replies of the last load, which the CSV download writes.
 let loadedReplies = [];
 let loadedLabels = [];
 let loadedMenu = [];
 let loadedQuestions = [];
 
-// Guest names and notes are untrusted text, so every value enters the page as textContent.
 function item(className, ...parts) {
   const li = document.createElement('li');
   li.className = className;

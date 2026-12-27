@@ -1,8 +1,3 @@
-// Fails when host publish recovery transitions or five-way guest-link route transitions break. Checks: publish
-// recovery for first publish, update, 409 conflict, 410 ended, 404 on live vs unconfirmed publish, and generic errors;
-// five-way guest-link classification (view link, personal link, malformed party credential, guest-list public link,
-// open-mode invitation and reply edit link), load resolution across 200/404/410/503, and hashchange reload rules.
-// Run: pnpm exec node tests/check-editor-flows.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { classifyGuestLink, resolveGuestLoad, shouldReloadOnHashChange } from '../public/js/guest-route.js';
@@ -51,7 +46,7 @@ test('resolvePublishResult handles first publish, updates, 409 conflicts, 410 en
     statusKind: 'deleted',
     message: null,
   });
-  // A 404 on an unconfirmed first publish keeps the pending credential for retry.
+
   assert.deepEqual(resolvePublishResult(first, { ok: false, status: 404, data: null, message: 'Missing.' }), {
     action: 'keep',
     nextCred: first,
@@ -59,7 +54,7 @@ test('resolvePublishResult handles first publish, updates, 409 conflicts, 410 en
     statusKind: 'error',
     message: 'Missing.',
   });
-  // A signed-out or unconfirmed host keeps the pending credential, so the publish after sign-in creates it.
+
   assert.deepEqual(resolvePublishResult(first, { ok: false, status: 401, data: null, message: 'Signed out.' }), {
     action: 'keep',
     nextCred: first,
@@ -93,7 +88,6 @@ test('classifyGuestLink and resolveGuestLoad handle all five guest link modes an
   const id = newId();
   const secret = newSecret();
 
-  // 1. View link
   const viewRoute = classifyGuestLink({ eventId, hash: `#v=${id}.${secret}` });
   assert.deepEqual(viewRoute, { kind: 'view', eventId, credential: { id, secret } });
   assert.deepEqual(resolveGuestLoad(viewRoute, { ok: true, status: 200, data: { name: 'Sam' } }), {
@@ -106,7 +100,6 @@ test('classifyGuestLink and resolveGuestLoad handle all five guest link modes an
     message: 'Ended.',
   });
 
-  // 2. Personal link
   const personalRoute = classifyGuestLink({ eventId, hash: `#p=${id}.${secret}` });
   assert.deepEqual(personalRoute, { kind: 'personal', eventId, credential: { id, secret } });
   assert.deepEqual(resolveGuestLoad(personalRoute, { ok: false, status: 404, message: 'Bad link.' }), {
@@ -115,7 +108,6 @@ test('classifyGuestLink and resolveGuestLoad handle all five guest link modes an
     message: 'Bad link.',
   });
 
-  // 3. Malformed party credential
   assert.deepEqual(classifyGuestLink({ eventId, hash: '#p=short' }), {
     kind: 'malformedParty',
     eventId,
@@ -127,7 +119,6 @@ test('classifyGuestLink and resolveGuestLoad handle all five guest link modes an
     prefix: 'v=',
   });
 
-  // 4. Guest-list public link (with and without an old #r= reply edit link)
   const plainRoute = classifyGuestLink({ eventId, hash: '' });
   const editRoute = classifyGuestLink({ eventId, hash: `#r=${id}.${secret}` });
   const guestListData = { t: 'birthday', d: { mode: 'guestList' } };
@@ -142,7 +133,6 @@ test('classifyGuestLink and resolveGuestLoad handle all five guest link modes an
     showReplyLinkUnavailable: true,
   });
 
-  // 5. Open-mode invitation and reply edit link, plus 404 / 410 / 503 errors
   const openData = { t: 'birthday', d: { mode: 'open' } };
   assert.deepEqual(resolveGuestLoad(plainRoute, { ok: true, status: 200, data: openData }), {
     kind: 'openForm',
@@ -170,7 +160,6 @@ test('classifyGuestLink and resolveGuestLoad handle all five guest link modes an
     message: 'Down.',
   });
 
-  // Hashchange reload policy
   assert.equal(shouldReloadOnHashChange(plainRoute, '#preview'), false);
   assert.equal(shouldReloadOnHashChange(plainRoute, '#p=abc'), true);
   assert.equal(shouldReloadOnHashChange(plainRoute, '#r=abc'), true);

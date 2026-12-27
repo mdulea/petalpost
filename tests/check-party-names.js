@@ -1,6 +1,3 @@
-// Checks DOM-free guest-list logic: pasted names keep one name per non-empty line, totals count accepted seats,
-// declined parties and pending parties, including earlier replies without a party, search with the status
-// filter matches normalized names and link or reply state, and the sub-event filter matches the invited parties.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { normalizePartySearch, parsePartyNames, partyMatches, partyTotals } from '../public/js/guest-list.js';

@@ -1,5 +1,3 @@
-// Covers personal links, party replies, view restrictions and link revocation.
-// Run: pnpm exec node --test tests/check-personal-link.js
 import assert from 'node:assert/strict';
 import { createHash, createHmac } from 'node:crypto';
 import { test } from 'node:test';
@@ -309,7 +307,7 @@ for (const lang of ['en', 'ro']) {
       version: saved.version,
     });
     assert.equal(changed.status, 200);
-    // The tracker read is the one response that carries each party's personal secret.
+
     const list = await tracker.loadResponses(cred);
     assert.deepEqual(
       list.data.parties.map(({ name, reply, secret }) => [
@@ -444,7 +442,6 @@ for (const lang of ['en', 'ro']) {
     const phoneCred = personalCred(phoneParty);
     const repliedCred = personalCred(repliedParty);
 
-    // Host sets seats for a party that has not replied yet.
     const firstEdit = await tracker.setPartySeats(cred, phoneParty, { partySize: 4 });
     assert.equal(firstEdit.status, 200);
     assert.deepEqual((await guestClient.loadParty(cred.id, phoneCred)).data.reply, {
@@ -454,7 +451,6 @@ for (const lang of ['en', 'ro']) {
       version: firstEdit.data.version,
     });
 
-    // Guest replies with a note, then host edits seats and preserves the note.
     const guestReply = await guestClient.savePartyReply(cred.id, repliedCred, {
       attending: true,
       partySize: 2,
@@ -473,14 +469,12 @@ for (const lang of ['en', 'ro']) {
       version: secondEdit.data.version,
     });
 
-    // Totals count both parties' edited seats.
     assert.deepEqual(partyTotals((await tracker.loadResponses(cred)).data.parties), {
       accepted: 10,
       declined: 0,
       pending: 0,
     });
 
-    // Stale version gets 409 with the current reply.
     const stale = await tracker.setPartySeats(cred, repliedParty, {
       partySize: 5,
       version: guestReply.data.version,
@@ -488,7 +482,6 @@ for (const lang of ['en', 'ro']) {
     assert.equal(stale.status, 409);
     assert.equal(stale.data.reply.partySize, 6);
 
-    // Host can set seats to 0 (declined), keeping the note.
     const declined = await tracker.setPartySeats(cred, repliedParty, {
       partySize: 0,
       version: secondEdit.data.version,
@@ -506,7 +499,6 @@ for (const lang of ['en', 'ro']) {
       pending: 0,
     });
 
-    // Invalid counts, missing party and non-host credentials are refused.
     const overCap = await tracker.setPartySeats(cred, phoneParty, { partySize: 21, version: firstEdit.data.version });
     const negative = await tracker.setPartySeats(cred, phoneParty, { partySize: -1, version: firstEdit.data.version });
     const missing = await tracker.setPartySeats(cred, newId(), { partySize: 2 });

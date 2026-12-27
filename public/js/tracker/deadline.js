@@ -1,14 +1,13 @@
-// Sets, changes and clears the optional RSVP deadline of an invitation in the tracker.
 import { isDeadlinePassed } from '../countdown.js';
 import { UI } from '../i18n.js';
 import { MODES } from '../invite.js';
 import { formatDate } from '../templates.js';
 
 function init({ client, cred, lang, runAction }) {
-  const form = /** @type {HTMLFormElement} */ (document.getElementById('deadlineForm'));
-  const clear = /** @type {HTMLButtonElement} */ (document.getElementById('clearDeadline'));
+  const form = document.getElementById('deadlineForm');
+  const clear = document.getElementById('clearDeadline');
   const status = document.getElementById('deadlineStatus');
-  const input = /** @type {HTMLInputElement} */ (document.getElementById('deadlineDate'));
+  const input = document.getElementById('deadlineDate');
   const words = UI[lang].deadline;
 
   const save = (value) =>
@@ -31,10 +30,8 @@ function init({ client, cred, lang, runAction }) {
   clear.addEventListener('click', () => save(null));
 }
 
-// The deadline that the field last took from a loaded invitation.
 let loaded = null;
 
-// A reload that brings no new deadline, such as after the mode switch, leaves a date the host is typing.
 function show({ d }, { lang, locale }) {
   const words = UI[lang].deadline;
   const summary = document.getElementById('deadlineSummary');
@@ -45,7 +42,7 @@ function show({ d }, { lang, locale }) {
     const formatted = formatDate(deadline, locale);
     summary.textContent = isDeadlinePassed(deadline) ? words.closed(formatted) : words.open(formatted);
   }
-  if (deadline !== loaded) /** @type {HTMLInputElement} */ (document.getElementById('deadlineDate')).value = deadline;
+  if (deadline !== loaded) document.getElementById('deadlineDate').value = deadline;
   loaded = deadline;
   document.getElementById('clearDeadline').hidden = !deadline;
 }

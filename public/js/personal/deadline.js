@@ -1,6 +1,3 @@
-// Shows the RSVP deadline on the personal link page, and whether replies are closed. Uses deadlineCountdown so the
-// banner and server deadline check flip at the exact same Europe/Bucharest boundary, and coordinates mid-session
-// closing through page.onDeadlineClosed and page.closeDeadline rather than cross-section DOM queries.
 import { deadlineCountdown } from '../countdown.js';
 import { UI } from '../i18n.js';
 import { formatDate } from '../templates.js';
@@ -26,7 +23,6 @@ export function renderDeadline(party, { lang, locale, onDeadlineClosed, closeDea
   left.id = 'personalDeadlineCountdown';
   text.append(lead, space, left);
 
-  /** @type {ReturnType<typeof setInterval> | null} */
   let timer = null;
 
   onDeadlineClosed((message) => {

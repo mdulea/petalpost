@@ -1,7 +1,3 @@
-// Edits the guest list and renders its parties, replies, earlier unattached replies, totals and personal links, with
-// the search, status and sub-event filters and the CSV import of ./guest-import.js.
-// All mutations run through page.runAction so writes serialize across every tracker section. Party personal links are
-// pre-derived once per load by manage.js on party.links, and preview view links are derived lazily on click.
 import { guestListCsv, guestListCsvName } from '../csv.js';
 import {
   normalizePartySearch,
@@ -31,7 +27,6 @@ let loadedQuestions = [];
 let rows = [];
 let refreshImport = () => {};
 
-// A span of untrusted text, such as a guest's answer.
 function textSpan(text) {
   const span = document.createElement('span');
   span.textContent = text;
@@ -42,13 +37,10 @@ const setStatus = (message) => {
   document.getElementById('partyStatus').textContent = message;
 };
 
-// Shows the rows that match the search, the status chip and the sub-event picker, and counts the parties of each
-// status chip under the search and the sub-event picker. With slide, the rows shown after the change slide into
-// place, ROW_STAGGER ms apart.
 function filterRows(slide = false) {
-  const search = /** @type {HTMLInputElement} */ (document.getElementById('partySearch'));
-  const status = /** @type {HTMLInputElement} */ (document.querySelector('#partyFilter input:checked'));
-  const subEvent = /** @type {HTMLSelectElement} */ (document.getElementById('partySubEvent'));
+  const search = document.getElementById('partySearch');
+  const status = document.querySelector('#partyFilter input:checked');
+  const subEvent = document.getElementById('partySubEvent');
   const query = normalizePartySearch(search.value);
   const tops = new Map(
     slide ? rows.filter(({ row }) => !row.hidden).map(({ row }) => [row, row.getBoundingClientRect().top]) : [],
@@ -66,7 +58,7 @@ function filterRows(slide = false) {
 
 function init(page) {
   const { client, cred, lang, load, runAction } = page;
-  const form = /** @type {HTMLFormElement} */ (document.getElementById('addParty'));
+  const form = document.getElementById('addParty');
   document.getElementById('refreshParties').addEventListener('click', load);
   for (const id of ['partySearch', 'partyFilter', 'partySubEvent']) {
     document.getElementById(id).addEventListener(id === 'partySearch' ? 'input' : 'change', () => filterRows(true));
@@ -80,9 +72,9 @@ function init(page) {
 
   const words = UI[lang].guestList;
   refreshImport = initImport(page, setStatus, () => loadedParties);
-  const namesInput = /** @type {HTMLTextAreaElement} */ (document.getElementById('partyName'));
-  const seats = /** @type {HTMLInputElement} */ (document.getElementById('defaultSeats'));
-  const language = /** @type {HTMLSelectElement} */ (document.getElementById('partyLang'));
+  const namesInput = document.getElementById('partyName');
+  const seats = document.getElementById('defaultSeats');
+  const language = document.getElementById('partyLang');
   seats.max = String(PARTY_LIMITS.seats);
 
   let retry = null;
@@ -140,7 +132,6 @@ function button(label, click) {
   return element;
 }
 
-// A form with one checkbox for each sub-event of labels, checked for the ids in checked, and a submit button.
 function subEventChoice(labels, checked, { legend, submit, lang, runAction }, save) {
   const copy = UI[lang].subEventReplies;
   const form = document.createElement('form');
@@ -177,7 +168,6 @@ function subEventChoice(labels, checked, { legend, submit, lang, runAction }, sa
   return form;
 }
 
-// With menu options, the meal counts come before the seats, and they are disabled while the seats are 0.
 function seatEditor(party, { client, cred, lang, runAction }, menu, words) {
   const form = document.createElement('form');
   form.noValidate = true;
@@ -300,7 +290,6 @@ function buildHostReplyForm(party, { client, cred, lang, runAction }, labels, me
   return form;
 }
 
-// The one button a closed row shows: it opens the personal message in WhatsApp. It leads while a reply is missing.
 function whatsappButton(message, party, words) {
   const whatsapp = document.createElement('a');
   whatsapp.className = party.reply ? 'textLink' : 'btn small outline';
@@ -335,7 +324,7 @@ function personalLinkControls(party, message, words, linkControls) {
   preview.target = '_blank';
   preview.rel = 'noopener';
   preview.textContent = words.preview;
-  /** @type {Promise<string> | null} */
+
   let pendingPreview = null;
   const ensurePreviewHref = () => {
     if (!pendingPreview) {
@@ -362,10 +351,8 @@ function personalLinkControls(party, message, words, linkControls) {
   return controls;
 }
 
-// The parties whose further actions are open, which stay open when a load renders the rows again.
 const openParties = new Set();
 
-// Everything a host rarely needs for a party, behind one disclosure, so a closed row stays short on a phone.
 function moreActions(party, words) {
   const more = document.createElement('details');
   more.className = 'party-more';
@@ -381,7 +368,6 @@ function moreActions(party, words) {
   return more;
 }
 
-// A closed row shows the party, its status and reply, and one WhatsApp button.
 function renderParty(party, page, invite, words) {
   const { client, cred, lang, formatTime, runAction } = page;
   const allLabels = subEventLabels(invite, lang);
@@ -473,7 +459,7 @@ function renderParty(party, page, invite, words) {
   const editForm = buildHostReplyForm(party, page, labels, menu, questions, words);
   const actions = document.createElement('div');
   actions.className = 'reply-actions';
-  // Actions that break a link or delete something come last, apart from the rest.
+
   const risky = document.createElement('div');
   risky.className = 'reply-actions risky';
   more.append(actions, editForm, risky);
@@ -523,7 +509,6 @@ function renderParty(party, page, invite, words) {
   return { party, row };
 }
 
-// An earlier open-mode reply without a party, with a picker of parties without a reply to attach it to.
 function unattachedRow(reply, available, labels, menu, questions, { client, cred, copy, lang, runAction }, words) {
   const row = document.createElement('li');
   row.className = 'reply';
@@ -613,10 +598,8 @@ function show(view, page) {
   filterRows();
 }
 
-// The sub-event picker of the filters, with Every part and each sub-event of labels. It keeps its choice across loads
-// while that sub-event exists, and it is hidden without sub-events.
 function renderSubEventPicker(labels) {
-  const picker = /** @type {HTMLSelectElement} */ (document.getElementById('partySubEvent'));
+  const picker = document.getElementById('partySubEvent');
   const chosen = picker.value;
   const [every] = picker.options;
   picker.replaceChildren(every, ...labels.map(({ id, name }) => new Option(name, id)));
@@ -624,8 +607,6 @@ function renderSubEventPicker(labels) {
   document.getElementById('partySubEventField').hidden = !labels.length;
 }
 
-// The picker that invites every party the search and filter show to the checked sub-events. It is hidden without
-// sub-events or parties.
 function renderBulkChoice(labels, { client, cred, lang, runAction }) {
   const container = document.getElementById('bulkSubEvents');
   container.hidden = !labels.length || !rows.length;

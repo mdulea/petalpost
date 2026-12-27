@@ -1,13 +1,6 @@
-// Checks on the tracker's Seating tab table creation, editing, removal, over-capacity counts, assignment from its party
-// list by keyboard, touch or drag, table pickers that wait for the first table, seating several parties from a table's
-// card, the count of parties without a table, the line for an empty guest list, the drop animation with and without
-// reduced motion, the printed seating plan, and that only a published plan shows a seated party its table on the
-// personal link.
-// Run: pnpm test:browser tests/seating.spec.js
 import { readCredential, viewLink, viewLinkSecret } from '../public/js/rsvp.js';
 import { accept, editorTab, expect, newBrowser, newHost, publish, replyStatus, test } from './browser-setup.js';
 
-// The table rows of the seating plan. Each table row has a heading with the table name; its party rows have none.
 const tableRows = (plan) => plan.getByRole('listitem').filter({ has: plan.page().getByRole('heading') });
 
 const COPY = {
@@ -116,13 +109,12 @@ for (const lang of ['en', 'ro']) {
     page.once('dialog', (dialog) => dialog.accept());
     await table.getByRole('button', { name: words.remove }).click();
     await expect(table).toHaveCount(0);
-    // Without a table there is nothing to pick.
+
     await expect(picker).toHaveCount(0);
     expect([...problems, ...guest.problems]).toEqual([]);
   });
 }
 
-// Opens the tracker of a new guest-list invitation with table 7 for 5 and Familia Radu, who accepted for 3 people.
 async function trackerWithTable(browser, options = {}) {
   const words = COPY.en;
   const host = await newHost(browser, options);
@@ -161,8 +153,6 @@ async function trackerWithTable(browser, options = {}) {
   return { page, plan, problems: [...host.problems, ...guest.problems] };
 }
 
-// Headless Chromium does not scroll during a drag, so the viewport fits the table rows and the party list of the
-// Seating tab.
 const DESKTOP = { viewport: { width: 1280, height: 1600 } };
 
 test('the host drags a party onto a table to seat it there', async ({ browser }) => {
@@ -209,16 +199,14 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
     browser,
   }) => {
     const { page, plan, problems } = await trackerWithTable(browser, { ...DESKTOP, reducedMotion });
-    // The drop handler re-renders the table row after the save and only then cancels the row's animations and, unless
-    // motion is reduced, plays the landing. The table row's getAnimations call marks that point in both modes, so the
-    // count is read after it, never between the re-render and the landing.
+
     await page.evaluate(() => {
-      const counts = /** @type {any} */ (window);
+      const counts = window;
       const { animate, getAnimations } = Element.prototype;
-      counts.animations = 0;
+      counts.animationCount = 0;
       counts.landingChecked = false;
       Element.prototype.animate = function (...args) {
-        counts.animations += 1;
+        counts.animationCount += 1;
         return animate.apply(this, args);
       };
       Element.prototype.getAnimations = function (...args) {
@@ -228,8 +216,8 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
     });
     await page.locator('#seatingParties').getByText('Familia Radu', { exact: true }).dragTo(tableRows(plan));
     await expect(tableRows(plan)).toContainText(COPY.en.seats);
-    await page.waitForFunction(() => /** @type {any} */ (window).landingChecked);
-    expect(await page.evaluate(() => /** @type {any} */ (window).animations)).toBe(reducedMotion === 'reduce' ? 0 : 1);
+    await page.waitForFunction(() => window.landingChecked);
+    expect(await page.evaluate(() => window.animationCount)).toBe(reducedMotion === 'reduce' ? 0 : 1);
     expect(problems).toEqual([]);
   });
 }
@@ -239,12 +227,12 @@ test('the printed seating plan lists each table with its parties and seats', asy
   await page.getByRole('combobox', { name: 'Table · Familia Radu' }).selectOption({ label: '7' });
   await expect(tableRows(plan).getByRole('listitem')).toHaveText('Familia Radu · 3 seats');
   await page.evaluate(() => {
-    const counts = /** @type {any} */ (window);
+    const counts = window;
     counts.printed = 0;
     window.print = () => (counts.printed += 1);
   });
   await plan.getByRole('button', { name: 'Print seating plan' }).click();
-  expect(await page.evaluate(() => /** @type {any} */ (window).printed)).toBe(1);
+  expect(await page.evaluate(() => window.printed)).toBe(1);
   await page.emulateMedia({ media: 'print' });
   const table = tableRows(plan);
   await expect(table.getByRole('heading')).toHaveText('7');

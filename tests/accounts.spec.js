@@ -1,10 +1,3 @@
-// Fails when a host cannot sign up, confirm the email address and sign in through the account pages, or the header
-// does not follow. Checks: the sign-up page sends an email whose link confirms the address and leaves no token in the
-// address bar; the sign-in page signs in and goes home, where the header shows the account menu with the address in
-// place of Sign in; Sign out ends the session and the header shows Sign in again; a wrong password shows the API
-// message; an unconfirmed host who signs in in Romanian lands on the confirmation page and gets a new link from it.
-// The local server records each email in its capture outbox, which the tests read through /api/outbox.
-// Run: pnpm test:browser tests/accounts.spec.js
 import { PASSWORD, emailLink, expect, freshEmail, test, watch } from './browser-setup.js';
 
 async function submit(page, path, email, password) {
@@ -65,7 +58,6 @@ test('an unconfirmed host who signs in in Romanian gets a new link from the conf
   const second = await emailLink(page, email);
   expect(second).not.toBe(first);
 
-  // The link differs from the open page only after #, so a direct goto would not load the page again.
   await page.goto('about:blank');
   await page.goto(second);
   await expect(page.locator('#accountStatus')).toHaveText('Adresa de email este confirmată.');

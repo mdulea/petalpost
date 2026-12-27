@@ -1,6 +1,3 @@
-// Tracker for manage.html and ro/manage.html. The owner and co-hosts open #<id> with their account session.
-// A co-host invite lets a confirmed account accept access. A management link from before accounts opens #<id> without
-// its secret, which grants nothing. The tracker serializes mutations and stops after the API reports a 410.
 import './icons.js';
 import { createClient } from './api-client.js';
 import { paintCard } from './card.js';
@@ -29,7 +26,6 @@ const statusEl = document.getElementById('manageStatus');
 const settingsNav = document.getElementById('settingsNav');
 let latestLoad = 0;
 
-// A heading and message for a page that cannot show the event, such as after a failed load or a deletion.
 function showOnly(heading, message) {
   document.getElementById('manageHeading').textContent = heading;
   document.title = `${heading} | Petalpost`;
@@ -45,7 +41,6 @@ const coordinator = createTrackerCoordinator({
   },
 });
 
-// A 410 from any tracker request ends the view through the client lifecycle hook.
 const client = createClient(fetch, {
   lang,
   onEnded: () => coordinator.markEnded(),
@@ -127,7 +122,6 @@ async function load() {
   }
 }
 
-// Shows the signed-in account before it consumes a co-host invite.
 async function showCoHostInvite() {
   const words = UI[lang].coHosts;
   showOnly(words.acceptHeading, copy.loading);
@@ -136,7 +130,7 @@ async function showCoHostInvite() {
   if (!account.ok) return setStatus(account.message);
   if (!account.data.verified) return leaveFor(pagePath('verify-email', lang));
   const actions = document.getElementById('coHostAcceptance');
-  const button = /** @type {HTMLButtonElement} */ (document.getElementById('acceptCoHostInvite'));
+  const button = document.getElementById('acceptCoHostInvite');
   setStatus(words.acceptAs(account.data.email));
   actions.hidden = false;
   button.addEventListener('click', async () => {
@@ -155,7 +149,6 @@ async function showCoHostInvite() {
   });
 }
 
-// The desktop Settings navigation jumps to the same cards displayed in a single column on mobile.
 function initSettingsNav() {
   for (const section of document.querySelectorAll('#panel-settings section')) {
     const heading = document.getElementById(section.getAttribute('aria-labelledby'));
@@ -179,7 +172,6 @@ function startTracker() {
   return load();
 }
 
-// Pasting another link after signing in can change only the fragment of this page.
 window.addEventListener('hashchange', () => location.reload());
 
 if (!cred) {

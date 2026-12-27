@@ -1,23 +1,12 @@
-# Local dependencies and caches
 node_modules/
 .npm-cache/
 .pnpm-store/
-
-# Vercel project linking
 .vercel/
-
-# Local environment files
 .env
 .env.*
-
-# Logs and operating system files
 *.log
 .DS_Store
 Thumbs.db
-
-# Local git worktrees
 .worktrees/
-
-# Build output and the local database
 dist/
 .pglite/

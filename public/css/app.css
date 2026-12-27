@@ -1,6 +1,3 @@
-/* The parts of the site the design's own stylesheets leave open: helpers, forms, the tracker, the account pages, the
-   guides, the legal pages and Help. It uses the tokens of css/site.css and loads after the design's stylesheets. */
-
 [hidden] {
   display: none !important;
 }
@@ -61,7 +58,7 @@ h1 + .lead {
 .lang-banner p {
   color: var(--ink);
 }
-/* The editor fills what the banner leaves of the window. */
+
 body:has(> .lang-banner + .studio) {
   display: flex;
   flex-direction: column;
@@ -84,7 +81,7 @@ body:has(> .lang-banner + .studio) {
   font-size: clamp(2.1rem, 3.05vw, 3.4rem);
   margin-bottom: 16px;
 }
-/* Forms */
+
 .field-label {
   font-weight: 500;
   font-size: 0.90625rem;
@@ -124,7 +121,7 @@ body:has(> .lang-banner + .studio) {
   margin-bottom: 14px;
   font-size: 1.75rem;
 }
-/* Envelope liners beyond the design's own */
+
 .envelope .floral {
   background: #f6e5de radial-gradient(circle at 30% 35%, #b9687d 0 3px, #dfa9ae 3.5px 6px, transparent 6.5px) 0 0 / 26px
     26px;
@@ -133,7 +130,6 @@ body:has(> .lang-banner + .studio) {
   background: #f8ece4 radial-gradient(circle, #a67144 0 2px, transparent 2.5px) 0 0 / 15px 15px;
 }
 
-/* The gallery and the occasions */
 .design :is(h2, h3) {
   margin: 18px 0 2px;
   font-size: 1.35rem;
@@ -157,7 +153,7 @@ body:has(> .lang-banner + .studio) {
 .detailPage .btn + .btn {
   margin-top: 12px;
 }
-/* The guest page: what a published invitation adds to the event details */
+
 .guestMessage {
   min-height: 70vh;
   display: flex;
@@ -213,7 +209,7 @@ form.reply fieldset {
   max-width: none;
   margin-top: 28px;
 }
-/* The editor */
+
 .controls .links {
   flex-wrap: wrap;
   justify-content: flex-start;
@@ -238,7 +234,6 @@ form.reply fieldset {
     font-size: 1.15rem;
   }
 }
-/* Publishing, guest replies and the management page */
 
 .box > .hint {
   margin-bottom: 14px;
@@ -248,7 +243,6 @@ form.reply fieldset {
   text-align: left;
 }
 
-/* Sub-events: one fieldset for each in the editor, and the guest view's schedule below the card. */
 .sub-events {
   list-style: none;
   display: grid;
@@ -264,8 +258,7 @@ form.reply fieldset {
   padding: 0 6px;
   font-weight: 700;
 }
-/* The answers of a reply to each sub-event: one fieldset for each in a reply form, and lines in the tracker. The
-   personal reply form clears its own fieldset's border, so the id selector restores it for the answers. */
+
 .sub-event-answers {
   display: grid;
   gap: 12px;
@@ -289,12 +282,12 @@ form.reply fieldset {
   margin: 0;
   padding-left: 18px;
 }
-/* The answers of a reply to the host's custom questions: a text input for each question. */
+
 .question-answers {
   display: grid;
   gap: 12px;
 }
-/* The meal counts of a reply: a number input for each menu option, after the option's name. */
+
 .meals-assigned {
   margin: 8px 0 0;
   color: var(--muted);
@@ -337,11 +330,11 @@ form.reply fieldset {
 .published {
   margin-top: 16px;
 }
-/* The heading of a confirmation panel names the action that just succeeded. */
+
 .outcome {
   margin-bottom: 12px;
 }
-/* The instruction to keep a private link stands out. Losing the link loses access. */
+
 .warning {
   margin-bottom: 14px;
   padding: 12px 14px;
@@ -484,9 +477,6 @@ form.reply fieldset {
   min-width: 0;
 }
 
-/* The Overview tab, from desktop screen 13: the subtitle beside the actions, four stat cards in the reply colors with
-   serif numbers that keep their width while they roll, then the RSVP breakdown beside the recent replies. Below 720px
-   the cards pair up and the panels stack, as on mobile screen 13. */
 .overview-body {
   display: grid;
   gap: 20px;
@@ -517,7 +507,7 @@ form.reply fieldset {
   justify-content: center;
   gap: 18px 40px;
 }
-/* The breakdown donut starts at the top and runs clockwise. */
+
 .overview-ring {
   position: relative;
   width: min(220px, 100%);
@@ -593,7 +583,7 @@ form.reply fieldset {
   padding: 0;
   list-style: none;
 }
-/* A dot in the reply color marks each recent reply, with the time on the right. */
+
 .recent-reply {
   position: relative;
   display: grid;
@@ -687,13 +677,13 @@ li.reply .over-seats {
   font-weight: 700;
   color: var(--wine);
 }
-/* The host's update keeps its line breaks, and a long word wraps inside the panel. */
+
 .party-update p {
   margin: 4px 0 0;
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-/* A guest's note keeps its line breaks, and a long word wraps inside the list. */
+
 li.reply p {
   margin: 4px 0;
   white-space: pre-line;
@@ -707,8 +697,7 @@ li.reply p {
   flex-wrap: wrap;
   gap: 16px;
 }
-/* The Seating tab shows each table as a card in a grid. Desktop hosts drag a party by its name onto a table card, and
-   the card shows a rose border while a dragged party is over it. */
+
 .drag-handle {
   cursor: grab;
 }
@@ -731,7 +720,7 @@ li.reply p {
   font-family: var(--serif);
   font-size: 22px;
 }
-/* The audiences of the update are radio chips, and the picked chip is sage. */
+
 .audiences {
   min-width: 0;
   margin: 0 0 12px;
@@ -773,7 +762,7 @@ li.reply p {
 #h-seating-parties {
   margin-top: 24px;
 }
-/* The party beside its table picker, on one row at every width. */
+
 #seatingParties .reply {
   grid-template-columns: minmax(0, 1fr) clamp(156px, 34%, 240px);
   align-items: center;
@@ -791,8 +780,7 @@ li.reply p {
   margin: 0 0 4px;
   padding-left: 18px;
 }
-/* The Guests tab of a guest list, from screens 14 and 15: the heading beside the totals, the Add guests card with its
-   two tabs, the status chips with their counts, and a row per party that opens with its summary line. */
+
 .guests-head {
   display: flex;
   flex-wrap: wrap;
@@ -1076,8 +1064,6 @@ li.reply p {
   accent-color: var(--wine);
 }
 
-/* Confirmation pass: a ticket of the reply summary, as on screen 24, without the QR stub. The downloaded image is the
-   .pass card. */
 .pass-panel {
   display: grid;
   gap: 10px;
@@ -1131,7 +1117,6 @@ li.reply p {
 .pass-details dd {
   margin: 0;
 }
-/* Account pages: sign-up, sign-in and email verification, each one card in the middle of the page. */
 
 .account-page {
   display: grid;
@@ -1169,9 +1154,6 @@ li.reply p {
   margin: 0;
   color: var(--muted);
 }
-
-/* Account settings: a section list beside the heading and the setting cards, and below 900px the list above them as
-   a row of links. */
 
 .settings-page {
   display: grid;
@@ -1275,8 +1257,6 @@ li.reply p {
   }
 }
 
-/* My invitations: the account's drafts and published invitations as feed cards, split into drafts, upcoming and past */
-
 .my-invitations {
   padding: clamp(24px, 5vw, 56px) var(--gutter) clamp(48px, 8vw, 96px);
   max-width: 1440px;
@@ -1285,7 +1265,6 @@ li.reply p {
 .my-invitations .status:empty {
   display: none;
 }
-/* Text pages: privacy, about, guides and the advice on each occasion page */
 
 .prose {
   max-width: 68ch;
@@ -1339,8 +1318,7 @@ li.reply p {
   vertical-align: top;
   border-bottom: 1.5px solid var(--line);
 }
-/* Guides: a breadcrumb, the numbered outline, the guide text and the card that copies the sample wording to the
-   editor. Up to 900px the outline and the card stack around the text. */
+
 .guide {
   display: grid;
   grid-template-columns: 220px minmax(0, 68ch) 300px;
@@ -1547,9 +1525,6 @@ li.reply p {
   }
 }
 
-/* Help: a centered heading and search, the question groups beside the contact card, and accordions whose answers
-   animate grid-template-rows from 0fr to 1fr over 300ms. A closed answer is hidden from the keyboard and screen
-   readers once its row has collapsed. */
 .help {
   max-width: 1280px;
   margin: 0 auto;
@@ -1693,7 +1668,6 @@ li.reply p {
   }
 }
 
-/* About: the heading beside a stationery illustration, three values and the text. */
 .about {
   max-width: 1280px;
   margin: 0 auto;
@@ -1757,8 +1731,6 @@ li.reply p {
   }
 }
 
-/* The ended page for every link of an ended invitation: an envelope whose flap lifts a little once, the message and
-   Make your own. */
 .ended {
   display: grid;
   justify-items: center;
@@ -1813,7 +1785,6 @@ li.reply p {
   }
 }
 
-/* With the Seating tab open, printing shows only the event heading and each table with its parties and seats. */
 @media print {
   body:has(#panel-seating:not([hidden])) header.site,
   body:has(#panel-seating:not([hidden])) #manageStatus,
@@ -1836,7 +1807,6 @@ li.reply p {
   }
 }
 
-/* The tracker: the design's flat sections, with the host's own parts between them */
 .tracker .box:not(:where(.dashboard-grid > .box)) {
   margin-top: 40px;
 }
@@ -1852,7 +1822,7 @@ li.reply p {
 .tracker .textLink.danger {
   color: #a11632;
 }
-/* Every tab stays in sight on a phone, so no section hides past the edge. */
+
 .tracker #trackerTabs {
   flex-wrap: wrap;
   gap: 8px;
@@ -1890,7 +1860,7 @@ li.reply p {
 #seatingTables .disclosure form {
   padding-bottom: 10px;
 }
-/* The closed row's button and the disclosure of the other actions share one line, and an open one takes its own. */
+
 .party-main {
   display: flex;
   flex-wrap: wrap;
@@ -1940,12 +1910,10 @@ ul.stats {
   list-style: none;
 }
 
-/* The page for an unknown address. */
 .notFound {
   min-height: 55vh;
 }
 
-/* The example at the top of an occasion page: the suite beside the event details. */
 .example {
   display: grid;
   grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
@@ -1975,7 +1943,6 @@ ul.stats {
   }
 }
 
-/* Links inside running text, which color alone would not tell from the text around them. */
 .prose p a,
 .prose li a,
 .notFound p a,
@@ -1986,8 +1953,6 @@ ul.stats {
   text-underline-offset: 3px;
 }
 
-/* viewport-fit=cover lets the background reach under the notch in landscape. The content, the notice at the bottom and
-   the button that skips the opening stay clear of it. */
 body {
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
@@ -2000,9 +1965,6 @@ body {
   margin-right: env(safe-area-inset-right);
 }
 
-/* iOS gives native date and time controls a minimum width wider than half a row of the editor on a phone. Without the
-   native appearance they take the width of their column. The selector matches only iOS WebKit, so desktop browsers
-   keep their picker icons. */
 @supports (-webkit-touch-callout: none) {
   input[type='date'],
   input[type='time'] {
@@ -2011,9 +1973,6 @@ body {
   }
 }
 
-/* Press areas. The text links and small buttons are lower than a finger, so their press area reaches past what shows:
-   at least 24px high everywhere, and 44px on a touch screen, or up to the next one where swatches
-   sit side by side and the footer's links one under another. */
 .site .brand,
 .mainnav > a,
 .mine,
@@ -2100,12 +2059,10 @@ th a,
   }
 }
 
-/* The links to the other occasions wrap where one row does not hold them. */
 .extras {
   flex-wrap: wrap;
 }
 
-/* Small phones */
 @media (max-width: 720px) {
   .ocDirectory {
     grid-template-columns: repeat(2, minmax(0, 1fr));

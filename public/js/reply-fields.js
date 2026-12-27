@@ -1,14 +1,7 @@
-// Unified client reply fields module shared by the open-mode reply form, the personal-link reply form, and the
-// tracker host reply form. Owns single-vs-sub-event switching, menu-option disable synchronization, custom question
-// answers, uniform numeric parsing, tab-to-space sanitization, answer and note character counting, validation via
-// makeReply, and focus targets. Sub-event names, menu option names, question texts and guest values always enter the
-// DOM as textContent or input values.
 import { UI } from './i18n.js';
 import { charsLeft } from './invite.js';
 import { answerTo, makeReply, REPLY_FIELDS, REPLY_LIMITS } from './rsvp.js';
 
-// Attaches a live character counter after input, announcing once when typing reaches the limit.
-// With codePoints, counts Unicode code points as makeReply does; otherwise sets maxLength and counts UTF-16 units.
 export function attachCounter(input, limit, { lang, codePoints = false, liveRegion = null }) {
   const copy = UI[lang].editor;
   if (!codePoints) input.maxLength = limit;
@@ -39,7 +32,6 @@ export function attachCounter(input, limit, { lang, codePoints = false, liveRegi
   return { refresh };
 }
 
-// Puts the numbers from min to max into a select as its options.
 function fillNumbers(select, min, max) {
   select.replaceChildren(
     ...Array.from({ length: max - min + 1 }, (_, i) => new Option(String(min + i), String(min + i))),
@@ -52,13 +44,6 @@ function numberSelect(id, min, max) {
   return fillNumbers(select, min, max);
 }
 
-/**
- * One fieldset for the menu options of labels. One person picks a single option, and more people get a number select
- * for each option with a line that says how many of them have a menu. The caller sets the number of people with
- * setTotal. Also used by the tracker's seat editor.
- * @param {{id: string, name: string}[]} labels
- * @param {{prefix: string, limit: number, lang: string}} options
- */
 export function createMealFields(labels, { prefix, limit, lang }) {
   const copy = UI[lang].menu;
   const element = document.createElement('fieldset');
@@ -105,7 +90,7 @@ export function createMealFields(labels, { prefix, limit, lang }) {
   }
   function refresh() {
     const chosen = Object.values(read()).reduce((sum, count) => sum + count, 0);
-    // The line is a live region, so it changes only with the numbers.
+
     const text = copy.assigned(chosen, total);
     if (assigned.textContent !== text) assigned.textContent = text;
     assigned.classList.toggle('done', chosen === total);
@@ -147,11 +132,6 @@ export function createMealFields(labels, { prefix, limit, lang }) {
   };
 }
 
-/**
- * One optional text input for each custom question of labels, labeled with the question, before the note.
- * @param {{id: string, name: string}[]} labels
- * @param {{prefix: string, lang: string, liveRegion: HTMLElement | null}} options
- */
 function createQuestionFields(labels, { prefix, lang, liveRegion }) {
   const copy = UI[lang].questions;
   const element = document.createElement('div');
@@ -190,11 +170,6 @@ function createQuestionFields(labels, { prefix, lang, liveRegion }) {
   };
 }
 
-/**
- * One fieldset per sub-event with yes/no choices and a people count that shows only while yes is checked.
- * @param {{id: string, name: string}[]} labels
- * @param {{prefix: string, limit: number, lang: string}} options
- */
 function createSubEventFields(labels, { prefix, limit, lang }) {
   const copy = UI[lang].subEventReplies;
   const element = document.createElement('div');
@@ -232,7 +207,7 @@ function createSubEventFields(labels, { prefix, limit, lang }) {
     for (const { yes, size } of rows) {
       size.disabled = !yes.checked;
       size.hidden = !yes.checked;
-      /** @type {HTMLElement} */ (size.previousElementSibling).hidden = !yes.checked;
+      size.previousElementSibling.hidden = !yes.checked;
     }
   };
   element.addEventListener('change', sync);
@@ -263,22 +238,9 @@ function createSubEventFields(labels, { prefix, limit, lang }) {
   };
 }
 
-// Builds standard attending/seats/note controls when the form does not supply existing static HTML inputs.
-/**
- * @param {{
- *   prefix: string,
- *   ids?: { attending?: string, yes?: string, no?: string, seats?: string, note?: string },
- *   limit: number,
- *   copy: { attending: string, yes: string, no: string, seats: string, note: string, noteHint?: string },
- *   hasSubEvents: boolean,
- *   answersElement?: HTMLElement,
- *   mealsElement?: HTMLElement,
- *   questionsElement?: HTMLElement,
- * }} options
- */
 function buildGeneratedControls({
   prefix,
-  ids = {},
+  ids = undefined,
   limit,
   copy,
   hasSubEvents,
@@ -298,7 +260,7 @@ function buildGeneratedControls({
     attendingField = document.createElement('div');
     attendingField.className = 'field';
     attendingField.setAttribute('role', 'radiogroup');
-    const attendingId = ids.attending ?? `${prefix}Attending`;
+    const attendingId = ids?.attending ?? `${prefix}Attending`;
     attendingField.setAttribute('aria-labelledby', attendingId);
     const label = document.createElement('span');
     label.className = 'visually-hidden';
@@ -318,13 +280,13 @@ function buildGeneratedControls({
       choices.append(choiceLabel);
       return input;
     };
-    yes = makeChoice('yes', copy.yes, ids.yes, false);
-    no = makeChoice('no', copy.no, ids.no, false);
+    yes = makeChoice('yes', copy.yes, ids?.yes, false);
+    no = makeChoice('no', copy.no, ids?.no, false);
     attendingField.append(label, choices);
 
     const seatsField = document.createElement('div');
     seatsField.className = 'field';
-    const seatsId = ids.seats ?? `${prefix}Seats`;
+    const seatsId = ids?.seats ?? `${prefix}Seats`;
     const seatsLabel = document.createElement('label');
     seatsLabel.htmlFor = seatsId;
     seatsLabel.textContent = copy.seats;
@@ -339,7 +301,7 @@ function buildGeneratedControls({
 
   const noteField = document.createElement('div');
   noteField.className = 'field';
-  const noteId = ids.note ?? `${prefix}Note`;
+  const noteId = ids?.note ?? `${prefix}Note`;
   const noteLabel = document.createElement('label');
   noteLabel.htmlFor = noteId;
   noteLabel.textContent = copy.note;
@@ -361,31 +323,6 @@ function buildGeneratedControls({
   return { fragment, attendingField, yes, no, partySizeInput, noteInput };
 }
 
-/**
- * Deep reply fields controller shared across open-mode, personal-link, and tracker host reply forms.
- * Accepts either existing static form controls (`existing`) or constructs its fields (`copy`, `ids`).
- * @param {{
- *   lang: string,
- *   limit: number,
- *   subEvents?: {id: string, name: string}[],
- *   menu?: {id: string, name: string}[],
- *   questions?: {id: string, name: string}[],
- *   prefix: string,
- *   answerPrefix?: string,
- *   mealPrefix?: string,
- *   ids?: { attending?: string, yes?: string, no?: string, seats?: string, note?: string },
- *   copy?: { attending: string, yes: string, no: string, seats: string, note: string, noteHint?: string },
- *   existing?: {
- *     form: HTMLFormElement,
- *     nameInput?: HTMLInputElement,
- *     attendingField: HTMLElement,
- *     partySizeInput: HTMLSelectElement,
- *     noteInput: HTMLTextAreaElement,
- *   },
- *   inlineErrors?: boolean,
- *   liveRegion?: HTMLElement | null,
- * }} options
- */
 export function createReplyFields({
   lang,
   limit,
@@ -395,7 +332,7 @@ export function createReplyFields({
   prefix,
   answerPrefix = `${prefix}Answer`,
   mealPrefix = `${prefix}Meals`,
-  ids = {},
+  ids = undefined,
   copy = null,
   existing = null,
   inlineErrors = false,
@@ -431,7 +368,7 @@ export function createReplyFields({
     if (answers) {
       answersField.prepend(answers.element);
       attendingField.hidden = true;
-      /** @type {HTMLElement} */ (partySizeInput.closest('.field')).hidden = true;
+      partySizeInput.closest('.field').hidden = true;
     }
     mealsField = document.createElement('div');
     mealsField.className = 'field';
@@ -480,11 +417,10 @@ export function createReplyFields({
   function attendingChecked() {
     if (answers) return answers.anyAttending();
     if (yesRadio && noRadio) return yesRadio.checked ? true : noRadio.checked ? false : null;
-    const checked = /** @type {HTMLInputElement | null} */ (form?.querySelector('input[name="attending"]:checked'));
+    const checked = form?.querySelector('input[name="attending"]:checked');
     return checked ? checked.value === 'yes' : null;
   }
 
-  // How many people the menu counts cover: the largest number at one sub-event, as makeReply counts them.
   function people() {
     if (!attendingChecked()) return 0;
     if (answers) return Math.max(...Object.values(answers.read()).map(({ partySize }) => partySize));
@@ -492,11 +428,10 @@ export function createReplyFields({
   }
 
   function sync() {
-    // A guest who declines sees no counts, as in the reply that is saved.
     const attending = Boolean(attendingChecked());
     if (partySizeInput) {
       partySizeInput.disabled = !attending;
-      /** @type {HTMLElement} */ (partySizeInput.closest('.field')).hidden = !attending || Boolean(answers);
+      partySizeInput.closest('.field').hidden = !attending || Boolean(answers);
     }
     answers?.sync();
     if (meals) {
@@ -517,14 +452,8 @@ export function createReplyFields({
     return null;
   }
 
-  // Inline per-field errors (used on open-mode reply form).
-  /**
-   * @type {{name: string, field: Element, focusTarget: () => HTMLElement | null,
-   *   message: HTMLElement, describedBy: string | null}[]}
-   */
   const errorSlots = [];
   if (inlineErrors && existing) {
-    /** @type {Record<string, Element>} */
     const fieldsByName = {
       name: nameInput,
       attending: attendingField,
@@ -569,7 +498,6 @@ export function createReplyFields({
       ?.focus();
   }
 
-  // Reads the raw reply fields with uniform numeric parsing and tab-to-space sanitization.
   function read(nameOverride) {
     const attending = attendingChecked();
     const note = noteInput.value.replaceAll('\t', ' ');
@@ -584,7 +512,6 @@ export function createReplyFields({
     };
   }
 
-  // Validates the current fields through makeReply, returning {reply, invalid, errorMessage, focusTarget}.
   function validate(nameOverride) {
     const raw = read(nameOverride);
     const { reply, invalid } = makeReply(raw, { partySizeLimit: limit, subEventIds, menuIds, questionIds });
@@ -602,15 +529,12 @@ export function createReplyFields({
     if (answers) {
       answers.fill(reply, defaultSize);
     } else {
-      // A new reply starts without an answer, so nobody accepts by accident.
       const attending = reply?.attending ?? null;
       if (yesRadio && noRadio) {
         yesRadio.checked = attending === true;
         noRadio.checked = attending === false;
       } else if (form) {
-        for (const radio of /** @type {NodeListOf<HTMLInputElement>} */ (
-          form.querySelectorAll('input[name="attending"]')
-        )) {
+        for (const radio of form.querySelectorAll('input[name="attending"]')) {
           radio.checked = attending !== null && radio.value === (attending ? 'yes' : 'no');
         }
       }
@@ -619,7 +543,7 @@ export function createReplyFields({
     questionFields?.fill(reply);
     noteInput.value = reply?.note ?? '';
     sync();
-    // The meal fields follow the number of people, which sync gives them.
+
     meals?.fill(reply);
     refreshCounters();
   }

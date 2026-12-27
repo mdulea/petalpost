@@ -1,5 +1,3 @@
-/* The envelope, its opening and the guest page around them. envelope.js writes the envelope markup. */
-
 :root {
   --table: url(../art/table.webp);
   --linen: url(../art/linen.webp);
@@ -364,7 +362,7 @@
     transform: scale(0.72) translateY(28%);
   }
 }
-/* Opening the invitation */
+
 .guestPage {
   min-height: 100dvh;
   display: grid;
@@ -509,8 +507,7 @@
     transform: translateX(120%);
   }
 }
-/* Each moving part uses the same clock. The pocket and insert share their
-   final translation in opposite directions, leaving the print centered. */
+
 .envelope .letter {
   inset: 50% auto auto 50%;
   width: 62%;
@@ -660,8 +657,7 @@
     transform: translate(0, var(--travel)) rotate(0deg) scale(1);
   }
 }
-/* A short pull against the crease, then the weight of the flap takes over.
-   Change stacking only while it is beyond the top edge of the pocket. */
+
 @keyframes hinge {
   0%,
   7% {
@@ -856,7 +852,7 @@
   gap: 30px;
   width: 100%;
 }
-/* Beside a long reply form the card stays in view, where the window holds all of it. */
+
 @media (min-width: 801px) and (min-height: 780px) {
   .guestBody:not(:has(.eventOnly)) .guestArt {
     justify-content: flex-start;
@@ -902,7 +898,7 @@
 .guestButtons button {
   color: var(--print);
 }
-/* The controls take the ink of the invitation, as its button on the envelope does. */
+
 .guestDetails .btn {
   border-color: var(--print);
 }
@@ -1022,7 +1018,7 @@
     display: none;
   }
 }
-/* A keepsake with no reply form has room for a centered event program. */
+
 .guestDetails.eventOnly {
   text-align: center;
   align-self: center;

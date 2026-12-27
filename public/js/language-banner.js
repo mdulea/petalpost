@@ -1,11 +1,7 @@
-// Browser-only module. It puts the Romanian language banner above the site header when romanianBannerHref in i18n.js
-// allows it. The entry modules page.js, landing.js and editor.js import it, and privacy.html and terms.html load it
-// directly. Closing the banner hides it on every page; when the browser blocks storage, it hides it on this page only.
 import { normalizeLang, romanianBannerHref } from './i18n.js';
 
 const CLOSED_KEY = 'petalpost:ro-banner-closed';
 
-// Reading localStorage throws when the browser blocks storage, and so can each read and write.
 function storageOrNull() {
   try {
     return localStorage;
@@ -26,7 +22,7 @@ function rememberClosed(storage) {
   try {
     storage?.setItem(CLOSED_KEY, '1');
   } catch {
-    // The banner then stays closed until the next page load.
+    return;
   }
 }
 
@@ -34,12 +30,10 @@ const storage = storageOrNull();
 const href = romanianBannerHref({
   lang: normalizeLang(document.documentElement.lang),
   languages: navigator.languages?.length ? navigator.languages : [navigator.language],
-  alternate:
-    /** @type {HTMLLinkElement | null} */ (document.querySelector('link[rel="alternate"][hreflang="ro"]'))?.href ??
-    null,
+  alternate: document.querySelector('link[rel="alternate"][hreflang="ro"]')?.href ?? null,
   closed: isClosed(storage),
 });
-// The editor has a top bar of its own inside its main element.
+
 const top = document.querySelector('header.site, main.studio');
 
 if (href && top) {

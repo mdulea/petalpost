@@ -1,6 +1,3 @@
-// The confirmation pass that a guest downloads after replying: a card with the summary of passSummary in
-// reply-format.js and a button that saves the card as a PNG image. The browser draws the image with the
-// html-to-image script of the page, so the pass has no QR code and nothing leaves the device.
 import { UI } from './i18n.js';
 import { slug } from './invite.js';
 import { passSummary } from './reply-format.js';
@@ -13,8 +10,6 @@ function line(className, text) {
   return p;
 }
 
-// The pass panel for one reply form. show(d, reply, name) fills the card with a saved reply and shows the panel, and
-// hide() hides it, such as after the guest withdraws the reply.
 export function createPass(lang) {
   const copy = UI[lang].pass;
   const panel = document.createElement('section');

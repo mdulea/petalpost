@@ -1,18 +1,3 @@
-// The reply routes of server/api.js:
-//
-// GET /api/events/{id}/responses                host; {t, d, version, isOwner, ended, responses,
-//                                               totals, parties?, tables?,
-//                                               updateNotice?}; each party has secret, its personal secret or null
-// PUT /api/events/{id}/responses/{rid}          edit secret; {name, attending, partySize, answers?, meals?, note?,
-//                                               version?, lang?}; a new reply gets 429 over REPLIES_PER_IP_DAY of
-//                                               server/parties.js from one IP address to the invitation
-// GET /api/events/{id}/responses/{rid}          edit secret; {name, attending, partySize, answers?, meals?, note,
-//                                               version}
-// DELETE /api/events/{id}/responses/{rid}       edit secret; {version} withdraws the reply; 204, also when it is gone
-// POST /api/events/{id}/responses/{rid}/attach  host; {partyId} attaches an earlier reply to a
-//                                               party; 204
-//
-// A host is the owner or a co-host, authorized by the shared invitation access check.
 import { ID_PATTERN } from '../../public/js/rsvp.js';
 import {
   attachReplyToParty,

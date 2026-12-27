@@ -1,20 +1,3 @@
-// Fails when the password reset, the account settings or the account retention break. Checks: a reset request emails
-// a plain text link to the page of its language that states its hour, answers the same whether or not the address has
-// an account, and allows 5 per address and 20 per IP address a day; the reset link sets a new password once, expires
-// after 1 hour, is stored only as a hash, keeps the password rules and ends every session; changing the password asks
-// for the current one, keeps the password rules, needs a session, ends every other session, and wrong current
-// passwords wait as failed sign-ins do; sign out everywhere ends every session and removes the cookie; a new email
-// address takes effect only after its emailed link, which expires after 1 hour, and asking for it needs the password
-// and a valid address, while an address that has an account answers the same and gets no link; the export holds the
-// account, its invitations, their parties and their replies, without a secret or a hash; deleting the account asks for
-// the password and removes its sessions, invitations, parties and replies; the retention job deletes an unverified
-// account after 7 days, warns an inactive account in its sign-up language 30 days before it deletes it after 24
-// months, with a link on the site origin that createApi gets, and a sign-in after the warning keeps the account;
-// the 30 days start at mail acceptance, overlapping retention runs send one warning, and failed sends are retried.
-// A new email address or a new password ends the reset links sent before.
-// Each test uses the shared migrated in-memory PGlite database of tests/api-setup.js with fresh addresses and IPs,
-// except the retention checks, which each use a database of their own.
-// Run: pnpm exec node tests/check-account-settings.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { makeInviteData } from '../public/js/invite.js';
@@ -28,14 +11,12 @@ const NEW_PASSWORD = 'quince ribbon 81';
 
 const freshEmail = () => `host-${newId()}@example.test`.toLowerCase();
 
-// An API with a clock that the test moves: tick(ms) moves it forward.
 async function clocked() {
   let time = Date.now();
   const api = await setup(undefined, { now: () => new Date(time) });
   return { ...api, tick: (ms) => (time += ms) };
 }
 
-// The link in the last email to address, or null.
 function lastLink(outbox, address) {
   const message = outbox.messages.findLast((m) => m.to === address);
   return message?.text.match(/https?:\/\/\S+/)?.[0] ?? null;
@@ -75,7 +56,6 @@ test('a reset request answers the same whether or not the address has an account
   assert.deepEqual([invalid.status, invalid.data], [202, {}]);
 });
 
-// Emailing both kinds of address keeps the answer time similar, as a sign-up does.
 test('a reset request for an address without an account emails a sign-up link instead', async () => {
   const api = await setup();
   const email = freshEmail();
@@ -255,7 +235,6 @@ test('the email change link expires after 1 hour', async () => {
   assert.equal((await browser.verifyEmail(tokenOf(lastLink(api.outbox, next)))).status, 400);
 });
 
-// Publishes a guest-list invitation from browser with one party that has replied, and gives their ids.
 async function invitationWithReply(browser, title) {
   const cred = host();
   const d = makeInviteData(getTemplate('birthday'), { title, mode: 'guestList', date: '2099-06-15' });
@@ -315,7 +294,6 @@ test('deleting the account asks for the password, then removes its sessions, inv
   assert.deepEqual(left.rows[0], { parties: 0, replies: 0 });
 });
 
-// An API over a database of its own, so retention deletes no other test's account, with a clock that tick moves.
 async function retentionApi(t) {
   const db = await openDatabase();
   t.after(() => db.close());
@@ -342,7 +320,7 @@ test('the retention job warns an inactive account 30 days before it deletes it a
   const api = await retentionApi(t);
   const { email } = await signedIn(api);
   const start = Date.now();
-  // 24 months after the last sign-in, the calendar way, and the warning 30 days before.
+
   const deletion = new Date(start);
   deletion.setUTCMonth(deletion.getUTCMonth() + 24);
   api.tick(deletion.getTime() - start - 30 * DAY - 1000);
@@ -413,7 +391,6 @@ test('the inactivity warning links the site origin that createApi gets', async (
   assert.match(warning.text, /^https:\/\/www\.example\.test\/sign-in\.html$/m);
 });
 
-// A capture outbox whose sends take a while, so two retention runs overlap, and fail while fail is set.
 function slowOutbox() {
   const outbox = {
     fail: false,

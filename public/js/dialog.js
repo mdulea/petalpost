@@ -1,4 +1,3 @@
-// The page's shared dialog and its short notices. It runs only in the browser.
 import { icon } from './glyphs.js';
 import { UI, normalizeLang } from './i18n.js';
 
@@ -16,7 +15,8 @@ modal.addEventListener('close', () => {
   modal.replaceChildren();
 });
 modal.addEventListener('click', (e) => {
-  const target = /** @type {Element} */ (e.target);
+  const target = e.target;
+  if (!(target instanceof Element)) return;
   if (target.closest('[data-act="close"]')) modal.close();
   if (target !== modal) return;
   const box = modal.getBoundingClientRect();
@@ -24,8 +24,6 @@ modal.addEventListener('click', (e) => {
   if (!inside) modal.close();
 });
 
-// Opens html in the dialog under a close button, in place of what it showed, and resolves its element. css names the
-// dialog's class, and label its accessible name.
 export function openDialog(html, css, label) {
   document.body.append(notice);
   modal.className = css;
@@ -38,9 +36,8 @@ export function openDialog(html, css, label) {
 
 export const closeDialog = () => modal.close();
 
-/** @type {ReturnType<typeof setTimeout>} */
 let timer;
-// Shows text at the bottom of the page for 3 seconds, above an open dialog.
+
 export function notify(text) {
   (modal.open ? modal : document.body).append(notice);
   notice.textContent = text;

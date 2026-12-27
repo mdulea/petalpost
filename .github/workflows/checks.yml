@@ -1,6 +1,4 @@
-# A Vercel Deployment Check on the checks job, once configured, holds a push to main back from production until the job passes.
 name: Checks
-# A pull request branch runs the checks once, from its pull_request events, and a push to main runs them before deployment.
 on:
   push:
     branches: [main]
@@ -8,13 +6,11 @@ on:
 
 permissions:
   contents: read
-
-# Runs the scripts of pnpm check in parallel jobs, and the browser tests in shards; tests/check-ci.js keeps the two in step.
 jobs:
   static:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
@@ -25,21 +21,17 @@ jobs:
   node:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      # The screenshot checks run Chromium.
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:node
 
   browser:
     runs-on: ubuntu-24.04
     strategy:
-      # Every shard finishes, so one run reports every failing test.
       fail-fast: false
-      # Playwright splits a project into shards by test count, not duration. With these counts each job ran in under 2
-      # minutes on a 12-core developer machine.
       matrix:
         include:
           - { project: chromium, shard: 1, shards: 3 }
@@ -50,22 +42,18 @@ jobs:
       PROJECT: ${{ matrix.project }}
       SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: pnpm exec playwright install --with-deps "$PROJECT"
       - run: pnpm test:browser --project "$PROJECT" --shard "$SHARD"
-      # The blob report holds each test's duration; README Development shows how to merge the shards into one report.
       - if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: blob-${{ matrix.project }}-${{ matrix.shard }}
           path: node_modules/.cache/playwright-blob
           retention-days: 14
-
-  # The one job that branch protection and the Vercel Deployment Check require. A job skipped after a failed need
-  # counts as passed there, so this job always runs and fails unless every need succeeded.
   checks:
     needs: [static, node, browser]
     if: ${{ always() }}

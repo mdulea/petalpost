@@ -1,5 +1,3 @@
-// Covers screenshots of static pages, published samples and invalid targets in Chromium.
-// Run: pnpm exec node tests/check-shot.js
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -12,10 +10,8 @@ const SCRIPT = fileURLToPath(new URL('../scripts/shot.js', import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), 'petalpost-shot-'));
 after(() => rmSync(dir, { recursive: true, force: true }));
 
-// A command that keeps the server or the browser open never exits, and the timeout fails the case.
 const shot = (...args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 60000 });
 
-// The width and height in a PNG's header, or null when the file is not a PNG.
 const pngSize = (file) => {
   const bytes = readFileSync(file);
   if (!bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return null;

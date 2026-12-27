@@ -1,25 +1,20 @@
-// The tracker section of a guest-list invitation's latest update. Uses validateUpdateNotice from invite.js, runs writes
-// through page.runAction, and renders the WhatsApp queue synchronously from party.links for the audience the host
-// picks.
 import { AUDIENCES, audienceParties } from '../audiences.js';
 import { UI } from '../i18n.js';
 import { UPDATE_NOTICE_LIMIT, updateMessage, validateUpdateNotice, whatsappUrl } from '../invite.js';
 
-// The update of the last load. A reload keeps text the host has typed since then.
 let saved = '';
-// The parties, update and language of the last load, so that picking an audience re-renders the queue without a load.
+
 let lastLoad = null;
 
-const text = () => /** @type {HTMLTextAreaElement} */ (document.getElementById('updateText'));
-const pickedAudience = () =>
-  /** @type {HTMLInputElement} */ (document.querySelector('#audiences input[name="audience"]:checked')).value;
+const text = () => document.getElementById('updateText');
+const pickedAudience = () => document.querySelector('#audiences input[name="audience"]:checked').value;
 const setStatus = (message) => {
   document.getElementById('updateStatus').textContent = message;
 };
 
 function init({ client, cred, lang, runAction }) {
   const words = UI[lang].partyUpdate;
-  const form = /** @type {HTMLFormElement} */ (document.getElementById('updateForm'));
+  const form = document.getElementById('updateForm');
   const save = (updateNotice, done) =>
     runAction({
       controls: form.elements,
@@ -63,7 +58,6 @@ function queueItem(party, updateNotice, words) {
   return row;
 }
 
-// Lists the parties of the picked audience with a WhatsApp link each, or nothing without a saved update.
 function renderQueue() {
   const { parties, updateNotice, lang } = lastLoad;
   const words = UI[lang].guestList;

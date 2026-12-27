@@ -1,5 +1,3 @@
-// The designs of every gallery: it paints their cards, opens a design's dialog, plays its opening and keeps the
-// favorites. Without it each design links to its page, template.html. It runs only in the browser.
 import { paintSamples } from './card.js';
 import { notify, openDialog } from './dialog.js';
 import { renderSuite, tableStyle } from './envelope.js';
@@ -15,7 +13,6 @@ const lang = normalizeLang(document.documentElement.lang);
 const copy = UI[lang].gallery;
 export const favorites = createFavorites(storage());
 
-// The parts of a design's dialog, which template.html shows as a page.
 export function detailMarkup(template) {
   const { id } = template;
   const sample = makeInviteData(template, undefined, lang);
@@ -29,9 +26,9 @@ export function detailMarkup(template) {
     </div>`;
 }
 
-/** @param {ParentNode} [root] */
-export function showFavorites(root = document) {
-  for (const button of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-act="favorite"]'))) {
+export function showFavorites(root) {
+  root ??= document;
+  for (const button of root.querySelectorAll('[data-act="favorite"]')) {
     const on = favorites.has(button.dataset.value);
     button.classList.toggle('on', on);
     button.setAttribute('aria-pressed', String(on));
@@ -39,10 +36,9 @@ export function showFavorites(root = document) {
 }
 
 document.addEventListener('click', (e) => {
-  const button = /** @type {HTMLElement} */ (
-    /** @type {Element} */ (e.target).closest('[data-act="detail"], [data-act="sample"], [data-act="favorite"]')
-  );
-  // A click that asks for a new tab follows the design's link.
+  if (!(e.target instanceof Element)) return;
+  const button = e.target.closest('[data-act="detail"], [data-act="sample"], [data-act="favorite"]');
+
   if (!button || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
   const template = getTemplate(button.dataset.value, lang);

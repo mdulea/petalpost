@@ -1,11 +1,3 @@
-// DOM-free tracker action coordinator: serializes tracker mutations under one re-entrancy lock, disables and
-// restores controls without undoing already-disabled controls, manages status messages and reload policies, and stops
-// all further reloads and writes once a 410 ended response arrives. Listed in tests/check-dom-free.js.
-
-/**
- * Creates the tracker's serialized action runner.
- * @param {{ load: () => Promise<void>, onEnded?: () => void }} options
- */
 export function createTrackerCoordinator({ load, onEnded = undefined }) {
   let busy = false;
   let ended = false;
@@ -16,19 +8,6 @@ export function createTrackerCoordinator({ load, onEnded = undefined }) {
     onEnded?.();
   }
 
-  /**
-   * Runs one serialized tracker action. Concurrent calls while another action is running or after the invitation ended
-   * return `{ ok: false, skipped: true }`.
-   * @param {{
-   *   controls?: Iterable<{ disabled?: boolean }>,
-   *   setStatus?: (text: string) => void,
-   *   action: () => Promise<any>,
-   *   reload?: 'always' | 'ok' | 'change' | 'none',
-   *   onResult?: (result: any) => void,
-   *   afterReload?: (result: any) => void,
-   *   afterUnlock?: (result: any) => void,
-   * }} spec
-   */
   async function run({
     controls = [],
     setStatus = undefined,

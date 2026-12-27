@@ -1,5 +1,3 @@
-// Covers the public pages, editor, guest preview, localization and browser downloads.
-// Run: pnpm test:browser
 import { readFile } from 'node:fs/promises';
 import { ROUTE_PAIRS, UI, canonicalPath } from '../public/js/i18n.js';
 import { makeInviteData, shareLink } from '../public/js/invite.js';
@@ -18,7 +16,6 @@ import {
   watch,
 } from './browser-setup.js';
 
-// The occasion pages, guides and About page.
 for (const path of [
   'birthday-invitations.html',
   'invitation-wording.html',
@@ -39,7 +36,6 @@ for (const path of [
   });
 }
 
-// Every page with a JSON-LD block: the home pages, every occasion page and the guides.
 test('every page with structured data loads it without a Content-Security-Policy violation', async ({ page }) => {
   const problems = watch(page);
   const files = [
@@ -67,7 +63,6 @@ test('an edit shows in the preview and survives a reload', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
-// The link of an invite that holds its content after #d=, as hosts shared it before publishing existed.
 const contentLink = (baseURL, fields, { lang = 'en', template = 'birthday' } = {}) =>
   shareLink(`${new URL(baseURL).origin}${lang === 'ro' ? '/ro' : ''}/editor.html`, {
     t: template,
@@ -90,8 +85,6 @@ test('a content link opens the invitation and its calendar file without a reply 
   expect(problems).toEqual([]);
 });
 
-// The content link of an invite on 12 December 2026 at 14:00 in Bucharest, 12:00 UTC, opened by a guest in Bucharest
-// whose clock reads now. The guest's timers run only when the test moves the clock.
 async function countdownGuest(browser, baseURL, lang, now, date = '2026-12-12') {
   const { page: guest } = await newBrowser(browser, { timezoneId: 'Europe/Bucharest', reducedMotion: 'reduce' });
   await guest.clock.install({ time: new Date(now) });
@@ -167,7 +160,6 @@ test('the guest page opens calendars and directions in new tabs and embeds no ma
   expect(problems).toEqual([]);
 });
 
-// The reply form of a new open invitation, in a guest's browser.
 async function replyForm(browser, lang) {
   const host = await newHost(browser);
   const template = lang === 'ro' ? 'botez-porumbel' : 'birthday';
@@ -177,12 +169,8 @@ async function replyForm(browser, lang) {
   return guest;
 }
 
-// The counter of a full field.
 const FULL = { en: UI.en.editor.charsLeft(0), ro: UI.ro.editor.charsLeft(0) };
 
-// The reply form's invalid fields: each name in invalid has aria-invalid and its error as its description after any
-// counter, and every other field has neither, only its counter. counts holds the counter text of each field name that
-// shows one.
 async function expectFieldErrors(page, invalid, counts = {}) {
   const fields = { '#guestName': 'name', '[role="radiogroup"]': 'attending', '#guestNote': 'note' };
   for (const [selector, field] of Object.entries(fields)) {
@@ -198,10 +186,9 @@ async function expectFieldErrors(page, invalid, counts = {}) {
   }
 }
 
-// Unchecks both answers, the state of a new form.
 const clearAnswer = (page) =>
   page.locator('#rsvpForm input[name="attending"]').evaluateAll((radios) => {
-    for (const radio of /** @type {HTMLInputElement[]} */ (radios)) radio.checked = false;
+    for (const radio of radios) radio.checked = false;
   });
 
 for (const [lang, name, attending, note, left] of [
@@ -228,7 +215,7 @@ for (const [lang, name, attending, note, left] of [
       const tooLong = 'x'.repeat(301);
       await clearAnswer(page);
       await page.fill('#guestNote', tooLong);
-      // The seats leave the form with the answer, which moves the button.
+
       await page.locator('#guestNote').blur();
       await expect(page.locator('#partySize')).toBeHidden();
       await page.click('#sendReply');
@@ -246,7 +233,6 @@ for (const [lang, name, attending, note, left] of [
       await expectFieldErrors(page, { note }, { note: left });
       await expect(page.locator('#guestNote')).toBeFocused();
 
-      // A tab pasted from a spreadsheet becomes a space instead of an error that names the length.
       await page.fill('#guestNote', 'Vegan\tno nuts');
       await page.click('#sendReply');
       await expect(page.locator('#replySaved')).toBeVisible();
@@ -261,7 +247,7 @@ test('a reply that was not sent survives a reload, and a sent one leaves no draf
   const { page, problems } = await replyForm(browser, 'en');
   const drafts = () =>
     page.evaluate(() => Object.keys(sessionStorage).filter((key) => key.startsWith('petalpost-reply')));
-  // A new form holds no answer, so nobody accepts by accident.
+
   await expect(page.locator('#rsvpForm').getByRole('radio', { checked: true })).toHaveCount(0);
   await page.fill('#guestName', 'Alex');
   await page.check('#rsvpForm input[name="attending"][value="yes"]');
@@ -279,8 +265,6 @@ test('a reply that was not sent survives a reload, and a sent one leaves no draf
   expect(problems).toEqual([]);
 });
 
-// The counter of a limited field: hidden with an empty live region up to 80% of the limit, then the text left as the
-// field's description, and in the live region only at the limit.
 async function expectCounter(page, field, length, text, { announced = false } = {}) {
   await page.fill(field, 'x'.repeat(length));
   const counter = page.locator(`${field} + .counter`);
@@ -315,10 +299,10 @@ test('the guest name and note count the characters left in English and Romanian'
   await expectCounter(page, '#guestNote', 240, '');
   await expectCounter(page, '#guestNote', 241, '59 left');
   await expectCounter(page, '#guestNote', 300, FULL.en, { announced: true });
-  // The note counts code points, as the server does, so 250 emoji leave 50 although they take 500 UTF-16 units.
+
   await page.fill('#guestNote', '🎂'.repeat(250));
   await expect(page.locator('#guestNote + .counter')).toHaveText('50 left');
-  // Text past the limit stays in the field, the counter stops at 0, and only the arrival at the limit announces.
+
   await expectCounter(page, '#guestNote', 300, FULL.en, { announced: true });
   await page.locator('#guestNote').pressSequentially('xy');
   await expect(page.locator('#guestNote')).toHaveValue('x'.repeat(300) + 'xy');
@@ -384,7 +368,6 @@ test('the Romanian editor uses Romanian samples, 24-hour times and isolated draf
   expect(problems).toEqual([]);
 });
 
-// Paired English pages and the Romanian page each banner link opens.
 const PAIRED = [
   ['/', '/ro/'],
   ['/editor.html?t=wedding', '/ro/editor.html'],
@@ -394,7 +377,6 @@ const PAIRED = [
 ];
 const BANNER_TEXT = 'Această pagină este disponibilă și în română.';
 
-// The canonical and alternate links of the page head, which the banner must leave as the server sent them.
 const headLinks = (page) =>
   page.$$eval('link[rel="canonical"], link[rel="alternate"]', (links) => links.map((l) => l.outerHTML));
 

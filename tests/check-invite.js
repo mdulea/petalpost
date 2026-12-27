@@ -1,5 +1,3 @@
-// Covers invitation records, links, metadata, sharing, rendering and template catalogs.
-// Run: pnpm exec node tests/check-invite.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as templates from '../public/js/templates.js';
@@ -26,13 +24,11 @@ test('the party update message greets each party in its language and includes th
   );
 });
 
-// Compares JSON at call time, because later steps change the records under test.
 const check = (name, actual, expected) => {
   const [a, e] = [JSON.stringify(actual), JSON.stringify(expected)];
   test(name, () => assert.equal(a, e));
 };
 
-// Share links and the load order: a link wins, then the stored draft, then ?t= switches the template.
 const BASE = 'https://petalpost.example/editor.html';
 const hashOf = (link) => link.slice(link.indexOf('#'));
 const searchOf = (link) => link.slice(link.indexOf('?')).split('#')[0];
@@ -132,8 +128,7 @@ check('a stored draft reopens as the same record', ctx.openInvite({ draft: ctx.d
   event: null,
   publishedEvent: null,
 });
-// A messaging app can cut a long share link; the guest must not see the sample or this browser's own draft as the
-// invite.
+
 const cut = hashOf(zoeLink).slice(0, 40);
 for (const hash of [cut, '#d=%%%', '']) {
   check(
@@ -152,7 +147,6 @@ check('an unreadable draft opens a new invite for ?t=', ctx.openInvite({ hash: '
   publishedEvent: null,
 });
 
-// Invite records.
 const birthday = ctx.getTemplate('birthday');
 check(
   'a draft with an impossible month retains the template date',
@@ -206,7 +200,6 @@ check(
   ['guestList', 'open', 'open', 'open', 'open'],
 );
 
-// Published records: readPublished takes exactly the text fields, the accent and an optional mode.
 const { mode: _mode, ...publishedFields } = ctx.makeInviteData(birthday);
 const published = (d) => ctx.readPublished({ t: 'birthday', d })?.d.mode ?? null;
 check(
@@ -353,8 +346,6 @@ check(
   ctx.EDITABLE.filter((name) => !['collect', 'deadline'].includes(name)).sort(),
 );
 
-// Date and time keep the editor input formats, YYYY-MM-DD and HH:MM. Anything else is the template sample; a cleared
-// input stays empty.
 const linked = (d) =>
   ctx.openInvite({ hash: hashOf(ctx.shareLink(BASE, { t: 'birthday', d: { ...birthday.defaults, ...d } })) }).d;
 check(
@@ -381,7 +372,6 @@ check(
   ['', ''],
 );
 
-// Template switching keeps edits and replaces untouched sample text.
 const state = { t: 'birthday', d: ctx.makeInviteData(birthday, { title: 'Zoe turns 30' }) };
 ctx.switchTemplate(state, 'graduation');
 check('switching templates keeps an edited title', state.d.title, 'Zoe turns 30');
@@ -402,7 +392,6 @@ check(
   '',
 );
 
-// Editor input goes through the record rules; a cleared field stays cleared.
 const typed = { t: 'birthday', d: ctx.makeInviteData(birthday) };
 check(
   'typing into a field updates it',
@@ -491,8 +480,6 @@ test('replies are collected unless the host turns them off, and publishing keeps
   assert.equal(ctx.makeInviteData(birthday, { deadline: '2027-02-31' }).deadline, undefined);
 });
 
-// Storage: the owner's draft survives a reload; the guest view never writes.
-// memory() has the localStorage shape and refuses values longer than limit, as a full localStorage does.
 const memory = (limit = Infinity) => {
   const items = new Map();
   return {
@@ -516,7 +503,6 @@ const ownerStore = memory();
 ctx.saveDraft(owner, ownerStore);
 check('the owner draft survives a reload', ctx.openInvite(ctx.storedInvite(ownerStore)), owner);
 
-// Copy wording to editor: a guide's wording replaces the draft's text and keeps everything else.
 const WORDING = {
   eyebrow: 'Please join us for',
   title: 'Lena and Omar',
@@ -525,8 +511,7 @@ const WORDING = {
   rsvp: 'Reply',
 };
 const DRAFT_ID = 'BBBBBBBBBBBBBBBBBBBBBB';
-// The editor address opens the copied draft by its id, so a signed-in editor, which moves the browser's draft to the
-// account under that id, opens it too.
+
 test("copied wording replaces the stored draft's text and keeps its id, template, details and colors", () => {
   const store = memory();
   const draft = { ...ctx.openInvite({ search: '?t=wedding' }), draftId: DRAFT_ID };
@@ -560,8 +545,6 @@ test('copied wording that storage refuses opens the editor with the draft after 
   assert.equal(opened.d.title, WORDING.title);
 });
 
-// Published events: an invitation link opens the event as a guest; the owner's browser keeps the event identity
-// {id, secret, version} under its own key, and the guest view never reads or writes it.
 const EVENT_ID = 'AAAAAAAAAAAAAAAAAAAAAA';
 const identity = { id: EVENT_ID, secret: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJ-_01234', version: 3 };
 const stored = JSON.stringify(identity);
@@ -581,7 +564,7 @@ check(
     publishedEvent: null,
   },
 );
-// Sample guest mode: ?view=1&sample=1 renders the requested or default template without owner state or server events.
+
 check(
   'sample guest mode loads the default template and ignores stored owner state and event id',
   ctx.openInvite({
@@ -667,7 +650,7 @@ for (const id of ['', 'short', `${EVENT_ID}A`, `${EVENT_ID.slice(1)}+`]) {
     [true, null],
   );
 }
-// The message a WhatsApp link prefills, decoded.
+
 const whatsappText = (link) => {
   const url = new URL(link);
   return [url.origin + url.pathname, url.searchParams.get('text')];
@@ -843,7 +826,6 @@ const guestEventStore = memory();
 ctx.savePublishedEvent({ ...publisher, guest: true }, guestEventStore);
 check('the guest view never writes an event identity', guestEventStore.items.size, 0);
 
-// Guest directions link: Google Maps directions to the address, or null without an address.
 check(
   'an address becomes encoded map directions',
   ctx.mapLink({ address: '1 Main St, Café & Co' }),
@@ -851,7 +833,6 @@ check(
 );
 check('an empty address has no map link', [ctx.mapLink({ address: '' }), ctx.mapLink({})], [null, null]);
 
-// The card layout: one measure per character stands in for the canvas.
 const measured = (font, spacing, text) =>
   Array.from(text).length * (Number(/([\d.]+)px/.exec(font)[1]) * 0.45 + spacing);
 const cardLines = (template, d, lang) =>
@@ -910,7 +891,6 @@ check(
   [],
 );
 
-// Calendar file: events last three hours and may end the next day.
 const now = new Date('2026-10-30T09:15:00Z');
 const lines = (data) => ctx.buildIcs(data, now).split('\r\n');
 const afternoon = lines({ title: 'Mia turns seven', date: '2026-12-12', time: '14:00' });
@@ -978,7 +958,6 @@ check(
   [],
 );
 
-// RFC 5545 section 3.1: lines stay within 75 octets; a longer one continues after a line break and one space.
 const longestIcs = ctx.buildIcs(
   ctx.makeInviteData(birthday, {
     title: 'é'.repeat(48),
@@ -1006,7 +985,6 @@ check(
   `LOCATION:Willow Park Pavilion\\, ${'🎂'.repeat(45)}`,
 );
 
-// Calendar links: Google Calendar and Outlook.com open a new event with the same entry as the calendar file.
 const tea = {
   title: 'Tea & cake',
   hosts: 'Ana',
@@ -1097,8 +1075,6 @@ test('the report link mails the contact address with the invitation link and the
   );
 });
 
-// Romanian localization: copy coverage, string key parity, sample limits, 24-hour time formatting, locale-scoped
-// storage, diacritic slugs and Romanian DSA notice.
 check(
   'every bilingual template has Romanian localization copy',
   ctx.TEMPLATES.filter((t) => (!t.locales || (t.locales.includes('en') && t.locales.includes('ro'))) && !t.ro).map(
@@ -1106,8 +1082,7 @@ check(
   ),
   [],
 );
-// The key paths of a string group. A function counts by the keys of what it returns for an empty argument, and a
-// list counts by its length.
+
 const keyPaths = (value, path = '') => {
   if (typeof value === 'function') return keyPaths(value({}), `${path}()`);
   if (Array.isArray(value)) return [`${path}[${value.length}]`];
@@ -1240,8 +1215,6 @@ check(
   [EVENT_ID, true],
 );
 
-// The banner shows on an English page with a Romanian alternate, to a browser that prefers Romanian, until it is
-// closed.
 test('the Romanian language banner links the Romanian alternate only for Romanian browsers on open English pages', () => {
   const page = {
     lang: 'en',

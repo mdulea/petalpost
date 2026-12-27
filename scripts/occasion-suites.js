@@ -1,4 +1,3 @@
-// Renders the occasion's example invitation and the parts that its design highlights.
 import { renderSuite, tableStyle } from '../public/js/envelope.js';
 import { UI } from '../public/js/i18n.js';
 import { guestRegistry, makeInviteData, mapLink, menuLabels } from '../public/js/invite.js';
@@ -39,8 +38,6 @@ const EXAMPLE = {
   },
 };
 
-// The example of an occasion page: its first template as a suite that plays the opening, beside the event details and
-// the part that hosts of the occasion ask about most.
 export function occasionExample(template, lang) {
   const copy = EXAMPLE[lang];
   const suite = SUITE[template.category];

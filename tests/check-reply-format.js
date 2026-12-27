@@ -1,7 +1,3 @@
-// Fails when pure sub-event and menu-option reply formatters break. Checks: answerLine with yes, no and missing
-// answers in English and Romanian; answerLines over labels; answerTotalLines; mealLine with counts, missing counts,
-// declined replies and empty menus; mealTotalLines with option counts and missing counts.
-// Run: pnpm exec node tests/check-reply-format.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { answerLine, answerLines, answerTotalLines, mealLine, mealTotalLines } from '../public/js/reply-format.js';

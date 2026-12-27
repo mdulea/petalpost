@@ -1,6 +1,3 @@
-// Checks table validation (trimmed code-point length, control characters, integer capacity), seat counts from accepting
-// replies, table edits, assignment, removal, invitation ownership, and publishing and unpublishing the plan, which
-// shows each party its table on the personal link only.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { newId, partyLinkSecret, viewLinkSecret } from '../public/js/rsvp.js';

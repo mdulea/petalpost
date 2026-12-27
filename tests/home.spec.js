@@ -1,9 +1,3 @@
-// Fails when the shared header or the home page hero breaks in Chromium. The header checks fail when the English or
-// Romanian header misses a link to the designs, the guides, How it works, the other language, the sign-in page or the
-// editor, a drop-down does not close on Escape or a press outside, or the phone drawer does not open and close. The
-// hero checks fail when the arrows do not turn through the featured designs both ways, or Open example and Create
-// invitation do not follow the design on show. Under reduced motion they fail when the page animates.
-// Run: pnpm test:browser tests/home.spec.js
 import { expect, test } from '@playwright/test';
 import { FEATURED, getTemplate } from '../public/js/templates.js';
 import { watch } from './browser-setup.js';

@@ -1,4 +1,3 @@
-// The owner's Settings card lists co-hosts and pending invites. A new link remains in this page only.
 import { UI, pagePath } from '../i18n.js';
 import { MODES } from '../invite.js';
 
@@ -6,14 +5,14 @@ export const CO_HOST_LINK_PREFIX = 'co-host=';
 
 const get = (id) => document.getElementById(id);
 const share = () => get('coHostShare');
-const link = () => /** @type {HTMLInputElement} */ (get('coHostLink'));
+const link = () => document.getElementById('coHostLink');
 const setStatus = (text) => {
   get('coHostStatus').textContent = text;
 };
 
 function init({ client, cred, lang, runAction }) {
   const words = UI[lang].coHosts;
-  const create = /** @type {HTMLButtonElement} */ (get('createCoHostInvite'));
+  const create = get('createCoHostInvite');
   create.addEventListener('click', () =>
     runAction({
       controls: [create],

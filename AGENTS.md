@@ -1,58 +1,51 @@
 ## Invariants
 
-- always: fonts + code self-hosted; pages load nothing external except Vercel's `/_vercel/insights/script.js`
-- forbidden: edit `public/vendor/` (byte-for-byte as published); commit `.env.local` or other `.env.*`
-- ask first: changing production domain `https://www.petalpost.ro`
-- NEVER skip/disable/delete failing checks to pass
+- Self-host all fonts and code. Pages may load only `/_vercel/insights/script.js` externally.
+- Keep `public/vendor/` byte-for-byte as published. Never commit `.env` or `.env.*` files.
+- Ask before changing the production domain `https://www.petalpost.ro`.
+- Never skip, disable or delete a failing check to pass.
 
-## Docs
+## Development
 
-README.md sections, by need:
+Follow [fresh clone setup](README.md#fresh-clone) and [contributing guidelines](README.md#contributing), including workflow, review, commits and cleanup. Use [Product facts](PRODUCT.md#product-facts) for site claims and [GLOSSARY.md](GLOSSARY.md) for terminology.
 
-- project, setup, commands, layout, generated pages -> Overview, Installation, Run, Development, Project structure
-- claims in site copy: free, no account, no watermark, host + guest abilities -> Product facts
-- page language pairs, hreflang alternate links -> Page languages
-- UI string groups in `public/js/i18n.js`, new feature strings -> UI strings
-- new occasion -> Add an occasion; new template -> Add a template; new API route -> Add an API route
-- worktrees, branches, checks, pull requests, merges, commit + pull request messages -> README Workflow
-- reviewer coverage and authorization checks -> README Review
-- env vars `DATABASE_URL`, `DATABASE_URL_UNPOOLED`; database, migrations -> Deployment, Database
-- line endings, dependency upgrades, install errors -> Tooling notes
-- deployment, Vercel CLI, `.vercelignore`, security headers, contact address, production-origin changes -> Deployment
+## Project structure
+
+- `public/` maps to site URLs. English pages live at the root and Romanian pages in `public/ro/`. The editor and guest view share `editor.html`. Hosts use `my-invitations.html` and `manage.html`.
+- `public/js/` contains the browser modules. See `i18n.js` for routes and UI strings, `templates.js` and `templates-ro.js` for the catalog, `invite.js` and `rsvp.js` for shared rules, `personal/` for personal links and `tracker/` for host tools.
+- `public/css/` contains the shell, studio, stationery, application and font styles. `public/fonts/`, `public/art/` and `public/previews/` hold local assets.
+- `scripts/pages.js` builds occasion pages, shared regions between paired template elements, alternate links, metadata and the sitemap. Edit `scripts/occasions.js`, `scripts/occasions-ro.js` and `scripts/occasion-directory.js` for occasion content. Run `pnpm pages` to regenerate pages and `scripts/lastmod.json`. `scripts/previews.js` renders preview images. `scripts/build.js` copies the site to `dist/`.
+- `api/index.js` routes Vercel requests to `server/api.js` and `server/event-page.js`. Register handlers in `server/routes/index.js`. Invitation authorization lives in `server/invitations.js`, party credentials in `server/parties.js`, sessions in `server/accounts.js` and email in `server/mail.js`.
+- `server/postgres.js` uses pooled `DATABASE_URL`. `server/migrate.js` applies `server/migrations/` over direct `DATABASE_URL_UNPOOLED`. Local development uses `scripts/server.js` and PGlite.
+- `types/` holds declarations. `tests/` contains Node checks, Playwright specs and their setup modules. `.github/workflows/checks.yml` runs the full suite.
+- `docs/decisions/` records architecture and product decisions. `docs/petalpost-flow.html` diagrams the site.
 
 ## Code
 
-- commands via `pnpm` only; tools via `pnpm exec <tool>`, e.g. `pnpm exec node tests/check-site.js`; global Node.js install forbidden
-- site copy == pages, `scripts/occasions*.js`, template text, UI strings in `public/js/i18n.js`: claims only from README Product facts
-- plain JavaScript; JSDoc types only where inference fails, e.g. DOM lookup element types; TypeScript strict off
-- module/function comments state contract; follow existing pattern
-- DOM-free logic -> a module in `DOM_FREE` of `tests/check-dom-free.js`, so `tests/` checks run in Node
-- new dependency -> justify
+- Use pnpm for project commands and `pnpm exec <tool>` for tools. Use the pinned Node.js runtime. Never install Node.js globally.
+- Limit claims on pages, in occasion copy, templates and UI strings to the product facts.
+- Write plain JavaScript. Keep code, configuration and Markdown free of comments. Put declarations in `types/` where inference needs help.
+- Put DOM-free logic in modules listed in `DOM_FREE` in `tests/check-dom-free.js` so Node can import them.
+- Justify new dependencies.
 
 ## Testing
 
-- behavior change -> add/update `node:test` checks in `tests/`; test headers state coverage briefly
+- Add or update `node:test` checks for behavior changes. Name tests for the behavior they cover.
+- Run `pnpm fix`, then `pnpm check`. Only fast unit tests run locally. Leave all other checks to CI, including browser tests.
 
-- new or edited browser test -> run it alone first, `pnpm test:browser <spec> -g "<name>"`; then full `pnpm check`
-- local browser tests run Chromium only; WebKit runs in CI, or locally with `BROWSER_CHECK_WEBKIT=1` on a host that can start it
-- before finishing: `pnpm fix`, then `pnpm check` passes
+## Runtime
 
-## Gotchas
-
-- `scripts/server.js` matches Vercel: `vercel.json` headers; clean URLs off so `/editor.html` loads without redirect; serves `public/`; `/` -> `public/index.html`, `/ro/` -> `public/ro/index.html`; dir listings off; `/api/*`, `/e/{id}`, `/ro/e/{id}` -> PGlite, never Neon; `check-site.js` checks it
-- inline scripts blocked by CSP -> page scripts in files; inline `style` attributes allowed for the envelope colors of `renderEnvelope`
-- package store: `.pnpm-store/` inside repo
-- `public/js/analytics.js` == classic script; ESLint `sourceType: 'script'`
-- new page-level global from classic script -> declare in `types/globals.d.ts` + ESLint globals
+- The local server mirrors `vercel.json` headers and serves explicit HTML URLs without redirects. Directory listings are off. Both language roots serve their index pages. API calls and published invitation paths use local PGlite and never reach Neon.
+- CSP blocks inline scripts. Put page scripts in files. Inline style attributes are allowed for envelope colors in `renderEnvelope`.
+- Keep the package store in `.pnpm-store/` inside the repository.
+- `public/js/analytics.js` is a classic script. Declare new classic script globals in `types/globals.d.ts` and ESLint.
 
 ## Workflow
 
-README Workflow == procedure; agent limits:
+Follow the [README workflow](README.md#workflow) with these agent limits.
 
-- work + commit only in own worktree; main checkout + other agents' worktrees forbidden, except post-merge cleanup
-- push + open pull request only when user says branch ready
-- merge -> only on request
-- after own pull request merges -> follow README Workflow cleanup; unasked
-- apply a Neon migration only with explicit authorization for the verified target and pending files
-- migration keeps deployed code working; production runs previous code until merge deploys; failure example: renaming a column the deployed code reads
-- output: changes, reasons, tests
+- Work and commit only in your own worktree. Leave the main checkout and other worktrees alone except for authorized setup and post-merge cleanup.
+- Push and open a pull request only when the user says the branch is ready. Merge only on request.
+- After your pull request merges, follow the README cleanup procedure without waiting for a request.
+- Apply Neon migrations only with explicit authorization for the verified target and pending files. Keep the deployed version working until the merge deploys.
+- Report changes, reasons and tests.

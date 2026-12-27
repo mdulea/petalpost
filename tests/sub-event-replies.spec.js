@@ -1,5 +1,3 @@
-// Covers sub-event answers in open, personal and host replies in both languages.
-// Run: pnpm test:browser tests/sub-event-replies.spec.js
 import { UI } from '../public/js/i18n.js';
 import {
   accept,
@@ -21,7 +19,6 @@ const LANGS = [
 const civil = { name: 'Civil', date: '2027-06-12', time: '11:00', venue: 'City Hall' };
 const church = { name: 'Church', date: '2027-06-12', time: '14:00', venue: 'St. Mary' };
 
-// Adds a sub-event and fills the fields of its name, date, time and venue.
 async function addSubEvent(page, { name, date, time, venue }) {
   await addItem(page, 'subEvents');
   const item = page.locator('#subEvents .sub').last();
@@ -31,14 +28,12 @@ async function addSubEvent(page, { name, date, time, venue }) {
   await item.locator('[data-key$=".venue"]').fill(venue);
 }
 
-// Chooses yes with partySize people, or no when partySize is 0, in the answer fieldset of the sub-event called name.
 async function answer(form, name, partySize, copy) {
   const fieldset = form.getByRole('group', { name });
   await fieldset.getByLabel(partySize ? copy.yes : copy.no, { exact: true }).check();
   if (partySize) await fieldset.getByLabel(copy.people).selectOption(String(partySize));
 }
 
-// The text of the downloaded CSV after the click on selector.
 async function csvText(page, selector) {
   const [download] = await Promise.all([page.waitForEvent('download'), page.click(selector)]);
   const chunks = [];

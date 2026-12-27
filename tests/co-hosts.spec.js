@@ -1,4 +1,3 @@
-// Exercises the Settings tab, the co-host invite, and the receiving account's tracker in separate browsers.
 import { PASSWORD, emailLink, expect, freshEmail, newBrowser, newHost, publish, test } from './browser-setup.js';
 
 test('a guest creates an account from a co-host link and can manage the invitation', async ({ browser }) => {

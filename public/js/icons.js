@@ -1,4 +1,3 @@
-// Injects the icon sprite once per page. Reference an icon with <svg class="icon"><use href="#i-name"/></svg>.
 import { GLYPHS } from './glyphs.js';
 
 document.body.insertAdjacentHTML(

@@ -1,21 +1,12 @@
-// Fails when the editor breaks. Checks: the tabs walk from Text to Share through the Next button, each showing its own
-// fields and no font, text color or photo control; a press on a text of the card moves to its field; undo and redo
-// step through a change of one field, of a list and of the design, and the saved status follows; a design change keeps
-// the edited text; an accent marks its swatch and survives a reload; Reset text brings the sample wording back; Guest
-// preview opens the draft from its envelope and records nothing; with Collect RSVPs off the preview has no reply form;
-// the PNG and the animated invitation download without an account; Full size opens the card in a dialog; no page breaks
-// the Content-Security-Policy or throws.
-// Run: pnpm test:browser tests/studio.spec.js
 import { readFile } from 'node:fs/promises';
 import { UI } from '../public/js/i18n.js';
 import { getTemplate } from '../public/js/templates.js';
 import { editorTab, expect, newBrowser, test, watch } from './browser-setup.js';
 
 const act = (page, name) => page.locator(`main [data-act="${name}"]`).filter({ visible: true }).first();
-// The editor saves the draft 250ms after the last change.
+
 const savedDraft = (page) => page.evaluate(() => localStorage.getItem('petalpost:draft'));
 
-// Clicks Guest preview in the editor's top bar and opens the envelope of the preview, and gives the dialog.
 async function openPreview(page) {
   await page.click('.studioHead [data-act="preview"]');
   const preview = page.locator('dialog#modal');
@@ -48,7 +39,7 @@ test('the tabs walk from the text to sharing and show the fields of each step', 
   await next.click();
   const sheet = page.getByRole('dialog', { name: UI.en.share.heading });
   await expect(sheet.locator('#publish')).toBeVisible();
-  // The changed venue is the host's own, and the other sample facts need a look.
+
   await expect(sheet.locator('#shareChecks li')).toHaveCount(3);
   await expect(sheet.locator('#shareChecks')).not.toContainText('The Glasshouse');
   await sheet.getByRole('button', { name: `${UI.en.share.edit}: ${getTemplate('wedding').defaults.title}` }).click();
@@ -166,7 +157,6 @@ test('Guest preview opens the draft from its envelope, and its reply records not
   expect(problems).toEqual([]);
 });
 
-// The browser never signs in, so both files need no account.
 test('the PNG and the animated invitation download without an account', async ({ page, browser }) => {
   const problems = watch(page);
   await page.goto('editor.html?t=wedding');
@@ -191,7 +181,7 @@ test('the PNG and the animated invitation download without an account', async ({
   expect(keepsake.name).toMatch(/\.html$/);
   await expect(page.locator('#notice')).toHaveText(UI.en.share.animatedSaved);
   const html = await readFile(keepsake.path, 'utf8');
-  // Opened offline, from the file alone.
+
   const context = await browser.newContext({ offline: true });
   const reader = await context.newPage();
   const readerProblems = watch(reader);

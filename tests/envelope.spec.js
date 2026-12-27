@@ -1,9 +1,3 @@
-// Fails when the editor's Envelope tab breaks. Checks: the tab shows the template's default envelope style in English
-// and Romanian; each choice of paper, lining, wax and emblem changes the envelope on the stage and marks its control;
-// "Show lining" lifts the flap and a new wax color closes it; the initials emblem shows the up to three initials the
-// host types, not the event name; Match design returns to the template's style; a reload keeps the choices, and a
-// republish keeps the published envelope style with its initials; no page breaks the Content-Security-Policy or throws.
-// Run: pnpm test:browser tests/envelope.spec.js
 import { PAPER, WAX, templateEnvelope } from '../public/js/envelope.js';
 import { UI } from '../public/js/i18n.js';
 import { getTemplate } from '../public/js/templates.js';
@@ -12,7 +6,6 @@ import { editorTab, expect, newHost, test, watch } from './browser-setup.js';
 const swatch = (page, property, value) => page.locator(`[data-act="swatch"][data-value="${property}:${value}"]`);
 const envelope = (page) => page.locator('.stagePaper .envelope');
 
-// Fails unless the envelope on the stage and the controls of the tab show style.
 async function expectStyle(page, { color, liner, seal, emblem }) {
   await expect(envelope(page)).toHaveAttribute('style', `--paper-color:${PAPER[color]};--wax:${WAX[seal]}`);
   await expect(envelope(page).locator('.lining')).toHaveClass(`lining ${liner}`);
@@ -54,7 +47,7 @@ test('each choice changes the envelope, and Match design returns to the template
   await expect(envelope(page).locator('.seal')).toHaveText('E&T');
   await page.locator('#sealInitials').pressSequentially('X');
   await expect(page.locator('#sealInitials')).toHaveValue('E&T');
-  // A new event name leaves the initials as the host typed them.
+
   await editorTab(page, 'text');
   await page.fill('#title', 'Mara & Ion');
   await editorTab(page, 'envelope');
@@ -73,7 +66,7 @@ test('a reload keeps the envelope style, and a republish keeps the published one
   await page.selectOption('#envelope-emblem', 'initial');
   await page.fill('#sealInitials', 'MT');
   await page.selectOption('#envelope-emblem', 'flower');
-  // The editor saves the draft 250ms after the last change.
+
   await expect
     .poll(() => page.evaluate(() => Object.values(localStorage).some((v) => v.includes('"emblem":"flower"'))))
     .toBe(true);

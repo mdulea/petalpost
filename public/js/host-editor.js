@@ -1,7 +1,3 @@
-// Host editor mode of editor.html and ro/editor.html: the tabs of TABS beside the stage, which shows the card, or on
-// the Envelope tab the envelope. Share opens share-sheet.js, which publishes through this module. Every change goes
-// through invite.js, repaints the stage and is saved by drafts, a draft store of drafts.js, which keeps it in this
-// browser or in the signed-in host's account. editor.js loads this module only for a host, so guest visits skip it.
 import { createClient, createCounter } from './api-client.js';
 import { blockAt } from './card-layout.js';
 import { paintCard, paintSamples } from './card.js';
@@ -61,16 +57,14 @@ import { shareChecks } from './share-checks.js';
 import { openShareSheet } from './share-sheet.js';
 import { ACCENTS, escapeHtml, getTemplate, templatesFor } from './templates.js';
 
-// The tabs in order. Share opens from the header and from the end of the last tab.
 const TABS = ['text', 'design', 'details', 'rsvp', 'envelope'];
 const HISTORY_LIMIT = 60;
-// The tab that holds the field of each block of the card, for a press on the card.
+
 const BLOCK_FIELDS = {
   ...Object.fromEntries(WORDING_FIELDS.map((f) => [f, ['text', f]])),
   ...Object.fromEntries(['date', 'venue', 'address'].map((f) => [f, ['details', f]])),
 };
 
-// The lists that the host adds to: the most items, and the functions that add, change and remove one.
 const LISTS = {
   subEvents: { max: MAX_SUB_EVENTS, add: addSubEvent, remove: removeSubEvent },
   registry: { max: MAX_REGISTRY_LINKS, add: addRegistryLink, remove: removeRegistryLink },
@@ -78,7 +72,6 @@ const LISTS = {
   questions: { max: MAX_QUESTIONS, add: addQuestion, remove: removeQuestion },
 };
 
-// share opens the Share sheet at once, for a host who comes back from the account pages to send the invitation.
 export function initHostEditor({ state, drafts, notice = null, share = false, lang }) {
   const editorCopy = UI[lang].editor;
   const copy = UI[lang].studio;
@@ -90,8 +83,7 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
 
   let tab = 'text';
   let showLiner = false;
-  // Whether guests see an earlier version of a published invitation. A draft in this browser does not record it, so it
-  // counts as changed after a reload.
+
   let changed = isLive() && (!drafts.tracksChanges || Boolean(state.draftId));
 
   const button = (act, html, css = '', value = '', label = '') =>
@@ -118,17 +110,15 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
         <form class="controls" id="form" novalidate></form><div class="panelFoot"></div>
       </section>
     </div>`;
-  const form = /** @type {HTMLFormElement} */ (main.querySelector('.controls'));
-  const stage = /** @type {HTMLElement} */ (main.querySelector('.stage'));
-  const holder = /** @type {HTMLElement} */ (main.querySelector('.stagePaper'));
+  const form = main.querySelector('.controls');
+  const stage = main.querySelector('.stage');
+  const holder = main.querySelector('.stagePaper');
   const foot = main.querySelector('.panelFoot');
   const status = document.getElementById('status');
-  const undoButton = /** @type {HTMLButtonElement} */ (main.querySelector('[data-act="undo"]'));
-  const redoButton = /** @type {HTMLButtonElement} */ (main.querySelector('[data-act="redo"]'));
+  const undoButton = main.querySelector('[data-act="undo"]');
+  const redoButton = main.querySelector('[data-act="redo"]');
   const limitAlert = createLimitAlert();
 
-  // Saving
-  /** @type {ReturnType<typeof setTimeout>} */
   let saveTimer;
   const showSaved = () => {
     status.innerHTML = icon('check', 16) + editorCopy.saved;
@@ -142,14 +132,12 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
     }, 250);
   }
 
-  // Undo and redo step through the design and the content. Changes to one field within 850ms are one step.
   const past = [];
   const future = [];
   let lastKey = '';
   let lastTime = 0;
   const snapshot = () => JSON.stringify({ t: state.t, d: state.d });
-  // Runs apply, which changes state through invite.js, and records, shows and saves the result. key names the field
-  // for a typed change, and is empty for a change that is its own step.
+
   function change(apply, key = '') {
     const before = snapshot();
     apply();
@@ -176,7 +164,6 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
     save();
   }
 
-  // The fields. data-key names what a field changes: a field of the invitation, or <list>.<index>.<field>.
   function field(key, id, label, value, { type = 'text', limit = null, attrs = '' } = {}) {
     const args = `id="${id}" name="${id}" data-key="${key}"${limit ? ` maxlength="${limit}"` : ''} ${attrs}`;
     const text = escapeHtml(value ?? '');
@@ -192,7 +179,7 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
     `<label class="toggle"><input type="checkbox" id="${key}" data-key="${key}"${checked ? ' checked' : ''}${disabled ? ' disabled' : ''}>${label}</label>`;
   const swatch = (key, value, color, label, pressed) =>
     `<button type="button" class="swatch" data-act="swatch" data-value="${key}:${value}" aria-pressed="${pressed}" title="${label}" aria-label="${label}" style="--color:${color}"></button>`;
-  // The buttons name themselves to a screen reader, and the picked one's name shows beside the label.
+
   const swatches = (label, picked, items) =>
     `<div class="field" role="group" aria-label="${label}"><span class="swatchLabel">${label}<strong>${picked}</strong></span><div class="swatches">${items.join('')}</div></div>`;
   const select = (property, label, value) =>
@@ -205,7 +192,6 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
       )
       .join('')}</select></label>`;
 
-  // One of LISTS under its heading. item gives the fields of an item and its index.
   function list(name, item) {
     const items = state.d[name] ?? [];
     const words = copy.lists[name];
@@ -310,19 +296,16 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
 
   const linerLabel = () => icon('open', 18) + (showLiner ? copy.closeFlap : copy.seeLining);
 
-  // keep leaves the panel's scroll position, for a change within the open tab.
   function showTab(name, { keep = false } = {}) {
     const offset = keep ? form.scrollTop : 0;
     tab = name;
     main.dataset.tab = name;
     form.innerHTML = `${panels[name]()}<p class="studioHelp"><a class="textLink" href="${pagePath('help', lang)}" target="_blank" rel="noopener">${copy.help}</a></p>`;
     form.scrollTop = offset;
-    for (const other of /** @type {NodeListOf<HTMLElement>} */ (main.querySelectorAll('.tabs button'))) {
+    for (const other of main.querySelectorAll('.tabs button')) {
       other.setAttribute('aria-pressed', String(other.dataset.value === name));
     }
-    for (const input of /** @type {NodeListOf<HTMLInputElement>} */ (
-      form.querySelectorAll('input[maxlength], textarea[maxlength]')
-    )) {
+    for (const input of form.querySelectorAll('input[maxlength], textarea[maxlength]')) {
       attachCounter(input, input.maxLength, { lang, liveRegion: limitAlert });
     }
     foot.innerHTML =
@@ -332,7 +315,6 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
     showStage();
   }
 
-  // The stage
   let blocks = [];
   function showStage() {
     stage.style.cssText = tableStyle(template());
@@ -352,10 +334,10 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
     undoButton.disabled = !past.length;
     redoButton.disabled = !future.length;
   }
-  // A press on a text of the card moves to its field.
+
   holder.addEventListener('click', (e) => {
-    const target = /** @type {Element} */ (e.target);
-    if (target.tagName !== 'CANVAS') return;
+    const target = e.target;
+    if (!(target instanceof HTMLCanvasElement)) return;
     const box = target.getBoundingClientRect();
     const place = BLOCK_FIELDS[blockAt(blocks, ((e.clientY - box.top) / box.height) * 1200)];
     if (!place) return;
@@ -364,21 +346,27 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
   });
 
   form.addEventListener('submit', (e) => e.preventDefault());
-  // Safari scrolls a focused field only until its caret shows, which leaves the field's lower edge under the panel's
-  // foot. A field already in full view does not move.
+
   form.addEventListener('focusin', (e) => {
-    const field = /** @type {HTMLElement} */ (e.target);
-    if (field.matches('input:not([type="checkbox"]), textarea')) field.scrollIntoView({ block: 'nearest' });
+    const field = e.target;
+    if (field instanceof HTMLElement && field.matches('input:not([type="checkbox"]), textarea'))
+      field.scrollIntoView({ block: 'nearest' });
   });
   form.addEventListener('input', (e) => {
-    const input = /** @type {HTMLInputElement} */ (e.target);
+    const input = e.target;
+    if (!(
+      input instanceof HTMLInputElement ||
+      input instanceof HTMLTextAreaElement ||
+      input instanceof HTMLSelectElement
+    ))
+      return;
     const { key } = input.dataset;
     if (!key) return;
     const [group, index, name] = key.split('.');
     const { value } = input;
-    if (group === 'collect') change(() => updateInvite(state, 'collect', input.checked, lang));
+    if (group === 'collect') change(() => updateInvite(state, 'collect', 'checked' in input && input.checked, lang));
     else if (group === 'restricted') {
-      change(() => updateInvite(state, 'mode', input.checked ? 'guestList' : 'open', lang));
+      change(() => updateInvite(state, 'mode', 'checked' in input && input.checked ? 'guestList' : 'open', lang));
     } else if (group === 'envelope') {
       if (index === 'liner') showLiner = true;
       if (index === 'emblem') showLiner = false;
@@ -394,13 +382,12 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
     }
   });
 
-  // Publishing
   const signedInBefore = () => storage()?.getItem(SIGNED_IN_KEY) === '1';
   function rememberEvent(cred) {
     state.publishedEvent = cred;
     return drafts.keepEvent(state);
   }
-  // Opens the tab and field that keeps the invitation from publishing.
+
   function askFor(name, id, message = '') {
     closeDialog();
     showTab(name);
@@ -408,7 +395,7 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
     if (message) notify(message);
     return { ok: false, message: '' };
   }
-  // Publishes the current invitation for the Share sheet, and resolves {ok, message} to show in it.
+
   async function publish() {
     if (state.d.mode === 'guestList' && !state.d.date) return askFor('details', 'date', editorCopy.guestListDate);
     const invalidLink = invalidRegistryLink(state.d);
@@ -429,12 +416,11 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
       return result;
     });
     changed = isLive() && !(published && snapshot() === sent);
-    // The Share sheet shows the message, unless the host closed it meanwhile.
+
     if (message && !document.querySelector('.shareSheet[open]')) notify(message);
     return { ok: published, message };
   }
 
-  // field names a check of share-checks.js: a field of the invitation, or subEvents.<index>.date.
   function editCheck(field) {
     const [list, index, part] = field.split('.');
     if (list === 'subEvents') askFor('details', `sub${index}-${part}`);
@@ -459,7 +445,6 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
       countAction,
     });
 
-  // Applies the result to the state and gives the message to show.
   function applyPublishResult(cred, result) {
     const next = resolvePublishResult(cred, result);
     if (next.action === 'remember') {
@@ -470,8 +455,6 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
       return [outcome, next.message, kept ? '' : editorCopy.storageRefused].filter(Boolean).join('. ');
     }
     if (next.statusKind === 'signIn' || next.statusKind === 'verify') {
-      // The draft stays where the store keeps it, and the account pages return to it after sign-in or confirmation.
-      // A browser that never signed in most likely belongs to a new host.
       const page = next.statusKind === 'verify' ? 'verify-email' : signedInBefore() ? 'sign-in' : 'sign-up';
       leaveFor(pagePath(page, lang), `${location.pathname}${drafts.returnAddress(state)}#share`);
       return '';
@@ -496,7 +479,8 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
     );
     paintSamples(modal);
     modal.querySelector('.gallery').addEventListener('click', (e) => {
-      const picked = /** @type {HTMLElement} */ (/** @type {Element} */ (e.target).closest('[data-act="switch"]'));
+      if (!(e.target instanceof Element)) return;
+      const picked = e.target.closest('[data-act="switch"]');
       if (!picked) return;
       change(() => switchTemplate(state, picked.dataset.value, lang));
       closeDialog();
@@ -507,7 +491,7 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
   const actions = {
     tab: (value) => {
       showTab(value);
-      /** @type {HTMLElement} */ (main.querySelector(`.tabs [data-value="${value}"]`))?.focus({ preventScroll: true });
+      main.querySelector(`.tabs [data-value="${value}"]`)?.focus({ preventScroll: true });
     },
     share: openShare,
     undo: () => travel(past, future),
@@ -519,7 +503,7 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
         'fullCard',
         copy.enlarge,
       );
-      const canvas = /** @type {HTMLCanvasElement} */ (modal.querySelector('canvas'));
+      const canvas = modal.querySelector('canvas');
       if (canvas && tab !== 'envelope') paintCard(canvas, template(), state.d, { resolution: 1200, lang });
     },
     reset: () => {
@@ -533,7 +517,7 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
     },
     liner: (_, pressed) => {
       showLiner = !showLiner;
-      // The envelope and the pressed button stay in the page, so the flap moves and the focus stays.
+
       holder.classList.toggle('showLiner', showLiner);
       pressed.innerHTML = linerLabel();
     },
@@ -544,12 +528,12 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
         key === 'accent' ? updateInvite(state, 'accent', color || null, lang) : setEnvelope(state, key, color, lang),
       );
       showTab(tab, { keep: true });
-      /** @type {HTMLElement} */ (form.querySelector(`[data-value="${value}"]`)).focus({ preventScroll: true });
+      form.querySelector(`[data-value="${value}"]`).focus({ preventScroll: true });
     },
     add: (name) => {
       change(() => LISTS[name].add(state, lang));
       showTab(tab, { keep: true });
-      /** @type {HTMLElement} */ (form.querySelector(`#${name} .sub:last-of-type input`)).focus();
+      form.querySelector(`#${name} .sub:last-of-type input`).focus();
     },
     remove: (value) => {
       const [name, index] = value.split('.');
@@ -557,23 +541,22 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
       showTab(tab, { keep: true });
       const left = form.querySelectorAll(`#${name} .sub`);
       const next = left[Number(index)] ?? left[Number(index) - 1];
-      /** @type {HTMLElement} */ (
-        next?.querySelector('input') ?? form.querySelector(`[data-act="add"][data-value="${name}"]`)
-      ).focus();
+      (next?.querySelector('input') ?? form.querySelector(`[data-act="add"][data-value="${name}"]`)).focus();
     },
     move: (value) => {
       const [index, offset] = value.split(':').map(Number);
       change(() => moveSubEvent(state, index, offset, lang));
       showTab(tab, { keep: true });
       const moved = form.querySelectorAll('#subEvents .sub')[index + offset];
-      /** @type {HTMLElement} */ (
+      (
         moved.querySelector(`[data-value="${index + offset}:${offset}"]`) ?? moved.querySelector('[data-act="move"]')
       ).focus();
     },
     change: pickDesign,
   };
   main.addEventListener('click', (e) => {
-    const pressed = /** @type {HTMLButtonElement} */ (/** @type {Element} */ (e.target).closest('[data-act]'));
+    if (!(e.target instanceof Element)) return;
+    const pressed = e.target.closest('[data-act]');
     if (pressed) actions[pressed.dataset.act]?.(pressed.dataset.value, pressed);
   });
 

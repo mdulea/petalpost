@@ -1,30 +1,3 @@
-// The password reset and account settings routes of server/api.js:
-//
-// POST /api/account/reset-request          public; {email, lang} emails a reset link when the address has an account,
-//                                          and else the sign-up page link; 202 {} in every case, also for an invalid
-//                                          address
-// POST /api/account/reset                  public; {token, password} sets the password of the link's account and ends
-//                                          every session of it; 200 {}
-// POST /api/account/password               session; {current, password} sets a new password and ends every other
-//                                          session and every reset link of the account; 200 {}
-// POST /api/account/sign-out-everywhere    session; {} ends every session of the account and removes the cookie; 204
-// POST /api/account/email                  session; {email, password, lang} emails a link to the new address that
-//                                          makes it the account's address once opened through /api/account/verify;
-//                                          202 {}, also when the address has an account, which gets no email
-// GET  /api/account/export                 session; the attachment EXPORT_FILE with {exportedAt, account,
-//                                          invitations, coHostedInvitations, drafts}; owned invitations include
-//                                          parties, replies and wishes. The export contains no secret or hash.
-// POST /api/account/delete                 session; {password} deletes the account, and the database deletes its
-//                                          sessions, links, invitations and their parties, replies and wishes with it;
-//                                          removes the cookie; 204
-//
-// A route that asks for the current password checks it with confirmPassword of account.js.
-// A reset link is ${origin}/reset-password.html#token=<token>, or the Romanian page for lang ro. It works once, for
-// LINK_MINUTES of account.js, and only its hash is stored. Opening it also confirms the address, and counts as
-// activity for retention.js.
-// Limits: RESENDS_PER_DAY of account.js email change links per account, RESETS_PER_DAY.email reset requests per email
-// address, counted the same whether or not the address has an account, and RESETS_PER_DAY.ip per IP address, each UTC
-// day. Both kinds of address get an email, so the answer takes similar time either way, as a sign-up does.
 import { normalizeLang } from '../../public/js/i18n.js';
 import { SECRET_PATTERN } from '../../public/js/rsvp.js';
 import { countToday, normalizeEmail, saltedKey, sessionCookie, sessionToken, signedInAccount } from '../accounts.js';
@@ -47,21 +20,18 @@ export const routes = [
   { pattern: /^\/api\/account\/delete$/, methods: { POST: deleteAccount } },
 ];
 
-// The signed-in account {id, email, verified}, or a 401 Refusal.
 async function requireAccount({ db, request, now }) {
   const account = await signedInAccount(db, request, now());
   if (!account) throw new Refusal(401, 'signedOut');
   return account;
 }
 
-// A 204 response that removes the session cookie.
 function signedOut() {
   const response = json(204, null);
   response.headers.append('set-cookie', sessionCookie(null));
   return response;
 }
 
-// Adds 1 to today's count of the salted text and reports whether the new count exceeds limit.
 async function countExceeds(db, now, text, limit) {
   return (await countToday(db, now, await saltedKey(db, now, text))) > limit;
 }

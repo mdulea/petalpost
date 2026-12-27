@@ -1,14 +1,3 @@
-// Fails when the host's custom questions or a guest's answers to them break. Checks: the editor actions on custom
-// questions, which keep each question's id, cut its text to 100 characters, stop at 3 and leave a record without
-// questions unchanged; readPublished, which refuses malformed questions; makeReply with questions, whose answers are
-// optional, trimmed, at most 100 code points, kept when the reply declines, and dropped when empty or for another
-// question; the answer lines; open-mode replies through the API in English and Romanian, with the answers in the
-// reply edit link and management reads and a refused answer that is too long; a reply saved before a question
-// existed, which has no answer to it; personal-link and host replies of a guest-list party, whose answers the seat
-// editor keeps; the replies CSV and the guest-list CSV with a column for each question.
-// Each API test uses fresh random ids and client IPs in the shared migrated in-memory PGlite database of
-// tests/api-setup.js.
-// Run: pnpm exec node tests/check-custom-questions.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { guestListCsv, repliesCsv } from '../public/js/csv.js';
@@ -52,7 +41,7 @@ test('the editor adds, changes and removes questions, keeps their ids and stops 
   assert.equal(questionIds(state.d).includes(first), false);
   resetWording(state);
   assert.equal(Object.hasOwn(state.d, 'questions'), true);
-  // A repeated or malformed id gets a new one.
+
   const repaired = questionIds(makeInviteData(getTemplate('wedding'), { questions: [song, song, { id: 'a b' }] }));
   assert.equal(repaired[0], 'song');
   assert.equal(new Set(repaired).size, 3);
@@ -100,7 +89,7 @@ test('makeReply keeps optional answers of up to 100 code points and refuses othe
   for (const questionAnswers of [{ song: 'x'.repeat(101) }, { song: 'a\nb' }, { song: 3 }, ['x'], 'song']) {
     assert.deepEqual(makeReply({ ...base, questionAnswers }, options), { reply: null, invalid: ['questionAnswers'] });
   }
-  // Without questions the reply has no answers, whatever the source holds.
+
   assert.equal(Object.hasOwn(makeReply({ ...base, questionAnswers: { song: 'x' } }).reply, 'questionAnswers'), false);
 });
 

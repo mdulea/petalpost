@@ -1,5 +1,3 @@
-// The line icons of every page, in a 24 by 24 box. icon() draws one inline, and icons.js puts them all in a sprite.
-// No DOM access, so scripts/pages.js uses them too.
 export const GLYPHS = {
   arrow: '<path d="M3 12h17M13 5l7 7-7 7"/>',
   down: '<path d="M6 9l6 6 6-6"/>',
@@ -53,6 +51,5 @@ export const GLYPHS = {
     '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
 };
 
-// An inline icon of size pixels, hidden from screen readers.
 export const icon = (name, size = 20) =>
   `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[name]}</svg>`;

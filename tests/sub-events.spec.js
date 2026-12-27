@@ -1,8 +1,3 @@
-// Fails when sub-events break in the browser, in English and Romanian. Checks: the host adds, changes, reorders and
-// removes sub-events in the editor, the preview and a reload keep them, and the add button stops at the cap; the
-// guest view of the published invitation lists each sub-event's name, date, time and venue, and its calendar file
-// has one entry for each sub-event; an invitation without sub-events shows no schedule, has one calendar entry and
-// takes a reply as before; no page breaks the Content-Security-Policy or throws.
 import { UI } from '../public/js/i18n.js';
 import { MAX_SUB_EVENTS } from '../public/js/invite.js';
 import { displayDate } from '../public/js/templates.js';
@@ -13,7 +8,6 @@ const LANGS = [
   { lang: 'ro', editor: 'ro/editor.html?t=cununie-verighete' },
 ];
 
-// Adds a sub-event and fills the fields of its name, date, time and venue.
 async function addSubEvent(page, { name, date, time, venue }) {
   await addItem(page, 'subEvents');
   const item = page.locator('#subEvents .sub').last();
@@ -27,7 +21,6 @@ async function addSubEvent(page, { name, date, time, venue }) {
 const subEventNames = (page) =>
   page.locator('#subEvents [data-key$=".name"]').evaluateAll((els) => els.map((el) => el.value));
 
-// The calendar file of the opened guest view: the SUMMARY and DTSTART of each entry.
 async function calendarEntries(page) {
   await page.click('.calendar summary');
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('.calendar [data-act="calendar"]')]);
@@ -63,8 +56,6 @@ for (const { lang, editor } of LANGS) {
     await expect(page.locator('#sub1-name')).toBeFocused();
     expect(await subEventNames(page)).toEqual(['Civil', 'Church']);
 
-    // The editor stores the draft 250ms after the last change, so the reload waits for it. Until then the draft is
-    // missing and the poll reads undefined.
     const key = lang === 'ro' ? 'petalpost:ro:draft' : 'petalpost:draft';
     await expect
       .poll(() => page.evaluate((k) => JSON.parse(localStorage.getItem(k))?.d?.subEvents?.map((s) => s.name), key))

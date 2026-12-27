@@ -1,4 +1,3 @@
-// A guest leaves a wish without replying. The tracker controls when other guests can see it.
 import { expect, newBrowser, newHost, publish, skipOpening, test } from './browser-setup.js';
 
 test('a guest leaves a wish and the host shares and hides it', async ({ browser }) => {
@@ -15,7 +14,7 @@ test('a guest leaves a wish and the host shares and hides it', async ({ browser 
   await host.page.goto(manage);
   await host.page.getByRole('tab', { name: 'Wishes' }).click();
   await expect(host.page.getByText('Have a lovely day!')).toBeVisible();
-  // The write commits, but the tracker loses the response.
+
   await host.page.route('**/wishes/manage', async (route) => {
     if (route.request().method() !== 'PATCH') return route.continue();
     expect((await route.fetch()).status()).toBe(204);

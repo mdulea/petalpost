@@ -1,15 +1,3 @@
-// The local server for pnpm dev and the browser checks, in place of Vercel. It serves the files in public/ that
-// buildSite copies, with the vercel.json headers on every path and its redirects, / as index.html, no clean URLs, no
-// directory listing and 404.html with status 404 for anything else, and never a file or directory whose name starts
-// with a dot.
-// /api paths go to createApi and /e paths go to createEventPage over PGlite after migrate. PGlite runs in memory with
-// --memory and in .pglite/ otherwise. Account emails go to a capture outbox of server/mail.js instead of Brevo, and
-// GET OUTBOX_PATH answers {messages: [{to, subject, text, sentAt}]} with every email since the server started, so a
-// developer and the browser checks open their links. Production has no such path.
-// startServer resolves {url, close} once it listens; check-site.js compares its answers with production.
-// On a port that another program holds, startServer closes the database and rejects with code EADDRINUSE and a
-// message that names the port and PORT_ENV. The command prints that message and exits with status 1.
-// Run: pnpm exec node scripts/server.js --port <n> [--memory]
 import { readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, sep } from 'node:path';
@@ -37,14 +25,10 @@ const TYPES = {
   '.xml': 'application/xml; charset=utf-8',
 };
 
-// Each vercel.json rule source, such as /(.*), is a regular expression over the whole path.
 const VERCEL = JSON.parse(await readFile(join(root, 'vercel.json'), 'utf8'));
 const RULES = VERCEL.headers.map((rule) => ({ pattern: new RegExp(`^${rule.source}$`), headers: rule.headers }));
 const REDIRECTS = VERCEL.redirects.map((rule) => ({ ...rule, pattern: new RegExp(`^${rule.source}$`) }));
 
-// The social card and template link preview generators are local tools that Vercel never serves. They are served
-// here in addition to the site files, because the README steps for og-image.jpg, pnpm previews and the browser checks
-// open them from this server.
 const LOCAL_TOOLS = [
   'scripts/og-card.html',
   'scripts/og-card.js',
@@ -52,8 +36,6 @@ const LOCAL_TOOLS = [
   'scripts/preview-card.js',
 ];
 
-// The file a static path names, or null. A local tool path names its file in the repository, and any other path
-// names a file in public/. A path that leaves its directory or has a dot segment names no file.
 async function staticFile(pathname) {
   let path;
   try {
@@ -70,7 +52,6 @@ async function staticFile(pathname) {
   return info?.isFile() ? file : null;
 }
 
-// A Node request as a Fetch API Request, with x-real-ip set from the socket as Vercel sets it.
 async function toRequest(req, url) {
   const headers = new Headers();
   for (const [key, value] of Object.entries(req.headers)) {
@@ -81,8 +62,7 @@ async function toRequest(req, url) {
   return new Request(url, { method: req.method, headers, body });
 }
 
-/** @param {{port: number, memory?: boolean, dailyEvents?: number, signUpsPerDay?: number}} options */
-export async function startServer({ port, memory = false, dailyEvents, signUpsPerDay }) {
+export async function startServer({ port, memory = false, dailyEvents = undefined, signUpsPerDay = undefined }) {
   const db = memory ? new PGlite() : new PGlite(join(root, '.pglite'));
   await migrate(db);
   const outbox = createOutbox();
@@ -94,7 +74,6 @@ export async function startServer({ port, memory = false, dailyEvents, signUpsPe
   const eventPage = createEventPage(db);
 
   const server = createServer(async (req, res) => {
-    // The Host header gives the API the origin that the browser sees, as the request URL on Vercel does.
     const url = new URL(req.url, `http://${req.headers.host ?? 'localhost'}`);
     const headers = {};
     for (const rule of RULES.filter((r) => r.pattern.test(url.pathname))) {
@@ -116,7 +95,7 @@ export async function startServer({ port, memory = false, dailyEvents, signUpsPe
       res.end(req.method === 'HEAD' ? undefined : Buffer.from(await response.arrayBuffer()));
       return;
     }
-    // Vercel keeps the query string on a redirect.
+
     const redirect = REDIRECTS.find((r) => r.pattern.test(url.pathname));
     if (redirect) {
       res.writeHead(redirect.statusCode, { ...headers, location: redirect.destination + url.search });
@@ -145,7 +124,8 @@ export async function startServer({ port, memory = false, dailyEvents, signUpsPe
     const message = `Another program uses port ${port}. Stop it, or set ${PORT_ENV} to run the browser checks on another port.`;
     throw Object.assign(new Error(message, { cause: error }), { code: 'EADDRINUSE' });
   }
-  const address = /** @type {import('node:net').AddressInfo} */ (server.address());
+  const address = server.address();
+  if (typeof address === 'string') throw new Error('Expected TCP address');
   return {
     url: `http://localhost:${address.port}/`,
     async close() {

@@ -1,10 +1,9 @@
-// The tracker section that deletes the invitation with every reply after the host confirms.
 import { MODES } from '../invite.js';
 
 function init({ copy, client, cred, setStatus, showOnly, runAction }) {
   document.getElementById('deleteEvent').addEventListener('click', (e) => {
     if (!window.confirm(copy.deleteConfirm)) return;
-    const button = /** @type {HTMLButtonElement} */ (e.currentTarget);
+    const button = e.currentTarget;
     return runAction({
       controls: [button],
       setStatus,

@@ -1,25 +1,15 @@
-// Fails when the envelope opening of the guest page breaks. Checks: the personal link, the view link and the invitation
-// link each start from the sealed envelope in the invitation's style, with the template default for each property the
-// host left out, and hide the event details; a key press on the envelope opens it: the seal gives, the flap swings up
-// and the card turns out of the pocket on their own animations, then the details show with the focus on their heading;
-// a second press during the opening changes nothing; "View envelope" seals it again; on a phone the envelope and its
-// button fit the screen and a tap opens it; the skip button shows the details at once; under reduced motion the
-// details show without any animation; no page breaks the Content-Security-Policy or throws.
-// Run: pnpm test:browser tests/envelope-opening.spec.js
 import { devices, expect, test } from '@playwright/test';
 import { PAPER, WAX, templateEnvelope } from '../public/js/envelope.js';
 import { viewLink, viewLinkSecret } from '../public/js/rsvp.js';
 import { getTemplate } from '../public/js/templates.js';
 import { editorTab, newBrowser, newHost } from './browser-setup.js';
 
-// A guest's browser that leaves the envelope opening to the test, unlike newBrowser, which skips it.
 async function guestBrowser(browser, options = {}) {
   const guest = await newBrowser(browser, options);
   await guest.page.removeLocatorHandler(guest.page.locator('.guestPage .welcome'));
   return guest;
 }
 
-// Publishes a guest-list wedding invitation with a blue envelope and one party, and gives its three guest links.
 async function guestLinks(browser) {
   const host = await newHost(browser);
   await host.page.goto('editor.html?t=wedding');
@@ -43,13 +33,10 @@ async function guestLinks(browser) {
   return { personal, view, invitation };
 }
 
-// The names of the keyframe animations that run inside the envelope.
 const motions = (page) =>
   page
     .locator('.openEnvelope')
-    .evaluate((el) => [
-      ...new Set(el.getAnimations({ subtree: true }).map((a) => /** @type {CSSAnimation} */ (a).animationName)),
-    ]);
+    .evaluate((el) => [...new Set(el.getAnimations({ subtree: true }).map((a) => a.animationName))]);
 
 test('every guest link starts from the sealed envelope, and a key press opens it to the event details', async ({
   browser,
@@ -76,7 +63,7 @@ test('every guest link starts from the sealed envelope, and a key press opens it
     await expect(welcome).toHaveClass(/opening/);
     expect(await motions(page), kind).toEqual(expect.arrayContaining(['pressure', 'hinge', 'withdraw', 'turnPrint']));
     await expect(page.locator('.skipOpening')).toBeFocused();
-    // The envelope is inert while it opens, so another press does not start it again.
+
     await expect(envelope).toHaveAttribute('inert', '');
     await expect(page.locator('.guestDetails h2'), kind).toBeFocused({ timeout: 15_000 });
     await expect(welcome).toBeHidden();

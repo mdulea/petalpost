@@ -1,19 +1,3 @@
-// The invitation routes of server/api.js:
-//
-// PUT /api/events/{id}                     confirmed session and the Bearer link key create, the owner's session
-//                                          replays or updates; {t, d, version?, lang?, draft?}; a create or update
-//                                          deletes the session's draft of id draft; 401 signed out,
-//                                          403 {verify: true} unconfirmed, 429 over DAILY_EVENTS creates per account
-//                                          per UTC day
-// GET /api/events/{id}                     public; {t, d}
-// PATCH /api/events/{id}                   host; {updateNotice} sets or removes the latest update; 204
-// DELETE /api/events/{id}                  owner; removes the event and its responses; 204
-// PATCH /api/events/{id}/deadline          host; {deadline} sets, changes or clears (null) the RSVP deadline
-// PATCH /api/events/{id}/mode              host; {mode} switches mode; 400 without a date for the guest-list mode;
-//                                          409 when parties block the open mode
-// POST /api/events/{id}/end               host; closes guest access and keeps tracker data; 204
-//
-// A host is the owner or a co-host, authorized by the shared invitation access check.
 import { isValidDate } from '../../public/js/countdown.js';
 import { MODES, readPublished, validateUpdateNotice } from '../../public/js/invite.js';
 import { ID_PATTERN } from '../../public/js/rsvp.js';

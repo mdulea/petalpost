@@ -1,6 +1,3 @@
-// Fails when the Help page search misses a question that holds every query word in any order, case or diacritics, or
-// matches one that lacks a word.
-// Run: pnpm exec node tests/check-help-search.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { matchesSearch } from '../public/js/help-search.js';

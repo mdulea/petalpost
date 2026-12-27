@@ -1,11 +1,8 @@
-// DOM-free rules of the guest-list CSV import. The tracker reads the file in the browser, and nothing leaves it until
-// the host confirms the import. Listed in tests/check-dom-free.js.
 import { validPartyName } from './guest-list.js';
 import { newId, PARTY_LIMITS } from './rsvp.js';
 
 const SEPARATORS = [',', ';', '\t'];
 
-// The separator that the first line of text uses most outside quotes, or the comma.
 function separatorOf(text) {
   const counts = new Map(SEPARATORS.map((separator) => [separator, 0]));
   let quoted = false;
@@ -17,10 +14,6 @@ function separatorOf(text) {
   return SEPARATORS.reduce((best, separator) => (counts.get(separator) > counts.get(best) ? separator : best));
 }
 
-// The rows of the CSV text, each a list of its cells, per RFC 4180: a quoted cell may hold the separator, line breaks
-// and doubled quotes. The separator is the comma, the semicolon or the tab, whichever the first line uses most. A
-// leading byte order mark is skipped and rows end in CRLF or LF. A blank line is a row of one empty cell, so the row
-// numbers match the spreadsheet's while no cell holds a line break, and a final line break starts no row.
 export function parseCsv(text) {
   const source = text.replace(/^\ufeff/, '');
   const separator = separatorOf(source);
@@ -55,7 +48,6 @@ export function parseCsv(text) {
   return rows;
 }
 
-// The header words of each import field, in English and Romanian, with the diacritics removed.
 const HEADERS = {
   name: /name|nume|guest|invitat|party|grup|famil/,
   seats: /seat|loc|people|persoan|count|numar/,
@@ -63,8 +55,6 @@ const HEADERS = {
 };
 const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
 
-// The column index of each import field in the header row: {name, seats, lang}, each -1 when no header names it. The
-// name falls back to the first column, which a column of names alone needs.
 export function guessColumns(header) {
   const cells = header.map(plain);
   const find = (field) => cells.findIndex((cell) => HEADERS[field].test(cell));
@@ -74,7 +64,6 @@ export function guessColumns(header) {
   return { name: name === -1 ? 0 : name, seats, lang };
 }
 
-// The language codes, by plain cell words in English and Romanian.
 const LANGS = new Map(
   Object.entries({
     en: 'en',
@@ -89,14 +78,6 @@ const LANGS = new Map(
   }),
 );
 
-/**
- * Checks the rows of a parsed CSV file for import. columns maps the import fields to column indexes as guessColumns
- * does, with -1 for an unmapped field. With header, the first row holds column names and is skipped. Rows whose cells
- * are all blank are skipped. Each other row becomes {row, name, seats, lang} or {row, name, error}, where row is its
- * number counted from 1, and error is 'name', 'seats' or 'lang'. An empty or unmapped seats cell gives 1 seat, and an
- * empty or unmapped language cell gives lang. ready lists the rows without an error, and overLimit says whether they
- * take the guest list of existingCount parties past PARTY_LIMITS.count.
- */
 export function importRows(records, columns, { header, lang, existingCount = 0 }) {
   const rows = [];
   records.forEach((cells, index) => {
@@ -117,9 +98,6 @@ export function importRows(records, columns, { header, lang, existingCount = 0 }
   return { rows, ready, overLimit: existingCount + ready.length > PARTY_LIMITS.count };
 }
 
-// The addParties batches of the ready rows of importRows: one {entries, defaultSeats, lang} for each pair of seats
-// and language, in the order the file first uses them, with the parties in file order. Each entry {name, id} has a
-// new id from makeId, so a retry of a batch with the same ids adds no party twice.
 export function importBatches(ready, makeId = newId) {
   const batches = new Map();
   for (const { name, seats, lang } of ready) {

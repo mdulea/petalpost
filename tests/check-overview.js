@@ -1,11 +1,3 @@
-// Fails when the rules of the tracker's Overview tab break. Checks: the reply totals of an open invitation count
-// replies, yes, no and people attending, and those of a guest list count accepted seats, declined parties and parties
-// without a reply with partyTotals, in English and Romanian; the stat cards show who attends, who declined and the
-// parties without a reply or the replies; the breakdown donut counts parties by answer in a guest list and yes and no
-// replies in an open invitation; the recent replies are the newest five,
-// newest first, with each party reply under its party's name; the count spring of stiffness 120 and damping 14 starts
-// at its first value, overshoots its target and rounds to the target from its settle time on.
-// Run: pnpm exec node tests/check-overview.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { partyTotals } from '../public/js/guest-list.js';

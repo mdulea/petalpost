@@ -1,5 +1,3 @@
-// Covers editing menu options and submitting meal counts through open and personal replies.
-// Run: pnpm test:browser tests/meal-choices.spec.js
 import { UI } from '../public/js/i18n.js';
 import {
   accept,
@@ -19,7 +17,6 @@ const LANGS = [
   { lang: 'ro', editor: 'ro/editor.html?t=cununie-verighete' },
 ];
 
-// Adds a menu option for each name in the editor.
 async function addMenu(page, names) {
   for (const name of names) {
     await addItem(page, 'menu');
@@ -27,14 +24,12 @@ async function addMenu(page, names) {
   }
 }
 
-// Fills the count of each option name in counts within the meal fieldset of form.
 async function fillMeals(form, counts, copy) {
   const fieldset = form.getByRole('group', { name: copy.legend });
   for (const [name, count] of Object.entries(counts))
     await fieldset.getByRole('combobox', { name }).selectOption(String(count));
 }
 
-// The text of the downloaded CSV after the click on selector.
 async function csvText(page, selector) {
   const [download] = await Promise.all([page.waitForEvent('download'), page.click(selector)]);
   const chunks = [];
@@ -64,7 +59,7 @@ for (const { lang, editor } of LANGS) {
     const form = guest.page.locator('#rsvpForm');
     await guest.page.fill('#guestName', 'Sam');
     await accept(guest.page);
-    // One person picks a single option, and more people get a number for each.
+
     await form.getByRole('radio', { name: 'Vegetarian' }).check();
     await guest.page.selectOption('#partySize', '3');
     await expect(form.getByRole('combobox', { name: 'Vegetarian' })).toHaveValue('1');

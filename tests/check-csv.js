@@ -1,5 +1,3 @@
-// Covers reply CSV formatting, localization and escaping.
-// Run: pnpm exec node tests/check-csv.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 

@@ -1,7 +1,3 @@
-// Guest view mode of editor.html and ro/editor.html: published invitation links, personal links, view links, share
-// links and the sample. The invitation starts from its sealed envelope, which opening.js opens, and the reply form
-// follows the event details. editor.js loads it without the host editor. Any 410 answer means the invitation ended
-// while the page was open, and opens the ended page in its place.
 import { createClient, createCounter } from './api-client.js';
 import { countdown, eventStart, isDeadlinePassed } from './countdown.js';
 import { canShareLink, copyLink, createLimitAlert, openPanel, shareLinkNative } from './editor-shared.js';
@@ -44,11 +40,8 @@ export function initGuestView({ state, lang, locale }) {
   const main = document.getElementById('main');
   main.className = 'guestPage';
 
-  /** @type {ReturnType<typeof setInterval>} */
   let countdownTimer;
 
-  // The page of an invitation that does not show: its heading and message in place of everything else.
-  // advice says what the guest can do next, above a link home.
   function showMessage(heading, message = '', advice = '') {
     clearInterval(countdownTimer);
     document.title = `${heading} | Petalpost`;
@@ -65,14 +58,10 @@ export function initGuestView({ state, lang, locale }) {
     main.firstElementChild.append(next, home);
   }
 
-  // The calendar links of each entry, under one "Add to calendar" menu with the calendar file last.
   function calendarMenu() {
     const entries = calendarEntries(state.d);
-    /** @type {[string, (d: any, entry: any) => string][]} */
-    const services = [
-      ['Google Calendar', googleCalendarLink],
-      ['Outlook', outlookCalendarLink],
-    ];
+
+    const services = Object.entries({ 'Google Calendar': googleCalendarLink, Outlook: outlookCalendarLink });
     return `<details class="drop calendar"><summary class="textLink">${cardCopy.calendar}</summary><div>${entries
       .map(
         (entry) =>
@@ -87,9 +76,6 @@ export function initGuestView({ state, lang, locale }) {
       .join('')}<button type="button" data-act="calendar">${cardCopy.calendarFile}</button></div></details>`;
   }
 
-  // Shows the sealed invitation. replies puts the reply form, or the note about replies, beside the card, and
-  // canReply adds the shortcut to it.
-  /** @param {{ party?: string, replies: boolean, canReply?: boolean }} options */
   function showInvitation({ party = '', replies, canReply = replies }) {
     const template = getTemplate(state.t, lang);
     document.title = `${state.d.title || guestCopy.defaultGuestHeading} | Petalpost`;
@@ -104,23 +90,21 @@ export function initGuestView({ state, lang, locale }) {
       calendar: calendarMenu(),
     })}</div>`;
     const root = document.getElementById('guest');
-    const sections = /** @type {HTMLTemplateElement} */ (document.getElementById('guestSections'));
+    const sections = document.getElementById('guestSections');
     root.querySelector('.guestReply').append(sections.content.cloneNode(true));
-    // Only guests of a published invitation count. The sample invitation and the host's share link send nothing.
+
     mountGuestCard(root, template, state.d, { onCalendar: () => state.event && countAction('calendar_add') });
     wireEnvelope(root);
     document.addEventListener('click', (e) => {
-      const menu = /** @type {HTMLDetailsElement} */ (root.querySelector('.calendar'));
-      const target = /** @type {Element} */ (e.target);
+      const menu = root.querySelector('.calendar');
+      const target = e.target;
+      if (!(target instanceof Element)) return;
       if (menu && (!menu.contains(target) || target.closest('.calendar a, .calendar button'))) menu.open = false;
     });
     showCountdown(root);
     document.getElementById('replyCta').hidden = !state.event;
     if (state.event) {
-      /** @type {HTMLAnchorElement} */ (document.getElementById('reportLink')).href = reportLink(
-        eventLink(location.origin, state.event, lang),
-        lang,
-      );
+      document.getElementById('reportLink').href = reportLink(eventLink(location.origin, state.event, lang), lang);
     }
     return root;
   }
@@ -149,17 +133,16 @@ export function initGuestView({ state, lang, locale }) {
     line.hidden = false;
   }
 
-  // The reply form of the open mode. credential is the edit link's {id, secret}, or null for a new reply.
   async function showOpenReply(credential) {
-    const form = /** @type {HTMLFormElement} */ (document.getElementById('rsvpForm'));
+    const form = document.getElementById('rsvpForm');
     const status = document.getElementById('rsvpStatus');
-    const linkInput = /** @type {HTMLInputElement} */ (document.getElementById('replyLink'));
-    const send = /** @type {HTMLButtonElement} */ (document.getElementById('sendReply'));
-    const withdraw = /** @type {HTMLButtonElement} */ (document.getElementById('withdrawReply'));
+    const linkInput = document.getElementById('replyLink');
+    const send = document.getElementById('sendReply');
+    const withdraw = document.getElementById('withdrawReply');
     const saved = document.getElementById('replySaved');
     const savedLine = document.getElementById('replySavedLine');
     const withdrawn = document.getElementById('replyWithdrawn');
-    const outcome = /** @type {HTMLElement} */ (saved.querySelector('.outcome'));
+    const outcome = saved.querySelector('.outcome');
     const cred = { ...(credential ?? { id: newId(), secret: newSecret() }), version: null };
     const pass = createPass(lang);
     saved.append(pass.element);
@@ -174,17 +157,16 @@ export function initGuestView({ state, lang, locale }) {
       mealPrefix: 'meals',
       existing: {
         form,
-        nameInput: /** @type {HTMLInputElement} */ (document.getElementById('guestName')),
-        attendingField: /** @type {HTMLElement} */ (form.querySelector('[role="radiogroup"]')),
-        partySizeInput: /** @type {HTMLSelectElement} */ (document.getElementById('partySize')),
-        noteInput: /** @type {HTMLTextAreaElement} */ (document.getElementById('guestNote')),
+        nameInput: document.getElementById('guestName'),
+        attendingField: form.querySelector('[role="radiogroup"]'),
+        partySizeInput: document.getElementById('partySize'),
+        noteInput: document.getElementById('guestNote'),
       },
       inlineErrors: true,
       liveRegion: createLimitAlert(),
     });
     fields.fill(null, 1);
-    // A new reply keeps its draft under the invitation. Once sent, the draft goes with the reply's edit link, which the
-    // address holds from then on, so a reload after a failed send still finds it.
+
     const draftOf = (replyId = '') => replyDraft(tabStorage(), [state.event, replyId].filter(Boolean).join(':'));
     let draft = draftOf(credential?.id);
     const keepDraft = () => draft.save(fields.read(), cred.version);
@@ -204,7 +186,6 @@ export function initGuestView({ state, lang, locale }) {
     }
     form.hidden = false;
 
-    // The pass is for a guest who comes. The shortcut under the card leads to the form, or to the saved reply.
     const shortcut = document.querySelector('#guest [data-act="toReply"]');
     function showReplied(reply) {
       if (reply?.attending) pass.show(state.d, reply, reply.name);
@@ -213,7 +194,7 @@ export function initGuestView({ state, lang, locale }) {
     }
 
     const replyLink = () => responseLink(location.origin, state.event, cred.id, cred.secret, lang);
-    // Shows the saved reply with its edit link in place of the form.
+
     function showSaved(heading, line) {
       linkInput.value = replyLink();
       outcome.textContent = heading;
@@ -356,7 +337,6 @@ export function initGuestView({ state, lang, locale }) {
         unavailable: (message, heading = guestCopy.loadFailedHeading) => showMessage(heading, message),
       };
       if (resolved.kind === 'personal') {
-        // Compute the guest's view link lazily only when they ask to share it.
         let cachedViewUrl = null;
         page.shareView = async () => {
           cachedViewUrl ??= viewLink(
@@ -401,7 +381,7 @@ export function initGuestView({ state, lang, locale }) {
     });
     return;
   }
-  // The sample's form records nothing, and a #d= share link shows the invitation alone.
+
   const root = showInvitation({ replies: state.sample });
   if (state.sample) root.querySelector('.guestReply').prepend(previewReply(state.d));
 }

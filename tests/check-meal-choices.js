@@ -1,5 +1,3 @@
-// Covers menu options and meal counts in invitation records and replies.
-// Run: pnpm exec node tests/check-meal-choices.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { guestListCsv, repliesCsv } from '../public/js/csv.js';
@@ -44,7 +42,7 @@ test('the editor adds, renames and removes menu options, keeps their ids and sto
   assert.equal(menuOptionIds(state.d).includes(first), false);
   resetWording(state);
   assert.equal(Object.hasOwn(state.d, 'menu'), true);
-  // A repeated or malformed id gets a new one.
+
   const repaired = menuOptionIds(makeInviteData(getTemplate('wedding'), { menu: [standard, standard, { id: 'a b' }] }));
   assert.equal(repaired[0], 'standard');
   assert.equal(new Set(repaired).size, 3);
@@ -95,7 +93,7 @@ test('makeReply with menu options needs a whole count for each that adds up to t
       label,
     );
   }
-  // An invalid party size is reported alone, because the counts have nothing to add up to.
+
   assert.deepEqual(makeReply({ name: 'Sam', attending: true, partySize: 0, meals: meals(0, 0, 0) }, options).invalid, [
     'partySize',
   ]);
@@ -111,7 +109,7 @@ test('makeReply with menu options needs a whole count for each that adds up to t
     partySize: 2,
     note: '',
   });
-  // With sub-events, the counts add up to the largest party size among the answers.
+
   const answers = { civil: { attending: true, partySize: 2 }, party: { attending: true, partySize: 4 } };
   const bySubEvent = { menuIds, subEventIds: ['civil', 'party'] };
   assert.equal(makeReply({ name: 'Sam', answers, meals: meals(2, 2, 0) }, bySubEvent).reply?.partySize, 4);
@@ -257,7 +255,7 @@ test('the replies CSV and the guest-list CSV add a meal column for each option a
     { name: 'Ana', attending: false, partySize: 0, note: '', createdAt: at, updatedAt: at },
   ];
   const lines = (text) => text.slice(1).split('\r\n');
-  // The reply times depend on the runtime's time zone, so the comparison stops before them.
+
   assert.deepEqual(
     lines(repliesCsv(replies, 'en', [], menu))
       .slice(0, 4)

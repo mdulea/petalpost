@@ -7,6 +7,6 @@ Petalpost offers no ready-made dietary question. A dietary question asks every g
 ## Consequences
 
 - Every answer is optional and holds at most 100 characters, so a custom question never blocks a reply and adds at most 3 short fields before Send reply.
-- The note keeps its 300 characters and its hint, and the hint still names dietary needs as an example.
+- The optional note keeps its 300-character limit. The reply form leaves the topic to the guest.
 - A reply keeps its answers when the guest declines, because a question can concern guests who cannot come.
-- An answer belongs to its question's id. A reply saved before the host added a question has no answer to it, and removing a question hides its answers.
+- Answers are keyed by question ID in `responses.question_answers`. A reply saved before the host added a question has no answer to it, and removing a question hides its answers.

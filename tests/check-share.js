@@ -1,6 +1,3 @@
-// Checks the points that the Share sheet asks the host to look at: sample text nobody changed, dates that have passed
-// and sub-events that hold only a name.
-// Run: pnpm exec node tests/check-share.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { shareChecks } from '../public/js/share-checks.js';

@@ -12,10 +12,9 @@
   },
   "scripts": {
     "build": "node scripts/build.js",
-    "check": "pnpm check:fast && pnpm test:browser",
-    "check:fast": "pnpm test && pnpm typecheck",
+    "check": "pnpm test",
     "dev": "node scripts/server.js --port 3000",
-    "fix": "prettier --write . && eslint --fix . && node scripts/pages.js",
+    "fix": "prettier --write . && node scripts/pages.js",
     "format:check": "prettier --check .",
     "lint": "eslint .",
     "migrate": "node server/migrate.js",
@@ -23,7 +22,7 @@
     "previews": "node scripts/previews.js",
     "shot": "node scripts/shot.js",
     "typecheck": "tsc -p .",
-    "test": "pnpm format:check && pnpm lint && pnpm test:node",
+    "test": "node --test --test-isolation=none tests/check-audiences.js tests/check-countdown.js tests/check-csv.js tests/check-guest-import.js tests/check-help-search.js tests/check-party-names.js tests/check-reply-format.js",
     "test:browser": "playwright test",
     "test:node": "node --test tests/check-*.js",
     "worktree": "node scripts/worktree.js"

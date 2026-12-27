@@ -1,22 +1,19 @@
-// Browser-only module that every page loads from its generated header region in scripts/pages.js. It opens the drawer
-// from the menu button and closes the header's drop-downs on a press outside them or Escape.
-// When localStorage holds SIGNED_IN_KEY, which account.js sets at sign-in, the header asks /api/account for the
-// signed-in host and shows the account menu with their email address in place of the Sign in link. A signed-out
-// answer removes the key. Without the key the page makes no request, so a visitor without an account sends none.
 import { SIGNED_IN_KEY, storage } from './session.js';
 
 const header = document.querySelector('header.site');
-const drawer = /** @type {HTMLDialogElement} */ (document.getElementById('menu'));
-const drops = /** @type {HTMLDetailsElement[]} */ ([...header.querySelectorAll('.drop')]);
+const drawer = document.getElementById('menu');
+const drops = [...header.querySelectorAll('.drop')];
 
 header.querySelector('[data-act="menu"]').addEventListener('click', () => drawer.showModal());
 drawer.addEventListener('click', (e) => {
-  const target = /** @type {Element} */ (e.target);
-  // A link to a part of this page leaves the drawer behind, so it closes too.
+  const target = e.target;
+  if (!(target instanceof Element)) return;
+
   if (target === drawer || target.closest('a, [data-act="close-menu"]')) drawer.close();
 });
 document.addEventListener('click', (e) => {
-  const target = /** @type {Element} */ (e.target);
+  const target = e.target;
+  if (!(target instanceof Element)) return;
   for (const drop of drops) if (!drop.contains(target) || target.closest('.drop a')) drop.open = false;
 });
 document.addEventListener('keydown', (e) => {

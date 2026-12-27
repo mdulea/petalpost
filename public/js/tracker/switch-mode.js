@@ -1,4 +1,3 @@
-// Shows the current reply mode and changes it when the host confirms.
 import { UI } from '../i18n.js';
 import { MODES } from '../invite.js';
 
@@ -24,8 +23,7 @@ function init({ lang, client, cred, runAction }) {
   }
 }
 
-const modeButton = (mode) =>
-  /** @type {HTMLButtonElement} */ (document.getElementById(mode === 'open' ? 'switchToOpen' : 'switchToGuestList'));
+const modeButton = (mode) => document.getElementById(mode === 'open' ? 'switchToOpen' : 'switchToGuestList');
 
 function show({ mode }, { lang }) {
   const guestList = mode === 'guestList';

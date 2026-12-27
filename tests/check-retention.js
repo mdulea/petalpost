@@ -1,5 +1,3 @@
-// Covers guest-list deletion and ended invitation responses across time boundaries.
-// Run: pnpm exec node tests/check-retention.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { deletionStart, eventDate } from '../public/js/countdown.js';
@@ -19,7 +17,6 @@ const invite = (overrides) => ({
   d: makeInviteData(getTemplate('birthday'), { title: 'Zoë turns 7', ...overrides }),
 });
 
-// Creates an API on a fresh database whose clock reads from clock.now.
 async function withClock(t, iso) {
   const db = await openDatabase();
   t.after(() => db.close());
@@ -53,7 +50,7 @@ for (const { label, date, before, at } of [
     const cred = host();
     const browser = client();
     await browser.publish(cred, invite({ mode: 'guestList', date }));
-    // Updating on the day after the event does not extend a guest-list invitation.
+
     await db.query('update events set updated_at = $2 where id = $1', [cred.id, before]);
     const partyId = newId();
     await browser.addParty(cred, partyId, { name: 'Familia Radu', defaultSeats: 3 });
@@ -92,7 +89,7 @@ test('the retention job counts a guest-list invitation from its latest sub-event
     { id: 'civil', name: 'Civil ceremony', date: '2026-06-15' },
   ];
   await browser.publish(cred, invite({ mode: 'guestList', date: '2026-06-15', subEvents }));
-  // A party invited only to the earlier civil ceremony keeps its personal link until the latest sub-event ends.
+
   const partyId = newId();
   await browser.addParty(cred, partyId, { name: 'Familia Radu', defaultSeats: 2 });
   assert.equal((await browser.setPartySubEvents(cred, [partyId], ['civil'])).status, 204);
@@ -242,7 +239,7 @@ test('retention deletes at the exact deletionStart(eventDate(d)) instant across 
     const cred = host();
     const browser = client();
     await browser.publish(cred, invite(sample.d));
-    // Insert an unrelated row with malformed date strings in both d.date and d.subEvents.
+
     const badId = newId();
     await db.query(`insert into events (id, secret_hash, t, d) values ($1, $2, 'birthday', $3::text::jsonb)`, [
       badId,

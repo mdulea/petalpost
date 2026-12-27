@@ -1,13 +1,6 @@
-// The request helpers that every route module of server/api.js shares: refusals, JSON responses, secrets, bodies
-// and the action counts.
-//
-// action_counts holds the totals of a fixed set of actions per UTC day and page language, and nothing else. addCount
-// runs inside the transaction that stores what it counts, so a refused or rolled-back request counts nothing.
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { API_BODY_LIMIT, SECRET_PATTERN } from '../../public/js/rsvp.js';
 
-// A thrown Refusal becomes its error response, and rolls back the transaction it leaves. code names the message in
-// apiMessages of public/js/i18n.js, and extra joins the error body.
 export class Refusal extends Error {
   constructor(status, code, extra = {}) {
     super(code);
@@ -28,7 +21,6 @@ export const matches = (secret, secretHash) => timingSafeEqual(Buffer.from(hash(
 const isVersion = (v) => Number.isInteger(v) && v > 0;
 export const today = "(now() at time zone 'utc')::date";
 
-// Adds 1 to today's count of the action in lang, which is en or ro.
 export async function addCount(tx, action, lang) {
   await tx.query(
     `insert into action_counts (day, action, lang, count) values (${today}, $1, $2, 1)
@@ -37,14 +29,12 @@ export async function addCount(tx, action, lang) {
   );
 }
 
-// The Bearer secret, or a 401 Refusal when it is missing or malformed.
 export function bearer(request) {
   const secret = (request.headers.get('authorization') || '').match(/^Bearer (\S+)$/)?.[1];
   if (!secret || !SECRET_PATTERN.test(secret)) throw new Refusal(401, 'unauthorized');
   return secret;
 }
 
-// The JSON object body with a valid optional version, or a 413 or 400 Refusal.
 export async function readBody(request) {
   if (Number(request.headers.get('content-length')) > API_BODY_LIMIT) throw new Refusal(413, 'tooLarge');
   const bytes = await request.arrayBuffer();

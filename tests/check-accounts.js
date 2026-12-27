@@ -1,17 +1,3 @@
-// Fails when sign-up, email verification, sign-in, sign-out or their limits break. Checks: a sign-up emails a plain
-// text verification link that states its hour, and the link verifies the account once, expires after 1 hour, and is
-// stored only as a hash; a new link replaces the earlier one, and asking for one needs a session, an unverified
-// account and stays under its daily limit; a sign-in sets a __Host- session cookie that is HttpOnly, Secure and
-// SameSite=Lax for 30 days, the session ends after 30 days, its token is stored only as a hash, and each sign-in
-// issues a new token and ends the browser's earlier one; sign-out ends the session and removes the cookie; sign-up and
-// sign-in answer the same and take similar time whether or not the address has an account, and a sign-up with a
-// registered address emails a sign-in link instead; failed sign-ins make the next attempt wait longer, counted by
-// email address and by IP address, and a successful sign-in clears the wait; sign-up allows 5 per IP address a day;
-// invalid addresses, short and common passwords are refused; every write from another origin or without one is
-// refused; the stored password hash keeps its Argon2id parameters; the Brevo sender reads its key and addresses from
-// the environment and sends plain text only; the production function has no outbox route.
-// Each test uses the shared migrated in-memory PGlite database of tests/api-setup.js with fresh addresses and IPs.
-// Run: pnpm exec node tests/check-accounts.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { newId } from '../public/js/rsvp.js';
@@ -24,14 +10,12 @@ const DAY = 24 * HOUR;
 
 const freshEmail = () => `host-${newId()}@example.test`.toLowerCase();
 
-// An API with a clock that the test moves: tick(ms) moves it forward.
 async function clocked() {
   let time = Date.now();
   const api = await setup(undefined, { now: () => new Date(time) });
   return { ...api, tick: (ms) => (time += ms) };
 }
 
-// The link in the last email to address, or null.
 function lastLink(outbox, address) {
   const message = outbox.messages.findLast((m) => m.to === address);
   return message?.text.match(/https?:\/\/\S+/)?.[0] ?? null;
@@ -221,8 +205,6 @@ test('a sign-in answers the same for a wrong password and an unknown address', a
   assert.deepEqual([unknown.status, unknown.data], [wrong.status, wrong.data]);
 });
 
-// The median times in milliseconds of 5 runs each of known and unknown, which alternate, so a burst of load from the
-// check files that run in parallel slows both alike.
 async function medianTimes(known, unknown) {
   const times = [[], []];
   for (let i = 0; i < 5; i += 1) {

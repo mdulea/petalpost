@@ -1,7 +1,3 @@
-// Entry module of the gallery of every design, templates.html and ro/modele.html. scripts/pages.js renders the filters
-// and the designs, so crawlers read every template without this script. The occasion pills, the style and color
-// selects and the search narrow the designs to those that match them all, and #favorites shows only the favorites.
-// The address keeps the occasion, so a reload or a link opens the same list.
 import './language-banner.js';
 import { favorites } from './gallery.js';
 import { UI, normalizeLang } from './i18n.js';
@@ -9,10 +5,10 @@ import { getTemplate, matchesFilters, matchesSearch } from './templates.js';
 
 const lang = normalizeLang(document.documentElement.lang);
 const copy = UI[lang].templateFeed;
-const search = /** @type {HTMLInputElement} */ (document.getElementById('search'));
-const selects = /** @type {HTMLSelectElement[]} */ (['style', 'color'].map((id) => document.getElementById(id)));
-const pills = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('.pill')]);
-const designs = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('#feedGrid .design')]);
+const search = document.getElementById('search');
+const selects = [document.getElementById('style'), document.getElementById('color')];
+const pills = [...document.querySelectorAll('.pill')];
+const designs = [...document.querySelectorAll('#feedGrid .design')];
 const empty = document.getElementById('feedEmpty');
 const favoritesEmpty = document.getElementById('favoritesEmpty');
 const heading = document.querySelector('h1');

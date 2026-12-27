@@ -1,7 +1,3 @@
-// Captures a local page or a published sample after its fonts load. A selector limits the PNG to the first match.
-// Each run uses Chromium at 1280 by 720 and a local server with its own in-memory database.
-// Run: pnpm shot <path> [<selector>] <file>, such as pnpm shot ro/ .gallery gallery.png
-// Run: pnpm shot --sample <invitation|confirmation|tracker> [<selector>] <file>
 import { resolve } from 'node:path';
 import { chromium } from '@playwright/test';
 import { skipOpening, openGuest, openTracker, publish, reply, signIn } from '../tests/browser-setup.js';
@@ -10,7 +6,6 @@ import { startServer } from './server.js';
 const SAMPLES = ['invitation', 'confirmation', 'tracker'];
 const USAGE = `Usage: pnpm shot <path> [<selector>] <file> | pnpm shot --sample <${SAMPLES.join('|')}> [<selector>] <file>`;
 
-// Prints the message and exits with status 1, before the server starts.
 const fail = (message) => {
   console.error(message);
   process.exit(1);
@@ -23,13 +18,11 @@ if (args.length < 2 || args.length > 3) fail(USAGE);
 const [target, selector, file] = args.length === 3 ? args : [args[0], undefined, args[1]];
 if (selector === '') fail(`The selector is empty. Leave it out to write the full page. ${USAGE}`);
 if (sample && !SAMPLES.includes(target)) fail(`Unknown sample "${target}". ${USAGE}`);
-// Git Bash rewrites an argument that starts with / into a Windows path under its install directory,
-// which resolves to another origin. A path without the leading / resolves against the site root too.
+
 if (!sample && new URL(target, 'http://localhost/').origin !== 'http://localhost') {
   fail(`${target} is not a path on the site. Write it without the leading /, such as editor.html or ro/.`);
 }
 
-// Opens the requested state. Guests use a separate browser context from the host who published the invitation.
 async function openSample(browser, page, options) {
   await signIn(page, { baseURL: options.baseURL });
   const { invitation, manage } = await publish(page, 'Alex turns 30');
@@ -44,9 +37,7 @@ async function openSample(browser, page, options) {
   return guest;
 }
 
-// Captures the opened page or selected element. Resolves null once the file is written, or the reason it wrote none.
 async function shoot(page) {
-  // The expression runs in the page and resolves once its fonts have loaded.
   await page.evaluate('document.fonts.ready.then(() => true)');
   if (selector === undefined) {
     await page.screenshot({ path: file, fullPage: true });

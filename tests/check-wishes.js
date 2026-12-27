@@ -1,4 +1,3 @@
-// Wishes through the guest and tracker API, without a guest account or reply.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { newId, newSecret } from '../public/js/rsvp.js';
@@ -69,7 +68,7 @@ test('The owner exports wishes until invitation retention deletes them', async (
   const { client, raw } = await setup(undefined, { now: () => time });
   const owner = client();
   const cred = host();
-  // The event is today, so 120 days later its 90 days of retention are over whatever the template's sample date is.
+
   const invitation = { ...party, d: { ...party.d, date: time.toISOString().slice(0, 10) } };
   assert.equal((await owner.publish(cred, invitation)).status, 201);
   const id = newId();

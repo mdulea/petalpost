@@ -1,7 +1,3 @@
-/* The site shell and its shared parts: type, buttons, fields, header, hero, galleries, dialogs and footer.
-   css/stationery.css draws the envelopes and the guest page, css/studio.css the editor, and css/app.css the parts of
-   the tracker, the account pages and the content pages. */
-
 :root {
   --ink: #321e26;
   --wine: #84213e;
@@ -10,7 +6,7 @@
   --line: #eadfdf;
   --muted: #715f66;
   --paper: #fffdfb;
-  /* The edge of a form control, at 3:1 or more against white and the paper. */
+
   --field: #a0878f;
   --focus: var(--wine);
   --serif: Reader, 'Times New Roman', serif;
@@ -102,8 +98,7 @@ input:is([type='checkbox'], [type='radio']) {
   height: 18px;
   accent-color: var(--wine);
 }
-/* The keyboard focus shows as one ring. A text field shows it on a click too, over its own border; a radio button or
-   checkbox shows it only from the keyboard. */
+
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
@@ -116,7 +111,7 @@ select:focus,
   outline-offset: -1px;
   border-color: var(--wine);
 }
-/* A control drawn by its label carries the ring in place of the input inside it. */
+
 :is(.decisions label, .audience, .filter-chip, .drop-zone):has(:focus-visible) {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
@@ -124,8 +119,7 @@ select:focus,
 :is(.decisions label, .audience, .filter-chip, .drop-zone) input:focus-visible {
   outline: none;
 }
-/* The site draws its own press feedback in place of the tap flash of a phone browser: buttons shrink, and links and
-   labels dim. */
+
 html {
   -webkit-tap-highlight-color: transparent;
 }
@@ -717,7 +711,7 @@ summary::-webkit-details-marker {
     font-size: 1.2rem;
   }
 }
-/* What a host gets after the invitation goes out: the heading beside a ruled list. */
+
 .hosting {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
@@ -952,7 +946,7 @@ dialog .btn {
 .detail .sheet {
   border-radius: 0;
 }
-/* What an item is, such as its occasion or its state, on the line below its name. */
+
 .kind {
   color: var(--muted);
   font-size: 0.9375rem;

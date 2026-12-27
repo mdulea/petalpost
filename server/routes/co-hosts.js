@@ -1,9 +1,3 @@
-// Owner-only co-host management, plus acceptance by a confirmed account:
-// GET /api/events/{id}/co-hosts lists members and active invites without their tokens.
-// POST /api/events/{id}/co-host-invites creates a single-use link valid for seven days.
-// DELETE /api/events/{id}/co-host-invites/{inviteId} revokes a pending link.
-// DELETE /api/events/{id}/co-hosts/{accountId} removes a co-host.
-// POST /api/events/{id}/co-host-invites/accept accepts a link using its Bearer token.
 import { newId, newSecret } from '../../public/js/rsvp.js';
 import { DAY_MS } from '../accounts.js';
 import { hostOf, verifyHost } from '../invitations.js';
@@ -17,7 +11,6 @@ export const routes = [
   { pattern: /^\/api\/events\/([^/]+)\/co-host-invites\/([^/]+)$/, methods: { DELETE: revokeInvite } },
 ];
 
-// The invitation row lock orders all membership changes, link use, and authorized tracker writes.
 async function asOwner({ db, request, ids: [id], now }, action) {
   const host = await hostOf(db, request, now());
   return db.transaction(async (tx) => {

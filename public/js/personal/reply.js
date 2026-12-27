@@ -1,7 +1,3 @@
-// A personal-link reply stays on the same page for save, edit and withdrawal. Uses the unified reply-fields module
-// and locks on mid-session deadline closing through the explicit page.onDeadlineClosed / page.closeDeadline seam.
-// renderReply returns the reply form, the confirmation that takes its place after a save, and the confirmation pass
-// panel of the saved reply.
 import { openPanel } from '../editor-shared.js';
 import { icon } from '../glyphs.js';
 import { UI } from '../i18n.js';
@@ -61,7 +57,7 @@ export function renderReply(
   status.className = 'status';
   status.setAttribute('role', 'status');
   form.append(heading, fields, status);
-  // The confirmation takes the form's place after each save, and its button brings the form back.
+
   const done = document.createElement('div');
   done.className = 'replyDone';
   done.id = 'personalDone';
@@ -81,7 +77,7 @@ export function renderReply(
   });
   heading.tabIndex = -1;
   done.append(change);
-  // The pass sits after the form, so a guest downloads it after the deadline locks the form.
+
   const pass = createPass(lang);
   replyFields.bind(form);
 
@@ -101,8 +97,6 @@ export function renderReply(
     if (message) status.textContent = message;
   }
 
-  // The pass is for a party that comes, so it follows each save, load and withdrawal, as does the shortcut under the
-  // card, which leads to the form or to the sent reply.
   const shortcut = document.querySelector('#guest [data-act="toReply"]');
   function showPass(reply) {
     const card = UI[lang].guestCard;
