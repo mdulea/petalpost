@@ -534,11 +534,17 @@ export function readOpenReply(db, eventId, replyId, secret) {
   });
 }
 
+async function lockOpenInvitation(tx, eventId, now) {
+  const event = await readInvitation(tx, eventId, { lock: 'update' });
+  if (modeOf(event.d) === 'guestList') throw new Refusal(403, 'guestListReply');
+  const at = now();
+  refuseClosedReplies(event.d, at);
+  return { event, at };
+}
+
 export function saveOpenReply(db, eventId, replyId, secret, body, { ip, now }) {
   return db.transaction(async (tx) => {
-    const event = await readInvitation(tx, eventId, { lock: 'update' });
-    if (modeOf(event.d) === 'guestList') throw new Refusal(403, 'guestListReply');
-    refuseClosedReplies(event.d, now);
+    const { event, at } = await lockOpenInvitation(tx, eventId, now);
     const { reply } = makeReply(body, {
       subEventIds: subEventIds(event.d),
       ...choiceIds(event.d),
@@ -574,8 +580,8 @@ export function saveOpenReply(db, eventId, replyId, secret, body, { ip, now }) {
     const { count } = (await tx.query('select count(*)::int as count from responses where event_id = $1', [eventId]))
       .rows[0];
     if (count >= EVENT_RESPONSES) throw new Refusal(429, 'eventFull');
-    const key = await saltedKey(tx, now, `reply:${eventId}:${ip}`);
-    if ((await countToday(tx, now, key)) > REPLIES_PER_IP_DAY) throw new Refusal(429, 'replyIpLimit');
+    const key = await saltedKey(tx, at, `reply:${eventId}:${ip}`);
+    if ((await countToday(tx, at, key)) > REPLIES_PER_IP_DAY) throw new Refusal(429, 'replyIpLimit');
     await tx.query(
       `insert into responses (id, event_id, secret_hash, name, attending, party_size, answers, meals, question_answers,
          note)
@@ -598,10 +604,9 @@ export function saveOpenReply(db, eventId, replyId, secret, body, { ip, now }) {
   });
 }
 
-export function withdrawOpenReply(db, eventId, replyId, secret, version) {
+export function withdrawOpenReply(db, eventId, replyId, secret, version, now) {
   return db.transaction(async (tx) => {
-    const event = await readInvitation(tx, eventId, { lock: 'update' });
-    if (modeOf(event.d) === 'guestList') throw new Refusal(403, 'guestListReply');
+    await lockOpenInvitation(tx, eventId, now);
     const existing = await ownedOpenReply(tx, eventId, replyId, secret);
     if (!existing) return;
     if (version !== existing.version) {

@@ -427,6 +427,14 @@ test('a failed reply shows the failure without a confirmation, and the retry sav
   );
   await expect(sam.page.locator('#replySaved')).toBeHidden();
 
+  await sam.page.reload();
+  await expect(sam.page.locator('#rsvpStatus')).toBeVisible();
+  await expect(sam.page.locator('#rsvpStatus')).toHaveText(
+    'Storage is unavailable right now. Nothing was changed. Try again in a minute.',
+  );
+  await expect(sam.page.locator('#rsvpForm')).toBeHidden();
+  await expect(sam.page.locator('#guestName')).toHaveValue('');
+
   await sam.page.unrouteAll();
   await sam.page.reload();
   await expect(sam.page.locator('#rsvpStatus')).toHaveText(UI.en.guest.draftKept);

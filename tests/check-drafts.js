@@ -227,21 +227,15 @@ test('the account store saves in order, and a change during a publish becomes a 
     drafts.save(state);
   }
   const first = state.draftId;
-  const cred = host();
-  state.publishedEvent = cred;
-  await drafts.publish(state, async (draftId) => {
+  await drafts.publish(state, async (cred, copy, draftId) => {
     assert.equal((await owner.loadDraft(draftId)).data.d.title, 'Zoe');
-
-    const request = owner.publish(cred, state, draftId);
+    const request = owner.publish(cred, copy, draftId);
     state.d.title = 'Zoe turns 30';
     drafts.save(state);
-    const result = await request;
-    state.publishedEvent = { ...cred, version: result.data.version };
-    drafts.keepEvent(state);
-    return result;
+    return request;
   });
-
-  await drafts.publish(state, async () => ({ ok: false }));
+  await drafts.flush();
+  const cred = state.publishedEvent;
   assert.deepEqual(
     [
       addresses,
@@ -251,6 +245,16 @@ test('the account store saves in order, and a change during a publish becomes a 
     ],
     [[`?draft=${first}`, `?event=${cred.id}`, `?event=${cred.id}`], 404, 'Zoe', 'Zoe turns 30'],
   );
+  const guest = client(newId());
+  const link = host();
+  assert.equal(
+    (await guest.saveReply(cred.id, link, { name: 'Ana', attending: true, partySize: 1, note: '' })).status,
+    201,
+  );
+  assert.equal((await drafts.publish(state, owner.publish)).changed, false);
+  assert.equal(state.publishedEvent.id, cred.id);
+  assert.equal((await guest.loadReply(cred.id, link)).data.name, 'Ana');
+  assert.equal((await owner.loadEvent(cred.id)).data.d.title, 'Zoe turns 30');
 });
 
 test('the editor opens an account draft by its address', async () => {
@@ -295,4 +299,28 @@ test("the account export holds the account's drafts", async () => {
       [fresh, 'New one', null, 'string'],
     ].sort(),
   );
+});
+
+test('retry after a lost publication confirmation keeps the live invitation and its replies', async () => {
+  const { client } = await setup();
+  const owner = client();
+  const drafts = accountDrafts(owner, { onAddress: () => {}, onFailed: assert.fail });
+  const state = openInvite({ search: '?t=birthday' });
+  const lost = await drafts.publish(state, async (cred, copy, id) => {
+    assert.equal((await owner.publish(cred, copy, id)).status, 201);
+    return { ok: false, status: 0, message: 'Offline' };
+  });
+  assert.equal(lost.ok, false);
+  const event = state.publishedEvent.id;
+  const guest = client(newId());
+  const link = host();
+  assert.equal(
+    (await guest.saveReply(event, link, { name: 'Ana', attending: true, partySize: 1, note: '' })).status,
+    201,
+  );
+  state.d.title = 'New title';
+  assert.equal((await drafts.publish(state, owner.publish)).ok, true);
+  assert.equal(state.publishedEvent.id, event);
+  assert.equal((await owner.loadEvent(event)).data.d.title, 'New title');
+  assert.equal((await guest.loadReply(event, link)).data.name, 'Ana');
 });

@@ -25,7 +25,7 @@ import {
 import { wireEnvelope } from './opening.js';
 import { createPass } from './pass.js';
 import { showPersonalSections } from './personal/sections.js';
-import { replyDraft, tabStorage } from './reply-draft.js';
+import { replyDraft } from './reply-draft.js';
 import { createReplyFields } from './reply-fields.js';
 import { REPLY_LIMITS, newId, newSecret, responseLink, viewLink, viewLinkSecret } from './rsvp.js';
 import { displayDate, escapeHtml, getTemplate } from './templates.js';
@@ -167,13 +167,12 @@ export function initGuestView({ state, lang, locale }) {
     });
     fields.fill(null, 1);
 
-    const draftOf = (replyId = '') => replyDraft(tabStorage(), [state.event, replyId].filter(Boolean).join(':'));
-    let draft = draftOf(credential?.id);
-    const keepDraft = () => draft.save(fields.read(), cred.version);
+    const draft = replyDraft(state.event, { replyId: credential?.id });
+    const keepDraft = () => draft.save(fields.read());
     form.addEventListener('input', keepDraft);
     form.addEventListener('change', keepDraft);
     function restoreDraft() {
-      const kept = draft.load(cred.version);
+      const kept = draft.load(cred.version, isDeadlinePassed(state.d.deadline));
       if (!kept) return;
       fields.fill(kept, 1);
       status.textContent = guestCopy.draftKept;
@@ -184,7 +183,7 @@ export function initGuestView({ state, lang, locale }) {
       line.textContent = cardCopy.replyBy(displayDate({ date: state.d.deadline }, lang));
       line.hidden = false;
     }
-    form.hidden = false;
+    form.hidden = Boolean(credential);
 
     const shortcut = document.querySelector('#guest [data-act="toReply"]');
     function showReplied(reply) {
@@ -219,18 +218,14 @@ export function initGuestView({ state, lang, locale }) {
       status.textContent = '';
       if (!reply) return;
       history.replaceState(null, '', replyLink());
-      draft.clear();
-      draft = draftOf(cred.id);
-      keepDraft();
       send.disabled = true;
       status.textContent = guestCopy.sendingReply;
-      const result = await client.saveReply(state.event, cred, reply);
+      const result = await draft.submit(fields.read(), () => client.saveReply(state.event, cred, reply), cred.id);
       send.disabled = false;
       if (!result.ok) {
         takeConflict(result);
         return;
       }
-      draft.clear();
       cred.version = result.data.version;
       status.textContent = '';
       showReplied(reply);
@@ -245,15 +240,13 @@ export function initGuestView({ state, lang, locale }) {
       if (!window.confirm(guestCopy.withdrawConfirm)) return;
       withdraw.disabled = true;
       savedLine.textContent = guestCopy.withdrawingReply;
-      const result = await client.withdrawReply(state.event, cred);
+      const result = await draft.withdraw(() => client.withdrawReply(state.event, cred));
       withdraw.disabled = false;
       if (!result.ok) {
         takeConflict(result);
         return;
       }
-      draft.clear();
       Object.assign(cred, { id: newId(), secret: newSecret(), version: null });
-      draft = draftOf();
       history.replaceState(null, '', eventLink(location.origin, state.event, lang));
       form.reset();
       fields.fill(null, 1);
@@ -276,7 +269,13 @@ export function initGuestView({ state, lang, locale }) {
     if (!credential) return;
     const loaded = await client.loadReply(state.event, cred);
     if (!loaded.ok) {
-      status.textContent = loaded.status === 404 ? guestCopy.noSavedReply : loaded.message;
+      if (loaded.status !== 404) {
+        form.after(status);
+        status.textContent = loaded.message;
+        return;
+      }
+      form.hidden = false;
+      status.textContent = guestCopy.noSavedReply;
       restoreDraft();
       return;
     }

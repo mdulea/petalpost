@@ -1,86 +1,80 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { classifyGuestLink, resolveGuestLoad, shouldReloadOnHashChange } from '../public/js/guest-route.js';
-import { resolvePublishResult } from '../public/js/publish-recovery.js';
+import { browserDrafts, accountDrafts } from '../public/js/drafts.js';
 import { newId, newSecret } from '../public/js/rsvp.js';
 
-test('resolvePublishResult handles first publish, updates, 409 conflicts, 410 ended, 404 deleted, sign-in, email confirmation and other errors', () => {
-  const first = { id: newId(), secret: newSecret(), version: null };
-  const live = { ...first, version: 2 };
-
-  assert.deepEqual(resolvePublishResult(first, { ok: true, status: 201, data: { version: 1 }, message: null }), {
-    action: 'remember',
-    nextCred: { ...first, version: 1 },
-    outcome: 'published',
-    statusKind: 'ok',
-    message: '',
-  });
-  assert.deepEqual(resolvePublishResult(live, { ok: true, status: 200, data: { version: 3 }, message: null }), {
-    action: 'remember',
-    nextCred: { ...live, version: 3 },
-    outcome: 'updated',
-    statusKind: 'ok',
-    message: '',
-  });
-  assert.deepEqual(
-    resolvePublishResult(live, { ok: false, status: 409, data: { version: 4 }, message: 'Changed elsewhere.' }),
+test('a queued edit is published and a later edit stays private on the published version', async () => {
+  const saving = Promise.withResolvers();
+  const sending = Promise.withResolvers();
+  const started = Promise.withResolvers();
+  const state = { t: 'birthday', d: { title: 'First' } };
+  const saved = [];
+  const drafts = accountDrafts(
     {
-      action: 'remember',
-      nextCred: { ...live, version: 4 },
-      outcome: null,
-      statusKind: 'conflict',
-      message: 'Changed elsewhere.',
+      async saveDraft(id, record, event) {
+        saved.push([record.d.title, event]);
+        await saving.promise;
+        return { ok: true };
+      },
     },
+    { onAddress: () => {}, onFailed: assert.fail },
   );
-  assert.deepEqual(resolvePublishResult(live, { ok: false, status: 410, data: null, message: 'Ended.' }), {
-    action: 'forget',
-    nextCred: null,
-    outcome: null,
-    statusKind: 'ended',
-    message: 'Ended.',
+  drafts.save(state);
+  const publishing = drafts.publish(state, async (cred, copy) => {
+    started.resolve(cred.id);
+    await sending.promise;
+    assert.equal(copy.d.title, 'Queued');
+    return { ok: true, data: { version: 1 } };
   });
-  assert.deepEqual(resolvePublishResult(live, { ok: false, status: 404, data: null, message: 'Missing.' }), {
-    action: 'forget',
-    nextCred: null,
-    outcome: null,
-    statusKind: 'deleted',
-    message: null,
-  });
+  state.d.title = 'Queued';
+  drafts.save(state);
+  saving.resolve(undefined);
+  const id = await started.promise;
+  state.d.title = 'Private';
+  sending.resolve(undefined);
+  assert.equal((await publishing).changed, true);
+  await drafts.flush();
+  assert.deepEqual(saved.at(-1), ['Private', { id, version: 1 }]);
+  assert.equal(drafts.returnAddress(state), `?event=${id}`);
+});
 
-  assert.deepEqual(resolvePublishResult(first, { ok: false, status: 404, data: null, message: 'Missing.' }), {
-    action: 'keep',
-    nextCred: first,
-    outcome: null,
-    statusKind: 'error',
-    message: 'Missing.',
-  });
+test('retry keeps the invitation, warns on conflict and detaches ended or deleted invitations', async () => {
+  for (const status of [404, 410]) {
+    const drafts = browserDrafts(null, 'en');
+    const state = { t: 'birthday', d: { title: 'First' }, publishedEvent: null };
+    const publish = (status, version = null) =>
+      drafts.publish(state, async () => ({ ok: status === 200, status, data: { version }, message: 'Notice' }));
+    assert.equal((await publish(503)).statusKind, 'error');
+    const id = state.publishedEvent.id;
+    assert.equal((await publish(404)).statusKind, 'error');
+    assert.equal((await publish(200, 1)).statusKind, 'published');
+    assert.equal(state.publishedEvent.id, id);
+    const conflict = await publish(409, 3);
+    assert.deepEqual([conflict.changed, conflict.message, state.publishedEvent.version], [true, 'Notice', 3]);
+    assert.equal((await publish(200, 4)).statusKind, 'updated');
+    assert.equal(state.publishedEvent.id, id);
+    assert.equal((await publish(status)).statusKind, status === 410 ? 'ended' : 'deleted');
+    assert.equal(state.publishedEvent, null);
+    await publish(200, 1);
+    assert.notEqual(state.publishedEvent.id, id);
+  }
+});
 
-  assert.deepEqual(resolvePublishResult(first, { ok: false, status: 401, data: null, message: 'Signed out.' }), {
-    action: 'keep',
-    nextCred: first,
-    outcome: null,
-    statusKind: 'signIn',
-    message: 'Signed out.',
-  });
-  const unconfirmed = { ok: false, status: 403, data: { error: 'Confirm.', verify: true }, message: 'Confirm.' };
-  assert.deepEqual(resolvePublishResult(first, unconfirmed), {
-    action: 'keep',
-    nextCred: first,
-    outcome: null,
-    statusKind: 'verify',
-    message: 'Confirm.',
-  });
-  assert.equal(
-    resolvePublishResult(live, { ok: false, status: 403, data: { error: 'No.' }, message: 'No.' }).statusKind,
-    'error',
-  );
-  assert.deepEqual(resolvePublishResult(live, { ok: false, status: 503, data: null, message: 'Unavailable.' }), {
-    action: 'keep',
-    nextCred: live,
-    outcome: null,
-    statusKind: 'error',
-    message: 'Unavailable.',
-  });
+test('sign-in and email confirmation return to the same draft', async () => {
+  const drafts = browserDrafts(null, 'en');
+  const state = { t: 'birthday', d: {} };
+  const address = drafts.returnAddress(state);
+  assert.match(address, /^\?draft=/);
+  for (const [status, verify, expected] of [
+    [401, false, 'signIn'],
+    [403, true, 'verify'],
+    [403, false, 'error'],
+  ]) {
+    const result = await drafts.publish(state, async () => ({ ok: false, status, data: { verify } }));
+    assert.equal(result.statusKind, expected);
+    assert.equal(drafts.returnAddress(state), address);
+  }
 });
 
 test('classifyGuestLink and resolveGuestLoad handle all five guest link modes and error states', () => {
