@@ -364,6 +364,12 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
   });
 
   form.addEventListener('submit', (e) => e.preventDefault());
+  // Safari scrolls a focused field only until its caret shows, which leaves the field's lower edge under the panel's
+  // foot. A field already in full view does not move.
+  form.addEventListener('focusin', (e) => {
+    const field = /** @type {HTMLElement} */ (e.target);
+    if (field.matches('input:not([type="checkbox"]), textarea')) field.scrollIntoView({ block: 'nearest' });
+  });
   form.addEventListener('input', (e) => {
     const input = /** @type {HTMLInputElement} */ (e.target);
     const { key } = input.dataset;

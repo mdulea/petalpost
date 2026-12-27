@@ -77,6 +77,7 @@ body:has(> main .studio, > .studio) > #notice {
 .controls {
   padding: 30px 7% 42px;
   overflow: auto;
+  scroll-padding-block: 12px;
   min-height: 0;
   flex: 1;
   scrollbar-width: thin;

@@ -6,13 +6,14 @@ import { expect, test as base } from '@playwright/test';
 export { expect };
 
 // Opens the envelope of a published invitation whenever it covers the page as the test is about to act on the page,
-// and skips its animation with the button a guest has.
+// and skips its animation with the button a guest has. It presses the buttons with the keyboard, because a click waits
+// for frames in which the button stays still, and WebKit without a graphics card draws only a few frames a second here.
 export async function skipOpening(page) {
   await page.addLocatorHandler(page.locator('.guestPage .welcome'), async () => {
-    await page.locator('.guestPage .welcome > .btn').click();
+    await page.locator('.guestPage .welcome > .btn').press('Enter');
     // Under reduced motion the page shows at once.
     const skip = page.locator('.guestPage .skipOpening');
-    if (await skip.isVisible()) await skip.click();
+    if (await skip.isVisible()) await skip.press('Enter');
   });
 }
 
@@ -170,9 +171,11 @@ export async function calendarFile(page) {
 const guestContent = { invitation: '#reportLink', openReply: '#rsvpForm', personalReply: '#personalReply' };
 
 // Opens a published guest link and waits for the invitation or the selected reply form.
+// WebKit without a graphics card takes about 4 seconds to draw the first envelope on 4 cores, close to the default
+// timeout of 5 seconds.
 export async function openGuest(page, link, content = 'invitation') {
   await page.goto(link);
-  await expect(page.locator(guestContent[content])).toBeVisible();
+  await expect(page.locator(guestContent[content])).toBeVisible({ timeout: 15000 });
 }
 
 // Opens a valid tracker link and waits for all its sections to finish loading.

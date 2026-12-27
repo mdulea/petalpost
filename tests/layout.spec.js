@@ -175,8 +175,9 @@ test('the sample guest invitation fits every viewport', async ({ page, isMobile 
   await page.goto('editor.html?view=1&sample=1');
   await page.removeLocatorHandler(page.locator('.guestPage .welcome'));
   await checkAllViewports(page, isMobile);
-  await page.click('.welcome > .btn');
-  await page.click('.skipOpening');
+  // The keyboard, as in skipOpening of browser-setup.js: a click can take WebKit longer than the opening lasts.
+  await page.press('.welcome > .btn', 'Enter');
+  await page.press('.skipOpening', 'Enter');
   await expect(page.locator('.guestDetails h2')).toBeVisible();
   await checkAllViewports(page, isMobile);
 });
