@@ -489,7 +489,7 @@ form.reply fieldset {
 }
 .dashboard-grid .box {
   margin-top: 0;
-  border-color: #d9c3c6;
+  border-color: var(--line-strong);
   border-radius: 15px;
   box-shadow: none;
 }
@@ -527,7 +527,7 @@ form.reply fieldset {
   stroke: #d69aa6;
 }
 .ring-segment.is-pending {
-  stroke: #a67144;
+  stroke: var(--pending);
 }
 .ring-center {
   position: absolute;
@@ -572,7 +572,7 @@ form.reply fieldset {
   background: #d69aa6;
 }
 .breakdown-legend .is-pending::before {
-  background: #a67144;
+  background: var(--pending);
 }
 .recent-list {
   margin: 0;
@@ -806,7 +806,7 @@ li.reply p {
   justify-items: center;
   gap: 6px;
   padding: 28px 16px;
-  border: 2px dashed #d9c3c6;
+  border: 2px dashed var(--line-strong);
   border-radius: 10px;
   background: white;
   text-align: center;
@@ -890,7 +890,7 @@ li.reply p {
   gap: 8px;
   min-height: 40px;
   padding: 0 8px 0 16px;
-  border: 1.5px solid #d9c3c6;
+  border: 1.5px solid var(--line-strong);
   border-radius: 999px;
   background: white;
   font-weight: 700;
@@ -945,7 +945,7 @@ li.reply p {
 .status-pill.is-pending {
   background: #fbf1ef;
   color: var(--ink);
-  box-shadow: inset 0 0 0 1.5px #a67144;
+  box-shadow: inset 0 0 0 1.5px var(--pending);
 }
 .party-chips {
   display: flex;
@@ -1040,7 +1040,7 @@ li.reply p {
   border: 1px solid var(--line);
   border-radius: 15px;
   background: white;
-  box-shadow: 0 12px 40px #44182215;
+  box-shadow: var(--shadow-raised);
 }
 .wish-list time {
   display: block;
@@ -1074,7 +1074,7 @@ li.reply p {
   border-radius: 10px;
   border: 1px solid var(--line);
   background: white;
-  outline: 1px solid #d9c3c6;
+  outline: 1px solid var(--line-strong);
   outline-offset: -8px;
   text-align: center;
   overflow-wrap: anywhere;
@@ -1104,7 +1104,7 @@ li.reply p {
   gap: 4px 12px;
   margin: 12px 0 0;
   padding-top: 12px;
-  border-top: 1px dashed #d9c3c6;
+  border-top: 1px dashed var(--line-strong);
   text-align: start;
 }
 .pass-details dt {
@@ -1127,7 +1127,7 @@ li.reply p {
   border: 1px solid var(--line);
   border-radius: 15px;
   background: white;
-  box-shadow: 0 12px 40px #44182215;
+  box-shadow: var(--shadow-raised);
 }
 .account-card h1 {
   font-size: clamp(2rem, 5vw, 2.75rem);
@@ -1215,7 +1215,7 @@ li.reply p {
   border: 1px solid var(--line);
   border-radius: 15px;
   background: white;
-  box-shadow: 0 12px 40px #44182215;
+  box-shadow: var(--shadow-raised);
   scroll-margin-top: 96px;
 }
 .settings-card h2 {
@@ -1403,7 +1403,7 @@ li.reply p {
   border: 1px solid var(--line);
   border-radius: 15px;
   background: white;
-  box-shadow: 0 12px 40px #44182215;
+  box-shadow: var(--shadow-raised);
 }
 .guide-copy-title {
   font-size: 1.625rem;
@@ -1466,7 +1466,7 @@ li.reply p {
 .legal-head {
   grid-column: 1 / -1;
   padding-block-end: 22px;
-  border-block-end: 3px double #d9c3c6;
+  border-block-end: 3px double var(--line-strong);
 }
 .legal-head h1 {
   margin-block: 0 8px;
@@ -1558,7 +1558,7 @@ li.reply p {
   padding-left: 52px;
   border-radius: 999px;
   background: white;
-  box-shadow: 0 12px 40px #44182215;
+  box-shadow: var(--shadow-raised);
 }
 .help-count {
   min-height: 1.5em;
@@ -1580,7 +1580,7 @@ li.reply p {
 }
 .faq-group h2 {
   padding-bottom: 12px;
-  border-bottom: 1.5px solid #d9c3c6;
+  border-bottom: 1.5px solid var(--line-strong);
   font-size: clamp(1.625rem, 3vw, 2rem);
 }
 .faq-item {
@@ -1647,7 +1647,7 @@ li.reply p {
   border: 6px solid #f3dfe0;
   border-radius: 15px;
   background: white;
-  box-shadow: 0 12px 40px #44182215;
+  box-shadow: var(--shadow-raised);
 }
 .help-contact h2 {
   font-size: 1.75rem;
@@ -1705,7 +1705,7 @@ li.reply p {
   border: 1px solid var(--line);
   border-radius: 15px;
   background: white;
-  box-shadow: 0 12px 40px #44182215;
+  box-shadow: var(--shadow-raised);
 }
 .about-value h3 {
   font-size: 1.5rem;

@@ -4,9 +4,12 @@
   --deep: #651632;
   --rose: #f9e9e9;
   --line: #eadfdf;
+  --line-strong: #d9c3c6;
   --muted: #715f66;
   --danger: #a11632;
+  --pending: #a67144;
   --paper: #fffdfb;
+  --shadow-raised: 0 12px 40px #44182215;
 
   --field: #a0878f;
   --focus: var(--wine);
@@ -362,7 +365,7 @@ summary::-webkit-details-marker {
   left: -18px;
   border: 1px solid var(--line);
   border-radius: 15px;
-  box-shadow: 0 12px 40px #44182215;
+  box-shadow: var(--shadow-raised);
   min-width: 192px;
   padding: 8px;
 }
