@@ -3,7 +3,7 @@ import { icon } from '../glyphs.js';
 import { UI } from '../i18n.js';
 import { menuLabels, questionLabels, subEventLabels } from '../invite.js';
 import { createPass } from '../pass.js';
-import { replyDraft, tabStorage } from '../reply-draft.js';
+import { replyDraft } from '../reply-draft.js';
 import { createReplyFields } from '../reply-fields.js';
 import { PARTY_LIMITS } from '../rsvp.js';
 
@@ -82,8 +82,8 @@ export function renderReply(
   replyFields.bind(form);
 
   const cred = { ...credential, version: undefined };
-  const draft = replyDraft(tabStorage(), `${eventId}:${credential.id}`);
-  const keepDraft = () => draft.save(replyFields.read(), cred.version);
+  const draft = replyDraft(eventId, { partyId: credential.id });
+  const keepDraft = () => draft.save(replyFields.read());
   form.addEventListener('input', keepDraft);
   form.addEventListener('change', keepDraft);
   let closed = Boolean(party.deadlineClosed);
@@ -114,7 +114,10 @@ export function renderReply(
   }
 
   function finish(result, success) {
-    if (result.status === 409) fill(result.data.reply);
+    if (result.status === 409) {
+      draft.saved(result.data.reply?.version ?? null);
+      fill(result.data.reply);
+    }
     if (result.status === 404 || result.status === 410) {
       unavailable(result.message, result.status === 410 ? guestCopy.endedHeading : guestCopy.loadFailedHeading);
       return;
@@ -139,9 +142,10 @@ export function renderReply(
     fields.disabled = true;
     status.textContent = guestCopy.sendingReply;
     const first = cred.version === undefined;
+    draft.sending(replyFields.read());
     const result = await client.savePartyReply(eventId, cred, reply);
     if (result.ok) {
-      draft.clear();
+      draft.saved(result.data.version);
       cred.version = result.data.version;
       withdraw.hidden = false;
       showPass(reply);
@@ -159,14 +163,14 @@ export function renderReply(
     status.textContent = guestCopy.withdrawingReply;
     const result = await client.withdrawPartyReply(eventId, cred);
     if (result.ok) {
-      draft.clear();
+      draft.withdrawn();
       fill(null);
     }
     finish(result, copy.withdrawn);
   });
 
   fill(party.reply);
-  const kept = closed ? null : draft.load(cred.version);
+  const kept = draft.load(cred.version, closed);
   if (kept) {
     replyFields.fill(kept, party.defaultSeats);
     status.textContent = guestCopy.draftKept;

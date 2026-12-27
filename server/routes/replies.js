@@ -32,15 +32,15 @@ async function getReply({ db, request, ids: [eventId, id] }) {
 async function putReply({ db, request, ids: [eventId, id], now }) {
   const secret = bearer(request);
   const body = await readBody(request);
-  const result = await saveOpenReply(db, eventId, id, secret, body, { ip: ipOf(request), now: now() });
+  const result = await saveOpenReply(db, eventId, id, secret, body, { ip: ipOf(request), now });
   return json(result.status, result.body);
 }
 
-async function withdrawReply({ db, request, ids: [eventId, id] }) {
+async function withdrawReply({ db, request, ids: [eventId, id], now }) {
   const secret = bearer(request);
   const body = await readBody(request);
   if (body.version === undefined) throw new Refusal(400, 'version');
-  await withdrawOpenReply(db, eventId, id, secret, body.version);
+  await withdrawOpenReply(db, eventId, id, secret, body.version, now);
   return json(204, null);
 }
 

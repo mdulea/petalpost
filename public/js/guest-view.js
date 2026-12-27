@@ -25,7 +25,7 @@ import {
 import { wireEnvelope } from './opening.js';
 import { createPass } from './pass.js';
 import { showPersonalSections } from './personal/sections.js';
-import { replyDraft, tabStorage } from './reply-draft.js';
+import { replyDraft } from './reply-draft.js';
 import { createReplyFields } from './reply-fields.js';
 import { REPLY_LIMITS, newId, newSecret, responseLink, viewLink, viewLinkSecret } from './rsvp.js';
 import { displayDate, escapeHtml, getTemplate } from './templates.js';
@@ -167,13 +167,12 @@ export function initGuestView({ state, lang, locale }) {
     });
     fields.fill(null, 1);
 
-    const draftOf = (replyId = '') => replyDraft(tabStorage(), [state.event, replyId].filter(Boolean).join(':'));
-    let draft = draftOf(credential?.id);
-    const keepDraft = () => draft.save(fields.read(), cred.version);
+    const draft = replyDraft(state.event, { replyId: credential?.id });
+    const keepDraft = () => draft.save(fields.read());
     form.addEventListener('input', keepDraft);
     form.addEventListener('change', keepDraft);
     function restoreDraft() {
-      const kept = draft.load(cred.version);
+      const kept = draft.load(cred.version, isDeadlinePassed(state.d.deadline));
       if (!kept) return;
       fields.fill(kept, 1);
       status.textContent = guestCopy.draftKept;
@@ -205,6 +204,7 @@ export function initGuestView({ state, lang, locale }) {
     function takeConflict(result) {
       if (result.status === 409) {
         cred.version = result.data.version;
+        draft.saved(cred.version);
         fields.fill(result.data, 1);
       }
       saved.hidden = true;
@@ -219,9 +219,7 @@ export function initGuestView({ state, lang, locale }) {
       status.textContent = '';
       if (!reply) return;
       history.replaceState(null, '', replyLink());
-      draft.clear();
-      draft = draftOf(cred.id);
-      keepDraft();
+      draft.sending(fields.read(), cred.id);
       send.disabled = true;
       status.textContent = guestCopy.sendingReply;
       const result = await client.saveReply(state.event, cred, reply);
@@ -230,7 +228,7 @@ export function initGuestView({ state, lang, locale }) {
         takeConflict(result);
         return;
       }
-      draft.clear();
+      draft.saved(result.data.version);
       cred.version = result.data.version;
       status.textContent = '';
       showReplied(reply);
@@ -251,9 +249,8 @@ export function initGuestView({ state, lang, locale }) {
         takeConflict(result);
         return;
       }
-      draft.clear();
+      draft.withdrawn();
       Object.assign(cred, { id: newId(), secret: newSecret(), version: null });
-      draft = draftOf();
       history.replaceState(null, '', eventLink(location.origin, state.event, lang));
       form.reset();
       fields.fill(null, 1);

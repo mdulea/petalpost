@@ -49,9 +49,7 @@ import {
   updateRegistryLink,
   updateSubEvent,
 } from './invite.js';
-import { resolvePublishResult } from './publish-recovery.js';
 import { attachCounter } from './reply-fields.js';
-import { newId, newSecret } from './rsvp.js';
 import { SIGNED_IN_KEY, leaveFor, storage } from './session.js';
 import { shareChecks } from './share-checks.js';
 import { openShareSheet } from './share-sheet.js';
@@ -383,11 +381,6 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
   });
 
   const signedInBefore = () => storage()?.getItem(SIGNED_IN_KEY) === '1';
-  function rememberEvent(cred) {
-    state.publishedEvent = cred;
-    return drafts.keepEvent(state);
-  }
-
   function askFor(name, id, message = '') {
     closeDialog();
     showTab(name);
@@ -400,25 +393,27 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
     if (state.d.mode === 'guestList' && !state.d.date) return askFor('details', 'date', editorCopy.guestListDate);
     const invalidLink = invalidRegistryLink(state.d);
     if (invalidLink !== -1) return askFor('details', `registry${invalidLink}-url`, UI[lang].registry.invalid);
-    state.publishedEvent ??= drafts.storedEvent();
-    if (!state.publishedEvent) rememberEvent({ id: newId(), secret: newSecret(), version: null });
-    const cred = state.publishedEvent;
     clearTimeout(saveTimer);
-    drafts.save(state);
     showSaved();
-    let message = '';
-    let published = false;
-    const sent = snapshot();
-    await drafts.publish(state, async (draftId) => {
-      const result = await client.publish(cred, state, draftId);
-      published = result.ok;
-      message = applyPublishResult(cred, result);
-      return result;
-    });
-    changed = isLive() && !(published && snapshot() === sent);
-
+    const result = await drafts.publish(state, client.publish);
+    clearTimeout(saveTimer);
+    changed = result.changed;
+    const { statusKind } = result;
+    if (statusKind === 'signIn' || statusKind === 'verify') {
+      const page = statusKind === 'verify' ? 'verify-email' : signedInBefore() ? 'sign-in' : 'sign-up';
+      leaveFor(pagePath(page, lang), `${location.pathname}${drafts.returnAddress(state)}#share`);
+      return { ok: false, message: '' };
+    }
+    const heading =
+      statusKind === 'published'
+        ? editorCopy.publishedHeading
+        : statusKind === 'updated'
+          ? editorCopy.changesPublishedHeading
+          : '';
+    const detail = statusKind === 'deleted' ? editorCopy.deletedOnServer : result.message;
+    const message = [heading, detail, result.kept ? '' : editorCopy.storageRefused].filter(Boolean).join('. ');
     if (message && !document.querySelector('.shareSheet[open]')) notify(message);
-    return { ok: published, message };
+    return { ok: result.ok, message };
   }
 
   function editCheck(field) {
@@ -444,27 +439,6 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
       needsAccount: !drafts.tracksChanges,
       countAction,
     });
-
-  function applyPublishResult(cred, result) {
-    const next = resolvePublishResult(cred, result);
-    if (next.action === 'remember') {
-      const kept = rememberEvent(next.nextCred);
-      const outcome =
-        next.outcome &&
-        (next.outcome === 'published' ? editorCopy.publishedHeading : editorCopy.changesPublishedHeading);
-      return [outcome, next.message, kept ? '' : editorCopy.storageRefused].filter(Boolean).join('. ');
-    }
-    if (next.statusKind === 'signIn' || next.statusKind === 'verify') {
-      const page = next.statusKind === 'verify' ? 'verify-email' : signedInBefore() ? 'sign-in' : 'sign-up';
-      leaveFor(pagePath(page, lang), `${location.pathname}${drafts.returnAddress(state)}#share`);
-      return '';
-    }
-    if (next.action === 'forget') {
-      rememberEvent(null);
-      return next.statusKind === 'deleted' ? editorCopy.deletedOnServer : next.message;
-    }
-    return next.message;
-  }
 
   function pickDesign() {
     const modal = openDialog(

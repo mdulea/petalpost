@@ -59,16 +59,19 @@ test('invalid deadlines are refused, and an open-mode invitation takes one', asy
   assert.equal((await tracker.setDeadline(openCred, '2026-06-15')).status, 200);
 });
 
-for (const lang of ['en', 'ro']) {
+for (const [lang, midnight] of [
+  ['en', '2026-06-15T21:00:00Z'],
+  ['ro', '2026-01-15T22:00:00Z'],
+]) {
   test(`in ${lang}, guest replies work before the Europe/Bucharest deadline, are refused after, and host edits still work`, async () => {
-    const clock = { current: new Date('2026-06-15T20:59:59Z') };
+    const clock = { current: new Date(Date.parse(midnight) - 1) };
     const { cred, tracker, guest, partyId, personal } = await guestListSetup(clock, lang);
 
     const secondId = newId();
     assert.equal((await tracker.addParty(cred, secondId, { name: 'Familia Dima', defaultSeats: 2 })).status, 201);
     const second = { id: secondId, secret: await partyLinkSecret(cred.secret, secondId, 'personal') };
 
-    assert.equal((await tracker.setDeadline(cred, '2026-06-15')).status, 200);
+    assert.equal((await tracker.setDeadline(cred, midnight.slice(0, 10))).status, 200);
 
     const before = await guest.loadParty(cred.id, personal);
     assert.equal(before.status, 200);
@@ -76,11 +79,16 @@ for (const lang of ['en', 'ro']) {
     const saved = await guest.savePartyReply(cred.id, personal, { attending: true, partySize: 2, note: 'Fără nuci' });
     assert.equal(saved.status, 201);
     personal.version = saved.data.version;
+    assert.equal((await guest.withdrawPartyReply(cred.id, personal)).status, 204);
+    personal.version = undefined;
+    const restored = await guest.savePartyReply(cred.id, personal, { attending: true, partySize: 2, note: '' });
+    assert.equal(restored.status, 201);
+    personal.version = restored.data.version;
     const edited = await guest.savePartyReply(cred.id, personal, { attending: true, partySize: 3, note: 'Cu desert' });
     assert.equal(edited.status, 200);
     personal.version = edited.data.version;
 
-    clock.current = new Date('2026-06-15T21:00:00Z');
+    clock.current = new Date(midnight);
     const after = await guest.loadParty(cred.id, personal);
     assert.equal(after.status, 200);
     assert.equal(after.data.deadlineClosed, true);
@@ -162,4 +170,58 @@ test('the deadline check follows winter time (EET, UTC+2) in Europe/Bucharest', 
     (await guest.savePartyReply(cred.id, personal, { attending: true, partySize: 1, note: '' })).status,
     403,
   );
+});
+
+for (const midnight of ['2026-06-15T21:00:00Z', '2026-01-15T22:00:00Z']) {
+  test(`open reply links stop accepting all writes at Bucharest midnight (${midnight})`, async () => {
+    const clock = { current: new Date(Date.parse(midnight) - 1) };
+    const { tracker, guest } = await guestListSetup(clock);
+    const cred = host();
+    cred.version = (await tracker.publish(cred, party)).data.version;
+    await tracker.setDeadline(cred, midnight.slice(0, 10));
+    const edit = host();
+    const answer = { name: 'Ana', attending: true, partySize: 1, note: '' };
+    const save = (link, size = 1) => guest.saveReply(cred.id, link, { ...answer, partySize: size });
+    const withdraw = () => guest.withdrawReply(cred.id, edit);
+    assert.equal((await save(edit)).status, 201);
+    edit.version = 1;
+    assert.equal((await withdraw()).status, 204);
+    edit.version = null;
+    assert.equal((await save(edit)).status, 201);
+    edit.version = 1;
+    assert.equal((await save(edit, 2)).status, 200);
+    edit.version = 2;
+    const saved = (await guest.loadReply(cred.id, edit)).data;
+    async function refused() {
+      const other = host();
+      for (const result of [await withdraw(), await save(edit), await save(other)]) assert.equal(result.status, 403);
+      assert.deepEqual((await guest.loadReply(cred.id, edit)).data, saved);
+      assert.equal((await guest.loadReply(cred.id, other)).status, 404);
+    }
+    clock.current = new Date(midnight);
+    await refused();
+    assert.equal((await tracker.setDeadline(cred, null)).status, 200);
+    assert.equal((await save(edit, 2)).status, 200);
+    edit.version = 3;
+    saved.version = 3;
+    assert.equal((await tracker.publish(cred, { ...party, d: { ...party.d, collect: false } })).status, 200);
+    await refused();
+  });
+}
+
+test('disabled personal replies stay readable and unchanged', async () => {
+  const {
+    tracker,
+    guests,
+    cred,
+    invite,
+    parties: [{ personal }, other],
+  } = await guestListEvent({ parties: ['Ana', 'Ioana'] });
+  const reply = { attending: true, partySize: 1, note: '' };
+  personal.version = (await guests.savePartyReply(cred.id, personal, reply)).data.version;
+  assert.equal((await tracker.publish(cred, { ...invite, d: { ...invite.d, collect: false } })).status, 200);
+  assert.equal((await guests.savePartyReply(cred.id, other.personal, reply)).status, 403);
+  assert.equal((await guests.savePartyReply(cred.id, personal, { ...reply, partySize: 2 })).status, 403);
+  assert.equal((await guests.withdrawPartyReply(cred.id, personal)).status, 403);
+  assert.deepEqual((await guests.loadParty(cred.id, personal)).data.reply, { ...reply, version: personal.version });
 });

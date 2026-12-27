@@ -22,7 +22,6 @@ const DOM_FREE = [
   'public/js/invite.js',
   'public/js/motion.js',
   'public/js/overview.js',
-  'public/js/publish-recovery.js',
   'public/js/reply-draft.js',
   'public/js/reply-format.js',
   'public/js/rsvp.js',

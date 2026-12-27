@@ -6,7 +6,7 @@ import {
   storedInvite,
   storedPublishedEvent,
 } from './invite.js';
-import { ID_PATTERN, newId } from './rsvp.js';
+import { ID_PATTERN, newId, newSecret } from './rsvp.js';
 
 const LANGS = ['en', 'ro'];
 
@@ -23,13 +23,55 @@ function draftAddress(state) {
   return state.draftId ? `?draft=${state.draftId}` : '';
 }
 
+function snapshot({ t, d }) {
+  return JSON.stringify({ t, d });
+}
+
+async function publishDraft(state, send, draftId, remember) {
+  const cred = state.publishedEvent ?? { id: newId(), secret: newSecret(), version: null };
+  if (!state.publishedEvent) {
+    state.publishedEvent = cred;
+    remember(state);
+  }
+  const sent = snapshot(state);
+  const result = await send(cred, JSON.parse(sent), draftId);
+  let statusKind = 'error';
+  let kept = true;
+  if (result.ok || result.status === 409) {
+    state.publishedEvent = { ...cred, version: result.data.version };
+    statusKind = result.ok ? (cred.version === null ? 'published' : 'updated') : 'conflict';
+    if (result.ok && draftId) state.draftId = undefined;
+    kept = remember(state);
+  } else if (result.status === 410 || (result.status === 404 && cred.version !== null)) {
+    state.publishedEvent = null;
+    statusKind = result.status === 410 ? 'ended' : 'deleted';
+    kept = remember(state);
+  } else if (result.status === 401) statusKind = 'signIn';
+  else if (result.status === 403 && result.data?.verify) statusKind = 'verify';
+  const edited = sent !== snapshot(state);
+  return {
+    ok: result.ok,
+    statusKind,
+    message: result.message,
+    kept,
+    edited,
+    changed: Boolean(liveEvent(state)) && (!result.ok || edited),
+  };
+}
+
 export function browserDrafts(storage, lang) {
   return {
     tracksChanges: false,
     save: (state) => saveDraft(state, storage, lang),
-    keepEvent: (state) => savePublishedEvent(state, storage, lang),
-    storedEvent: () => storedPublishedEvent(storage, lang),
-    publish: (state, send) => send(undefined),
+    async publish(state, send) {
+      state.publishedEvent ??= storedPublishedEvent(storage, lang);
+      saveDraft(state, storage, lang);
+      const result = await publishDraft(state, send, undefined, (current) =>
+        savePublishedEvent(current, storage, lang),
+      );
+      if (result.edited) saveDraft(state, storage, lang);
+      return result;
+    },
 
     returnAddress(state) {
       state.draftId ??= newId();
@@ -72,23 +114,26 @@ export function accountDrafts(client, { onAddress, onFailed }) {
       pending = state;
       start();
     },
-    keepEvent(state) {
-      onAddress(draftAddress(state));
-      return true;
-    },
-    storedEvent: () => null,
     async publish(state, send) {
+      pending = state;
+      start();
       while (running) await running;
       held = true;
-      const draftId = state.draftId;
       try {
-        const result = await send(draftId);
-        if (result.ok && state.draftId === draftId) state.draftId = undefined;
+        const result = await publishDraft(state, send, state.draftId, (current) => {
+          if (current.publishedEvent?.version !== null) onAddress(draftAddress(current));
+          return true;
+        });
+        if (result.ok) pending = null;
+        if (result.edited || ['conflict', 'ended', 'deleted'].includes(result.statusKind)) pending = state;
         return result;
       } finally {
         held = false;
         start();
       }
+    },
+    async flush() {
+      while (running) await running;
     },
     returnAddress: (state) => draftAddress(state),
   };
