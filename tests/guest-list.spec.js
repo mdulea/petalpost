@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { startServer } from '../scripts/server.js';
 import {
   accept,
+  addSubEvent,
   editorTab,
   expect,
   filterParties,
@@ -358,6 +359,91 @@ test('the tracker fills a list with 300 maximum-length names and refuses the 301
   await page.getByRole('button', { name: COPY.en.add }).click();
   await expect(page.locator('#partyStatus')).toHaveText('The guest list can have up to 300 parties.');
 });
+
+const firstPaintAfter = (page, edits) =>
+  page.evaluate(async (edits) => {
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    const search = document.getElementById('partySearch');
+    search.focus();
+    for (const [index, text] of edits.entries()) {
+      if (index) await nextFrame();
+      search.value = text;
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    await nextFrame();
+    const shown = [...document.querySelectorAll('#partyList > li')].filter((row) => row.checkVisibility());
+    const inspect = (row) => {
+      const readable =
+        row.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+        getComputedStyle(row).opacity === '1' &&
+        getComputedStyle(row).transform === 'none';
+      const summary = row.querySelector('.party-more > summary');
+      summary.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const { left, top, width, height } = summary.getBoundingClientRect();
+      const actionable = summary.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+      return { name: row.querySelector('strong').textContent, readable, actionable };
+    };
+    return {
+      count: document.getElementById('matched').textContent,
+      rows: shown.length,
+      ends: shown.length ? [shown[0], shown[shown.length - 1]].map(inspect) : [],
+      searchFocused: document.activeElement === search,
+    };
+  }, edits);
+
+const painted = (count, ...names) => ({
+  count: UI.en.guestList.matching(count),
+  rows: count,
+  ends: names.map((name) => ({ name, readable: true, actionable: true })),
+  searchFocused: true,
+});
+
+for (const reducedMotion of ['no-preference', 'reduce']) {
+  test(`with ${reducedMotion} motion, all 300 parties are usable at the first paint after a search clears`, async ({
+    browser,
+  }) => {
+    const { page, problems } = await newHost(browser, { reducedMotion });
+    await page.goto('/editor.html?t=wedding');
+    for (const name of ['Civil', 'Church']) {
+      await addSubEvent(page, { name, date: '2099-06-12', time: '11:00', venue: 'City Hall' });
+    }
+    await editorTab(page, 'rsvp');
+    await page.check('#restricted');
+    await editorTab(page, 'share');
+    await page.click('#publish');
+    await expect(page.locator('#trackerLink')).toHaveAttribute('href', /manage\.html#/);
+    await openTracker(page, await page.locator('#trackerLink').getAttribute('href'));
+    await page.click('#tab-guests');
+    const names = Array.from({ length: 300 }, (_, i) => `Party ${String(i + 1).padStart(3, '0')}`);
+    await page.locator('#partyName').fill(names.join('\n'));
+    await page.getByRole('button', { name: COPY.en.add }).click();
+    await expect(page.locator('#partyList > li')).toHaveCount(300);
+
+    expect(await firstPaintAfter(page, ['zz'])).toEqual(painted(0));
+    await expect(page.locator('#noMatchingParties')).toBeVisible();
+    expect(await firstPaintAfter(page, [''])).toEqual(painted(300, 'Party 001', 'Party 300'));
+    expect(await firstPaintAfter(page, ['2', '29', 'zz', '', '29'])).toEqual(painted(13, 'Party 029', 'Party 299'));
+    expect(await firstPaintAfter(page, ['zz', '2', ''])).toEqual(painted(300, 'Party 001', 'Party 300'));
+
+    await page.fill('#partySearch', 'Party 300');
+    await page.click('#bulkActions summary');
+    const copy = UI.en.subEventReplies;
+    const bulk = page.getByRole('group', { name: copy.bulkInvitedTo });
+    await bulk.getByLabel('Church').uncheck();
+    await bulk.getByRole('button', { name: copy.bulkSave }).click();
+    await expect(page.locator('#partyStatus')).toHaveText(copy.bulkSaved(1));
+    await expect(page.locator('#manageStatus')).toBeEmpty();
+    await page.locator('#partySubEvent').selectOption({ label: 'Church' });
+    await filterParties(page, 'pending');
+    expect(await firstPaintAfter(page, ['zz'])).toEqual(painted(0));
+    expect(await firstPaintAfter(page, [''])).toEqual(painted(299, 'Party 001', 'Party 299'));
+    await expect(page.locator('#partyFilter input:checked')).toHaveValue('pending');
+    await expect(page.locator('#partySubEvent option:checked')).toHaveText('Church');
+    await filterParties(page, 'declined');
+    expect(await firstPaintAfter(page, ['zz', ''])).toEqual(painted(0));
+    expect(problems).toEqual([]);
+  });
+}
 
 test('a lost batch response retries the same names, default seats and language', async ({ browser }) => {
   const { page } = await newHost(browser);
