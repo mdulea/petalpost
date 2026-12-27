@@ -263,6 +263,7 @@ test('the English and Romanian template feeds and template previews fit every vi
 test('the About, Help and ended pages and both guides fit every viewport', async ({ page, isMobile }) => {
   for (const path of [
     'about.html',
+    'ro/despre.html',
     'help.html',
     'ro/ajutor.html',
     'invitation-ended.html',

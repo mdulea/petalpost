@@ -37,6 +37,29 @@ test('every guide keeps its address in both languages and the Romanian-only guid
   expect(ROUTE_PAIRS.find((pair) => pair.key === 'help')).toMatchObject({ en: 'help.html', ro: 'ro/ajutor.html' });
 });
 
+for (const { path, wording } of [
+  { path: '/about.html', wording: /^Sofia & Luca, .*June.*2027/ },
+  { path: '/ro/despre.html', wording: /^Bianca & Tudor, .*mai 2027/ },
+]) {
+  test(`${path} shows a decorative invitation worded in the page language`, async ({ page }) => {
+    const problems = watch(page);
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(path);
+      const hero = page.locator('.about-hero');
+      const card = hero.locator('.suite .card');
+      await card.scrollIntoViewIfNeeded();
+      await expect(card).toHaveAttribute('data-painted', '');
+      await expect(card).toHaveAttribute('aria-label', wording);
+      await expect(card).toBeInViewport();
+      await expect(hero.locator('.suite .envelope')).toBeVisible();
+      await expect(hero.getByRole('img')).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
+    expect(problems).toEqual([]);
+  });
+}
+
 for (const path of ['/invitation-wording.html', '/when-to-send-invitations.html', '/ro/text-invitatii.html']) {
   test(`the guide at ${path} opens with its outline`, async ({ page }) => {
     const response = await page.goto(path);

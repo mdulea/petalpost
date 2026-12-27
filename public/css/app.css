@@ -1685,8 +1685,12 @@ li.reply p {
   margin-bottom: 16px;
 }
 .about-art {
-  width: 100%;
-  height: auto;
+  aspect-ratio: 5/4;
+}
+.about-art .suite {
+  width: 42%;
+  top: -2%;
+  left: 15%;
 }
 .about-values {
   display: grid;
