@@ -4,8 +4,10 @@
 // panel of the saved reply.
 import { openPanel } from '../editor-shared.js';
 import { icon } from '../glyphs.js';
+import { UI } from '../i18n.js';
 import { menuLabels, questionLabels, subEventLabels } from '../invite.js';
 import { createPass } from '../pass.js';
+import { replyDraft, tabStorage } from '../reply-draft.js';
 import { createReplyFields } from '../reply-fields.js';
 import { PARTY_LIMITS } from '../rsvp.js';
 
@@ -84,6 +86,10 @@ export function renderReply(
   replyFields.bind(form);
 
   const cred = { ...credential, version: undefined };
+  const draft = replyDraft(tabStorage(), `${eventId}:${credential.id}`);
+  const keepDraft = () => draft.save(replyFields.read(), cred.version);
+  form.addEventListener('input', keepDraft);
+  form.addEventListener('change', keepDraft);
   let closed = Boolean(party.deadlineClosed);
 
   function lockClosed(message) {
@@ -95,9 +101,14 @@ export function renderReply(
     if (message) status.textContent = message;
   }
 
-  // The pass shows the saved reply, so it follows each save, load and withdrawal.
+  // The pass is for a party that comes, so it follows each save, load and withdrawal, as does the shortcut under the
+  // card, which leads to the form or to the sent reply.
+  const shortcut = document.querySelector('#guest [data-act="toReply"]');
   function showPass(reply) {
-    if (reply) pass.show(party.d, reply, party.name);
+    const card = UI[lang].guestCard;
+    if (shortcut) shortcut.lastChild.textContent = reply ? card.yourReply : card.toReply;
+    done.querySelector('h3').textContent = reply && !reply.attending ? copy.thanksDeclined : copy.thanks;
+    if (reply?.attending) pass.show(party.d, reply, party.name);
     else pass.hide();
   }
 
@@ -136,6 +147,7 @@ export function renderReply(
     const first = cred.version === undefined;
     const result = await client.savePartyReply(eventId, cred, reply);
     if (result.ok) {
+      draft.clear();
       cred.version = result.data.version;
       withdraw.hidden = false;
       showPass(reply);
@@ -152,13 +164,20 @@ export function renderReply(
     fields.disabled = true;
     status.textContent = guestCopy.withdrawingReply;
     const result = await client.withdrawPartyReply(eventId, cred);
-    if (result.ok) fill(null);
+    if (result.ok) {
+      draft.clear();
+      fill(null);
+    }
     finish(result, copy.withdrawn);
   });
 
   fill(party.reply);
+  const kept = closed ? null : draft.load(cred.version);
+  if (kept) {
+    replyFields.fill(kept, party.defaultSeats);
+    status.textContent = guestCopy.draftKept;
+  }
   onDeadlineClosed(lockClosed);
-  if (!party.reply) status.textContent = copy.noReply;
   const page = document.createDocumentFragment();
   page.append(form, done, pass.element);
   return page;

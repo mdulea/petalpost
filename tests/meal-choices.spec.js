@@ -1,7 +1,18 @@
 // Covers editing menu options and submitting meal counts through open and personal replies.
 // Run: pnpm test:browser tests/meal-choices.spec.js
 import { UI } from '../public/js/i18n.js';
-import { addItem, addButton, editorTab, expect, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
+import {
+  accept,
+  addButton,
+  addItem,
+  editorTab,
+  expect,
+  manageParty,
+  newBrowser,
+  newHost,
+  replyStatus,
+  test,
+} from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding' },
@@ -19,7 +30,8 @@ async function addMenu(page, names) {
 // Fills the count of each option name in counts within the meal fieldset of form.
 async function fillMeals(form, counts, copy) {
   const fieldset = form.getByRole('group', { name: copy.legend });
-  for (const [name, count] of Object.entries(counts)) await fieldset.getByLabel(name).selectOption(String(count));
+  for (const [name, count] of Object.entries(counts))
+    await fieldset.getByRole('combobox', { name }).selectOption(String(count));
 }
 
 // The text of the downloaded CSV after the click on selector.
@@ -51,18 +63,23 @@ for (const { lang, editor } of LANGS) {
     await guest.page.goto(invitation);
     const form = guest.page.locator('#rsvpForm');
     await guest.page.fill('#guestName', 'Sam');
+    await accept(guest.page);
+    // One person picks a single option, and more people get a number for each.
+    await form.getByRole('radio', { name: 'Vegetarian' }).check();
     await guest.page.selectOption('#partySize', '3');
+    await expect(form.getByRole('combobox', { name: 'Vegetarian' })).toHaveValue('1');
     await fillMeals(form, { Standard: 1, Vegetarian: 1 }, copy);
+    await expect(form.locator('.meals-assigned')).toHaveText(copy.assigned(2, 3));
     await guest.page.click('#sendReply');
     await expect(guest.page.locator('#mealsError')).toHaveText(copy.error);
-    await expect(form.getByLabel('Standard')).toBeFocused();
+    await expect(form.getByRole('combobox', { name: 'Standard' })).toBeFocused();
     await fillMeals(form, { Standard: 2 }, copy);
     await guest.page.click('#sendReply');
     await expect(guest.page.locator('#replySaved .outcome')).toHaveText(UI[lang].personal.thanks);
     await guest.page.reload();
     await expect(guest.page.locator('#replySaved .outcome')).toHaveText(UI[lang].guest.savedHeading);
-    await expect(form.getByLabel('Standard')).toHaveValue('2');
-    await expect(form.getByLabel('Vegetarian')).toHaveValue('1');
+    await expect(form.locator('#meals-0')).toHaveValue('2');
+    await expect(form.locator('#meals-1')).toHaveValue('1');
 
     await host.page.goto(manage);
     await host.page.click('#tab-guests');
@@ -104,6 +121,7 @@ for (const { lang, editor } of LANGS) {
     const guest = await newBrowser(browser);
     await guest.page.goto(personal);
     const form = guest.page.locator('#personalReply');
+    await accept(guest.page);
     await form.locator('#personalSeats').selectOption('3');
     await fillMeals(form, { Standard: 2, Child: 1 }, copy);
     await form.locator('button[type="submit"]').click();
@@ -117,6 +135,7 @@ for (const { lang, editor } of LANGS) {
       ]),
     );
     const seatInput = host.page.getByRole('spinbutton', { name: `${UI[lang].guestList.seatsLabel} · Familia Radu` });
+    await manageParty(row);
     await seatInput.fill('4');
     await fillMeals(row.locator('form').filter({ has: seatInput }), { Child: 2 }, copy);
     await row.getByRole('button', { name: UI[lang].guestList.saveSeats }).click();
@@ -151,6 +170,7 @@ test('the editor stops at 6 menu options, and an invitation without them shows n
   const guest = await newBrowser(browser);
   await guest.page.goto(await host.page.locator('#eventLink').getAttribute('href'));
   await guest.page.fill('#guestName', 'Sam');
+  await accept(guest.page);
   await expect(guest.page.locator('.meal-counts')).toHaveCount(0);
   await guest.page.click('#sendReply');
   await expect(guest.page.locator('#replySaved .outcome')).toHaveText(UI.en.personal.thanks);

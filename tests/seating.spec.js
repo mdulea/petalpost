@@ -1,11 +1,11 @@
-// Checks on the tracker's Seating tab table creation, renaming, resizing, removal, over-capacity counts, assignment
-// from its party list by keyboard, touch or drag, the count of parties without a table, the line
-// for an empty guest list, the drop animation with and
-// without reduced motion, the printed seating plan, and that only a published plan shows a seated party its table on
-// the personal link.
+// Checks on the tracker's Seating tab table creation, editing, removal, over-capacity counts, assignment from its party
+// list by keyboard, touch or drag, table pickers that wait for the first table, seating several parties from a table's
+// card, the count of parties without a table, the line for an empty guest list, the drop animation with and without
+// reduced motion, the printed seating plan, and that only a published plan shows a seated party its table on the
+// personal link.
 // Run: pnpm test:browser tests/seating.spec.js
 import { readCredential, viewLink, viewLinkSecret } from '../public/js/rsvp.js';
-import { editorTab, expect, newBrowser, newHost, publish, replyStatus, test } from './browser-setup.js';
+import { accept, editorTab, expect, newBrowser, newHost, publish, replyStatus, test } from './browser-setup.js';
 
 // The table rows of the seating plan. Each table row has a heading with the table name; its party rows have none.
 const tableRows = (plan) => plan.getByRole('listitem').filter({ has: plan.page().getByRole('heading') });
@@ -18,8 +18,10 @@ const COPY = {
     tableName: 'Table name or number',
     capacity: 'Capacity',
     addParty: 'Add to guest list',
-    picker: 'Move to table',
-    move: 'Move party',
+    picker: 'Table',
+    edit: 'Edit table',
+    seatHere: 'Seat parties here',
+    seatChosen: 'Seat the chosen parties',
     save: 'Save table',
     remove: 'Remove table',
     over: 'Over capacity by 1',
@@ -37,8 +39,10 @@ const COPY = {
     tableName: 'Numele sau numărul mesei',
     capacity: 'Număr de locuri',
     addParty: 'Adaugă pe lista de invitați',
-    picker: 'Mută la masă',
-    move: 'Mută grupul',
+    picker: 'Masa',
+    edit: 'Modifică masa',
+    seatHere: 'Așază grupuri aici',
+    seatChosen: 'Așază grupurile alese',
     save: 'Salvează masa',
     remove: 'Elimină masa',
     over: 'Peste capacitate cu 1 loc',
@@ -87,26 +91,23 @@ for (const lang of ['en', 'ro']) {
     const guest = await newBrowser(browser);
     await guest.page.goto(await link.inputValue());
     const reply = guest.page.locator('#personalReply');
+    await accept(guest.page);
     await expect(reply.locator('[name="partySize"]')).toHaveValue('3');
     await reply.locator('button[type="submit"]').click();
     await expect(replyStatus(reply)).toHaveText(/Reply sent|Răspuns trimis/);
     await page.click('#tab-seating');
     const picker = page.getByRole('combobox', { name: new RegExp(words.picker) });
-    const move = page.getByRole('button', { name: words.move });
     if (touch) {
       await picker.tap();
       await picker.selectOption({ label: '7' });
-      await move.tap();
     } else {
       await picker.focus();
       await page.keyboard.press('ArrowDown');
-      await page.keyboard.press('Tab');
-      await expect(move).toBeFocused();
-      await page.keyboard.press('Enter');
     }
     await expect(table).toContainText(words.over);
     await page.reload();
     await expect(picker.locator('option:checked')).toHaveText('7');
+    await table.getByText(words.edit).click();
     await table.getByLabel(words.tableName).fill('8');
     await table.getByLabel(words.capacity).fill('5');
     await table.getByRole('button', { name: words.save }).click();
@@ -115,7 +116,8 @@ for (const lang of ['en', 'ro']) {
     page.once('dialog', (dialog) => dialog.accept());
     await table.getByRole('button', { name: words.remove }).click();
     await expect(table).toHaveCount(0);
-    await expect(picker).toHaveValue('');
+    // Without a table there is nothing to pick.
+    await expect(picker).toHaveCount(0);
     expect([...problems, ...guest.problems]).toEqual([]);
   });
 }
@@ -151,6 +153,7 @@ async function trackerWithTable(browser, options = {}) {
   const guest = await newBrowser(browser);
   await guest.page.goto(await link.inputValue());
   const reply = guest.page.locator('#personalReply');
+  await accept(guest.page);
   await reply.locator('button[type="submit"]').click();
   await expect(replyStatus(reply)).toHaveText('Reply sent');
   await page.click('#tab-seating');
@@ -168,7 +171,36 @@ test('the host drags a party onto a table to seat it there', async ({ browser })
   await page.locator('#seatingParties').getByText('Familia Radu', { exact: true }).dragTo(tableRows(plan));
   await expect(tableRows(plan)).toContainText(COPY.en.seats);
   await expect(page.locator('#seatingUnassigned')).toHaveText('Every party has a table.');
-  await expect(page.getByRole('combobox', { name: /Move to table/ }).locator('option:checked')).toHaveText('7');
+  await expect(page.getByRole('combobox', { name: 'Table · Familia Radu' }).locator('option:checked')).toHaveText('7');
+  expect(problems).toEqual([]);
+});
+
+test('the pickers wait for the first table, and a table card seats several parties at once', async ({ browser }) => {
+  const { page, problems } = await newHost(browser);
+  const { manage } = await publish(page, 'Daria', { mode: 'guestList' });
+  await page.goto(manage);
+  await page.click('#tab-guests');
+  await page.fill('#partyName', 'Ana\nDan\nMia');
+  await page.getByRole('button', { name: COPY.en.addParty }).click();
+  await expect(page.locator('#partyList li')).toHaveCount(3);
+  await page.click('#tab-seating');
+  await expect(page.locator('#seatingParties select')).toHaveCount(0);
+  await expect(page.locator('#seatingUnassigned')).toHaveText('Add a table, then seat the parties at it.');
+  await page.fill('#table-name-new', '7');
+  await page.locator('#addTable button').click();
+  const table = tableRows(page.locator('#seatingPlan'));
+  await expect(table).toHaveCount(1);
+  await expect(page.locator('#seatingParties select')).toHaveCount(3);
+  await expect(page.locator('#addTable form')).toBeHidden();
+
+  await table.getByText(COPY.en.seatHere).click();
+  await table.getByRole('button', { name: COPY.en.seatChosen }).click();
+  await expect(page.locator('#seatingStatus')).toHaveText('Choose at least one party.');
+  await table.getByRole('checkbox', { name: /^Ana/ }).check();
+  await table.getByRole('checkbox', { name: /^Mia/ }).check();
+  await table.getByRole('button', { name: COPY.en.seatChosen }).click();
+  await expect(table.locator('.seated-parties li')).toHaveText([/^Ana/, /^Mia/]);
+  await expect(page.locator('#seatingUnassigned')).toHaveText('1 party has no table yet.');
   expect(problems).toEqual([]);
 });
 
@@ -204,8 +236,7 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
 
 test('the printed seating plan lists each table with its parties and seats', async ({ browser }) => {
   const { page, plan, problems } = await trackerWithTable(browser);
-  await page.getByRole('combobox', { name: /Move to table/ }).selectOption({ label: '7' });
-  await page.getByRole('button', { name: COPY.en.move }).click();
+  await page.getByRole('combobox', { name: 'Table · Familia Radu' }).selectOption({ label: '7' });
   await expect(tableRows(plan).getByRole('listitem')).toHaveText('Familia Radu · 3 seats');
   await page.evaluate(() => {
     const counts = /** @type {any} */ (window);
@@ -262,11 +293,6 @@ for (const lang of ['en', 'ro']) {
     }
     await page.click('#tab-seating');
     await page.getByRole('combobox', { name: `${words.picker} · Familia Radu` }).selectOption({ label: 'Window' });
-    await page
-      .locator('#seatingParties li')
-      .filter({ hasText: 'Familia Radu' })
-      .getByRole('button', { name: words.move })
-      .click();
     await expect(tableRows(plan)).toHaveCount(1);
     const summary = plan.locator('#seatingSummary');
     await expect(summary).toHaveText(words.unpublished);

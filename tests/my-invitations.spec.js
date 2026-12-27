@@ -24,7 +24,7 @@ import {
 
 const TITLE = 'Zoe turns 30';
 
-// Starts a draft with TITLE in the editor and presses Publish.
+// Starts a draft with TITLE in the editor and asks for its link.
 async function draftAndPublish(page) {
   await page.goto('editor.html?t=birthday');
   await page.fill('#title', TITLE);
@@ -36,7 +36,8 @@ async function draftAndPublish(page) {
 async function publishesDraft(page) {
   await expect(page).toHaveURL(/\/editor\.html\?draft=[A-Za-z0-9_-]{22}$/);
   await expect(page.locator('#title')).toHaveValue(TITLE);
-  await editorTab(page, 'share');
+  // The host pressed Share before the account pages, so the sheet opens again by itself.
+  await expect(page.locator('dialog.shareSheet[open]')).toBeVisible();
   await page.click('#publish');
   await expect(page.locator('#eventLink')).toHaveAttribute('href', /\/e\/[A-Za-z0-9_-]{22}$/);
 }
@@ -46,6 +47,9 @@ test('a signed-out host signs in from Publish and publishes the same draft', asy
   const email = await signIn(account.page);
   const { page, problems } = await newBrowser(browser);
   await draftAndPublish(page);
+  // A browser that never signed in most likely belongs to a new host.
+  await expect(page).toHaveURL(/\/sign-up\.html$/);
+  await page.locator('main a[href*="sign-in"]').click();
   await expect(page).toHaveURL(/\/sign-in\.html$/);
   await signInOnPage(page, email);
   await publishesDraft(page);

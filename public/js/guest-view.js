@@ -29,6 +29,7 @@ import {
 import { wireEnvelope } from './opening.js';
 import { createPass } from './pass.js';
 import { showPersonalSections } from './personal/sections.js';
+import { replyDraft, tabStorage } from './reply-draft.js';
 import { createReplyFields } from './reply-fields.js';
 import { REPLY_LIMITS, newId, newSecret, responseLink, viewLink, viewLinkSecret } from './rsvp.js';
 import { displayDate, escapeHtml, getTemplate } from './templates.js';
@@ -47,12 +48,21 @@ export function initGuestView({ state, lang, locale }) {
   let countdownTimer;
 
   // The page of an invitation that does not show: its heading and message in place of everything else.
-  function showMessage(heading, message = '') {
+  // advice says what the guest can do next, above a link home.
+  function showMessage(heading, message = '', advice = '') {
     clearInterval(countdownTimer);
     document.title = `${heading} | Petalpost`;
     main.innerHTML = `<div class="empty guestMessage">${icon('mail', 32)}<h1></h1><p id="status" role="status"></p></div>`;
     main.querySelector('h1').textContent = heading;
     main.querySelector('p').textContent = message;
+    if (!advice) return;
+    const next = document.createElement('p');
+    next.textContent = advice;
+    const home = document.createElement('a');
+    home.className = 'btn outline';
+    home.href = pagePath('home', lang);
+    home.textContent = guestCopy.home;
+    main.firstElementChild.append(next, home);
   }
 
   // The calendar links of each entry, under one "Add to calendar" menu with the calendar file last.
@@ -173,12 +183,34 @@ export function initGuestView({ state, lang, locale }) {
       liveRegion: createLimitAlert(),
     });
     fields.fill(null, 1);
+    // A new reply keeps its draft under the invitation. Once sent, the draft goes with the reply's edit link, which the
+    // address holds from then on, so a reload after a failed send still finds it.
+    const draftOf = (replyId = '') => replyDraft(tabStorage(), [state.event, replyId].filter(Boolean).join(':'));
+    let draft = draftOf(credential?.id);
+    const keepDraft = () => draft.save(fields.read(), cred.version);
+    form.addEventListener('input', keepDraft);
+    form.addEventListener('change', keepDraft);
+    function restoreDraft() {
+      const kept = draft.load(cred.version);
+      if (!kept) return;
+      fields.fill(kept, 1);
+      status.textContent = guestCopy.draftKept;
+    }
+    if (!credential) restoreDraft();
     if (state.d.deadline) {
       const line = document.getElementById('replyBy');
       line.textContent = cardCopy.replyBy(displayDate({ date: state.d.deadline }, lang));
       line.hidden = false;
     }
     form.hidden = false;
+
+    // The pass is for a guest who comes. The shortcut under the card leads to the form, or to the saved reply.
+    const shortcut = document.querySelector('#guest [data-act="toReply"]');
+    function showReplied(reply) {
+      if (reply?.attending) pass.show(state.d, reply, reply.name);
+      else pass.hide();
+      if (shortcut) shortcut.lastChild.textContent = reply ? cardCopy.yourReply : cardCopy.toReply;
+    }
 
     const replyLink = () => responseLink(location.origin, state.event, cred.id, cred.secret, lang);
     // Shows the saved reply with its edit link in place of the form.
@@ -206,6 +238,9 @@ export function initGuestView({ state, lang, locale }) {
       status.textContent = '';
       if (!reply) return;
       history.replaceState(null, '', replyLink());
+      draft.clear();
+      draft = draftOf(cred.id);
+      keepDraft();
       send.disabled = true;
       status.textContent = guestCopy.sendingReply;
       const result = await client.saveReply(state.event, cred, reply);
@@ -214,10 +249,11 @@ export function initGuestView({ state, lang, locale }) {
         takeConflict(result);
         return;
       }
+      draft.clear();
       cred.version = result.data.version;
       status.textContent = '';
-      pass.show(state.d, reply, reply.name);
-      showSaved(personalCopy.thanks, personalCopy.saved);
+      showReplied(reply);
+      showSaved(reply.attending ? personalCopy.thanks : personalCopy.thanksDeclined, personalCopy.saved);
     });
     document.getElementById('changeReply').addEventListener('click', () => {
       saved.hidden = true;
@@ -234,11 +270,13 @@ export function initGuestView({ state, lang, locale }) {
         takeConflict(result);
         return;
       }
+      draft.clear();
       Object.assign(cred, { id: newId(), secret: newSecret(), version: null });
+      draft = draftOf();
       history.replaceState(null, '', eventLink(location.origin, state.event, lang));
       form.reset();
       fields.fill(null, 1);
-      pass.hide();
+      showReplied(null);
       status.textContent = '';
       saved.hidden = true;
       openPanel(withdrawn);
@@ -258,16 +296,18 @@ export function initGuestView({ state, lang, locale }) {
     const loaded = await client.loadReply(state.event, cred);
     if (!loaded.ok) {
       status.textContent = loaded.status === 404 ? guestCopy.noSavedReply : loaded.message;
+      restoreDraft();
       return;
     }
     cred.version = loaded.data.version;
     fields.fill(loaded.data, 1);
-    pass.show(state.d, loaded.data, loaded.data.name);
+    showReplied(loaded.data);
     linkInput.value = replyLink();
     outcome.textContent = guestCopy.savedHeading;
     savedLine.textContent = '';
     form.hidden = true;
     saved.hidden = false;
+    restoreDraft();
   }
 
   const headingFor = (kind) =>
@@ -290,7 +330,8 @@ export function initGuestView({ state, lang, locale }) {
           : await client.loadEvent(route.eventId);
     const resolved = resolveGuestLoad(route, result);
     if (resolved.kind === 'unavailable' || resolved.kind === 'error') {
-      showMessage(headingFor(resolved.heading), resolved.message);
+      const advice = resolved.heading === 'missing' ? guestCopy.missingAdvice : '';
+      showMessage(headingFor(resolved.heading), resolved.message, advice);
       return;
     }
 

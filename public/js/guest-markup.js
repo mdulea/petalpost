@@ -29,12 +29,12 @@ export function guestMarkup(
   const map = mapLink(d);
   const place = [d.venue, d.address].filter(Boolean).join(', ');
   const parts = (d.subEvents ?? [])
-    .map(
-      (part, i) =>
-        `<h3>${escapeHtml(part.name || UI[code].subEventReplies.untitled(i + 1))}</h3><p>${escapeHtml(
-          [displayDate(part, code), part.venue].filter(Boolean).join(' · '),
-        )}</p>`,
-    )
+    .map((part, i) => {
+      const name = escapeHtml(part.name || UI[code].subEventReplies.untitled(i + 1));
+      const facts = [displayDate(part, code), part.venue].filter(Boolean).join(' · ');
+      // A part that holds only a name takes one line, without the space of the missing facts.
+      return facts ? `<h3>${name}</h3><p>${escapeHtml(facts)}</p>` : `<h3 class="partName">${name}</h3>`;
+    })
     .join('');
   const gifts = guestRegistry(d)
     .map(
@@ -66,7 +66,7 @@ export function guestMarkup(
       </div></div>
       <div class="guestDetails${replies ? '' : ' eventOnly'}">
         ${replies ? '' : `<div class="eventHeading">${SPRIG}${escapeHtml(d.eyebrow)}</div>`}
-        <h2 tabindex="-1">${title}</h2>
+        <h2 tabindex="-1" aria-level="1">${title}</h2>
         ${!replies && d.hosts ? `<p class="hosts">${escapeHtml(d.hosts)}</p>` : ''}
         ${d.message ? `<p>${escapeHtml(d.message)}</p>` : ''}
         ${d.date || d.time ? `<p class="meta">${icon('calendar')}${escapeHtml(displayDate(d, code))}</p>` : ''}

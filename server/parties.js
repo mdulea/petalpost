@@ -156,15 +156,16 @@ export async function insertParties(db, eventId, host, entries, defaultSeats, la
     if (count + parties.size > PARTY_LIMITS.count) throw new Refusal(429, 'partyLimit');
     const signingKey = await importPartySigningKey(event.linkKey);
     const records = await Promise.all(
-      [...parties].map(async ([id, name]) => {
+      [...parties].map(async ([id, name], position) => {
         const { secret_hash, view_hash } = await deriveHashesWithKey(signingKey, id);
-        return { id, name, secret_hash, view_hash };
+        return { id, name, secret_hash, view_hash, position };
       }),
     );
     const { rows } = await tx.query(
-      `insert into parties (id, event_id, name, lang, default_seats, secret_hash, view_hash)
-       select id, $1, name, $2, $3, secret_hash, view_hash
-       from jsonb_to_recordset($4) as entry(id text, name text, secret_hash text, view_hash text)
+      // One statement gives every row the same now(), so a microsecond per position keeps the order of the host's list.
+      `insert into parties (id, event_id, name, lang, default_seats, secret_hash, view_hash, created_at)
+       select id, $1, name, $2, $3, secret_hash, view_hash, now() + position * interval '1 microsecond'
+       from jsonb_to_recordset($4) as entry(id text, name text, secret_hash text, view_hash text, position int)
        on conflict (id) do nothing returning id`,
       [eventId, normalizeLang(lang), defaultSeats, JSON.stringify(records)],
     );

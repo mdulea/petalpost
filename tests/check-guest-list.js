@@ -122,8 +122,8 @@ test('an update keeps the stored mode whatever mode it sends or when it sends no
 });
 
 const DATE_REQUIRED = {
-  en: 'Add an event date before publishing a guest-list invitation.',
-  ro: 'Adaugă data evenimentului înainte de a publica o invitație cu listă de invitați.',
+  en: 'Add an event date before sharing a guest-list invitation.',
+  ro: 'Adaugă data evenimentului înainte de a distribui o invitație cu listă de invitați.',
 };
 
 test('a publish with an unknown mode is refused and stores nothing', async () => {

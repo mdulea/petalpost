@@ -674,10 +674,11 @@ const whatsappText = (link) => {
 };
 const INVITATION = 'https://www.petalpost.ro/e/AAAAAAAAAAAAAAAAAAAAAA';
 const zoeParty = { title: 'Zoe turns 30', date: '2026-12-12', time: '14:00', venue: 'Willow Park', address: '' };
+const OPEN_EN = 'Open the invitation and reply here:';
 check(
   'whatsappLink prefills the title, the date and venue line and the invitation link on separate lines',
   whatsappText(ctx.whatsappLink(ctx.makeInviteData(birthday, zoeParty), 'en-US', INVITATION)),
-  ['https://wa.me/', `Zoe turns 30\nSaturday, December 12, 2026 at 2:00 PM · Willow Park\n${INVITATION}`],
+  ['https://wa.me/', `Zoe turns 30\nSaturday, December 12, 2026 at 2:00 PM · Willow Park\n${OPEN_EN}\n${INVITATION}`],
 );
 check(
   'whatsappLink leaves out a missing date, a missing venue and a line with neither',
@@ -687,9 +688,9 @@ check(
     { ...zoeParty, date: '', time: '', venue: '' },
   ].map((d) => whatsappText(ctx.whatsappLink(ctx.makeInviteData(birthday, d), 'en-US', INVITATION))[1]),
   [
-    `Zoe turns 30\nWillow Park\n${INVITATION}`,
-    `Zoe turns 30\nSaturday, December 12, 2026 at 2:00 PM\n${INVITATION}`,
-    `Zoe turns 30\n${INVITATION}`,
+    `Zoe turns 30\nWillow Park\n${OPEN_EN}\n${INVITATION}`,
+    `Zoe turns 30\nSaturday, December 12, 2026 at 2:00 PM\n${OPEN_EN}\n${INVITATION}`,
+    `Zoe turns 30\n${OPEN_EN}\n${INVITATION}`,
   ],
 );
 check(
@@ -705,7 +706,7 @@ check(
       'https://www.petalpost.ro/ro/e/AAAAAAAAAAAAAAAAAAAAAA',
     ),
   )[1],
-  'Botezul lui Matei\nsâmbătă, 15 mai 2027, ora 14:30 · Biserica Sf. Nicolae\nhttps://www.petalpost.ro/ro/e/AAAAAAAAAAAAAAAAAAAAAA',
+  'Botezul lui Matei\nsâmbătă, 15 mai 2027, ora 14:30 · Biserica Sf. Nicolae\nDeschide invitația și confirmă aici:\nhttps://www.petalpost.ro/ro/e/AAAAAAAAAAAAAAAAAAAAAA',
 );
 const PERSONAL_EN = `${INVITATION}#p=BBBBBBBBBBBBBBBBBBBBBB.secret`;
 const PERSONAL_RO = 'https://www.petalpost.ro/ro/e/AAAAAAAAAAAAAAAAAAAAAA#p=BBBBBBBBBBBBBBBBBBBBBB.secret';
@@ -739,8 +740,8 @@ check(
     ),
   ],
   [
-    `Hello, Anna & Tom!\nZoe turns 30\nSaturday, December 12, 2026 at 2:00 PM · Willow Park\n${PERSONAL_EN}`,
-    `Bună, Familia Radu!\nBotezul lui Matei\nsâmbătă, 15 mai 2027, ora 14:30 · Biserica Sf. Nicolae\n${PERSONAL_RO}`,
+    `Hello, Anna & Tom!\nYou’re invited to:\nZoe turns 30\nSaturday, December 12, 2026 at 2:00 PM · Willow Park\n${OPEN_EN}\n${PERSONAL_EN}`,
+    `Bună, Familia Radu!\nTe invităm cu drag la:\nBotezul lui Matei\nsâmbătă, 15 mai 2027, ora 14:30 · Biserica Sf. Nicolae\nDeschide invitația și confirmă aici:\n${PERSONAL_RO}`,
   ],
 );
 check(
@@ -754,8 +755,8 @@ check(
     return [message, whatsappText(ctx.whatsappUrl(message))];
   })(),
   [
-    `Hello, Anna & Tom!\nZoe turns 30\n${PERSONAL_EN}`,
-    ['https://wa.me/', `Hello, Anna & Tom!\nZoe turns 30\n${PERSONAL_EN}`],
+    `Hello, Anna & Tom!\nYou’re invited to:\nZoe turns 30\n${OPEN_EN}\n${PERSONAL_EN}`,
+    ['https://wa.me/', `Hello, Anna & Tom!\nYou’re invited to:\nZoe turns 30\n${OPEN_EN}\n${PERSONAL_EN}`],
   ],
 );
 check(
@@ -877,6 +878,11 @@ test('the card leaves out empty fields, splits a couple over the ampersand and w
   const wrapped = cardLines(birthday, ctx.makeInviteData(birthday, { message: word })).message;
   assert.ok(wrapped.length > 1);
   assert.equal(wrapped.join(''), word);
+  const names = 'Alexandra-Gabriela Constantinescu-Mărgărit';
+  const title = cardLines(birthday, ctx.makeInviteData(birthday, { title: names })).title;
+  assert.ok(title.length > 1);
+  assert.ok(title.every((line) => /[-\p{L}]$/u.test(line)));
+  assert.equal(title.join(' ').replaceAll('- ', '-'), names);
 });
 
 for (const lang of ['en', 'ro']) {

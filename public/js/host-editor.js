@@ -1,12 +1,12 @@
-// Host editor mode of editor.html and ro/editor.html: the tabs of TABS beside the stage, which shows the card, on the
-// Envelope tab the envelope, and at Share both. Every change goes through invite.js, repaints the stage and is saved
-// by drafts, a draft store of drafts.js, which keeps it in this browser or in the signed-in host's account. editor.js
-// loads this module only for a host, so guest visits skip it.
+// Host editor mode of editor.html and ro/editor.html: the tabs of TABS beside the stage, which shows the card, or on
+// the Envelope tab the envelope. Share opens share-sheet.js, which publishes through this module. Every change goes
+// through invite.js, repaints the stage and is saved by drafts, a draft store of drafts.js, which keeps it in this
+// browser or in the signed-in host's account. editor.js loads this module only for a host, so guest visits skip it.
 import { createClient, createCounter } from './api-client.js';
 import { blockAt } from './card-layout.js';
-import { cardFile, paintCard, paintSamples, saveFile } from './card.js';
+import { paintCard, paintSamples } from './card.js';
 import { closeDialog, notify, openDialog } from './dialog.js';
-import { canShareLink, copyLink, createLimitAlert, shareLinkNative } from './editor-shared.js';
+import { createLimitAlert } from './editor-shared.js';
 import {
   ENVELOPE_STYLE,
   PAPER,
@@ -15,12 +15,11 @@ import {
   monogram,
   renderCard,
   renderEnvelope,
-  renderSuite,
   tableStyle,
 } from './envelope.js';
 import { icon } from './glyphs.js';
 import { openGuestPreview } from './guest-preview.js';
-import { ENVELOPE_LABELS, UI, accentLabel, localeOf, pagePath } from './i18n.js';
+import { ENVELOPE_LABELS, UI, accentLabel, pagePath } from './i18n.js';
 import {
   FIELD_LIMITS,
   MAX_MENU_OPTIONS,
@@ -38,7 +37,6 @@ import {
   addSubEvent,
   collectsReplies,
   eventLink,
-  eventPreviewMeta,
   invalidRegistryLink,
   matchEnvelope,
   moveSubEvent,
@@ -54,17 +52,17 @@ import {
   updateQuestion,
   updateRegistryLink,
   updateSubEvent,
-  whatsappLink,
 } from './invite.js';
-import { downloadKeepsake } from './keepsake.js';
 import { resolvePublishResult } from './publish-recovery.js';
 import { attachCounter } from './reply-fields.js';
 import { newId, newSecret } from './rsvp.js';
-import { leaveFor } from './session.js';
-import { ACCENTS, displayDate, escapeHtml, getTemplate, templatesFor } from './templates.js';
+import { SIGNED_IN_KEY, leaveFor, storage } from './session.js';
+import { shareChecks } from './share-checks.js';
+import { openShareSheet } from './share-sheet.js';
+import { ACCENTS, escapeHtml, getTemplate, templatesFor } from './templates.js';
 
-// The tabs in order. The last one, Share, opens from the header and from the end of the Envelope tab.
-const TABS = ['text', 'design', 'details', 'rsvp', 'envelope', 'share'];
+// The tabs in order. Share opens from the header and from the end of the last tab.
+const TABS = ['text', 'design', 'details', 'rsvp', 'envelope'];
 const HISTORY_LIMIT = 60;
 // The tab that holds the field of each block of the card, for a press on the card.
 const BLOCK_FIELDS = {
@@ -80,7 +78,8 @@ const LISTS = {
   questions: { max: MAX_QUESTIONS, add: addQuestion, remove: removeQuestion },
 };
 
-export function initHostEditor({ state, drafts, notice = null, lang }) {
+// share opens the Share sheet at once, for a host who comes back from the account pages to send the invitation.
+export function initHostEditor({ state, drafts, notice = null, share = false, lang }) {
   const editorCopy = UI[lang].editor;
   const copy = UI[lang].studio;
   const guestPreview = UI[lang].gallery.preview;
@@ -91,8 +90,9 @@ export function initHostEditor({ state, drafts, notice = null, lang }) {
 
   let tab = 'text';
   let showLiner = false;
-  let publishMessage = notice ?? '';
-  let publishing = false;
+  // Whether guests see an earlier version of a published invitation. A draft in this browser does not record it, so it
+  // counts as changed after a reload.
+  let changed = isLive() && (!drafts.tracksChanges || Boolean(state.draftId));
 
   const button = (act, html, css = '', value = '', label = '') =>
     `<button type="button" data-act="${act}"${css && ` class="${css}"`}${value !== '' ? ` data-value="${value}"` : ''}${label && ` aria-label="${label}"`}>${html}</button>`;
@@ -106,18 +106,15 @@ export function initHostEditor({ state, drafts, notice = null, lang }) {
       <a class="brand" href="${pagePath('home', lang)}"><img alt="" src="/art/mark.svg" width="43" height="43">Petalpost</a>
       <span class="status" id="status" role="status"></span>
       ${tool('undo', 'undo', copy.undo)}${tool('redo', 'redo', copy.redo)}${tool('preview', 'eye', guestPreview)}
-      ${button('share', icon('open', 18) + copy.tabs.share, 'btn small')}</div>
+      ${button('share', icon('share', 18) + copy.share, 'btn small')}</div>
     <div class="workspace">
       <section class="stage" aria-label="${copy.stage}">
         <div class="stagePaper"></div>
         <div class="stageTools">${button('preview', icon('eye', 18) + guestPreview)}
-          ${button('png', icon('download', 18) + copy.png, '', '', copy.png)}
           ${tool('enlarge', 'full', copy.enlarge)}</div>
       </section>
       <section class="panel" aria-label="${copy.heading}">
-        <nav class="tabs" aria-label="${copy.steps}">${TABS.slice(0, 5)
-          .map((name) => button('tab', copy.tabs[name], '', name))
-          .join('')}</nav>
+        <nav class="tabs" aria-label="${copy.steps}">${TABS.map((name) => button('tab', copy.tabs[name], '', name)).join('')}</nav>
         <form class="controls" id="form" novalidate></form><div class="panelFoot"></div>
       </section>
     </div>`;
@@ -165,6 +162,7 @@ export function initHostEditor({ state, drafts, notice = null, lang }) {
     future.length = 0;
     lastKey = key;
     lastTime = now;
+    changed = isLive();
     showStage();
     save();
   }
@@ -173,6 +171,7 @@ export function initHostEditor({ state, drafts, notice = null, lang }) {
     to.push(snapshot());
     Object.assign(state, JSON.parse(from.pop()));
     lastKey = '';
+    changed = isLive();
     showTab(tab, { keep: true });
     save();
   }
@@ -193,8 +192,9 @@ export function initHostEditor({ state, drafts, notice = null, lang }) {
     `<label class="toggle"><input type="checkbox" id="${key}" data-key="${key}"${checked ? ' checked' : ''}${disabled ? ' disabled' : ''}>${label}</label>`;
   const swatch = (key, value, color, label, pressed) =>
     `<button type="button" class="swatch" data-act="swatch" data-value="${key}:${value}" aria-pressed="${pressed}" title="${label}" aria-label="${label}" style="--color:${color}"></button>`;
-  const swatches = (label, items) =>
-    `<div class="field" role="group" aria-label="${label}">${label}<div class="swatches">${items.join('')}</div></div>`;
+  // The buttons name themselves to a screen reader, and the picked one's name shows beside the label.
+  const swatches = (label, picked, items) =>
+    `<div class="field" role="group" aria-label="${label}"><span class="swatchLabel">${label}<strong>${picked}</strong></span><div class="swatches">${items.join('')}</div></div>`;
   const select = (property, label, value) =>
     `<label class="field">${label}<select id="envelope-${property}" data-key="envelope.${property}">${ENVELOPE_STYLE[
       property
@@ -225,7 +225,7 @@ export function initHostEditor({ state, drafts, notice = null, lang }) {
       const original = getTemplate(state.t, lang).colors.accent;
       return `<h2>${copy.design}</h2>
         <div class="row templateName"><span id="templateName">${escapeHtml(template().name)}</span>${button('change', copy.change, 'textLink')}</div>
-        ${swatches(copy.accent, [
+        ${swatches(copy.accent, accent ? accentLabel(accent, lang) : copy.original, [
           swatch('accent', '', original, copy.original, !accent),
           ...ACCENTS.map(({ hex }) => swatch('accent', hex, hex, accentLabel(hex, lang), accent === hex)),
         ])}`;
@@ -292,10 +292,10 @@ export function initHostEditor({ state, drafts, notice = null, lang }) {
         );
       return `<h2>${copy.envelope}</h2>
         <div class="row">${button('preview', icon('play', 18) + copy.opening, 'textLink')}${button('match', copy.match, 'textLink')}</div>
-        ${swatches(copy.paper, colors('color', PAPER))}
+        ${swatches(copy.paper, labels.color[style.color], colors('color', PAPER))}
         ${button('liner', linerLabel(), 'textLink')}
         ${select('liner', copy.lining, style.liner)}
-        ${swatches(copy.seal, colors('seal', WAX))}
+        ${swatches(copy.seal, labels.seal[style.seal], colors('seal', WAX))}
         ${select('emblem', copy.emblem, style.emblem)}
         ${
           style.emblem === 'initial'
@@ -306,31 +306,6 @@ export function initHostEditor({ state, drafts, notice = null, lang }) {
             : ''
         }`;
     },
-
-    share: () => {
-      const { d } = state;
-      const live = isLive();
-      const url = live ? eventLink(location.origin, state.publishedEvent.id, lang) : '';
-      return `<h2>${copy.review}</h2>
-        <div class="summary"><h3>${escapeHtml(d.title.trim() || UI[lang].myInvitations.untitled)}</h3>
-          <p>${escapeHtml(displayDate(d, lang))}<br>${escapeHtml([d.venue, d.address].filter(Boolean).join(', '))}</p></div>
-        ${button('preview', icon('eye') + guestPreview, 'btn outline')}
-        ${button('png', icon('download') + copy.png, 'btn outline')}
-        ${canShareFile ? button('sharePng', icon('share') + copy.sharePng, 'btn outline') : ''}
-        ${button('keepsake', icon('open') + copy.keepsake, 'btn outline')}
-        <p class="fileNote">${copy.keepsakeNote}</p>
-        <div class="group" id="published" tabindex="-1"><h3>${copy.link}</h3>
-          <p id="publishStatus" role="status">${escapeHtml(publishMessage)}</p>
-          ${
-            live
-              ? `<div class="row links">${button('copyLink', icon('copy', 17) + copy.copyLink, 'textLink')}
-                ${canShareLink ? button('shareLink', icon('share', 17) + copy.shareLink, 'textLink') : ''}
-                <a class="textLink" id="whatsappEventLink" href="${escapeHtml(whatsappLink(d, localeOf(lang), url))}" target="_blank" rel="noopener">WhatsApp</a>
-                <a class="textLink" id="eventLink" href="${escapeHtml(url)}" target="_blank" rel="noopener">${copy.openLink}</a></div>
-                <a class="btn outline" id="trackerLink" href="${pagePath('manage', lang)}#${state.publishedEvent.id}">${copy.tracker}</a>`
-              : `<p>${copy.linkHint}</p>`
-          }</div>`;
-    },
   };
 
   const linerLabel = () => icon('open', 18) + (showLiner ? copy.closeFlap : copy.seeLining);
@@ -340,7 +315,7 @@ export function initHostEditor({ state, drafts, notice = null, lang }) {
     const offset = keep ? form.scrollTop : 0;
     tab = name;
     main.dataset.tab = name;
-    form.innerHTML = panels[name]();
+    form.innerHTML = `${panels[name]()}<p class="studioHelp"><a class="textLink" href="${pagePath('help', lang)}" target="_blank" rel="noopener">${copy.help}</a></p>`;
     form.scrollTop = offset;
     for (const other of /** @type {NodeListOf<HTMLElement>} */ (main.querySelectorAll('.tabs button'))) {
       other.setAttribute('aria-pressed', String(other.dataset.value === name));
@@ -351,9 +326,9 @@ export function initHostEditor({ state, drafts, notice = null, lang }) {
       attachCounter(input, input.maxLength, { lang, liveRegion: limitAlert });
     }
     foot.innerHTML =
-      name === 'share'
-        ? `<button type="button" class="btn" data-act="publish" id="publish"${publishing ? ' disabled' : ''}>${icon('link')}${isLive() ? editorCopy.publishChanges : editorCopy.publish}</button>`
-        : button('tab', name === 'envelope' ? copy.review : copy.next, 'btn', TABS[TABS.indexOf(name) + 1]);
+      name === TABS.at(-1)
+        ? button('share', icon('share') + copy.share, 'btn')
+        : button('tab', copy.next, 'btn', TABS[TABS.indexOf(name) + 1]);
     showStage();
   }
 
@@ -362,13 +337,11 @@ export function initHostEditor({ state, drafts, notice = null, lang }) {
   function showStage() {
     stage.style.cssText = tableStyle(template());
     holder.classList.toggle('showEnv', tab === 'envelope');
-    holder.classList.toggle('withPost', tab === 'share');
     holder.classList.toggle('showLiner', tab === 'envelope' && showLiner);
     if (tab === 'envelope') {
       holder.innerHTML = button('preview', renderEnvelope(template(), state.d), 'trySeal', '', guestPreview);
     } else {
-      if (tab === 'share') holder.innerHTML = renderSuite(template(), state.d, { lang });
-      else if (!holder.querySelector(':scope > canvas')) holder.innerHTML = renderCard(template(), state.d.title);
+      if (!holder.querySelector(':scope > canvas')) holder.innerHTML = renderCard(template(), state.d.title);
       paintCard(holder.querySelector('canvas'), template(), state.d, { resolution: 900, lang }).then(
         (placed) => {
           if (placed) blocks = placed;
@@ -382,7 +355,7 @@ export function initHostEditor({ state, drafts, notice = null, lang }) {
   // A press on a text of the card moves to its field.
   holder.addEventListener('click', (e) => {
     const target = /** @type {Element} */ (e.target);
-    if (target.tagName !== 'CANVAS' || tab === 'share') return;
+    if (target.tagName !== 'CANVAS') return;
     const box = target.getBoundingClientRect();
     const place = BLOCK_FIELDS[blockAt(blocks, ((e.clientY - box.top) / box.height) * 1200)];
     if (!place) return;
@@ -415,58 +388,21 @@ export function initHostEditor({ state, drafts, notice = null, lang }) {
     }
   });
 
-  // Files
-  const canShareFile = (() => {
-    if (!canShareLink || typeof navigator.canShare !== 'function') return false;
-    try {
-      return navigator.canShare({ files: [new File([], 'invite.png', { type: 'image/png' })] });
-    } catch {
-      return false;
-    }
-  })();
-  const savePng = (file) => {
-    saveFile(file, file.name);
-    countAction('png_download');
-    notify(editorCopy.downloaded);
-  };
-  // Runs a download with its button disabled, and says so when it fails.
-  async function withButton(pressed, run) {
-    pressed.disabled = true;
-    try {
-      await run();
-    } catch {
-      notify(editorCopy.downloadFailed);
-    } finally {
-      pressed.disabled = false;
-    }
-  }
-  async function sharePng() {
-    const file = await cardFile(template(), state.d, lang);
-    try {
-      await navigator.share({ files: [file], title: eventPreviewMeta(state.d, localeOf(lang)).title });
-      countAction('png_share');
-      notify(editorCopy.inviteShared);
-    } catch (error) {
-      if (error?.name !== 'AbortError') savePng(file);
-    }
-  }
-
   // Publishing
-  function say(message) {
-    publishMessage = message;
-    if (tab === 'share') showTab('share', { keep: true });
-    if (message) notify(message);
-  }
+  const signedInBefore = () => storage()?.getItem(SIGNED_IN_KEY) === '1';
   function rememberEvent(cred) {
     state.publishedEvent = cred;
     return drafts.keepEvent(state);
   }
   // Opens the tab and field that keeps the invitation from publishing.
-  function askFor(name, id, message) {
+  function askFor(name, id, message = '') {
+    closeDialog();
     showTab(name);
     document.getElementById(id).focus();
-    notify(message);
+    if (message) notify(message);
+    return { ok: false, message: '' };
   }
+  // Publishes the current invitation for the Share sheet, and resolves {ok, message} to show in it.
   async function publish() {
     if (state.d.mode === 'guestList' && !state.d.date) return askFor('details', 'date', editorCopy.guestListDate);
     const invalidLink = invalidRegistryLink(state.d);
@@ -474,25 +410,48 @@ export function initHostEditor({ state, drafts, notice = null, lang }) {
     state.publishedEvent ??= drafts.storedEvent();
     if (!state.publishedEvent) rememberEvent({ id: newId(), secret: newSecret(), version: null });
     const cred = state.publishedEvent;
-    publishing = true;
-    publishMessage = editorCopy.publishing;
-    showTab('share', { keep: true });
     clearTimeout(saveTimer);
     drafts.save(state);
     showSaved();
     let message = '';
     let published = false;
+    const sent = snapshot();
     await drafts.publish(state, async (draftId) => {
       const result = await client.publish(cred, state, draftId);
       published = result.ok;
       message = applyPublishResult(cred, result);
       return result;
     });
-    publishing = false;
-    say(message);
-    // The panel is new after a publish, so the focus goes to the links, or back to the button when it failed.
-    if (tab === 'share') document.getElementById(published ? 'published' : 'publish')?.focus();
+    changed = isLive() && !(published && snapshot() === sent);
+    // The Share sheet shows the message, unless the host closed it meanwhile.
+    if (message && !document.querySelector('.shareSheet[open]')) notify(message);
+    return { ok: published, message };
   }
+
+  // field names a check of share-checks.js: a field of the invitation, or subEvents.<index>.date.
+  function editCheck(field) {
+    const [list, index, part] = field.split('.');
+    if (list === 'subEvents') askFor('details', `sub${index}-${part}`);
+    else askFor(BLOCK_FIELDS[field][0], field);
+  }
+  const openShare = () =>
+    openShareSheet({
+      lang,
+      invitation: () => ({ template: template(), d: state.d }),
+      live: () =>
+        isLive()
+          ? {
+              url: eventLink(location.origin, state.publishedEvent.id, lang),
+              tracker: `${pagePath('manage', lang)}#${state.publishedEvent.id}`,
+            }
+          : null,
+      changed: () => changed,
+      checks: () => shareChecks(state.d, template().defaults, new Date()),
+      edit: editCheck,
+      publish,
+      needsAccount: !drafts.tracksChanges,
+      countAction,
+    });
 
   // Applies the result to the state and gives the message to show.
   function applyPublishResult(cred, result) {
@@ -506,10 +465,9 @@ export function initHostEditor({ state, drafts, notice = null, lang }) {
     }
     if (next.statusKind === 'signIn' || next.statusKind === 'verify') {
       // The draft stays where the store keeps it, and the account pages return to it after sign-in or confirmation.
-      leaveFor(
-        pagePath(next.statusKind === 'signIn' ? 'sign-in' : 'verify-email', lang),
-        `${location.pathname}${drafts.returnAddress(state)}`,
-      );
+      // A browser that never signed in most likely belongs to a new host.
+      const page = next.statusKind === 'verify' ? 'verify-email' : signedInBefore() ? 'sign-in' : 'sign-up';
+      leaveFor(pagePath(page, lang), `${location.pathname}${drafts.returnAddress(state)}#share`);
       return '';
     }
     if (next.action === 'forget') {
@@ -518,11 +476,6 @@ export function initHostEditor({ state, drafts, notice = null, lang }) {
     }
     return next.message;
   }
-
-  const linkCopied = () => {
-    countAction('invitation_link_copy');
-    notify(editorCopy.eventLinkCopied);
-  };
 
   function pickDesign() {
     const modal = openDialog(
@@ -550,7 +503,7 @@ export function initHostEditor({ state, drafts, notice = null, lang }) {
       showTab(value);
       /** @type {HTMLElement} */ (main.querySelector(`.tabs [data-value="${value}"]`))?.focus({ preventScroll: true });
     },
-    share: () => showTab('share'),
+    share: openShare,
     undo: () => travel(past, future),
     redo: () => travel(future, past),
     preview: () => openGuestPreview(template(), state.d),
@@ -563,14 +516,6 @@ export function initHostEditor({ state, drafts, notice = null, lang }) {
       const canvas = /** @type {HTMLCanvasElement} */ (modal.querySelector('canvas'));
       if (canvas && tab !== 'envelope') paintCard(canvas, template(), state.d, { resolution: 1200, lang });
     },
-    png: (_, pressed) => withButton(pressed, async () => savePng(await cardFile(template(), state.d, lang))),
-    sharePng: (_, pressed) => withButton(pressed, sharePng),
-    keepsake: (_, pressed) =>
-      withButton(pressed, async () => {
-        notify(copy.keepsakePreparing);
-        await downloadKeepsake(template(), state.d, lang);
-        notify(copy.keepsakeDone);
-      }),
     reset: () => {
       change(() => resetWording(state, lang));
       showTab(tab, { keep: true });
@@ -620,20 +565,6 @@ export function initHostEditor({ state, drafts, notice = null, lang }) {
       ).focus();
     },
     change: pickDesign,
-    publish,
-    copyLink: () => copyLink(form.querySelector('#eventLink').getAttribute('href'), editorCopy.copyPrompt, linkCopied),
-    shareLink: () =>
-      shareLinkNative(
-        state,
-        lang,
-        editorCopy.copyPrompt,
-        form.querySelector('#eventLink').getAttribute('href'),
-        () => {
-          countAction('invitation_link_share');
-          notify(editorCopy.eventLinkShared);
-        },
-        linkCopied,
-      ),
   };
   main.addEventListener('click', (e) => {
     const pressed = /** @type {HTMLButtonElement} */ (/** @type {Element} */ (e.target).closest('[data-act]'));
@@ -643,4 +574,5 @@ export function initHostEditor({ state, drafts, notice = null, lang }) {
   showSaved();
   showTab('text');
   if (notice) notify(notice);
+  else if (share) openShare();
 }

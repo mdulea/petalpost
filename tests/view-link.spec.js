@@ -1,6 +1,6 @@
 // Checks sharing, clipboard fallback, and the invitation shown by view links in both languages.
 // Run: pnpm test:browser tests/view-link.spec.js
-import { editorTab, expect, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
+import { accept, editorTab, expect, manageParty, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
 
 const COPY = {
   en: {
@@ -48,7 +48,7 @@ for (const lang of ['en', 'ro']) {
     await host.page.locator('#partyName').fill('Familia Radu');
     await host.page.getByRole('button', { name: copy.add }).click();
     const row = host.page.locator('#partyList li').filter({ hasText: 'Familia Radu' });
-    const link = await row.getByRole('textbox', { name: / · Familia Radu$/ }).inputValue();
+    const link = await row.locator('input[readonly]').inputValue();
 
     const guest = await newBrowser(browser, options);
     await guest.page.addInitScript((useShareSheet) => {
@@ -69,6 +69,7 @@ for (const lang of ['en', 'ro']) {
     // Guest visits skip host template picker rendering and defer view-link derivation until share.
     await expect(guest.page.locator('#picker .picker-item')).toHaveCount(0);
     expect(await guest.page.evaluate(() => /** @type {any} */ (window).signCalls)).toBe(0);
+    await accept(guest.page);
     await form.locator('[name="note"]').fill('Fără nuci');
     await form.locator('button[type="submit"]').click();
     await expect(replyStatus(form)).toHaveText(copy.sent);
@@ -92,6 +93,7 @@ for (const lang of ['en', 'ro']) {
     await expect(friend.page.locator('#guest')).toBeHidden();
     await expect(friend.page.getByRole('heading', { name: copy.greeting })).toHaveCount(0);
 
+    await manageParty(row);
     host.page.once('dialog', (dialog) => dialog.accept());
     await row.getByRole('button', { name: copy.regenerate }).click();
     await expect(host.page.locator('#partyStatus')).toHaveText(copy.regenerated);

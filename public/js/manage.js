@@ -35,7 +35,7 @@ function showOnly(heading, message) {
   document.title = `${heading} | Petalpost`;
   statusEl.textContent = message;
   content.hidden = true;
-  document.getElementById('quickEdit').hidden = true;
+  document.getElementById('trackerActions').hidden = true;
 }
 
 const coordinator = createTrackerCoordinator({
@@ -89,7 +89,7 @@ async function showEvent(data, request) {
   document.getElementById('manageHeading').textContent = heading;
   document.title = `${heading} | Petalpost`;
   content.hidden = false;
-  document.getElementById('quickEdit').hidden = false;
+  document.getElementById('trackerActions').hidden = false;
   const preview = document.getElementById('managePreview');
   preview.innerHTML = renderCard(template, invite.title);
   paintCard(preview.querySelector('canvas'), template, invite, { resolution: 540, lang }).catch(() => {});

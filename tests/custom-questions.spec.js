@@ -5,7 +5,7 @@
 // column for each question; no page breaks the Content-Security-Policy or throws.
 // Run: pnpm test:browser tests/custom-questions.spec.js
 import { UI } from '../public/js/i18n.js';
-import { addItem, addButton, editorTab, expect, newBrowser, newHost, test } from './browser-setup.js';
+import { accept, addButton, addItem, editorTab, expect, newBrowser, newHost, test } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding' },
@@ -46,7 +46,11 @@ test('the RSVP tab holds the menu and the questions, and the guest preview shows
   await expect(preview.getByLabel('Which song gets you dancing?')).toBeVisible();
   await expect(preview.getByLabel(UI.en.questions.untitled(2))).toBeVisible();
   await expect(preview.getByRole('group', { name: 'Civil ceremony' })).toBeVisible();
-  await expect(preview.getByRole('group', { name: UI.en.menu.legend }).getByLabel('Vegetarian')).toBeVisible();
+  const civil = preview.getByRole('group', { name: 'Civil ceremony' });
+  await civil.getByRole('radio').first().check();
+  await expect(
+    preview.getByRole('group', { name: UI.en.menu.legend }).getByRole('radio', { name: 'Vegetarian' }),
+  ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(preview).toBeHidden();
 
@@ -80,6 +84,7 @@ for (const { lang, editor } of LANGS) {
     await guest.page.goto(invitation);
     const form = guest.page.locator('#rsvpForm');
     await guest.page.fill('#guestName', 'Sam');
+    await accept(guest.page);
     await form.getByLabel(question).fill('Dancing Queen');
     await guest.page.click('#sendReply');
     await expect(guest.page.locator('#replySaved .outcome')).toHaveText(UI[lang].personal.thanks);

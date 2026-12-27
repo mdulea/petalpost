@@ -37,7 +37,7 @@ async function guestLinks(browser) {
   await host.page.locator('#partyName').fill('Familia Radu');
   await host.page.getByRole('button', { name: 'Add to guest list' }).click();
   const row = host.page.locator('#partyList li').filter({ hasText: 'Familia Radu' });
-  const personal = await row.getByRole('textbox', { name: / · Familia Radu$/ }).inputValue();
+  const personal = await row.locator('input[readonly]').inputValue();
   const [id, secret] = new URL(personal).hash.slice('#p='.length).split('.');
   const view = viewLink(invitation, id, await viewLinkSecret(secret, id));
   return { personal, view, invitation };

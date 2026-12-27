@@ -137,6 +137,7 @@ test('the sample link opens a client-only sample invitation whose reply records 
   expect(await readFile(await (await calendarFile(page)).path(), 'utf8')).toContain(`SUMMARY:${title}`);
 
   const send = page.getByRole('button', { name: UI.en.guestCard.tryReply });
+  await page.locator('#reply').getByRole('radio').first().check();
   await send.click();
   await expect(page.locator('#reply').getByRole('alert')).toHaveText('Enter your name.');
   await expect(page.locator('#reply').getByLabel('Your name')).toBeFocused();
@@ -176,6 +177,9 @@ async function replyForm(browser, lang) {
   return guest;
 }
 
+// The counter of a full field.
+const FULL = { en: UI.en.editor.charsLeft(0), ro: UI.ro.editor.charsLeft(0) };
+
 // The reply form's invalid fields: each name in invalid has aria-invalid and its error as its description after any
 // counter, and every other field has neither, only its counter. counts holds the counter text of each field name that
 // shows one.
@@ -194,15 +198,27 @@ async function expectFieldErrors(page, invalid, counts = {}) {
   }
 }
 
-// Unchecks both answers, a state the form only reaches when a script or extension changes it.
+// Unchecks both answers, the state of a new form.
 const clearAnswer = (page) =>
   page.locator('#rsvpForm input[name="attending"]').evaluateAll((radios) => {
     for (const radio of /** @type {HTMLInputElement[]} */ (radios)) radio.checked = false;
   });
 
 for (const [lang, name, attending, note, left] of [
-  ['en', 'Enter your name.', 'Choose whether you will attend.', 'Use at most 300 characters.', '0 left'],
-  ['ro', 'Scrie-ți numele.', 'Alege dacă participi.', 'Folosește cel mult 300 de caractere.', 'Mai rămân 0'],
+  [
+    'en',
+    'Enter your name.',
+    'Choose whether you will attend.',
+    'Use at most 300 characters.',
+    UI.en.editor.charsLeft(0),
+  ],
+  [
+    'ro',
+    'Scrie-ți numele.',
+    'Alege dacă participi.',
+    'Folosește cel mult 300 de caractere.',
+    UI.ro.editor.charsLeft(0),
+  ],
 ]) {
   test(
     `in ${lang}, an invalid reply shows an error under each invalid field, focuses the first and clears each fixed one`,
@@ -241,6 +257,28 @@ for (const [lang, name, attending, note, left] of [
   );
 }
 
+test('a reply that was not sent survives a reload, and a sent one leaves no draft', async ({ browser }) => {
+  const { page, problems } = await replyForm(browser, 'en');
+  const drafts = () =>
+    page.evaluate(() => Object.keys(sessionStorage).filter((key) => key.startsWith('petalpost-reply')));
+  // A new form holds no answer, so nobody accepts by accident.
+  await expect(page.locator('#rsvpForm').getByRole('radio', { checked: true })).toHaveCount(0);
+  await page.fill('#guestName', 'Alex');
+  await page.check('#rsvpForm input[name="attending"][value="yes"]');
+  await page.selectOption('#partySize', '3');
+  await page.fill('#guestNote', 'Two of us are vegan');
+  await page.reload();
+  await expect(page.locator('#guestName')).toHaveValue('Alex');
+  await expect(page.locator('#rsvpForm input[name="attending"][value="yes"]')).toBeChecked();
+  await expect(page.locator('#partySize')).toHaveValue('3');
+  await expect(page.locator('#guestNote')).toHaveValue('Two of us are vegan');
+  await expect(page.locator('#rsvpStatus')).toHaveText(UI.en.guest.draftKept);
+  await page.click('#sendReply');
+  await expect(page.locator('#replySaved')).toBeVisible();
+  expect(await drafts()).toEqual([]);
+  expect(problems).toEqual([]);
+});
+
 // The counter of a limited field: hidden with an empty live region up to 80% of the limit, then the text left as the
 // field's description, and in the live region only at the limit.
 async function expectCounter(page, field, length, text, { announced = false } = {}) {
@@ -255,13 +293,13 @@ async function expectCounter(page, field, length, text, { announced = false } = 
 test('a limited editor field counts the characters left above 80% of its limit', async ({ page }) => {
   const problems = watch(page);
   await page.goto('editor.html?t=birthday');
-  await expectCounter(page, '#title', 38, '');
-  await expectCounter(page, '#title', 39, '9 left');
-  await expectCounter(page, '#title', 48, '0 left', { announced: true });
-  await expectCounter(page, '#title', 47, '1 left');
+  await expectCounter(page, '#title', 64, '');
+  await expectCounter(page, '#title', 65, '15 left');
+  await expectCounter(page, '#title', 80, FULL.en, { announced: true });
+  await expectCounter(page, '#title', 79, '1 left');
   await expect(page.locator('#date + .counter')).toHaveCount(0);
   await expect(page.locator('#time + .counter')).toHaveCount(0);
-  const savedTitle = 'y'.repeat(45);
+  const savedTitle = 'y'.repeat(77);
   await page.fill('#title', savedTitle);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('petalpost:draft'))).toContain(savedTitle);
   await page.goto('editor.html');
@@ -273,24 +311,24 @@ test('the guest name and note count the characters left in English and Romanian'
   const { page } = await replyForm(browser, 'en');
   await expectCounter(page, '#guestName', 64, '');
   await expectCounter(page, '#guestName', 65, '15 left');
-  await expectCounter(page, '#guestName', 80, '0 left', { announced: true });
+  await expectCounter(page, '#guestName', 80, FULL.en, { announced: true });
   await expectCounter(page, '#guestNote', 240, '');
   await expectCounter(page, '#guestNote', 241, '59 left');
-  await expectCounter(page, '#guestNote', 300, '0 left', { announced: true });
+  await expectCounter(page, '#guestNote', 300, FULL.en, { announced: true });
   // The note counts code points, as the server does, so 250 emoji leave 50 although they take 500 UTF-16 units.
   await page.fill('#guestNote', '🎂'.repeat(250));
   await expect(page.locator('#guestNote + .counter')).toHaveText('50 left');
   // Text past the limit stays in the field, the counter stops at 0, and only the arrival at the limit announces.
-  await expectCounter(page, '#guestNote', 300, '0 left', { announced: true });
+  await expectCounter(page, '#guestNote', 300, FULL.en, { announced: true });
   await page.locator('#guestNote').pressSequentially('xy');
   await expect(page.locator('#guestNote')).toHaveValue('x'.repeat(300) + 'xy');
-  await expect(page.locator('#guestNote + .counter')).toHaveText('0 left');
+  await expect(page.locator('#guestNote + .counter')).toHaveText(FULL.en);
   await expect(page.locator('#limitAlert')).toHaveText('');
 
   const { page: romanian } = await replyForm(browser, 'ro');
   await expectCounter(romanian, '#guestName', 70, 'Mai rămân 10');
   await expectCounter(romanian, '#guestName', 79, 'Mai rămâne 1');
-  await expectCounter(romanian, '#guestName', 80, 'Mai rămân 0', { announced: true });
+  await expectCounter(romanian, '#guestName', 80, FULL.ro, { announced: true });
   await expectCounter(romanian, '#guestNote', 299, 'Mai rămâne 1');
   await romanian.goto('ro/editor.html?t=birthday');
   await expectCounter(romanian, '#message', 100, 'Mai rămân 10');

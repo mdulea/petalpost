@@ -15,18 +15,21 @@ const TITLE_SIZES = { roman: 99, display: 114, italic: 108, modern: 90 };
 
 /** @typedef {(font: string, spacing: number, text: string) => number} Measure */
 
-// The lines of value that fit width. A word wider than the line breaks between its characters.
+// The lines of value that fit width. A line breaks at spaces and after hyphens, as in a double surname, and only a part
+// wider than the line breaks between its characters.
 function wrapLines(measure, value, width) {
   const lines = [];
   for (const paragraph of value.trim().split('\n')) {
     let line = '';
-    for (const word of paragraph.split(/\s+/)) {
-      const joined = line ? `${line} ${word}` : word;
+    for (const [part] of paragraph.trim().matchAll(/[^\s-]*-+|[^\s-]+\s*|\s+/g)) {
+      const word = part.trimEnd();
+      const space = part === word ? '' : ' ';
+      const joined = line + word;
       if (measure(joined) <= width) {
-        line = joined;
+        line = joined + space;
         continue;
       }
-      if (line) lines.push(line);
+      if (line.trim()) lines.push(line.trimEnd());
       line = '';
       for (const char of word) {
         if (line && measure(line + char) > width) {
@@ -35,8 +38,9 @@ function wrapLines(measure, value, width) {
         }
         line += char;
       }
+      line += space;
     }
-    if (line) lines.push(line);
+    if (line.trim()) lines.push(line.trimEnd());
   }
   return lines;
 }

@@ -10,7 +10,7 @@
 import { createClient } from './api-client.js';
 import { moveBrowserDrafts } from './drafts.js';
 import { normalizeLang, pagePath, UI } from './i18n.js';
-import { leaveFor, SIGNED_IN_KEY, takeReturn } from './session.js';
+import { isSharing, leaveFor, SIGNED_IN_KEY, takeReturn } from './session.js';
 
 const lang = normalizeLang(document.documentElement.lang);
 const copy = UI[lang].account;
@@ -69,6 +69,7 @@ function onSubmit(submit, form = /** @type {HTMLFormElement} */ (document.getEle
 }
 
 function signUpPage() {
+  if (isSharing()) document.getElementById('accountLead').textContent = copy.signUpToShare;
   onSubmit(async ({ email, password }, say, form) => {
     const result = await client.signUp(email, password);
     if (!result.ok) return say(result.message, true);
@@ -78,6 +79,7 @@ function signUpPage() {
 }
 
 function signInPage() {
+  if (isSharing()) document.getElementById('accountLead').textContent = copy.signInToShare;
   onSubmit(async ({ email, password }, say) => {
     const result = await client.signInAccount(email, password);
     if (result.status === 429) return say(copy.wait(result.data.retryAfter), true);
@@ -171,6 +173,13 @@ async function verifyPage() {
       remember(signedIn);
       const back = signedIn && takeReturn();
       if (back) location.assign(back);
+      else if (!signedIn) {
+        // The next step is to sign in, and the sign-in page goes on to the waiting invitation.
+        const next = /** @type {HTMLAnchorElement} */ (document.querySelector('.account-switch a'));
+        next.className = 'btn';
+        if (isSharing()) next.textContent = copy.continueSharing;
+        next.parentElement.replaceChildren(next);
+      }
       return;
     }
     show(result.message, true);

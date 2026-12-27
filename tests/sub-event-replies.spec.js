@@ -1,7 +1,17 @@
 // Covers sub-event answers in open, personal and host replies in both languages.
 // Run: pnpm test:browser tests/sub-event-replies.spec.js
 import { UI } from '../public/js/i18n.js';
-import { addItem, editorTab, expect, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
+import {
+  accept,
+  addItem,
+  editorTab,
+  expect,
+  manageParty,
+  newBrowser,
+  newHost,
+  replyStatus,
+  test,
+} from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding' },
@@ -105,6 +115,7 @@ for (const { lang, editor } of LANGS) {
     const row = host.page.locator('#partyList > li').filter({ hasText: 'Familia Radu' });
     await expect(row).toBeVisible();
     await expect(row.locator('input[name="partySize"]')).toHaveCount(0);
+    await manageParty(row);
     await expect(row.getByText(copy.seatsBySubEvent)).toBeVisible();
     const personal = await row.locator('input[readonly]').first().inputValue();
 
@@ -153,6 +164,7 @@ test('a reply saved before the host added sub-events shows no answer to them unt
   const guest = await newBrowser(browser);
   await guest.page.goto(invitation);
   await guest.page.fill('#guestName', 'Sam');
+  await accept(guest.page);
   await guest.page.click('#sendReply');
   await expect(guest.page.locator('#replySaved .outcome')).toHaveText(UI.en.personal.thanks);
   const editLink = await guest.page.locator('#replyLink').inputValue();

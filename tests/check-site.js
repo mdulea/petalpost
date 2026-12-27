@@ -207,16 +207,16 @@ test('every indexed page but the home pages is linked from at least two other in
   );
 });
 
-// The Romanian-only comparison guide has no English pair to link to it, so every Romanian footer lists all Romanian
-// guides. The editor fills the window and has no footer.
-test("every Romanian page's footer Guides list links to every Romanian guide", () => {
+// The Romanian-only comparison guide has no English pair to link to it, so every full Romanian footer lists all
+// Romanian guides. The pages where a host works or signs in have the short footer, and the editor has none.
+test("every full Romanian footer's Guides list links to every Romanian guide", () => {
   const guides = [
     '/ro/text-invitatii.html',
     '/ro/cand-sa-trimiti-invitatiile.html',
     '/ro/invitatii-digitale-sau-tiparite.html',
   ];
   const missing = allHtmlFiles
-    .filter((file) => fileLang(file) === 'ro' && file !== 'ro/editor.html')
+    .filter((file) => fileLang(file) === 'ro' && file !== 'ro/editor.html' && !read(file).includes('"shortFooter"'))
     .flatMap((file) => {
       const group = attr(read(file), /<footer[\s\S]*?<h2>Ghiduri<\/h2>([\s\S]*?)<\/div>/) ?? '';
       return guides.filter((href) => !group.includes(`href="${href}"`)).map((href) => `${file}: ${href}`);

@@ -229,12 +229,11 @@ const archOf = (category, lang) => {
   return `<i class="art" style="background: url(/art/${template.id}.webp) center top / cover"></i>`;
 };
 
-// The occasion arches of the home page: the first six, and the Romanian occasions as links under them.
+// The occasion arches of the home page. The Romanian page has nine, which fill three rows of three on a phone.
 function occasionGrid(file) {
   const lang = fileLang(file);
   const categories = categoriesFor(lang);
-  const more = occasionLinks(categories.slice(6), lang);
-  return `<div class="ocGrid">${arches(categories.slice(0, 6), lang)}</div>${more ? `<div class="extras">${more}</div>` : ''}`;
+  return `<div class="ocGrid${categories.length > 6 ? ' nine' : ''}">${arches(categories, lang)}</div>`;
 }
 
 const arches = (categories, lang) =>
@@ -333,6 +332,28 @@ const occasionPages = (lang) =>
     label: categoryLabel(c, lang),
   }));
 const guidePages = (copy) => [...copy.footerGuideLinks, copy.footerHelp];
+
+// The pages where a host works or signs in end in one line of links, without the lists that lead a visitor on.
+const WORK_PAGES = [
+  'manage',
+  'my-invitations',
+  'account-settings',
+  'sign-in',
+  'sign-up',
+  'verify-email',
+  'reset-password',
+];
+const shortFooter = (lang) => {
+  const copy = PAGE_COPY[lang];
+  return `
+  <footer class="shortFooter">
+    <nav class="wrap" aria-label="${copy.footerNavLabel}">
+      ${links([copy.footerHelp, copy.footerPrivacy, copy.footerTerms])}
+      <a href="mailto:${CONTACT}">${CONTACT}</a>
+      <a href="${copy.footerLang.href}" hreflang="${copy.footerLang.lang}" lang="${copy.footerLang.lang}">${copy.footerLang.label}</a>
+    </nav>
+  </footer>`;
+};
 
 // Footer links are root-relative so 404.html and nested /ro/ pages link cleanly to the same destinations.
 const footer = (lang) => {
@@ -435,7 +456,7 @@ const REGIONS = {
   signature,
   occasions: occasionGrid,
   directory: occasionDirectory,
-  footer: (file) => footer(fileLang(file)),
+  footer: (file) => (WORK_PAGES.includes(routeForFile(file)?.key) ? shortFooter : footer)(fileLang(file)),
   outline: guideOutline,
 };
 

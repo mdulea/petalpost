@@ -8,7 +8,6 @@ import { section as rsvpDeadline } from './deadline.js';
 import { section as deleteInvitation } from './delete.js';
 import { section as endInvitation } from './end.js';
 import { section as guestList } from './guest-list.js';
-import { section as invitationLink } from './invitation-link.js';
 import { section as overview } from './overview.js';
 import { section as reminders } from './reminders.js';
 import { section as replies } from './replies.js';
@@ -29,7 +28,6 @@ export const SECTIONS = [
   seating,
   partyUpdate,
   reminders,
-  invitationLink,
   wishes,
   switchMode,
   rsvpDeadline,

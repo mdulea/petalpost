@@ -13,12 +13,12 @@ import {
   viewLink,
   viewLinkSecret,
 } from './rsvp.js';
-import { accentHex, formatWhen, getTemplate, localizeTemplate, TEMPLATES } from './templates.js';
+import { accentHex, formatWhen, getTemplate, localizeTemplate, TEMPLATES, displayDate } from './templates.js';
 
 // Text fields and their length limits; editor.js copies each limit to its input. Date and time have none.
 export const FIELD_LIMITS = {
   eyebrow: 60,
-  title: 48,
+  title: 80,
   hosts: 60,
   date: null,
   time: null,
@@ -585,10 +585,21 @@ export function eventPreviewMeta(data, locale = 'en-US') {
 export const whatsappUrl = (text) => `https://wa.me/?text=${encodeURIComponent(text)}`;
 
 // A WhatsApp link that opens a message with the invite's title, its date and venue line, and url, each on its own
-// line and with empty lines left out. url is the invitation link from eventLink, never the management link.
+// line and with empty lines left out, and asks for a reply where the link takes one. url is the invitation link from
+// eventLink, never the management link.
 export function whatsappLink(data, locale, url) {
   const { title, details } = eventPreviewMeta(data, locale);
-  return whatsappUrl([title, details, url].filter(Boolean).join('\n'));
+  const code = locale?.toLowerCase().startsWith('ro') ? 'ro' : 'en';
+  const replies = collectsReplies(data) && modeOf(data) === 'open';
+  return whatsappUrl([title, details, inviteLine(data, code, replies), url].filter(Boolean).join('\n'));
+}
+
+// The line above the link of a message: it asks the guest to open the invitation, and to reply, by the deadline when
+// there is one.
+function inviteLine(data, code, replies) {
+  const { openInvitation, openAndReply } = UI[code].personal;
+  if (!replies) return openInvitation;
+  return openAndReply(data.deadline ? displayDate({ date: data.deadline }, code) : '');
 }
 
 // The message a host sends a party with its personal link, in the party's language: the party's greeting, the
@@ -598,7 +609,8 @@ export function personalMessage(party, data, url) {
   const name = typeof party.name === 'string' ? party.name.trim() : '';
   const greeting = name ? UI[code].personal.greeting(name) : '';
   const { title, details } = eventPreviewMeta(data, localeOf(code));
-  return [greeting, title, details, url].filter(Boolean).join('\n');
+  const ask = inviteLine(data, code, collectsReplies(data));
+  return [greeting, UI[code].personal.inviteTo, title, details, ask, url].filter(Boolean).join('\n');
 }
 
 // A reminder in the party's language that asks it to reply through its personal link.

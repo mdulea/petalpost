@@ -4,7 +4,7 @@
 // count their parties and narrow the queue to them, each with its personal link; and that the Messages tab has no
 // email, SMS or rich text controls.
 // Run: pnpm test:browser tests/party-update.spec.js
-import { editorTab, expect, newBrowser, newHost, test } from './browser-setup.js';
+import { editorTab, expect, manageParty, newBrowser, newHost, test } from './browser-setup.js';
 
 const COPY = {
   en: {
@@ -97,12 +97,10 @@ for (const lang of ['en', 'ro']) {
 
     // A revoked personal link leaves the queue, because its message would carry a link that no longer works.
     await host.page.click('#tab-guests');
+    const abroadRow = host.page.locator('#partyList li').filter({ hasText: 'Anna & Tom' });
+    await manageParty(abroadRow);
     host.page.once('dialog', (dialog) => dialog.accept());
-    await host.page
-      .locator('#partyList li')
-      .filter({ hasText: 'Anna & Tom' })
-      .getByRole('button', { name: copy.revoke })
-      .click();
+    await abroadRow.getByRole('button', { name: copy.revoke }).click();
     await expect(host.page.locator('#updateQueue li')).toHaveCount(1);
     await expect(host.page.getByRole('link', { name: `${copy.whatsapp} · Anna & Tom` })).toHaveCount(0);
 
@@ -112,11 +110,11 @@ for (const lang of ['en', 'ro']) {
     await expect(shown.getByRole('heading', { name: copy.heading })).toBeVisible();
     await expect(shown.locator('p')).toHaveText(update);
     await expect(guest.page.locator('#personalReply')).toBeVisible();
+    const raduRow = host.page.locator('#partyList li').filter({ hasText: 'Familia Radu' });
+    await manageParty(raduRow);
     const [previewPage] = await Promise.all([
       host.page.context().waitForEvent('page'),
-      host.page
-        .locator('#partyList li')
-        .filter({ hasText: 'Familia Radu' })
+      raduRow
         .getByRole('link', { name: lang === 'en' ? 'Preview as this guest' : 'Previzualizează ca acest invitat' })
         .click(),
     ]);

@@ -4,9 +4,11 @@ import { UI } from '../public/js/i18n.js';
 import { readFile } from 'node:fs/promises';
 import { startServer } from '../scripts/server.js';
 import {
+  accept,
   editorTab,
   expect,
   filterParties,
+  manageParty,
   newBrowser,
   newHost,
   openGuest,
@@ -40,7 +42,7 @@ const COPY = {
     title: 'Zoe turns 30',
     notice: 'The host takes replies only through the personal link sent to each guest. This link shows the invitation.',
     emptyGuestList: 'No parties on the guest list yet.',
-    noReplies: 'This link shows the invitation without a reply form. Guests reply only through their personal links.',
+    noReplies: UI.en.share.guestListNote,
     add: 'Add to guest list',
     csv: 'Download guest-list CSV',
     rename: 'Rename',
@@ -52,7 +54,7 @@ const COPY = {
       'Daria,Replied,0,No,',
       'Victor,No reply yet,3,,',
     ],
-    dateRequired: 'Add an event date before publishing a guest-list invitation.',
+    dateRequired: 'Add an event date before sharing a guest-list invitation.',
     endedHeading: 'This invitation has ended',
     endedMessage: 'This invitation has ended.',
     switchButton: 'Switch to guest-list mode',
@@ -65,8 +67,7 @@ const COPY = {
     title: 'Botezul lui Matei',
     notice: 'Gazda primește confirmări doar prin linkul personal trimis fiecărui invitat. Acest link arată invitația.',
     emptyGuestList: 'Încă nu există invitați pe listă.',
-    noReplies:
-      'Acest link arată invitația fără formularul de confirmare. Invitații confirmă doar prin linkurile personale.',
+    noReplies: UI.ro.share.guestListNote,
     add: 'Adaugă pe lista de invitați',
     csv: 'Descarcă lista de invitați în format CSV',
     rename: 'Redenumește',
@@ -78,7 +79,7 @@ const COPY = {
       'Daria;A răspuns;0;Nu;',
       'Victor;Fără răspuns;3;;',
     ],
-    dateRequired: 'Adaugă data evenimentului înainte de a publica o invitație cu listă de invitați.',
+    dateRequired: 'Adaugă data evenimentului înainte de a distribui o invitație cu listă de invitați.',
     endedHeading: 'Această invitație s-a încheiat',
     endedMessage: 'Această invitație s-a încheiat.',
     switchButton: 'Treci la modul listă de invitați',
@@ -121,9 +122,11 @@ for (const lang of ['en', 'ro']) {
     await openTracker(host.page, manage);
     await expect(host.page.locator('#managePreview canvas')).toHaveAttribute('aria-label', new RegExp(copy.title));
     await expect(host.page.locator('#guestList')).toContainText(copy.emptyGuestList);
-    await expect(host.page.locator('#eventLinkNoReplies')).toHaveText(copy.noReplies);
-    await expect(host.page.locator('#eventLink')).toHaveValue(invitation);
     await expect(host.page.locator('#replies')).toBeHidden();
+    await host.page.click('#quickShare');
+    await expect(host.page.locator('#eventLinkNoReplies')).toHaveText(copy.noReplies);
+    await expect(host.page.locator('#eventLink')).toHaveAttribute('href', invitation);
+    await host.page.keyboard.press('Escape');
     await host.page.click('#tab-settings');
     await expect(host.page.locator('#deleteInvitation')).toBeVisible();
     expect([...host.problems, ...guest.problems]).toEqual([]);
@@ -143,8 +146,9 @@ for (const lang of ['en', 'ro']) {
     await expect(host.page.locator('#replies')).toBeVisible();
     await expect(host.page.locator('#noReplies')).toBeVisible();
     await expect(host.page.locator('#guestList')).toBeHidden();
-    await expect(host.page.locator('#eventLinkNoReplies')).toBeHidden();
-    await expect(host.page.locator('#eventLink')).toHaveValue(invitation);
+    await host.page.click('#quickShare');
+    await expect(host.page.locator('#eventLink')).toHaveAttribute('href', invitation);
+    await expect(host.page.locator('#eventLinkNoReplies')).toHaveCount(0);
     expect([...host.problems, ...guest.problems]).toEqual([]);
   });
 
@@ -161,11 +165,12 @@ for (const lang of ['en', 'ro']) {
     await expect(rows).toHaveCount(3);
 
     for (const name of ['Ana', 'Daria']) {
-      const row = rows.filter({ hasText: name });
+      const row = rows.filter({ has: page.getByText(name, { exact: true }) });
       const guest = await newBrowser(browser);
       await openGuest(guest.page, await row.locator('input[readonly]').inputValue(), 'personalReply');
       const form = guest.page.locator('#personalReply');
       if (name === 'Ana') {
+        await accept(guest.page);
         await form.locator('[name="partySize"]').selectOption('2');
         await form.locator('[name="note"]').fill('Fără nuci');
       } else {
@@ -195,10 +200,12 @@ for (const lang of ['en', 'ro']) {
 
     const victor = rows.filter({ hasText: 'Victor' });
     page.once('dialog', (dialog) => dialog.accept('Violeta'));
+    await manageParty(victor);
     await victor.getByRole('button', { name: copy.rename }).click();
     const violeta = rows.filter({ hasText: 'Violeta' });
     await expect(violeta).toBeVisible();
     await filterParties(page, 'declined');
+    await manageParty(rows.filter({ hasText: 'Daria' }));
     page.once('dialog', (dialog) => dialog.accept());
     await rows.filter({ hasText: 'Daria' }).getByRole('button', { name: copy.remove }).click();
     await expect(rows).toHaveCount(2);
@@ -289,8 +296,10 @@ for (const lang of ['en', 'ro']) {
     await host.page.click('#tab-guests');
     await expect(host.page.locator('#guestList')).toBeVisible();
     await expect(host.page.locator('#replies')).toBeHidden();
-    await expect(host.page.locator('#eventLink')).toHaveValue(invitation);
+    await host.page.click('#quickShare');
+    await expect(host.page.locator('#eventLink')).toHaveAttribute('href', invitation);
     await expect(host.page.locator('#eventLinkNoReplies')).toHaveText(copy.noReplies);
+    await host.page.keyboard.press('Escape');
     await expect(host.page.locator('#partyTotals li').first()).toHaveText(copy.totals[0]);
     await expect(host.page.locator('#h-unattached-replies')).toHaveText(copy.unattachedHeading);
     await expect(host.page.locator('#unattachedList')).toContainText('Sam');

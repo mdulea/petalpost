@@ -53,10 +53,7 @@ test('mealLine formats meal counts, missing counts and returns null when decline
     mealLine(menu, { attending: true, partySize: 3, meals: { std: 2, veg: 1 } }, 'en'),
     'Menu: 2 Standard, 1 Vegetarian',
   );
-  assert.equal(
-    mealLine(menu, { attending: true, partySize: 2, meals: { std: 2 } }, 'ro'),
-    'Meniu: 2 Standard, 0 Vegetarian',
-  );
+  assert.equal(mealLine(menu, { attending: true, partySize: 2, meals: { std: 2 } }, 'ro'), 'Meniu: 2 Standard');
 });
 
 test('mealTotalLines sums option counts and includes attending replies without meal counts', () => {

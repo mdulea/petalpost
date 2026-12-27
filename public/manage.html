@@ -232,7 +232,10 @@
       >
       <div class="sectionHead">
         <h1 id="manageHeading">Your invitation</h1>
-        <a class="btn outline small" href="#" id="quickEdit" hidden>Edit invitation</a>
+        <div class="row" id="trackerActions" hidden>
+          <a class="btn outline small" href="#" id="quickEdit">Edit invitation</a>
+          <button class="btn small" type="button" id="quickShare">Share</button>
+        </div>
       </div>
       <p class="status" id="manageStatus" role="status"></p>
 
@@ -240,84 +243,6 @@
         <button class="btn" type="button" id="acceptCoHostInvite">Accept co-host invite</button>
       </div>
       <div id="manageContent" hidden>
-        <div class="row quick-actions">
-          <button class="textLink" type="button" id="quickShare">
-            <svg
-              aria-hidden="true"
-              width="17"
-              height="17"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M8 8h13v13H8zM15 5V3H3v12h2" /></svg
-            >Copy link
-          </button>
-          <a class="textLink" id="quickOpen" href="#" target="_blank" rel="noopener"
-            ><svg
-              aria-hidden="true"
-              width="17"
-              height="17"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M2 9l10-7 10 7v12H2zM2 9l10 6 10-6M3 20l6-7m12 7-6-7" /></svg
-            >Open invitation</a
-          >
-          <button class="textLink" type="button" id="quickPng">
-            <svg
-              aria-hidden="true"
-              width="17"
-              height="17"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5" /></svg
-            >Download PNG
-          </button>
-          <button class="textLink" type="button" id="quickUpdate" hidden>
-            <svg
-              aria-hidden="true"
-              width="17"
-              height="17"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M3 21l4.7-1.1L21 6.6A2.55 2.55 0 0 0 17.4 3L4.1 16.3 3 21ZM15 5.5l3.5 3.5" /></svg
-            >Write an update
-          </button>
-          <button class="textLink" type="button" id="quickReminders" hidden>
-            <svg
-              aria-hidden="true"
-              width="17"
-              height="17"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="m22 2-7 20-4-9-9-4Z" />
-              <path d="M22 2 11 13" /></svg
-            >Send reminders
-          </button>
-        </div>
         <div class="pills" id="trackerTabs" role="tablist" aria-label="Tracker sections">
           <button
             class="pill"
@@ -423,7 +348,7 @@
             </section>
 
             <section class="box" id="countdowns" aria-labelledby="h-countdowns" hidden>
-              <h2 id="h-countdowns">Coming up</h2>
+              <h2 id="h-countdowns">Deadlines</h2>
               <p class="hint" id="deadlineCountdown" hidden></p>
               <p class="hint" id="deletionCountdown" hidden></p>
             </section>
@@ -632,6 +557,7 @@
               <button class="textLink" id="refreshParties" type="button">Refresh</button>
               <button class="textLink" id="downloadGuestList" type="button">Download guest-list CSV</button>
             </div>
+            <p class="hint" id="deletionNote" hidden></p>
             <div id="bulkSubEvents" hidden></div>
             <p class="hint" id="noParties">No parties on the guest list yet.</p>
             <p class="hint" id="noMatchingParties" hidden>No parties match.</p>
@@ -643,7 +569,7 @@
           <section class="box" id="seatingPlan" aria-labelledby="h-seating-plan" hidden>
             <h2 id="h-seating-plan">Seating plan</h2>
             <ul class="reply-list" id="seatingTables"></ul>
-            <div id="addTable"></div>
+            <details class="disclosure" id="addTable"><summary class="textLink">Add a table</summary></details>
             <h3 id="h-seating-parties">Parties</h3>
             <p class="hint" id="seatingUnassigned"></p>
             <ul class="reply-list" id="seatingParties" aria-labelledby="h-seating-parties"></ul>
@@ -696,23 +622,6 @@
             <h2 id="h-reminders" tabindex="-1">Reminder queue</h2>
             <ul class="totals" id="reminderCount"></ul>
             <ul class="reply-list" id="reminderList"></ul>
-          </section>
-
-          <section class="box" id="invitationLink" aria-labelledby="h-share">
-            <h2 id="h-share">Invitation link</h2>
-            <div class="field">
-              <label for="eventLink">Send this link to your guests</label>
-              <div class="copy-row">
-                <input class="input" id="eventLink" readonly />
-                <button class="textLink" type="button" id="copyEventLink">Copy</button>
-                <a class="textLink" href="#" id="whatsappEventLink" target="_blank" rel="noopener"
-                  ><svg class="icon"><use href="#i-send" /></svg>Send on WhatsApp</a
-                >
-              </div>
-            </div>
-            <p class="hint" id="eventLinkNoReplies" hidden>
-              This link shows the invitation without a reply form. Guests reply only through their personal links.
-            </p>
           </section>
         </div>
 
@@ -806,34 +715,11 @@
     </main>
 
     <!-- generated:footer -->
-    <footer>
-      <nav class="wrap foot" aria-label="Footer">
-        <div>
-          <a class="brand" href="/" aria-label="Petalpost home"
-            ><img alt="" src="/art/mark.svg" width="43" height="43" />Petalpost</a
-          >
-          <p>Made for the people you love to gather.</p>
-        </div>
-        <div>
-          <h2>Occasions</h2>
-          <a href="/wedding-invitations.html">Wedding</a><a href="/birthday-invitations.html">Birthday</a
-          ><a href="/baby-shower-invitations.html">Baby shower</a><a href="/brunch-invitations.html">Brunch</a
-          ><a href="/graduation-invitations.html">Graduation</a><a href="/housewarming-invitations.html">Housewarming</a
-          ><a href="/templates.html">All designs</a>
-        </div>
-        <div>
-          <h2>Guides</h2>
-          <a href="/invitation-wording.html">Invitation wording</a
-          ><a href="/when-to-send-invitations.html">When to send invitations</a><a href="/help.html">Help</a
-          ><a href="/#how-it-works">How it works</a>
-        </div>
-        <div>
-          <h2>Petalpost</h2>
-          <a href="/my-invitations.html">My invitations</a><a href="/about.html">About</a
-          ><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a>
-          <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a>
-          <a href="/ro/" hreflang="ro" lang="ro">Română</a>
-        </div>
+    <footer class="shortFooter">
+      <nav class="wrap" aria-label="Footer">
+        <a href="/help.html">Help</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a>
+        <a href="mailto:contact@petalpost.ro">contact@petalpost.ro</a>
+        <a href="/ro/" hreflang="ro" lang="ro">Română</a>
       </nav>
     </footer>
     <!-- /generated:footer -->

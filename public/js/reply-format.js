@@ -22,14 +22,15 @@ export function answerTotalLines(labels, tallies, lang) {
   return tallies.map((totals, i) => copy.totals({ name: labels[i].name, ...totals }));
 }
 
-// The meal line of reply for the menu options of labels: the count of each option, or "not given" for an attending
-// reply without meal counts, such as one saved before the host added the menu. A declined reply and an invitation
-// without menu options have no line, so the result is null.
+// The meal line of reply for the menu options of labels: the count of each option that someone picked, or "not given"
+// for an attending reply without meal counts, such as one saved before the host added the menu. A declined reply and
+// an invitation without menu options have no line, so the result is null.
 export function mealLine(labels, reply, lang) {
   if (!labels.length || !reply?.attending) return null;
   const copy = UI[normalizeLang(lang)].menu;
   if (!reply.meals) return copy.noCounts;
-  return copy.counts(labels.map(({ id, name }) => copy.count({ name, count: reply.meals[id] ?? 0 })).join(', '));
+  const picked = labels.map(({ id, name }) => ({ name, count: reply.meals[id] ?? 0 })).filter(({ count }) => count > 0);
+  return picked.length ? copy.counts(picked.map(copy.count).join(', ')) : copy.noCounts;
 }
 
 // The meal total lines of each menu option of labels over replies, plus a line for attending replies without meal

@@ -356,14 +356,7 @@
     6px 12px 22px -5px #46150756,
     16px 27px 48px -13px #48221345;
 }
-.stagePaper.withPost {
-  width: min(44%, max(110px, (100dvh - 262px) / 1.5), 490px);
-  transform: translateX(32%);
-}
 @media (max-width: 800px) {
-  .stagePaper.withPost {
-    width: min(41vw, 19dvh, 185px);
-  }
   .stagePaper.showEnv {
     width: min(60vw, 43dvh);
   }
@@ -888,10 +881,11 @@
   background: #fffdfbf5;
   border-radius: 50px;
   box-shadow: 0 7px 24px #57231225;
-  padding: 10px 18px;
+  padding: 2px 18px;
 }
 .guestButtons button {
-  font-size: 0.87rem;
+  min-height: 44px;
+  font-size: 1rem;
 }
 .guestButtons [data-act='toReply'] {
   display: none;

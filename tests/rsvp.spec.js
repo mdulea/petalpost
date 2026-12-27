@@ -2,6 +2,7 @@
 // Run: pnpm test:browser
 import { UI } from '../public/js/i18n.js';
 import {
+  accept,
   calendarFile,
   editorTab,
   expect,
@@ -36,13 +37,13 @@ test('an invitation published in one browser opens in another', async ({ browser
   expect([...host.problems, ...guest.problems]).toEqual([]);
 });
 
-test('the publish notice leaves the Publish button free on a phone', async ({ browser }) => {
+test('on a phone the Share sheet says the invitation is ready, with WhatsApp in sight', async ({ browser }) => {
   const host = await newHost(browser, { viewport: { width: 390, height: 844 } });
   await publish(host.page, 'Zoe turns 30');
-  await expect(host.page.locator('#notice')).toHaveClass('show');
-  const notice = await host.page.locator('#notice').boundingBox();
-  const button = await host.page.locator('#publish').boundingBox();
-  expect(notice.y + notice.height).toBeLessThan(button.y);
+  await expect(host.page.locator('#publishStatus')).toHaveText('Invitation published');
+  await expect(host.page.locator('#whatsappEventLink')).toBeInViewport({ ratio: 1 });
+  await expect(host.page.locator('#publish')).toHaveCount(0);
+  await expect(host.page.locator('#notice.show')).toHaveCount(0);
   expect(host.problems).toEqual([]);
 });
 
@@ -227,6 +228,10 @@ test('the published links and each reply confirmation take focus, and the confir
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   await expect(host.page.locator('#published')).toBeFocused();
   await expect(host.page.locator('#publishStatus')).toHaveText('Invitation published');
+  // A change asks for one more press, and until then the link is there to send.
+  await editorTab(host.page, 'text');
+  await host.page.fill('#title', 'Zoe turns 31');
+  await editorTab(host.page, 'share');
   await host.page.click('#publish');
   await expect(host.page.locator('#publishStatus')).toHaveText('Changes published');
   await expect(host.page.locator('#published')).toBeFocused();
@@ -426,13 +431,18 @@ test('a failed reply shows the failure without a confirmation, and the retry sav
     }),
   );
   await sam.page.fill('#guestName', 'Sam');
+  await accept(sam.page);
   await sam.page.click('#sendReply');
   await expect(sam.page.locator('#rsvpStatus')).toHaveText(
     'Storage is unavailable right now. Nothing was changed. Try again in a minute.',
   );
   await expect(sam.page.locator('#replySaved')).toBeHidden();
 
+  // The reload has no saved reply to load, so the form keeps what Sam wrote.
   await sam.page.unrouteAll();
+  await sam.page.reload();
+  await expect(sam.page.locator('#rsvpStatus')).toHaveText(UI.en.guest.draftKept);
+  await expect(sam.page.locator('#guestName')).toHaveValue('Sam');
   await reply(sam.page, { name: 'Sam' });
   await reply(sam.page, { name: 'Sam' });
   await openTracker(host.page, manage);
@@ -457,6 +467,7 @@ test('a reply whose confirmation is lost loads again after a reload, and the res
     { times: 1 },
   );
   await sam.page.fill('#guestName', 'Sam');
+  await accept(sam.page);
   await sam.page.click('#sendReply');
   await expect(sam.page.locator('#rsvpStatus')).toHaveText('Lost.');
 
@@ -510,9 +521,12 @@ test('publishing again updates the invitation, and a stale tab is told before it
   await editorTab(host.page, 'share');
   await host.page.click('#publish');
   await expect(host.page.locator('#publishStatus')).toHaveText('Changes published');
+  await editorTab(staleTab, 'text');
+  await staleTab.fill('#title', 'Zoe turns 32');
+  await editorTab(staleTab, 'share');
   await staleTab.click('#publish');
   await expect(staleTab.locator('#publishStatus')).toHaveText(
-    'This invitation changed in another browser since you last published. Publishing again replaces those changes.',
+    'This invitation changed in another browser since you last shared it. Updating the link replaces those changes.',
   );
   await expect(staleTab.locator('#publish')).toBeFocused();
   const guest = await newBrowser(browser);
@@ -570,10 +584,12 @@ test('deleting the invitation shows guests a missing message and lets the host p
   await expect(guest.page.locator('#rsvpForm')).toBeHidden();
   await expect(guest.page.locator('#replyCta')).toBeHidden();
 
+  await editorTab(host.page, 'text');
+  await host.page.fill('#title', 'Zoe turns 31');
   await editorTab(host.page, 'share');
   await host.page.click('#publish');
   await expect(host.page.locator('#publishStatus')).toHaveText(
-    'This invitation was deleted with its replies. Publish again to make a new invitation link.',
+    'This invitation was deleted with its replies. Share it again to make a new invitation link.',
   );
   await expect(host.page.locator('#eventLink')).toHaveCount(0);
   await host.page.click('#publish');
@@ -752,7 +768,7 @@ function foreignRequests(page, origin) {
   return foreign;
 }
 
-test('a host sends the invitation link on WhatsApp from the published panel and the management page', async ({
+test('a host sends the invitation link on WhatsApp from the Share sheet of the editor and of the tracker', async ({
   browser,
   baseURL,
 }) => {
@@ -764,12 +780,17 @@ test('a host sends the invitation link on WhatsApp from the published panel and 
     target: '_blank',
     rel: 'noopener',
     address: 'https://wa.me/',
-    lines: ['Zoe turns 30', 'Saturday, December 12, 2026 at 2:00 PM · Willow Park Pavilion', invitation],
+    lines: [
+      'Zoe turns 30',
+      'Saturday, December 12, 2026 at 2:00 PM · Willow Park Pavilion',
+      'Open the invitation and reply here:',
+      invitation,
+    ],
   };
-  expect(await whatsappMessage(host.page)).toEqual({ ...expected, label: 'WhatsApp' });
+  expect(await whatsappMessage(host.page)).toEqual(expected);
   await openTracker(host.page, manage);
-  await expect(host.page.locator('#eventLink')).toHaveValue(invitation);
-  await host.page.click('#tab-messages');
+  await host.page.click('#quickShare');
+  await expect(host.page.locator('#eventLink')).toHaveAttribute('href', invitation);
   expect(await whatsappMessage(host.page)).toEqual(expected);
   expect(foreign).toEqual([]);
   expect(host.problems).toEqual([]);
@@ -841,8 +862,9 @@ test('native navigator.share shares invitation links and PNG files, ignores abor
   });
   await noShare.page.goto('editor.html?t=birthday');
   await editorTab(noShare.page, 'share');
-  await expect(noShare.page.locator('#form [data-act="png"]')).toBeVisible();
-  await expect(noShare.page.locator('[data-act="shareLink"], [data-act="sharePng"]')).toHaveCount(0);
+  await noShare.page.check('#shareForm [value="image"]');
+  await expect(noShare.page.locator('#shareFile')).toHaveText(UI.en.share.saveImage);
+  await expect(noShare.page.locator('[data-act="shareLink"]')).toHaveCount(0);
 
   const context = await browser.newContext();
   await context.addInitScript(stubShare);
@@ -853,11 +875,10 @@ test('native navigator.share shares invitation links and PNG files, ignores abor
 
   const share = page.locator('[data-act="shareLink"]');
   const notice = page.locator('#notice');
-  await expect(notice).toHaveText('Invitation published');
   await page.evaluate(() => /** @type {any} */ (window).__shareTest.failNext('AbortError'));
   await share.click();
   await shareSettled(page);
-  await expect(notice).toHaveText('Invitation published');
+  await expect(notice).toBeEmpty();
 
   await page.evaluate(() => /** @type {any} */ (window).__shareTest.failNext('NotAllowedError'));
   await share.click();
@@ -866,7 +887,9 @@ test('native navigator.share shares invitation links and PNG files, ignores abor
   await share.click();
   await expect(notice).toHaveText('Invitation link shared.');
 
-  await page.click('[data-act="sharePng"]');
+  await page.check('#shareForm [value="image"]');
+  await expect(page.locator('#shareFile')).toHaveText(UI.en.share.sendImage);
+  await page.click('#shareFile');
   await expect(notice).toHaveText('Invite shared.');
 
   const recorded = await page.evaluate(() => ({
@@ -913,7 +936,7 @@ for (const { lang, editor } of [
   test(`in ${lang}, each delivery action and the calendar file send their count with the page language, and a cancelled share or another link copy sends nothing`, async ({
     browser,
   }) => {
-    const { editor: editorCopy, guest: guestCopy, manage: manageCopy } = UI[lang];
+    const { editor: editorCopy, guest: guestCopy } = UI[lang];
     const host = await stubbedBrowser(browser);
     const { page } = host;
     const { invitation, manage } = await publishFrom(page, editor);
@@ -929,20 +952,24 @@ for (const { lang, editor } of [
     await expect(notice).toHaveText(editorCopy.eventLinkCopied);
     await page.click('[data-act="shareLink"]');
     await expect(notice).toHaveText(editorCopy.eventLinkShared);
+    await page.check('#shareForm [value="image"]');
+    const image = page.locator('#shareFile');
     await failNext(page, 'AbortError');
-    await page.click('[data-act="sharePng"]');
+    await image.click();
     await shareSettled(page);
-    await expect(page.locator('[data-act="sharePng"]')).toBeEnabled();
-    await page.click('[data-act="sharePng"]');
+    await expect(image).toBeEnabled();
+    await image.click();
     await expect(notice).toHaveText(editorCopy.inviteShared);
+    // A refused share saves the image instead.
+    await expect(image).toBeEnabled();
+    await failNext(page, 'NotAllowedError');
     const download = page.waitForEvent('download');
-    await page.click('#form [data-act="png"]');
+    await image.click();
     await download;
     await page.goto(manage);
-    await page.click('#tab-messages');
-    await expect(page.locator('#copyEventLink')).toBeVisible();
-    await page.click('#copyEventLink');
-    await expect(page.locator('#manageStatus')).toHaveText(manageCopy.eventLinkCopied);
+    await page.click('#quickShare');
+    await page.click('[data-act="copyLink"]');
+    await expect(notice).toHaveText(editorCopy.eventLinkCopied);
 
     const guest = await stubbedBrowser(browser);
     await openGuest(guest.page, invitation, 'openReply');
@@ -955,7 +982,14 @@ for (const { lang, editor } of [
     await expect
       .poll(() => host.counts)
       .toEqual(
-        counted(['invitation_link_copy', 'invitation_link_copy', 'invitation_link_share', 'png_share', 'png_download']),
+        counted([
+          'invitation_link_copy',
+          'invitation_link_copy',
+          'invitation_link_share',
+          'png_share',
+          'png_download',
+          'invitation_link_copy',
+        ]),
       );
     await expect.poll(() => guest.counts).toEqual(counted(['calendar_add']));
     expect([...host.problems, ...guest.problems]).toEqual([]);
@@ -984,10 +1018,13 @@ for (const { lang, editor } of [
     await expect(notice).toHaveText(editorCopy.eventLinkCopied);
     await page.click('[data-act="shareLink"]');
     await expect(notice).toHaveText(editorCopy.eventLinkShared);
-    await page.click('[data-act="sharePng"]');
+    await page.check('#shareForm [value="image"]');
+    await page.click('#shareFile');
     await expect(notice).toHaveText(editorCopy.inviteShared);
+    await expect(page.locator('#shareFile')).toBeEnabled();
+    await failNext(page, 'NotAllowedError');
     const download = page.waitForEvent('download');
-    await page.click('#form [data-act="png"]');
+    await page.click('#shareFile');
     expect((await download).suggestedFilename()).toMatch(/\.png$/);
     await expect(notice).toHaveText(editorCopy.downloaded);
 
@@ -1058,9 +1095,14 @@ test('Romanian publishing, guest RSVP and management keep links and copy in Roma
     target: '_blank',
     rel: 'noopener',
     address: 'https://wa.me/',
-    lines: ['Botezul lui Matei', expect.stringMatching(/, ora 11:00 · \S/), invitation],
+    lines: [
+      'Botezul lui Matei',
+      expect.stringMatching(/, ora 11:00 · \S/),
+      'Deschide invitația și confirmă aici:',
+      invitation,
+    ],
   };
-  expect(await whatsappMessage(host.page)).toEqual({ ...whatsapp, label: 'WhatsApp' });
+  expect(await whatsappMessage(host.page)).toEqual(whatsapp);
 
   const raw = await request.get(invitation);
   const html = await raw.text();
@@ -1075,6 +1117,7 @@ test('Romanian publishing, guest RSVP and management keep links and copy in Roma
   await expect(guest.page.locator('h1')).toHaveText('Botezul lui Matei');
   await expect(guest.page.locator('#replyCta a').first()).toHaveAttribute('href', '/ro/ocazii.html?from=invite');
   await guest.page.fill('#guestName', 'Ștefan');
+  await accept(guest.page);
   await guest.page.selectOption('#partySize', '2');
   await guest.page.fill('#guestNote', 'Venim; mulțumim!');
   await guest.page.click('#sendReply');
@@ -1085,8 +1128,9 @@ test('Romanian publishing, guest RSVP and management keep links and copy in Roma
   await expect(guest.page.getByText('Organizezi un eveniment?')).toHaveCount(1);
 
   await openTracker(host.page, manage);
-  await host.page.click('#tab-messages');
+  await host.page.click('#quickShare');
   expect(await whatsappMessage(host.page)).toEqual(whatsapp);
+  await host.page.keyboard.press('Escape');
   expect(await managed(host.page)).toEqual({
     totals: expect.stringMatching(/1\s+răspuns[\s\S]*1\s+confirmare[\s\S]*0\s+refuzuri[\s\S]*2\s+persoane confirmate/i),
     replies: [expect.stringMatching(/Ștefan[\s\S]*Da, 2 persoane/)],
@@ -1142,6 +1186,7 @@ test('a Moț invitation publishes in Romanian and a guest replies through its li
   await openGuest(guest.page, invitation, 'openReply');
   await expect(guest.page.locator('h1')).toHaveText('Moțul Sofiei');
   await guest.page.fill('#guestName', 'Ioana');
+  await accept(guest.page);
   await guest.page.selectOption('#partySize', '3');
   await guest.page.click('#sendReply');
   await expect(guest.page.locator('#replySaved .outcome')).toHaveText(UI.ro.personal.thanks);

@@ -35,8 +35,8 @@ export function replyTotals({ mode, totals, parties, responses }, lang) {
 }
 
 /**
- * The stat cards of the Overview, from desktop screen 13, as {count, title, sub, kind} entries: who attends, who
- * declined, and in a guest list the parties without a reply or in an open invitation the replies. kind is
+ * The stat cards of the Overview, from desktop screen 13, as {count, title, sub, kind} entries: the people coming, the
+ * answers with no, and in a guest list the parties without a reply or in an open invitation the replies. kind is
  * attending, declined, pending or replies. The tracker adds the days left before the event.
  */
 export function dashboardStats({ mode, totals, parties, responses }, lang) {
@@ -44,15 +44,15 @@ export function dashboardStats({ mode, totals, parties, responses }, lang) {
   if (mode === 'guestList') {
     const { accepted, declined, pending } = partyTotals(parties, responses);
     return [
-      { count: accepted, title: words.attending, sub: words.seats, kind: 'attending' },
-      { count: declined, title: words.declined, sub: words.parties, kind: 'declined' },
-      { count: pending, title: words.pending, sub: words.noReply, kind: 'pending' },
+      { count: accepted, title: words.peopleComing(accepted), sub: '', kind: 'attending' },
+      { count: declined, title: words.partiesDeclined(declined), sub: '', kind: 'declined' },
+      { count: pending, title: words.partiesPending(pending), sub: '', kind: 'pending' },
     ];
   }
   return [
-    { count: totals.attending, title: words.attending, sub: words.guests, kind: 'attending' },
-    { count: totals.no, title: words.declined, sub: words.replies, kind: 'declined' },
-    { count: totals.responses, title: words.repliesTitle, sub: words.received, kind: 'replies' },
+    { count: totals.attending, title: words.peopleComing(totals.attending), sub: '', kind: 'attending' },
+    { count: totals.no, title: words.noReplies(totals.no), sub: '', kind: 'declined' },
+    { count: totals.responses, title: words.replies(totals.responses), sub: '', kind: 'replies' },
   ];
 }
 

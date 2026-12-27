@@ -511,7 +511,7 @@ test('malformed requests get their status and an error message', async () => {
     'a version of 0': [400, event, put({ ...fields, version: 0 }, auth)],
     'a version given as text': [400, event, put({ ...fields, version: '1' }, auth)],
     'an unknown template': [400, event, put({ ...fields, t: 'picnic' }, auth)],
-    'a title over its limit': [400, event, put(withField({ title: 'x'.repeat(49) }), auth)],
+    'a title over its limit': [400, event, put(withField({ title: 'x'.repeat(81) }), auth)],
     'an impossible date': [400, event, put(withField({ date: '2026-02-30' }), auth)],
     'an accent outside the palette': [400, event, put(withField({ accent: '#123456' }), auth)],
     'a photo position': [400, event, put(withField({ photoY: 20 }), auth)],

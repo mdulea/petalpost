@@ -199,11 +199,23 @@ body:has(> main .studio, > .studio) > #notice {
 .block > label {
   margin-top: 4px;
 }
+.swatchLabel {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.swatchLabel strong {
+  color: var(--muted);
+  font-weight: 500;
+}
 .swatches {
   display: flex;
   align-items: center;
   gap: 12px;
   margin: 12px 0 24px;
+}
+.studioHelp {
+  margin-top: 26px;
 }
 .swatch {
   background: var(--color);
@@ -372,6 +384,12 @@ body:has(> main .studio, > .studio) > #notice {
 .guestDetails h3 {
   margin: 22px 0 5px;
 }
+.guestDetails .partName {
+  margin: 12px 0 0;
+}
+.guestDetails h3:not(.partName) + p + .partName {
+  margin-top: 22px;
+}
 .guestDetails .row,
 .tracker .row {
   flex-wrap: wrap;
@@ -506,11 +524,15 @@ body:has(> main .studio, > .studio) > #notice {
     font-size: 0.81rem;
   }
   .studioHead .tool {
-    width: 36px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
+  }
+  /* The preview above the form has the same button, except in the low layout, which hides that one. */
+  .studioHead [data-act='preview'] {
+    display: none;
   }
   .studioHead .btn {
-    min-height: 39px;
+    min-height: 44px;
     font-size: 0.875rem;
     padding: 10px 16px;
   }
@@ -653,6 +675,9 @@ body:has(> main .studio, > .studio) > #notice {
   .stageTools {
     display: none;
   }
+  .studioHead [data-act='preview'] {
+    display: inline-flex;
+  }
   .panelFoot {
     padding-block: 5px;
   }
@@ -664,11 +689,12 @@ body:has(> main .studio, > .studio) > #notice {
   .tabs button {
     font-size: 0.81rem;
   }
-  .studioHead .tool {
-    width: 31px;
+  .studioHead {
+    gap: 0;
+    padding: 0 4px;
   }
   .studioHead .btn {
-    padding-inline: 10px;
+    padding-inline: 12px;
   }
   .row {
     gap: 8px;
@@ -699,4 +725,100 @@ body:has(> main .studio, > .studio) > #notice {
   .stage {
     padding: 10px 0 70px;
   }
+}
+
+/* The Share sheet: the forms an invitation can take, what to check first, and the one button that sends it. */
+.shareSheet .formats {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+}
+.formats label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--field);
+  border-radius: 12px;
+  background: white;
+  cursor: pointer;
+}
+.formats label:has(:checked) {
+  border-color: var(--wine);
+  background: var(--rose);
+}
+.formats input {
+  flex: none;
+  margin: 4px 0 0;
+}
+.formats strong,
+.formats span span {
+  display: block;
+}
+.formats strong {
+  font-weight: 600;
+}
+/* Only the picked form explains itself, so the send button stays in sight on a phone. */
+.formats label:not(:has(:checked)) span span {
+  display: none;
+}
+.formats span span,
+.shareNote {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.shareNote {
+  margin: 0 0 12px;
+}
+.shareChecks {
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #fbf0dc;
+}
+.shareChecks p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.shareChecks ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.shareChecks li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 44px;
+}
+.shareChecks li span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.shareChecks .textLink {
+  flex: none;
+}
+#published:focus {
+  outline: none;
+}
+#published.sent > #publishStatus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #35613a;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+#publishStatus:empty {
+  display: none;
+}
+.shareSheet .links {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+  margin: 18px 0 6px;
 }

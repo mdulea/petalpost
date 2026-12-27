@@ -3,6 +3,7 @@
 // Run: pnpm test:browser
 import { readFileSync } from 'node:fs';
 import {
+  accept,
   addItem,
   editorTab,
   expect,
@@ -303,6 +304,7 @@ test('the editor after publishing, the invitation with a saved reply and the man
   const { page: guest } = await newBrowser(browser);
   await openGuest(guest, await page.locator('#eventLink').getAttribute('href'), 'openReply');
   await guest.fill('#guestName', 'Sam');
+  await accept(guest);
   await guest.click('#sendReply');
   await expect(guest.locator('#replySaved')).toBeVisible();
   await expect(guest.getByRole('group', { name: 'Gift registry' })).toBeVisible();

@@ -6,7 +6,7 @@
 // on its personal link and loses it on withdrawal; no page breaks the Content-Security-Policy or throws.
 // Run: pnpm test:browser tests/registry-pass.spec.js
 import { UI } from '../public/js/i18n.js';
-import { addItem, addButton, editorTab, expect, newBrowser, newHost, test } from './browser-setup.js';
+import { accept, addButton, addItem, editorTab, expect, newBrowser, newHost, test } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding' },
@@ -58,6 +58,7 @@ for (const { lang, editor } of LANGS) {
     await expect(gifts).not.toContainText(/[$€%]|\d/);
 
     await guest.page.fill('#guestName', 'Sam');
+    await accept(guest.page);
     await guest.page.selectOption('#partySize', '2');
     await guest.page.click('#sendReply');
     await expect(guest.page.locator('#replySaved .outcome')).toHaveText(copy.personal.thanks);
@@ -105,6 +106,7 @@ for (const { lang, editor } of LANGS) {
     const form = guest.page.locator('#personalReply');
     const pass = guest.page.locator('#personalSections [data-pass]');
     await expect(pass).toBeHidden();
+    await accept(guest.page);
     await form.locator('#personalSeats').selectOption('3');
     await form.locator('button[type="submit"]').click();
     await expect(guest.page.locator('#personalDone')).toBeVisible();

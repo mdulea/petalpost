@@ -25,6 +25,9 @@ export function leaveFor(target, path = `${location.pathname}${location.hash}`) 
   location.assign(target);
 }
 
+// Whether the host left the editor to share an invitation, whose draft waits there.
+export const isSharing = () => /\/editor\.html[^#]*#share$/.test(storage()?.getItem(RETURN_KEY) ?? '');
+
 // The stored page to return to, which it removes, or null. Only a path of this site counts.
 export function takeReturn() {
   const store = storage();

@@ -5,8 +5,10 @@
 // Run: pnpm test:browser tests/rsvp-deadline.spec.js
 import { UI } from '../public/js/i18n.js';
 import {
+  accept,
   editorTab,
   expect,
+  manageParty,
   newBrowser,
   newHost,
   openGuest,
@@ -83,6 +85,7 @@ for (const lang of ['en', 'ro']) {
     await guest.page.goto(link);
     await expect(guest.page.locator('#personalDeadline')).toBeVisible();
     const form = guest.page.locator('#personalReply');
+    await accept(guest.page);
     await form.locator('[name="partySize"]').selectOption('5');
     await form.locator('[name="note"]').fill('Fără nuci');
     await form.locator('button[type="submit"]').click();
@@ -105,6 +108,7 @@ for (const lang of ['en', 'ro']) {
 
     // Host can still edit the party's reply in the tracker after the deadline.
     await host.page.click('#tab-guests');
+    await manageParty(row);
     await row.getByRole('button', { name: copy.editReply }).click();
     const editForm = row.locator('form').filter({ has: host.page.getByRole('button', { name: copy.saveReply }) });
     await editForm.locator('[name="partySize"]').selectOption('4');

@@ -6,7 +6,7 @@
 import { UI } from '../public/js/i18n.js';
 import { MAX_SUB_EVENTS } from '../public/js/invite.js';
 import { displayDate } from '../public/js/templates.js';
-import { addItem, addButton, editorTab, expect, newBrowser, newHost, test } from './browser-setup.js';
+import { accept, addButton, addItem, editorTab, expect, newBrowser, newHost, test } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding' },
@@ -111,6 +111,7 @@ for (const { lang, editor } of LANGS) {
     await expect(guest.page.locator('.guestDetails > h3')).toHaveCount(0);
     expect(await calendarEntries(guest.page)).toEqual([['DTSTART:20270612T160000', 'SUMMARY:Ana & Mihai']]);
     await guest.page.fill('#guestName', 'Sam');
+    await accept(guest.page);
     await guest.page.click('#sendReply');
     await expect(guest.page.locator('#replySaved .outcome')).toHaveText(UI[lang].personal.thanks);
     expect([...host.problems, ...guest.problems]).toEqual([]);

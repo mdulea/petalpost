@@ -44,11 +44,16 @@ test('the tabs walk from the text to sharing and show the fields of each step', 
   await expect(page.locator('#collect')).toBeChecked();
   await next.click();
   await expect(current).toHaveText('Envelope');
-  await expect(next).toHaveText('Review and share');
+  await expect(next).toHaveText('Share');
   await next.click();
-  await expect(current).toHaveCount(0);
-  await expect(page.locator('.summary')).toContainText('The Glasshouse');
-  await expect(page.locator('#publish')).toBeVisible();
+  const sheet = page.getByRole('dialog', { name: UI.en.share.heading });
+  await expect(sheet.locator('#publish')).toBeVisible();
+  // The changed venue is the host's own, and the other sample facts need a look.
+  await expect(sheet.locator('#shareChecks li')).toHaveCount(3);
+  await expect(sheet.locator('#shareChecks')).not.toContainText('The Glasshouse');
+  await sheet.getByRole('button', { name: `${UI.en.share.edit}: ${getTemplate('wedding').defaults.title}` }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.locator('#title')).toBeFocused();
   expect(problems).toEqual([]);
 });
 
@@ -141,6 +146,7 @@ test('Guest preview opens the draft from its envelope, and its reply records not
   });
   const preview = await openPreview(page);
   await expect(preview.locator('.guestDetails h2')).toHaveText('Elena & Toma');
+  await preview.locator('[name="attending"][value="yes"]').check();
   await preview.getByRole('button', { name: UI.en.guestCard.tryReply }).click();
   await expect(preview.getByRole('alert')).toHaveText('Enter your name.');
   await expect(preview.getByLabel(UI.en.guestCard.name)).toBeFocused();
@@ -169,20 +175,21 @@ test('the PNG and the animated invitation download without an account', async ({
   await expect(page.locator('#modal.fullCard canvas')).toHaveAttribute('aria-label', /^Elena & Toma,/);
   await page.keyboard.press('Escape');
   await editorTab(page, 'share');
-  const save = async (name) => {
-    const [download] = await Promise.all([page.waitForEvent('download'), page.click(`#form [data-act="${name}"]`)]);
+  const save = async (format) => {
+    await page.check(`#shareForm [value="${format}"]`);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#shareFile')]);
     return { name: download.suggestedFilename(), path: await download.path() };
   };
-  const png = await save('png');
+  const png = await save('image');
   expect(png.name).toBe('elena-toma.png');
   const image = await readFile(png.path);
   expect(image.subarray(1, 4).toString()).toBe('PNG');
   expect([image.readUInt32BE(16), image.readUInt32BE(20)]).toEqual([1600, 2400]);
   await expect(page.locator('#notice')).toHaveText('Invite downloaded.');
 
-  const keepsake = await save('keepsake');
+  const keepsake = await save('animated');
   expect(keepsake.name).toMatch(/\.html$/);
-  await expect(page.locator('#notice')).toHaveText(UI.en.studio.keepsakeDone);
+  await expect(page.locator('#notice')).toHaveText(UI.en.share.animatedSaved);
   const html = await readFile(keepsake.path, 'utf8');
   // Opened offline, from the file alone.
   const context = await browser.newContext({ offline: true });

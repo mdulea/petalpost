@@ -1,14 +1,16 @@
 // Covers personal links, guest-list filters, reply changes, revocation and regeneration.
 // Run: pnpm test:browser tests/personal-link.spec.js
 import {
+  accept,
   editorTab,
   expect,
   filterParties,
+  manageParty,
   newBrowser,
   newHost,
   replyStatus,
-  test,
   skipOpening,
+  test,
 } from './browser-setup.js';
 
 const COPY = {
@@ -28,7 +30,6 @@ const COPY = {
     preview: 'Preview as this guest',
     notOpened: 'Not opened',
     opened: 'Opened',
-    noReply: 'No reply yet',
     firstOpened: 'First opened',
     lastOpened: 'Last opened',
     sent: 'Reply sent',
@@ -64,7 +65,6 @@ const COPY = {
     preview: 'Previzualizează ca acest invitat',
     notOpened: 'Nedeschis',
     opened: 'Deschis',
-    noReply: 'Fără răspuns',
     firstOpened: 'Deschis prima dată',
     lastOpened: 'Ultima deschidere',
     sent: 'Răspuns trimis',
@@ -115,11 +115,7 @@ for (const lang of ['en', 'ro']) {
     }
 
     const name = otherLang === 'ro' ? 'Familia Radu' : 'Anna & Tom';
-    const expectedLink = await host.page
-      .locator('#partyList input[readonly]')
-      .filter({ visible: true })
-      .and(host.page.getByRole('textbox', { name: new RegExp(` · ${name}$`) }))
-      .inputValue();
+    const expectedLink = await host.page.locator(`#partyList input[readonly][aria-label$=" · ${name}"]`).inputValue();
     await host.page.click('#tab-messages');
     const queue = host.page.getByRole('region', { name: copy.reminderQueue });
     await expect(queue.getByText(copy.pending(2))).toBeVisible({ timeout: 5000 });
@@ -141,6 +137,7 @@ for (const lang of ['en', 'ro']) {
     const guest = await newBrowser(browser);
     await guest.page.goto(expectedLink);
     const form = guest.page.locator('#personalReply');
+    await accept(guest.page);
     await form.locator('button[type="submit"]').click();
     await expect(replyStatus(form)).toHaveText(otherCopy.sent);
     await host.page.click('#tab-guests');
@@ -187,6 +184,7 @@ for (const lang of ['en', 'ro']) {
     await expect(abroadRow).toContainText(copy.notOpened);
     await expect(host.page.locator('#partyLang')).toHaveValue(lang);
     await expect(row).not.toContainText(copy.firstOpened);
+    await manageParty(row);
     const [previewPage] = await Promise.all([
       host.page.context().waitForEvent('page'),
       row.getByRole('link', { name: copy.preview }).click(),
@@ -202,6 +200,7 @@ for (const lang of ['en', 'ro']) {
     await expect(row).toContainText(copy.notOpened);
     await expect(row).not.toContainText(copy.firstOpened);
 
+    await manageParty(row);
     await row.getByRole('button', { name: copy.copy }).click();
     await expect(host.page.locator('#partyStatus')).toHaveText(copy.copied);
     const copiedMessage = (await host.page.evaluate(() => navigator.clipboard.readText())).replaceAll('\r\n', '\n');
@@ -236,6 +235,7 @@ for (const lang of ['en', 'ro']) {
     await expect(visibleRows).toHaveCount(2);
 
     const form = guest.page.locator('#personalReply');
+    await accept(guest.page);
     await expect(form.locator('[name="partySize"]')).toHaveValue('3');
     await form.locator('[name="partySize"]').selectOption('2');
     await form.locator('[name="note"]').fill('Fără nuci');
@@ -260,6 +260,7 @@ for (const lang of ['en', 'ro']) {
       await expect(oldLink.page.getByRole('heading', { name: copy.greeting('Familia Radu') })).toBeHidden();
       await expect(oldLink.page.locator('#personalReply')).toBeHidden();
     };
+    await manageParty(row);
     host.page.once('dialog', (dialog) => dialog.accept());
     await row.getByRole('button', { name: copy.revoke }).click({ timeout: 5000 });
     await expect(host.page.locator('#partyStatus')).toHaveText(copy.revoked);
@@ -268,6 +269,7 @@ for (const lang of ['en', 'ro']) {
     await expect(row).toContainText(/Yes, 2|Da, 2/);
     await expectUnavailable();
 
+    await manageParty(row);
     host.page.once('dialog', (dialog) => dialog.accept());
     await row.getByRole('button', { name: copy.regenerate }).click();
     await expect(host.page.locator('#partyStatus')).toHaveText(copy.regenerated);
@@ -304,6 +306,7 @@ for (const lang of ['en', 'ro']) {
     await expect(row).toContainText(copy.opened);
     await expect(row).toContainText(copy.firstOpened);
 
+    await manageParty(row);
     host.page.once('dialog', (dialog) => dialog.accept());
     await row.getByRole('button', { name: copy.regenerate }).click();
     await expect(host.page.locator('#partyStatus')).toHaveText(copy.regenerated);
@@ -314,10 +317,12 @@ for (const lang of ['en', 'ro']) {
       '\n',
     );
     await guest.page.goto(regeneratedMessage.split('\n').at(-1));
-    await expect(replyStatus(form)).toHaveText(copy.noReply);
+    await expect(form).toBeVisible();
+    await expect(form.getByRole('radio', { checked: true })).toHaveCount(0);
     await expectUnavailable(newLink);
 
     // Check the abroad party's WhatsApp/copy message and personal link in the opposite language.
+    await manageParty(abroadRow);
     await abroadRow.getByRole('button', { name: copy.copy }).click();
     await expect(host.page.locator('#partyStatus')).toHaveText(copy.copied);
     const abroadMessage = (await host.page.evaluate(() => navigator.clipboard.readText())).replaceAll('\r\n', '\n');
@@ -358,11 +363,12 @@ for (const lang of ['en', 'ro']) {
     await host.page.getByRole('button', { name: copy.add }).click();
     const row = host.page.locator('#partyList li').filter({ hasText: 'Familia Radu' });
     await expect(row).toContainText(copy.notOpened);
-    const link = await row.getByRole('textbox', { name: copy.link }).inputValue();
+    const link = await row.locator('input[readonly]').inputValue();
 
     const guest = await newBrowser(browser);
     await guest.page.goto(link);
     const form = guest.page.locator('#personalReply');
+    await accept(guest.page);
     await expect(form.locator('[name="partySize"]')).toHaveValue('3');
 
     // The list of seats ends at 20.
@@ -379,6 +385,7 @@ for (const lang of ['en', 'ro']) {
     await expect(acceptedSeats).toHaveText('5');
 
     // Host edits the party's seats in the tracker and the guest sees the change.
+    await manageParty(row);
     await row.getByRole('spinbutton', { name: `${copy.seatsLabel} · Familia Radu` }).fill('6');
     await row.getByRole('button', { name: copy.saveSeats }).click();
     await expect(host.page.locator('#partyStatus')).toHaveText(copy.seatsSaved);

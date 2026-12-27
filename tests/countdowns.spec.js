@@ -68,14 +68,18 @@ for (const lang of ['en', 'ro']) {
     await tracker.page.goto(manage);
     const deadline = tracker.page.locator('#deadlineCountdown');
     const deletion = tracker.page.locator('#deletionCountdown');
+    const note = tracker.page.locator('#deletionNote');
     await expect(deadline).toHaveText(copy.deadlineNudge);
     await expect(deadline).toHaveClass('warning');
-    await expect(deletion).toHaveText(copy.deletion);
-    await expect(deletion).toHaveClass('hint');
+    // The deletion is far off, so it shows beside the guest-list download and not on Overview.
+    await expect(deletion).toBeHidden();
+    await expect(note).toHaveText(copy.deletion);
+    await expect(note).toHaveClass('hint');
 
     // Two days before the deletion, the deadline has passed and the tracker nudges the host to download the CSV.
     await tracker.page.clock.fastForward(14 * 24 * HOUR);
     await expect(deadline).toBeHidden();
+    await expect(note).toBeHidden();
     await expect(deletion).toHaveText(copy.deletionNudge);
     await expect(deletion).toHaveClass('warning');
 

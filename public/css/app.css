@@ -32,7 +32,7 @@ ul.ocGrid {
   pointer-events: none;
 }
 .lead {
-  max-width: 42em;
+  max-width: 34em;
   font-size: 1.1rem;
 }
 .sectionHead + .lead,
@@ -295,6 +295,15 @@ form.reply fieldset {
   gap: 12px;
 }
 /* The meal counts of a reply: a number input for each menu option, after the option's name. */
+.meals-assigned {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+.meals-assigned.done {
+  color: #35613a;
+}
 .meal-count {
   display: flex;
   flex-wrap: wrap;
@@ -304,8 +313,12 @@ form.reply fieldset {
 .meal-count label {
   flex: 1 1 120px;
 }
-.meal-count .input {
-  flex: 0 1 96px;
+.meal-count select {
+  flex: 0 0 88px;
+}
+.meal-counts,
+#personalReply .meal-counts {
+  margin-block: 14px;
 }
 .totals .total-line {
   grid-column: 1 / -1;
@@ -478,9 +491,6 @@ form.reply fieldset {
   display: grid;
   gap: 20px;
   max-width: 1120px;
-}
-.quick-actions {
-  margin: 0;
 }
 .dashboard-grid {
   display: grid;
@@ -762,6 +772,20 @@ li.reply p {
 }
 #h-seating-parties {
   margin-top: 24px;
+}
+/* The party beside its table picker, on one row at every width. */
+#seatingParties .reply {
+  grid-template-columns: minmax(0, 1fr) clamp(156px, 34%, 240px);
+  align-items: center;
+  column-gap: 14px;
+}
+#seatingParties .reply > .field {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  margin: 0;
+}
+#seatingTables .check-line {
+  font-weight: 500;
 }
 .seated-parties {
   margin: 0 0 4px;
@@ -1794,6 +1818,7 @@ li.reply p {
   body:has(#panel-seating:not([hidden])) header.site,
   body:has(#panel-seating:not([hidden])) #manageStatus,
   #seatingPlan form,
+  #seatingPlan .disclosure,
   #h-seating-parties,
   #seatingUnassigned,
   #seatingParties,
@@ -1827,8 +1852,61 @@ li.reply p {
 .tracker .textLink.danger {
   color: #a11632;
 }
-.tracker .pills {
-  margin-top: 28px;
+/* Every tab stays in sight on a phone, so no section hides past the edge. */
+.tracker #trackerTabs {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 28px 0 12px;
+  padding: 0;
+  overflow: visible;
+}
+@media (max-width: 480px) {
+  #trackerTabs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(30%, 1fr));
+  }
+  #trackerTabs .pill {
+    min-height: 44px;
+    padding-inline: 8px;
+  }
+}
+.disclosure[open] > summary {
+  margin-bottom: 10px;
+}
+.disclosure > summary,
+.party-more > summary {
+  width: fit-content;
+  min-height: 44px;
+}
+#addTable {
+  margin-bottom: 20px;
+}
+#seatingTables .disclosure {
+  border-top: 1px solid var(--line);
+}
+#seatingTables .check-line {
+  min-height: 44px;
+}
+#seatingTables .disclosure form {
+  padding-bottom: 10px;
+}
+/* The closed row's button and the disclosure of the other actions share one line, and an open one takes its own. */
+.party-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
+.party-more[open] {
+  flex: 1 1 100%;
+}
+.party-more > :not(summary) {
+  margin-block: 0 14px;
+}
+.reply-actions.risky {
+  margin-bottom: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
 }
 .pill[aria-selected='true'] {
   background: var(--wine);
@@ -2011,8 +2089,8 @@ th a,
     height: 44px;
     transform: translate(-50%, -50%);
   }
-  .foot > div:not(:first-child) a::after {
-    height: calc(100% + 6px);
+  .foot > div:not(:first-child) a {
+    padding-block: 10px;
   }
   .filterrow select,
   .drop > div :is(a, button) {

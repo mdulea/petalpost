@@ -156,6 +156,7 @@ h3,
   font-weight: 500;
   line-height: 1.07;
   letter-spacing: -0.036em;
+  text-wrap: balance;
 }
 h1 {
   font-size: clamp(2.6rem, 4.2vw, 4.4rem);
@@ -397,7 +398,7 @@ summary::-webkit-details-marker {
 }
 .copy {
   width: 49%;
-  padding: 48px 0 52px 1.4%;
+  padding: 48px 0 52px;
 }
 .copy h1 {
   font-size: clamp(4.5rem, 6.56vw, 7rem);
@@ -707,6 +708,53 @@ summary::-webkit-details-marker {
     0 1px 5px #34132b16;
   background: #fffaf3;
 }
+@media (min-width: 1281px) {
+  .ocGrid.nine {
+    grid-template-columns: repeat(9, 1fr);
+    gap: 18px;
+  }
+  .nine a {
+    font-size: 1.2rem;
+  }
+}
+/* What a host gets after the invitation goes out: the heading beside a ruled list. */
+.hosting {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 28px 7%;
+  padding-block: clamp(38px, 4.6vw, 76px);
+}
+.hosting h2 {
+  margin-bottom: 16px;
+  font-weight: 400;
+}
+.hosting p {
+  max-width: 28em;
+}
+.hosting dl {
+  margin: 0;
+}
+.hosting dl div {
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+.hosting dl div:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.hosting dt {
+  font: 500 1.4rem/1.2 var(--serif);
+  letter-spacing: -0.023em;
+}
+.hosting dd {
+  margin: 5px 0 0;
+  color: #5d4e54;
+  line-height: 1.55;
+}
+@media (max-width: 800px) {
+  .hosting {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 #how-it-works {
   padding: 76px 0;
   background: #fcf0eb;
@@ -729,6 +777,21 @@ summary::-webkit-details-marker {
 footer {
   padding: 54px 0 65px;
   border-top: 1px solid var(--line);
+}
+.shortFooter {
+  padding: 26px 0;
+}
+.shortFooter nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 26px;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+.shortFooter a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 .foot {
   display: grid;

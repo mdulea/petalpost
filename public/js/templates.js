@@ -1161,7 +1161,7 @@ export const ACCENTS = [
   { hex: '#3d5f86', name: 'Blue', light: '#acdaf4' },
   { hex: '#8b4f12', name: 'Honey', light: '#f9d296' },
   { hex: '#734f8f', name: 'Lilac', light: '#dfc1f3' },
-  { hex: '#28372f', name: 'Evergreen', light: '#ddf1df' },
+  { hex: '#14504a', name: 'Evergreen', light: '#b9e6dc' },
 ];
 // The accents that invitations stored before the 2027 collection use, in the order of ACCENTS.
 const EARLIER_ACCENTS = ['#A44E47', '#52704C', '#4F6993', '#8A5F18', '#7A5A9A', '#2F3D35'];

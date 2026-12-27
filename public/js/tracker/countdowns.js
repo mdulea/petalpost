@@ -1,4 +1,5 @@
-// Shows the countdowns to the RSVP deadline and to the deletion of a guest list, and refreshes them each minute.
+// Shows the countdowns to the RSVP deadline and to the deletion of a guest list, and refreshes them each minute. The
+// deletion shows beside the guest-list download, and joins the Overview only once the host should act on it.
 // trackerDue in countdown.js decides when each one turns into a nudge, which adds what the host should do.
 import { trackerDue } from '../countdown.js';
 import { partyTotals } from '../guest-list.js';
@@ -22,7 +23,10 @@ function show({ d, parties }, { lang }) {
   const refresh = () => {
     const due = trackerDue(d, pending, new Date());
     showLine(document.getElementById('deadlineCountdown'), due.deadline, words.deadline, words.pending(pending));
-    showLine(document.getElementById('deletionCountdown'), due.deletion, deletionText, words.download);
+    const nudge = due.deletion?.nudge ? due.deletion : null;
+    showLine(document.getElementById('deletionCountdown'), nudge, deletionText, words.download);
+    showLine(document.getElementById('deletionNote'), nudge ? null : due.deletion, deletionText, words.download);
+    document.getElementById('countdowns').hidden = !due.deadline && !nudge;
     return Boolean(due.deadline || due.deletion?.left);
   };
   clearInterval(timer);

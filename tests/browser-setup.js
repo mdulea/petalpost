@@ -97,6 +97,12 @@ export async function newHost(browser, options = {}) {
 
 // Shows the editor tab: text, design, details, rsvp, envelope or share.
 export async function editorTab(page, tab) {
+  // The Share sheet covers the tabs.
+  const sheet = page.locator('dialog.shareSheet[open]');
+  if (await sheet.count()) {
+    if (tab === 'share') return;
+    await sheet.locator('[data-act="close"]').click();
+  }
   await page.click(tab === 'share' ? '.studioHead [data-act="share"]' : `.tabs [data-value="${tab}"]`);
 }
 
@@ -179,10 +185,32 @@ export async function openTracker(page, link) {
 // The status line that reports the result of submitting a guest reply.
 export const replyStatus = (form) => form.locator('#rsvpStatus, #personalReplyStatus');
 
+// Answers yes in the reply form of the page, which starts without an answer.
+export const accept = (page) =>
+  page
+    .locator('#rsvpForm, #personalReply')
+    .filter({ visible: true })
+    .locator('[name="attending"][value="yes"]')
+    .check();
+
+// Opens the further actions of a party's row in the tracker. They stay open until the page reloads.
+export async function manageParty(row) {
+  const more = row.locator('.party-more');
+  if (!(await more.evaluate((details) => /** @type {HTMLDetailsElement} */ (details).open))) {
+    await more.locator('summary').click();
+  }
+}
+
 // Submits an open reply, or a change of the saved one, and waits for its confirmation.
 export async function reply(
   page,
-  { name, attending = true, partySize = 1, note = '', heading = 'Thank you for replying' },
+  {
+    name,
+    attending = true,
+    partySize = 1,
+    note = '',
+    heading = attending ? 'Thank you for replying' : 'Thank you for letting us know',
+  },
 ) {
   if (await page.locator('#replySaved').isVisible()) await page.click('#changeReply');
   await expect(page.locator('#rsvpForm')).toBeVisible();

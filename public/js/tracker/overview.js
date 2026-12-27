@@ -1,17 +1,15 @@
 // The Overview tab, from desktop screen 13: the stat cards, each counting from its previous value to the new one on a
 // spring of stiffness 120 and damping 14, the days left before the event, the RSVP breakdown donut sweeping clockwise
-// in 450ms, the newest replies with how long ago each came, and the quick actions. Share sends the invitation link,
-// Download PNG saves the card, Edit invitation opens the invitation's draft in the editor, and in a guest list
-// Write an update and Send reminders open the Messages tab at those sections. public/js/overview.js holds the rules of
-// the stats, the breakdown and the recent replies.
-import { cardFile, saveFile } from '../card.js';
+// in 450ms, and the newest replies with how long ago each came. It also wires the page header: Edit invitation opens
+// the invitation's draft in the editor, and Share opens share-sheet.js. public/js/overview.js holds the rules of the
+// stats, the breakdown and the recent replies.
+import { createCounter } from '../api-client.js';
 import { countdown, eventStart } from '../countdown.js';
 import { UI, pagePath } from '../i18n.js';
 import { MODES, eventLink } from '../invite.js';
 import { animate, countUp } from '../motion.js';
 import { dashboardStats, recentReplies, replyBreakdown } from '../overview.js';
 import { getTemplate } from '../templates.js';
-import { openTab } from './tabs.js';
 
 // The circumference of the donut's circle of radius 44, and the gap between its segments.
 const RING = 2 * Math.PI * 44;
@@ -20,71 +18,33 @@ const GAP = 1.5;
 // The values shown before the current load, from which the totals roll and the donut sweeps.
 let shownTotals = [];
 let shownBreakdown = '';
-// The invitation and its template of the last load, for the PNG file.
+// The invitation and its template of the last load, for the Share sheet.
 let template;
 let invite;
 
-async function shareLink({ copy, cred, lang, setStatus }) {
-  const url = eventLink(location.origin, cred.id, lang);
-  if (typeof navigator.share === 'function') {
-    try {
-      await navigator.share({ url });
-      return;
-    } catch (error) {
-      if (error?.name === 'AbortError') return;
-    }
-  }
-  try {
-    await navigator.clipboard.writeText(url);
-    setStatus(copy.eventLinkCopied);
-  } catch {
-    window.prompt(copy.copyPrompt, url);
-  }
-}
-
-async function downloadPng(button, { lang, setStatus }) {
-  const words = UI[lang].editor;
-  button.disabled = true;
-  setStatus(words.preparingImage);
-  try {
-    const file = await cardFile(template, invite, lang);
-    saveFile(file, file.name);
-    setStatus(words.downloaded);
-  } catch {
-    setStatus(words.downloadFailed);
-  } finally {
-    button.disabled = false;
-  }
-}
-
-// Opens the Messages tab and moves the focus to the element with the id.
-function openMessages(id) {
-  openTab('messages');
-  const target = document.getElementById(id);
-  target.scrollIntoView({ block: 'start' });
-  target.focus({ preventScroll: true });
-}
-
-function init(page) {
+// The header has one way on for a draft, Edit invitation, and one way out for the invitation, Share.
+function init({ cred, lang }) {
   const edit = /** @type {HTMLAnchorElement} */ (document.getElementById('quickEdit'));
-  edit.href = `${pagePath('editor', page.lang)}?event=${page.cred.id}`;
-  /** @type {HTMLAnchorElement} */ (document.getElementById('quickOpen')).href = eventLink(
-    location.origin,
-    page.cred.id,
-    page.lang,
-  );
-  document.getElementById('quickShare').addEventListener('click', () => shareLink(page));
-  document
-    .getElementById('quickPng')
-    .addEventListener('click', (event) => downloadPng(/** @type {HTMLButtonElement} */ (event.currentTarget), page));
-  document.getElementById('quickUpdate').addEventListener('click', () => openMessages('updateText'));
-  document.getElementById('quickReminders').addEventListener('click', () => openMessages('h-reminders'));
+  edit.href = `${pagePath('editor', lang)}?event=${cred.id}`;
+  const countAction = createCounter((url, data) => navigator.sendBeacon(url, data), lang);
+  document.getElementById('quickShare').addEventListener('click', async () => {
+    // Loaded at the first press, because most visits only read the replies.
+    const { openShareSheet } = await import('../share-sheet.js');
+    openShareSheet({
+      lang,
+      invitation: () => ({ template, d: invite }),
+      live: () => ({ url: eventLink(location.origin, cred.id, lang) }),
+      countAction,
+    });
+  });
 }
 
-// How long ago an ISO time was, such as 2m ago or 3h ago, in lang.
+// How long ago an ISO time was, such as now, 2 min. ago or 3 hr. ago, in lang.
 function ago(iso, lang, now = Date.now()) {
   const seconds = Math.max(0, (now - Date.parse(iso)) / 1000);
-  const format = new Intl.RelativeTimeFormat(lang, { style: 'narrow', numeric: 'always' });
+  if (seconds < 60) return new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(0, 'second');
+  // The narrow style gives -1 m in Romanian, which reads as a negative number.
+  const format = new Intl.RelativeTimeFormat(lang, { style: 'short', numeric: 'always' });
   if (seconds < 3600) return format.format(-Math.max(1, Math.round(seconds / 60)), 'minute');
   if (seconds < 86400) return format.format(-Math.round(seconds / 3600), 'hour');
   return format.format(-Math.round(seconds / 86400), 'day');
@@ -146,7 +106,7 @@ function showTotals(view, lang, animated) {
     const small = document.createElement('span');
     small.className = 'stat-sub';
     small.textContent = sub;
-    text.append(heading, ' ', small);
+    text.append(heading, ...(sub ? [' ', small] : []));
     item.append(counts[index], ' ', text);
     return item;
   });
@@ -214,9 +174,6 @@ function show(view, page) {
   const recent = recentReplies(view);
   document.getElementById('recentReplies').replaceChildren(...recent.map((reply) => recentItem(reply, page)));
   document.getElementById('noRecentReplies').hidden = recent.length > 0;
-  const guestList = view.mode === 'guestList';
-  document.getElementById('quickUpdate').hidden = !guestList;
-  document.getElementById('quickReminders').hidden = !guestList;
 }
 
 export const section = { id: 'overview', modes: MODES, init, show };

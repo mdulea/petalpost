@@ -1,7 +1,7 @@
 // Covers sub-event assignment in the tracker and restricted views and replies for parties.
 // Run: pnpm test:browser tests/party-sub-events.spec.js
 import { UI } from '../public/js/i18n.js';
-import { addItem, editorTab, expect, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
+import { addItem, editorTab, expect, manageParty, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
 
 const LANGS = [
   { lang: 'en', editor: 'editor.html?t=wedding' },
@@ -50,6 +50,7 @@ for (const { lang, editor } of LANGS) {
     await expect(partyTotals).toHaveText([totals('Civil', { pending: 2 }), totals('Church', { pending: 2 })]);
 
     // One party: Familia Radu goes only to the civil ceremony.
+    await manageParty(radu);
     const raduChoice = radu.getByRole('group', { name: `${copy.invitedTo} · Familia Radu` });
     await raduChoice.getByLabel('Church').uncheck();
     await raduChoice.getByRole('button', { name: copy.saveInvited }).click();
@@ -65,6 +66,7 @@ for (const { lang, editor } of LANGS) {
     await expect(host.page.locator('#partyStatus')).toHaveText(copy.bulkSaved(1));
     await host.page.fill('#partySearch', '');
     await host.page.locator('#partySearch').dispatchEvent('input');
+    await manageParty(ion);
     const ionChoice = ion.getByRole('group', { name: `${copy.invitedTo} · Ion Pop` });
     await expect(ionChoice.getByLabel('Civil')).not.toBeChecked();
     await expect(raduChoice.getByLabel('Church')).not.toBeChecked();

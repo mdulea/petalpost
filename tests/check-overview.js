@@ -72,18 +72,18 @@ test('the stat cards show attending, declined, and pending parties or replies', 
   const brief = (view, lang) =>
     dashboardStats(view, lang).map(({ count, title, sub, kind }) => [count, title, sub, kind]);
   assert.deepEqual(brief(open, 'en'), [
-    [5, 'Attending', 'Guests', 'attending'],
-    [1, 'Declined', 'Replies', 'declined'],
-    [3, 'Replies', 'Received', 'replies'],
+    [5, 'People coming', '', 'attending'],
+    [1, 'Reply says no', '', 'declined'],
+    [3, 'Replies received', '', 'replies'],
   ]);
   assert.deepEqual(brief(guestList, 'en'), [
-    [6, 'Attending', 'Seats', 'attending'],
-    [1, 'Declined', 'Parties', 'declined'],
-    [2, 'Pending', 'No reply', 'pending'],
+    [6, 'People coming', '', 'attending'],
+    [1, 'Party declined', '', 'declined'],
+    [2, 'Parties without a reply', '', 'pending'],
   ]);
   assert.deepEqual(
     brief(guestList, 'ro').map(([, title]) => title),
-    ['Participă', 'Au refuzat', 'În așteptare'],
+    ['Persoane vin', 'Grup a refuzat', 'Grupuri fără răspuns'],
   );
 });
 
@@ -92,20 +92,20 @@ test('the breakdown counts parties by answer in a guest list and yes and no repl
     total: 5,
     label: 'Parties invited',
     segments: [
-      { kind: 'attending', count: 2, label: 'Attending (2)' },
-      { kind: 'declined', count: 1, label: 'Declined (1)' },
-      { kind: 'pending', count: 2, label: 'Pending (2)' },
+      { kind: 'attending', count: 2, label: 'Yes (2)' },
+      { kind: 'declined', count: 1, label: 'No (1)' },
+      { kind: 'pending', count: 2, label: 'No reply yet (2)' },
     ],
   });
   assert.deepEqual(replyBreakdown(open, 'en'), {
     total: 3,
     label: 'Replies',
     segments: [
-      { kind: 'attending', count: 2, label: 'Attending (2)' },
-      { kind: 'declined', count: 1, label: 'Declined (1)' },
+      { kind: 'attending', count: 2, label: 'Yes (2)' },
+      { kind: 'declined', count: 1, label: 'No (1)' },
     ],
   });
-  assert.equal(replyBreakdown(open, 'ro').segments[1].label, 'Au refuzat (1)');
+  assert.equal(replyBreakdown(open, 'ro').segments[1].label, 'Nu (1)');
   const empty = {
     mode: 'open',
     totals: { responses: 0, yes: 0, no: 0, attending: 0 },

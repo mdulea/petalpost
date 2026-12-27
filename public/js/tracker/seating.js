@@ -1,6 +1,8 @@
-// The Seating tab: edits tables, lists each table's parties, lists every party with a table picker and, on a desktop,
-// a drag handle onto a table row, and publishes or unpublishes the seating plan. All writes run through
-// page.runAction and report status in #seatingStatus rather than mutating the guest-list status element.
+// The Seating tab: a card for each table with its parties, a way to seat several parties there and its edit form, then
+// every party with a table picker and, on a desktop, a drag handle onto a table card. It also publishes or unpublishes
+// the seating plan. The pickers appear with the first table, and the form that adds a table folds away after it. All
+// writes run through page.runAction and report status in #seatingStatus rather than mutating the guest-list status
+// element.
 import { UI } from '../i18n.js';
 import { animate } from '../motion.js';
 import { newId } from '../rsvp.js';
@@ -29,6 +31,9 @@ function submitButton(text, primary = false) {
   return button;
 }
 
+// The seats of a new table, before the host changes them.
+const NEW_CAPACITY = 8;
+
 function tableForm({ client, cred, lang, runAction }, table) {
   const words = UI[lang].seating;
   const form = document.createElement('form');
@@ -43,7 +48,7 @@ function tableForm({ client, cred, lang, runAction }, table) {
   capacity.min = '1';
   capacity.max = String(TABLE_LIMITS.capacity);
   capacity.required = true;
-  capacity.value = table ? String(table.capacity) : '1';
+  capacity.value = String(table?.capacity ?? NEW_CAPACITY);
   const save = submitButton(table ? words.save : words.add, !table);
   const actions = document.createElement('div');
   actions.className = 'reply-actions';
@@ -114,27 +119,82 @@ function partyHandle(element, party) {
   });
 }
 
-// Saves a party's chosen table or clears its assignment. The native select supplies touch and keyboard interaction.
+// Saves a party's table as soon as the host picks one, or clears it. The native select supplies touch and keyboard
+// interaction.
 function tablePicker(party, tables, page) {
   const words = UI[page.lang].seating;
-  const form = document.createElement('form');
   const select = document.createElement('select');
   select.id = `party-table-${party.id}`;
   select.setAttribute('aria-label', `${words.picker} · ${party.name}`);
   select.add(new Option(words.unassigned, ''));
   for (const table of tables) select.add(new Option(table.name, table.id));
   select.value = tables.some((table) => table.id === party.tableId) ? party.tableId : '';
-  const submit = submitButton(words.move);
-  form.append(field(words.picker, select), submit);
+  select.addEventListener('change', () =>
+    assign(page, [select], party.id, select.value || null, () => {
+      document.getElementById(select.id)?.focus();
+    }),
+  );
+  const container = field(words.picker, select);
+  // The row names the party beside the select, whose own text says table, so the label is for screen readers.
+  container.firstElementChild.className = 'visually-hidden';
+  return container;
+}
+
+// The disclosures the host opened, by table and purpose, which stay open when a load renders the cards again.
+const opened = new Set();
+
+function disclosure(key, label, ...content) {
+  const details = document.createElement('details');
+  details.className = 'disclosure';
+  details.open = opened.has(key);
+  details.addEventListener('toggle', () => (details.open ? opened.add(key) : opened.delete(key)));
+  const summary = document.createElement('summary');
+  summary.className = 'textLink';
+  summary.textContent = label;
+  details.append(summary, ...content);
+  return details;
+}
+
+// Seats several parties at once: a checkbox for each party that has no table and did not decline.
+function seatForm(table, waiting, page) {
+  const words = UI[page.lang].seating;
+  const form = document.createElement('form');
+  form.noValidate = true;
+  form.setAttribute('aria-label', `${words.seat} · ${table.name}`);
+  const boxes = waiting.map((party) => {
+    const label = document.createElement('label');
+    label.className = 'check-line';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.value = party.id;
+    label.append(box, `${party.name} · ${partyAnswer(party, page.lang)}`);
+    form.append(label);
+    return box;
+  });
+  form.append(submitButton(words.seatChosen));
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    return assign(page, [select, submit], party.id, select.value || null, () => {
-      document.getElementById(select.id)?.focus();
+    const ids = boxes.filter((box) => box.checked).map((box) => box.value);
+    if (!ids.length) return setStatus(words.chooseParty);
+    return page.runAction({
+      controls: form.elements,
+      setStatus,
+      // One request for each party, which stops at the first one that fails.
+      action: async () => {
+        let result;
+        for (const id of ids) {
+          result = await page.client.assignParty(page.cred, id, table.id);
+          if (!result.ok) break;
+        }
+        return result;
+      },
     });
   });
   return form;
 }
 
+// How many tables the last load had, or null before the first load.
+let shownTables = null;
 // The last loaded published state, which the publish button toggles.
 let published = false;
 
@@ -168,6 +228,7 @@ function show({ d, tables, parties }, page) {
   published = isSeatingPublished(d);
   document.getElementById('seatingSummary').textContent = published ? words.published : words.unpublished;
   document.getElementById('publishSeating').textContent = published ? words.unpublish : words.publish;
+  const waiting = parties.filter((party) => !party.tableId && party.reply?.attending !== false);
   const rows = tables.map((table) => {
     const row = document.createElement('li');
     row.className = 'reply';
@@ -188,25 +249,31 @@ function show({ d, tables, parties }, page) {
       over.textContent = words.over(table.over);
       row.append(over);
     }
-    row.append(tableForm(page, table));
+    if (waiting.length) row.append(disclosure(`seat-${table.id}`, words.seat, seatForm(table, waiting, page)));
+    row.append(disclosure(`edit-${table.id}`, words.edit, tableForm(page, table)));
     dropTarget(row, table, page);
     return row;
   });
   document.getElementById('seatingTables').replaceChildren(...rows);
+  // The first table needs the form in sight. After it, the tables lead and the host opens the form for the next one.
+  const add = /** @type {HTMLDetailsElement} */ (document.getElementById('addTable'));
+  if (tables.length !== shownTables) add.open = tables.length === 0;
+  shownTables = tables.length;
   // An empty guest list has nobody to seat, so the line says that and not that every party has a table.
-  document.getElementById('seatingUnassigned').textContent = parties.length
-    ? words.unassignedCount(parties.filter((party) => !party.tableId).length)
-    : document.getElementById('noParties').textContent;
+  let note = words.firstTable;
+  if (!parties.length) note = document.getElementById('noParties').textContent;
+  else if (tables.length) note = words.unassignedCount(parties.filter((party) => !party.tableId).length);
+  document.getElementById('seatingUnassigned').textContent = note;
   document.getElementById('seatingParties').replaceChildren(
     ...parties.map((party) => {
       const row = document.createElement('li');
       row.className = 'reply';
       const name = document.createElement('strong');
       name.textContent = party.name;
-      partyHandle(name, party);
+      if (tables.length) partyHandle(name, party);
       const answer = document.createElement('span');
       answer.textContent = partyAnswer(party, page.lang);
-      row.append(name, answer, tablePicker(party, tables, page));
+      row.append(name, answer, ...(tables.length ? [tablePicker(party, tables, page)] : []));
       return row;
     }),
   );

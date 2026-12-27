@@ -65,9 +65,12 @@ async function loadAccountEditor() {
 
 if (state.guest) initGuestView({ state, lang, locale });
 else {
+  // The account pages return a host who was about to share with #share, which the account's draft address drops.
+  const share = location.hash === '#share';
+  if (share) history.replaceState(null, '', `${location.pathname}${location.search}`);
   const account = await accountEditor();
-  if (account) initHostEditor({ ...account, lang });
-  else initHostEditor({ state, drafts: browserDrafts(storage, lang), lang });
+  if (account) initHostEditor({ ...account, share, lang });
+  else initHostEditor({ state, share, drafts: browserDrafts(storage, lang), lang });
   // After the editor drew itself, because the banner goes above its top bar.
   await import('./language-banner.js');
 }
