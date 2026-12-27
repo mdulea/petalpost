@@ -6,7 +6,7 @@
 // into place 30ms apart, and under reduced motion nothing moves; no page breaks the Content-Security-Policy or throws.
 // Run: pnpm test:browser tests/guest-import.spec.js
 import {
-  editorStep,
+  editorTab,
   expect,
   filterParties,
   newHost,
@@ -18,11 +18,11 @@ import {
 // Publishes a guest-list invitation from the editor at path and opens its tracker on the Guests tab.
 async function guestListTracker(page, path = '/editor.html?t=birthday') {
   await page.goto(path);
-  await editorStep(page, 'review');
-  await page.check('input[name="mode"][value="guestList"]');
-  await editorStep(page, 'details');
+  await editorTab(page, 'rsvp');
+  await page.check('#restricted');
+  await editorTab(page, 'details');
   await page.fill('#date', '2099-06-20');
-  await editorStep(page, 'review');
+  await editorTab(page, 'share');
   await page.click('#publish');
   await expect(page.locator('#trackerLink')).toHaveAttribute('href', /manage\.html#/);
   await page.goto(await page.locator('#trackerLink').getAttribute('href'));

@@ -3,12 +3,13 @@
 // its secret, which grants nothing. The tracker serializes mutations and stops after the API reports a 410.
 import './icons.js';
 import { createClient } from './api-client.js';
+import { paintCard } from './card.js';
+import { renderCard } from './envelope.js';
 import { UI, localeOf, normalizeLang, pagePath } from './i18n.js';
 import { makeInviteData, modeOf, partyLinks } from './invite.js';
-import { mountInvites } from './mount.js';
 import { ID_PATTERN, readCredential } from './rsvp.js';
-import { leaveFor } from './site-header.js';
-import { getTemplate, renderInvite } from './templates.js';
+import { leaveFor } from './session.js';
+import { getTemplate } from './templates.js';
 import { CO_HOST_LINK_PREFIX } from './tracker/co-hosts.js';
 import { createTrackerCoordinator } from './tracker/coordinator.js';
 import { SECTIONS } from './tracker/sections.js';
@@ -34,6 +35,7 @@ function showOnly(heading, message) {
   document.title = `${heading} | Petalpost`;
   statusEl.textContent = message;
   content.hidden = true;
+  document.getElementById('trackerActions').hidden = true;
 }
 
 const coordinator = createTrackerCoordinator({
@@ -87,7 +89,10 @@ async function showEvent(data, request) {
   document.getElementById('manageHeading').textContent = heading;
   document.title = `${heading} | Petalpost`;
   content.hidden = false;
-  mountInvites(document.getElementById('managePreview'), renderInvite(template, invite, { locale }));
+  document.getElementById('trackerActions').hidden = false;
+  const preview = document.getElementById('managePreview');
+  preview.innerHTML = renderCard(template, invite.title);
+  paintCard(preview.querySelector('canvas'), template, invite, { resolution: 540, lang }).catch(() => {});
   const view = { ...data, parties, invite, mode, loadId: request };
   await Promise.all(
     SECTIONS.map((section) => {

@@ -51,7 +51,7 @@ test('the host can set, change and clear the deadline, and editor updates preser
   assert.equal((await tracker.loadResponses(cred)).data.d.deadline, undefined);
 });
 
-test('invalid deadlines and open-mode invitations are refused', async () => {
+test('invalid deadlines are refused, and an open-mode invitation takes one', async () => {
   const clock = { current: new Date('2026-06-10T12:00:00Z') };
   const { cred, tracker } = await guestListSetup(clock);
 
@@ -59,10 +59,9 @@ test('invalid deadlines and open-mode invitations are refused', async () => {
     assert.equal((await tracker.setDeadline(cred, bad)).status, 400);
   }
 
-  // Open-mode invitations cannot have a deadline.
   const openCred = host();
   assert.equal((await tracker.publish(openCred, party)).status, 201);
-  assert.equal((await tracker.setDeadline(openCred, '2026-06-15')).status, 403);
+  assert.equal((await tracker.setDeadline(openCred, '2026-06-15')).status, 200);
 });
 
 for (const lang of ['en', 'ro']) {

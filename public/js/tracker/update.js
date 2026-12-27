@@ -53,7 +53,7 @@ function queueItem(party, updateNotice, words) {
   const language = document.createElement('span');
   language.textContent = words.language[party.lang];
   const whatsapp = document.createElement('a');
-  whatsapp.className = 'btn btn-ghost btn-small';
+  whatsapp.className = 'textLink';
   whatsapp.href = whatsappUrl(updateMessage(party, updateNotice, party.links.personal));
   whatsapp.target = '_blank';
   whatsapp.rel = 'noopener noreferrer';

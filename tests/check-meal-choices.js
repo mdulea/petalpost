@@ -12,7 +12,7 @@ import {
   readPublished,
   removeMenuOption,
   renameMenuOption,
-  resetInvite,
+  resetWording,
   subEventLabels,
 } from '../public/js/invite.js';
 import { makeReply, mealTally, newId, partyLinkSecret } from '../public/js/rsvp.js';
@@ -42,8 +42,8 @@ test('the editor adds, renames and removes menu options, keeps their ids and sto
   assert.equal(renameMenuOption(state, MAX_MENU_OPTIONS, 'Fish'), false);
   assert.equal(removeMenuOption(state, 0), true);
   assert.equal(menuOptionIds(state.d).includes(first), false);
-  resetInvite(state);
-  assert.equal(Object.hasOwn(state.d, 'menu'), false);
+  resetWording(state);
+  assert.equal(Object.hasOwn(state.d, 'menu'), true);
   // A repeated or malformed id gets a new one.
   const repaired = menuOptionIds(makeInviteData(getTemplate('wedding'), { menu: [standard, standard, { id: 'a b' }] }));
   assert.equal(repaired[0], 'standard');

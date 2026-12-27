@@ -6,51 +6,37 @@
     <meta name="robots" content="noindex" />
     <title>Petalpost | Template link preview</title>
     <link rel="stylesheet" href="../css/fonts.css" />
-    <link rel="stylesheet" href="../css/styles.css" />
+    <link rel="stylesheet" href="../css/site.css" />
+    <link rel="stylesheet" href="../css/stationery.css" />
     <style>
-      body {
-        margin: 0;
-      }
-      #card {
-        position: relative;
+      #card.sheet {
         width: 1200px;
         height: 630px;
-        display: grid;
-        place-items: center;
-        overflow: hidden;
-        background: var(--i-bg);
+        aspect-ratio: auto;
+        border-radius: 0;
       }
-      #art {
-        width: 1050px;
-        display: grid;
-        place-items: center;
-        container-type: inline-size;
+      #card.sheet::before {
+        background-size: cover;
+      }
+      #card .suite {
+        width: 350px;
+        left: 40px;
+      }
+      #card .suite .envelope {
+        font-size: 1rem;
       }
       #card .brand {
         position: absolute;
-        right: 36px;
+        left: 36px;
         bottom: 28px;
-        font-size: 26px;
-        color: var(--i-ink);
-      }
-      #card .brand-mark {
-        width: 36px;
-        height: 36px;
       }
     </style>
   </head>
   <body>
     <!-- pnpm previews opens this page once per template, as ?t=<template id>, and saves #card as its link preview. -->
-    <div id="card">
-      <div id="art"></div>
-      <span class="brand">
-        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
-          <rect x="4" y="10" width="32" height="22" rx="4" fill="#F9E6E2" stroke="#A9524C" stroke-width="2" />
-          <path d="M5 12l15 11 15-11" fill="none" stroke="#A9524C" stroke-width="2" stroke-linejoin="round" />
-          <path d="M20 19c-1.6-2.4-5-1.4-5 1.2 0 2.4 5 5.3 5 5.3s5-2.9 5-5.3c0-2.6-3.4-3.6-5-1.2z" fill="#7C9A74" />
-        </svg>
-        Petalpost
-      </span>
+    <div class="sheet" id="card">
+      <span id="art" style="display: contents"></span>
+      <span class="brand"><img alt="" src="../art/mark.svg" width="43" height="43" />Petalpost</span>
     </div>
 
     <script type="module" src="preview-card.js"></script>

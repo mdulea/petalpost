@@ -103,12 +103,14 @@ export function projectInvitation(event, { includeUpdate = false } = {}) {
 }
 
 // Merges an editor republish payload with all tracker-managed settings on storedD in one place so editing an
-// invitation never erases mode, RSVP deadline, update notice, or published seating state.
+// invitation never erases mode, update notice, or published seating state. The editor and the tracker both set the RSVP
+// deadline: a payload with a deadline key sets or, when empty, clears it, and one without the key keeps the stored one.
 export function mergeRepublish(storedD, nextD) {
+  const { deadline = storedD?.deadline, ...next } = nextD;
   return {
-    ...nextD,
+    ...next,
     mode: modeOf(storedD),
-    ...(isValidDate(storedD?.deadline) ? { deadline: storedD.deadline } : {}),
+    ...(isValidDate(deadline) ? { deadline } : {}),
     ...(storedD?.updateNotice ? { updateNotice: storedD.updateNotice } : {}),
     ...(isSeatingPublished(storedD) ? { seatingPublished: true } : {}),
   };
@@ -129,9 +131,13 @@ export async function updateSettings(tx, id, event, patch) {
     else delete next.updateNotice;
   }
   if (Object.hasOwn(patch, 'deadline')) {
-    if (modeOf(event.d) !== 'guestList') throw new Refusal(403, 'deadlineMode');
     if (patch.deadline) next.deadline = patch.deadline;
     else delete next.deadline;
+    // An open draft of changes takes the deadline too, so publishing it later does not bring the old one back.
+    await tx.query(
+      `update drafts set d = jsonb_set(d, '{deadline}', to_jsonb($2::text)) where event_id = $1 and d ? 'deadline'`,
+      [id, patch.deadline ?? ''],
+    );
   }
   if (Object.hasOwn(patch, 'seatingPublished')) {
     if (modeOf(event.d) !== 'guestList') throw new Refusal(403, 'tableMode');
@@ -195,7 +201,7 @@ export function putInvitation(db, { id, host, linkKey, record, version, draft, d
     }
     await tx.query(
       'insert into events (id, secret_hash, owner_id, link_key, t, d) values ($1, $2, $3, $4, $5, $6::text::jsonb)',
-      [id, hash(linkKey), host.id, linkKey, record.t, JSON.stringify(record.d)],
+      [id, hash(linkKey), host.id, linkKey, record.t, JSON.stringify(mergeRepublish(record.d, record.d))],
     );
     await addCount(tx, 'invitation_publish', normalizeLang(lang));
     await published(tx);

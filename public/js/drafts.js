@@ -10,6 +10,7 @@
 // - publish(state, send) runs send(draftId) once every earlier save has arrived, and holds later saves until send
 //   settles. send publishes, applies the result to state and resolves the API result. A published draft is gone from
 //   the account, so the next save starts a draft of changes to the invitation.
+// - tracksChanges is true when a published invitation has a draftId only while it has unpublished changes.
 // - returnAddress(state) keeps the draft and gives the search part of the editor address that opens it again, such as
 //   ?draft=<id>, for a host who leaves for the account pages.
 import {
@@ -43,6 +44,7 @@ function draftAddress(state) {
 // The draft in this browser's storage under lang.
 export function browserDrafts(storage, lang) {
   return {
+    tracksChanges: false,
     save: (state) => saveDraft(state, storage, lang),
     keepEvent: (state) => savePublishedEvent(state, storage, lang),
     storedEvent: () => storedPublishedEvent(storage, lang),
@@ -88,6 +90,7 @@ export function accountDrafts(client, { onAddress, onFailed }) {
   }
 
   return {
+    tracksChanges: true,
     save(state) {
       pending = state;
       start();

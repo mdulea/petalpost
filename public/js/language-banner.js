@@ -39,19 +39,20 @@ const href = romanianBannerHref({
     null,
   closed: isClosed(storage),
 });
-const header = document.querySelector('.site-header');
+// The editor has a top bar of its own inside its main element.
+const top = document.querySelector('header.site, main.studio');
 
-if (href && header) {
+if (href && top) {
   const banner = document.createElement('aside');
   banner.className = 'lang-banner';
   banner.lang = 'ro';
   banner.setAttribute('aria-label', 'Limba paginii');
   banner.innerHTML = `<p>Această pagină este disponibilă și în română.</p>
-    <a class="pill pill-cta" href="${href}" hreflang="ro">Deschide în română</a>
-    <button class="pill" type="button">Închide</button>`;
+    <a class="btn small" href="${href}" hreflang="ro">Deschide în română</a>
+    <button class="textLink" type="button">Închide</button>`;
   banner.querySelector('button').addEventListener('click', () => {
     rememberClosed(storage);
     banner.remove();
   });
-  header.before(banner);
+  top.before(banner);
 }

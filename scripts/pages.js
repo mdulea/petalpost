@@ -25,23 +25,25 @@ import {
   categoryLabel,
   fileLang,
   languageSwitchHref,
-  localeOf,
-  pagePath,
   routeForFile,
 } from '../public/js/i18n.js';
+import { renderSuite, tableStyle } from '../public/js/envelope.js';
+import { icon } from '../public/js/glyphs.js';
 import { CONTACT, editorUrl, makeInviteData, templatePreviewUrl } from '../public/js/invite.js';
 import {
   TEMPLATE_COLORS,
   TEMPLATE_STYLES,
   categoriesFor,
-  popularTemplatesFor,
-  renderInvite,
+  FEATURED,
+  SIGNATURE,
+  escapeHtml,
+  getTemplate,
   templatesFor,
 } from '../public/js/templates.js';
 import { OCCASIONS } from './occasions.js';
 import { OCCASIONS_RO } from './occasions-ro.js';
-import { occasionExample, suiteOf } from './occasion-suites.js';
-import { DIRECTORY_COPY, hasTopMotif, occasionArt, occasionThumb } from './occasion-art.js';
+import { occasionExample } from './occasion-suites.js';
+import { DIRECTORY_COPY } from './occasion-directory.js';
 
 const repo = new URL('../', import.meta.url);
 const root = new URL('public/', repo);
@@ -61,12 +63,14 @@ const PAGE_COPY = {
     brandLabel: 'Petalpost home',
     skip: 'Skip to content',
     navLabel: 'Main',
-    navLinks: [
-      { href: pagePath('occasions', 'en'), label: 'Occasions' },
-      { href: '/invitation-wording.html', label: 'Guides' },
-      { href: '/about.html#how-it-works', label: 'How it works' },
-    ],
-    makeYourOwn: 'Make your own',
+    designs: { href: '/templates.html', label: 'Designs' },
+    allOccasions: { href: '/occasions.html', label: 'All occasions' },
+    howItWorks: { href: '/#how-it-works', label: 'How it works' },
+    favorites: { href: '/templates.html#favorites', label: 'Favorites' },
+    language: 'Language',
+    menu: 'Menu',
+    close: 'Close',
+    makeYourOwn: 'Create invitation',
     editorHref: '/editor.html',
     signIn: { href: '/sign-in.html', label: 'Sign in' },
     account: 'Account',
@@ -74,13 +78,12 @@ const PAGE_COPY = {
     settings: { href: '/account-settings.html', label: 'Account settings' },
     signOut: 'Sign out',
     startInvite: 'Start your invite',
-    popular: 'Popular',
     moreOccasions: 'More occasions',
-    moreLead: 'Every design takes your names, date and address, in the fonts and colors you choose.',
-    footerTagline: 'Petalpost. Made for the people you love to gather.',
+    allDesigns: 'View all designs',
+    footerTagline: 'Made for the people you love to gather.',
     footerNavLabel: 'Footer',
     footerOccasions: 'Occasions',
-    footerTemplates: { href: '/templates.html', label: 'All templates' },
+    footerTemplates: { href: '/templates.html', label: 'All designs' },
     footerGuides: 'Guides',
     footerGuideLinks: [
       { href: '/invitation-wording.html', label: 'Invitation wording' },
@@ -95,33 +98,26 @@ const PAGE_COPY = {
     footerTerms: { href: '/terms.html', label: 'Terms' },
     footerContact: 'Contact',
     footerLang: { href: '/ro/', lang: 'ro', label: 'Română' },
-    switchShort: 'RO',
-    switchLabel: 'Română',
-    switchLang: 'ro',
-    langSheet: {
-      title: 'Choose a language',
-      lead: 'Petalpost is in English and Romanian.',
-      close: 'Close',
-      cancel: 'Cancel',
-      apply: 'Apply',
-    },
     outline: 'Guide outline',
     legalOutline: 'Contents',
     currency: 'USD',
     ogLocale: 'en_US',
-    ogImage: `${ORIGIN}/og-image.png`,
-    ogImageAlt: 'Petalpost: three hand-drawn invitation cards beside the words Your day, your invite.',
+    ogImage: `${ORIGIN}/og-image.jpg`,
+    ogImageAlt:
+      'Petalpost: a wine envelope and a rose wedding invitation beside the words An invitation worth keeping.',
   },
   ro: {
     brandLabel: 'Petalpost acasă',
     skip: 'Sari la conținut',
     navLabel: 'Navigare principală',
-    navLinks: [
-      { href: pagePath('occasions', 'ro'), label: 'Ocazii' },
-      { href: '/ro/text-invitatii.html', label: 'Ghiduri' },
-      { href: '/ro/despre.html#cum-functioneaza', label: 'Cum funcționează' },
-    ],
-    makeYourOwn: 'Creează invitația',
+    designs: { href: '/ro/modele.html', label: 'Modele' },
+    allOccasions: { href: '/ro/ocazii.html', label: 'Toate ocaziile' },
+    howItWorks: { href: '/ro/#how-it-works', label: 'Cum funcționează' },
+    favorites: { href: '/ro/modele.html#favorites', label: 'Favorite' },
+    language: 'Limba',
+    menu: 'Meniu',
+    close: 'Închide',
+    makeYourOwn: 'Creează invitație',
     editorHref: '/ro/editor.html',
     signIn: { href: '/ro/autentificare.html', label: 'Conectare' },
     account: 'Cont',
@@ -129,10 +125,9 @@ const PAGE_COPY = {
     settings: { href: '/ro/setari-cont.html', label: 'Setările contului' },
     signOut: 'Deconectare',
     startInvite: 'Începe invitația',
-    popular: 'Popular',
     moreOccasions: 'Alte ocazii',
-    moreLead: 'Fiecare model acceptă numele, data și adresa, cu fonturile și culorile alese de tine.',
-    footerTagline: 'Petalpost. Făcut pentru oamenii pe care îi aduni cu drag.',
+    allDesigns: 'Vezi toate modelele',
+    footerTagline: 'Pentru oamenii pe care îi aduni cu drag.',
     footerNavLabel: 'Subsol',
     footerOccasions: 'Ocazii',
     footerTemplates: { href: '/ro/modele.html', label: 'Toate modelele' },
@@ -151,22 +146,13 @@ const PAGE_COPY = {
     footerTerms: { href: '/ro/termeni.html', label: 'Termeni' },
     footerContact: 'Contact',
     footerLang: { href: '/', lang: 'en', label: 'English' },
-    switchShort: 'EN',
-    switchLabel: 'English',
-    switchLang: 'en',
-    langSheet: {
-      title: 'Alege limba',
-      lead: 'Petalpost este în engleză și română.',
-      close: 'Închide',
-      cancel: 'Renunță',
-      apply: 'Aplică',
-    },
     outline: 'Cuprinsul ghidului',
     legalOutline: 'Cuprins',
     currency: 'RON',
     ogLocale: 'ro_RO',
-    ogImage: `${ORIGIN}/ro/og-image.png`,
-    ogImageAlt: 'Petalpost: trei invitații ilustrate alături de mesajul Ziua ta, invitația ta.',
+    ogImage: `${ORIGIN}/ro/og-image.jpg`,
+    ogImageAlt:
+      'Petalpost: un plic vișiniu și o invitație de nuntă cu trandafiri alături de mesajul O invitație de păstrat.',
   },
 };
 
@@ -231,205 +217,223 @@ export const structuredData = (file, html) => {
 
 const occasionLinks = (categories, lang) => {
   const occasions = OCCASIONS_BY_LANG[lang];
-  return categories
-    .map((c) => `<a class="chip-link" href="${canonicalPath(occasions[c].file)}">${categoryLabel(c, lang)}</a>`)
-    .join('');
+  return categories.map((c) => `<a href="${canonicalPath(occasions[c].file)}">${categoryLabel(c, lang)}</a>`).join('');
 };
 
-// The directory names the six shared occasions first and then those available only in the directory's language.
-const SHARED_OCCASIONS = ['Wedding', 'Birthday', 'Baby shower', 'Brunch', 'Graduation', 'Housewarming'];
+// The arch of an occasion: one of the six tiles of art/occasions.webp in the order of categoriesFor, or for an
+// occasion after them the artwork of its first template.
+const archOf = (category, lang) => {
+  const index = categoriesFor(lang).indexOf(category);
+  if (index < 6) return `<i class="art a${index}"></i>`;
+  const template = templatesFor(lang).find((t) => t.category === category);
+  return `<i class="art" style="background: url(/art/${template.id}.webp) center top / cover"></i>`;
+};
 
-function occasionDirectory(file) {
+// The occasion arches of the home page. The Romanian page has nine, which fill three rows of three on a phone.
+function occasionGrid(file) {
   const lang = fileLang(file);
-  const occasions = OCCASIONS_BY_LANG[lang];
-  const copy = DIRECTORY_COPY[lang];
-  const categories = [...SHARED_OCCASIONS, ...categoriesFor(lang).filter((c) => !SHARED_OCCASIONS.includes(c))];
-  return categories
-    .map((category) => {
-      const [heading, tag, line] = copy.cards[category] ?? [categoryLabel(category, lang), '', ''];
-      const motif = hasTopMotif(category) ? ' occasion-directory-card--motif' : '';
-      return `<a class="occasion-directory-card${motif}" href="${canonicalPath(occasions[category].file)}">
-        <div class="occasion-directory-art">${occasionArt(category)}${occasionThumb(category)}</div>
-        <h2>${heading}</h2>
-        ${tag ? `<span class="occasion-directory-tag">${tag}</span>` : ''}
-        ${line ? `<p class="occasion-directory-line">${line}</p>` : ''}
-        <span class="occasion-directory-go">${copy.explore}<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span>
-      </a>`;
-    })
-    .join('');
+  const categories = categoriesFor(lang);
+  return `<div class="ocGrid${categories.length > 6 ? ' nine' : ''}">${arches(categories, lang)}</div>`;
 }
 
-const card = (t, lang) => {
-  const copy = PAGE_COPY[lang];
-  const locale = localeOf(lang);
-  const popular = popularTemplatesFor(lang);
-  return `
-  <article class="card" data-category="${t.category}">
-    ${popular.includes(t.id) ? `<span class="badge">${copy.popular}</span>` : ''}
-    <div class="card-art">${renderInvite(t, makeInviteData(t, undefined, lang), { decorative: true, locale })}</div>
-    <div class="card-body">
-      <div>
-        <h3><a class="card-link" href="${editorUrl(t.id, lang)}">${t.name}</a></h3>
-        <p>${categoryLabel(t.category, lang)}. ${t.tagline}</p>
-      </div>
-      <span class="card-go" aria-hidden="true"><svg class="icon"><use href="#i-arrow"/></svg></span>
-    </div>
-  </article>`;
+const arches = (categories, lang) =>
+  categories
+    .map(
+      (c) =>
+        `<a href="${canonicalPath(OCCASIONS_BY_LANG[lang][c].file)}">${archOf(c, lang)}${DIRECTORY_COPY[lang][c][0]}</a>`,
+    )
+    .join('');
+
+// The occasions directory names every occasion of the page's language with a line about it.
+function occasionDirectory(file) {
+  const lang = fileLang(file);
+  return `<div class="ocGrid ocDirectory">${categoriesFor(lang)
+    .map((c) => {
+      const [heading, line] = DIRECTORY_COPY[lang][c];
+      return `<a href="${canonicalPath(OCCASIONS_BY_LANG[lang][c].file)}">${archOf(c, lang)}<h2>${heading}</h2><p>${line}</p></a>`;
+    })
+    .join('')}</div>`;
+}
+
+// One design of a gallery: its card and envelope on the tabletop, which opens the design's page, or its dialog with
+// gallery.js, then the heart and the button that plays the opening. The data attributes are what feed.js filters by.
+const design = (t, lang, tag = 'article') => {
+  const copy = UI[lang].gallery;
+  const sample = makeInviteData(t, undefined, lang);
+  const heading = tag === 'li' ? 'h2' : 'h3';
+  return `<${tag} class="design" data-template-id="${t.id}" data-category="${t.category}" data-style="${t.style}" data-color="${t.color}">
+    <a class="sheet ${t.color}" href="${templatePreviewUrl(t.id, lang)}" data-act="detail" data-value="${t.id}" aria-label="${t.name}" style="${escapeHtml(tableStyle(t))}">${renderSuite(t, sample, { sample: true, lang })}</a>
+    <button type="button" class="tool" data-act="favorite" data-value="${t.id}" aria-pressed="false" title="${copy.favorite}" aria-label="${copy.favorite}: ${t.name}">${icon('heart')}</button>
+    <button type="button" class="tool sampleTool" data-act="sample" data-value="${t.id}" title="${copy.opening}" aria-label="${copy.opening}: ${t.name}">${icon('play')}</button>
+    <${heading}>${t.name}</${heading}><span>${categoryLabel(t.category, lang)}</span>
+  </${tag}>`;
+};
+const gallery = (templates, lang) => `<div class="gallery">${templates.map((t) => design(t, lang)).join('')}</div>`;
+
+const signature = (file) => {
+  const lang = fileLang(file);
+  return gallery(
+    SIGNATURE.map((id) => getTemplate(id, lang)),
+    lang,
+  );
 };
 
-// One filter group of the template feed: a heading and a row of buttons, each with the value it filters by in
-// data-value. The All button starts pressed, and feed.js slides the capsule behind the pressed button.
-const feedGroup = (filter, title, options) => `
-  <div class="feed-group" role="group" aria-labelledby="feed-${filter}">
-    <h2 class="feed-group-title" id="feed-${filter}">${title}</h2>
-    <div class="feed-options" data-filter="${filter}">
-      <span class="feed-capsule" aria-hidden="true"></span>
-      ${options.map(({ value, label, swatch }) => `<button class="feed-option" type="button" data-value="${value}" aria-pressed="${value === 'all'}">${swatch ? '<span class="feed-swatch"></span>' : ''}${label}</button>`).join('')}
+// The first design of the home page hero. landing.js turns through the others.
+const hero = (file) => {
+  const lang = fileLang(file);
+  const copy = UI[lang].gallery;
+  const t = getTemplate(FEATURED[0], lang);
+  const sample = makeInviteData(t, undefined, lang);
+  return `<div class="heroDisplay">
+    <button type="button" class="heroImage" data-act="detail" data-value="${t.id}" aria-label="${t.name}">${renderSuite(t, sample, { sample: true, lang })}</button>
+    <div class="heroSwitch">
+      <button type="button" class="tool" data-act="feature" data-value="-1" title="${copy.previous}" aria-label="${copy.previous}">${icon('back')}</button>
+      <span aria-live="polite">${t.name}</span>
+      <button type="button" class="tool" data-act="feature" data-value="1" title="${copy.next}" aria-label="${copy.next}">${icon('right')}</button>
     </div>
   </div>`;
+};
 
-// The template feed: the occasion, style and color filters, the match count and one card per template of the page's
-// language. Each card names its filter values in data attributes for feed.js, which also draws the invitation into
-// the card's empty art box. The art box shimmers until then.
+// The gallery of every design in the page's language: the occasion pills, the style and color selects, the count and
+// the designs, which feed.js filters and searches.
 const feed = (file) => {
   const lang = fileLang(file);
   const copy = UI[lang].templateFeed;
   const templates = templatesFor(lang);
-  const all = { value: 'all', label: copy.all };
-  const cards = templates.map(
-    (t) => `
-    <li class="feed-card" data-category="${t.category}" data-style="${t.style}" data-color="${t.color}">
-      <div class="feed-mat"><span class="feed-envelope" aria-hidden="true"></span><div class="feed-art" data-template="${t.id}"></div></div>
-      <h2 class="feed-name"><a class="feed-link" href="${templatePreviewUrl(t.id, lang)}">${t.name}</a></h2>
-      <p class="feed-occasion">${categoryLabel(t.category, lang)}</p>
-      <p class="feed-tags"><span class="feed-tag">${STYLE_LABELS[lang][t.style]}</span><span class="feed-tag">${COLOR_LABELS[lang][t.color]}</span></p>
-    </li>`,
-  );
+  const pill = (value, label) =>
+    `<button type="button" class="pill" data-act="filter" data-value="${value}" aria-pressed="${value === 'all'}">${label}</button>`;
+  const select = (id, label, values, labels) =>
+    `<select id="${id}" aria-label="${label}"><option value="all">${label}</option>${values
+      .map((v) => `<option value="${v}">${labels[v]}</option>`)
+      .join('')}</select>`;
   return `
-  <aside class="feed-filters" aria-labelledby="feed-filters-title">
-    <p class="feed-filters-title" id="feed-filters-title">${copy.filters}</p>
-    ${feedGroup('occasion', copy.occasion, [all, ...categoriesFor(lang).map((c) => ({ value: c, label: categoryLabel(c, lang) }))])}
-    ${feedGroup('style', copy.style, [all, ...TEMPLATE_STYLES.map((s) => ({ value: s, label: STYLE_LABELS[lang][s] }))])}
-    ${feedGroup('color', copy.color, [all, ...TEMPLATE_COLORS.map((c) => ({ value: c, label: COLOR_LABELS[lang][c], swatch: true }))])}
-  </aside>
-  <div class="feed-results">
-    <p class="feed-count" id="feedCount" role="status">${copy.count(templates.length)}</p>
-    <ul class="feed-grid" id="feedGrid" role="list">${cards.join('')}</ul>
-    <div class="feed-empty" id="feedEmpty" hidden>
-      <p>${copy.none}</p>
-      <button class="btn btn-ghost" type="button" id="feedClear">${copy.clear}</button>
-    </div>
-  </div>`;
+  <div class="pills" role="group" aria-label="${copy.occasion}">${pill('all', copy.all)}${categoriesFor(lang)
+    .map((c) => pill(c, categoryLabel(c, lang)))
+    .join('')}</div>
+  <div class="filterrow"><span id="feedCount" role="status">${copy.count(templates.length)}</span>
+    ${select('style', copy.style, TEMPLATE_STYLES, STYLE_LABELS[lang])}
+    ${select('color', copy.color, TEMPLATE_COLORS, COLOR_LABELS[lang])}
+  </div>
+  <ul class="gallery" id="feedGrid" role="list">${templates.map((t) => design(t, lang, 'li')).join('')}</ul>
+  <div class="empty" id="feedEmpty" hidden>${icon('search', 32)}<h2>${copy.none}</h2>
+    <button type="button" class="btn" id="feedClear">${copy.clear}</button></div>
+  <div class="empty" id="favoritesEmpty" hidden>${icon('heart', 32)}<h2>${copy.noFavorites}</h2><p>${copy.favoritesHint}</p>
+    <a class="btn" href="#">${copy.browse}</a></div>`;
+};
+
+const LANGUAGE_NAMES = { en: 'English', ro: 'Română' };
+
+const brand = (copy) =>
+  `<a class="brand" href="${copy.footerHome.href}" aria-label="${copy.brandLabel}"><img alt="" src="/art/mark.svg" width="43" height="43" />Petalpost</a>`;
+const links = (list) => list.map(({ href, label }) => `<a href="${href}">${label}</a>`).join('');
+const occasionPages = (lang) =>
+  categoriesFor(lang).map((c) => ({
+    href: canonicalPath(OCCASIONS_BY_LANG[lang][c].file),
+    label: categoryLabel(c, lang),
+  }));
+const guidePages = (copy) => [...copy.footerGuideLinks, copy.footerHelp];
+
+// The pages where a host works or signs in end in one line of links, without the lists that lead a visitor on.
+const WORK_PAGES = [
+  'manage',
+  'my-invitations',
+  'account-settings',
+  'sign-in',
+  'sign-up',
+  'verify-email',
+  'reset-password',
+];
+const shortFooter = (lang) => {
+  const copy = PAGE_COPY[lang];
+  return `
+  <footer class="shortFooter">
+    <nav class="wrap" aria-label="${copy.footerNavLabel}">
+      ${links([copy.footerHelp, copy.footerPrivacy, copy.footerTerms])}
+      <a href="mailto:${CONTACT}">${CONTACT}</a>
+      <a href="${copy.footerLang.href}" hreflang="${copy.footerLang.lang}" lang="${copy.footerLang.lang}">${copy.footerLang.label}</a>
+    </nav>
+  </footer>`;
 };
 
 // Footer links are root-relative so 404.html and nested /ro/ pages link cleanly to the same destinations.
 const footer = (lang) => {
   const copy = PAGE_COPY[lang];
-  const categories = categoriesFor(lang);
-  const occasions = OCCASIONS_BY_LANG[lang];
   return `
-  <footer class="site-footer">
-    <p class="footer-tagline">${copy.footerTagline}</p>
-    <nav class="footer-nav" aria-label="${copy.footerNavLabel}">
-      <div class="footer-group">
-        <p class="footer-title">${copy.footerOccasions}</p>
-        ${categories.map((c) => `<a href="${canonicalPath(occasions[c].file)}">${occasions[c].heading}</a>`).join('')}
-        <a href="${copy.footerTemplates.href}">${copy.footerTemplates.label}</a>
-      </div>
-      <div class="footer-group">
-        <p class="footer-title">${copy.footerGuides}</p>
-        ${copy.footerGuideLinks.map(({ href, label }) => `<a href="${href}">${label}</a>`).join('\n')}
-      </div>
-      <div class="footer-group">
-        <p class="footer-title">${copy.footerSite}</p>
-        <a href="${copy.footerHome.href}">${copy.footerHome.label}</a>
-        <a href="${copy.footerEditor.href}">${copy.footerEditor.label}</a>
-        <a href="${copy.footerAbout.href}">${copy.footerAbout.label}</a>
-        <a href="${copy.footerHelp.href}">${copy.footerHelp.label}</a>
-        <a href="${copy.footerPrivacy.href}">${copy.footerPrivacy.label}</a>
-        <a href="${copy.footerTerms.href}">${copy.footerTerms.label}</a>
-        <a href="mailto:${CONTACT}">${copy.footerContact}</a>
-        <a href="${copy.footerLang.href}" hreflang="${copy.footerLang.lang}" lang="${copy.footerLang.lang}">${copy.footerLang.label}</a>
-      </div>
+  <footer>
+    <nav class="wrap foot" aria-label="${copy.footerNavLabel}">
+      <div>${brand(copy)}<p>${copy.footerTagline}</p></div>
+      <div><h2>${copy.footerOccasions}</h2>${links([...occasionPages(lang), copy.footerTemplates])}</div>
+      <div><h2>${copy.footerGuides}</h2>${links([...guidePages(copy), copy.howItWorks])}</div>
+      <div><h2>${copy.footerSite}</h2>${links([copy.myInvitations, copy.footerAbout, copy.footerPrivacy, copy.footerTerms])}
+        <a href="mailto:${CONTACT}">${CONTACT}</a>
+        <a href="${copy.footerLang.href}" hreflang="${copy.footerLang.lang}" lang="${copy.footerLang.lang}">${copy.footerLang.label}</a></div>
     </nav>
   </footer>`;
 };
 
-// The envelope logo is a rounded envelope in terracotta with a sage leaf seal where the flap closes.
-const LOGO = `<svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
-  <rect x="3.5" y="9" width="33" height="23" rx="4" fill="#FBEFE7" stroke="#A9524C" stroke-width="2" />
-  <path d="M5 11.5l15 10.5 15-10.5" fill="none" stroke="#A9524C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M20 17.2c3.6 1.6 4.6 5.6 0 9.6-4.6-4-3.6-8 0-9.6z" fill="#5B7A52" />
-  <path d="M20 19.4v6" stroke="#FBEFE7" stroke-width="1.1" stroke-linecap="round" />
-</svg>`;
+const languageLinks = (file) =>
+  Object.entries(LANGUAGE_NAMES)
+    .map(([code, name]) => {
+      const current = code === fileLang(file);
+      const href = current ? canonicalPath(file) : languageSwitchHref(file);
+      return `<a href="${href}" hreflang="${code}" lang="${code}"${current ? ' aria-current="true"' : ''}>${name}</a>`;
+    })
+    .join('');
 
-// The person icon of the account entry, inline for the same reason as the pen icon.
-const PERSON = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>`;
+// The account entry: the Sign in link, or the account menu that site-header.js shows in its place to a signed-in
+// host. The header and the drawer each hold one.
+const accountEntry = (copy) => `
+  <a class="tool" href="${copy.signIn.href}" title="${copy.signIn.label}" aria-label="${copy.signIn.label}" data-account-sign-in>${icon('user', 21)}</a>
+  <details class="drop account" data-account-menu hidden>
+    <summary class="tool" title="${copy.account}" aria-label="${copy.account}">${icon('user', 21)}</summary>
+    <div><p class="accountEmail" data-account-email></p>
+      <a href="${copy.settings.href}">${copy.settings.label}</a>
+      <button type="button" data-account-sign-out>${copy.signOut}</button></div>
+  </details>`;
 
-// The names of the site's languages, each written in its own language.
-const LANGUAGE_NAMES = { en: 'English', ro: 'Română' };
-
-// The language sheet that the language chip opens: one option for each language, the page's own checked. The other
-// option's value is the page in that language, which Apply opens; the page's own option has an empty value.
-const languageSheet = (file) => {
-  const lang = fileLang(file);
-  const copy = PAGE_COPY[lang].langSheet;
-  const option = (code) => `
-    <label class="lang-option" lang="${code}">
-      <input type="radio" name="language" value="${code === lang ? '' : languageSwitchHref(file)}"${code === lang ? ' checked' : ''} />
-      <span class="lang-code" aria-hidden="true">${code.toUpperCase()}</span>
-      <span class="lang-name">${LANGUAGE_NAMES[code]}</span>
-    </label>`;
-  return `
-  <dialog class="lang-sheet" id="langSheet" aria-labelledby="langSheetTitle">
-    <form class="lang-sheet-form" method="dialog">
-      <span class="lang-sheet-handle" aria-hidden="true"></span>
-      <button class="lang-sheet-close" type="submit" value="cancel" aria-label="${copy.close}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
-      <h2 class="lang-sheet-title" id="langSheetTitle">${copy.title}</h2>
-      <p class="lang-sheet-lead">${copy.lead}</p>
-      <fieldset class="lang-options">
-        <legend class="visually-hidden">${copy.title}</legend>
-        ${Object.keys(LANGUAGE_NAMES).map(option).join('')}
-      </fieldset>
-      <div class="lang-sheet-actions">
-        <button class="btn btn-ghost" type="submit" value="cancel">${copy.cancel}</button>
-        <button class="btn btn-primary" type="submit" value="apply">${copy.apply}</button>
-      </div>
-    </form>
-  </dialog>`;
-};
-
-// Every page has this site header with the logo, the main links, the language chip, the account entry and Make your
-// own. Its icons are inline, because pages without icons.js show the header too. The account entry is the Sign in
-// link, or the account menu that site-header.js shows in its place to a signed-in host. site-header.js also shrinks
-// the header on scroll, and opens the language sheet from the language chip, which without scripts links to the page
-// in the other language.
+// Every page but the editor has this site header, and the drawer that its menu button opens on narrow screens.
+// site-header.js opens the drawer, closes the drop-downs and fills the account entry.
 const header = (file) => {
   const lang = fileLang(file);
   const copy = PAGE_COPY[lang];
+  const drop = (name, body, css = '') =>
+    `<details class="drop ${css}"><summary>${name}${icon('down', 15)}</summary><div>${body}</div></details>`;
+  const occasions = links([...occasionPages(lang), copy.allOccasions]);
+  const guides = links(guidePages(copy));
   return `
-  <header class="site-header">
-    <div class="header-bar">
-      <a class="brand" href="${copy.footerHome.href}" aria-label="${copy.brandLabel}">${LOGO}<span class="brand-name">Petalpost</span></a>
-      <nav class="nav" aria-label="${copy.navLabel}">
-        ${copy.navLinks.map(({ href, label }) => `<a class="nav-link" href="${href}">${label}</a>`).join('')}
+  <header class="site">
+    <div class="topbar wrap">
+      ${brand(copy)}
+      <nav class="mainnav" aria-label="${copy.navLabel}">
+        <a href="${copy.designs.href}" data-nav="designs">${copy.designs.label}</a>
+        ${drop(copy.footerOccasions, occasions)}
+        <a href="${copy.howItWorks.href}">${copy.howItWorks.label}</a>
+        ${drop(copy.footerGuides, guides)}
       </nav>
-      <div class="header-actions">
-        <a class="pill pill-lang" href="${languageSwitchHref(file)}" hreflang="${copy.switchLang}" lang="${copy.switchLang}" aria-label="${copy.switchLabel}">${copy.switchShort}</a>
-        <a class="pill pill-account" href="${copy.signIn.href}" data-account-sign-in>${PERSON}<span class="account-label">${copy.signIn.label}</span></a>
-        <details class="account-menu" data-account-menu hidden>
-          <summary class="pill pill-account">${PERSON}<span class="account-label">${copy.account}</span></summary>
-          <div class="account-panel">
-            <p class="account-email" data-account-email></p>
-            <a class="account-link" href="${copy.myInvitations.href}">${copy.myInvitations.label}</a>
-            <a class="account-link" href="${copy.settings.href}">${copy.settings.label}</a>
-            <button class="btn btn-small btn-ghost" type="button" data-account-sign-out>${copy.signOut}</button>
-          </div>
-        </details>
-        <a class="pill pill-cta" href="${copy.editorHref}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg><span class="cta-label">${copy.makeYourOwn}</span></a>
+      <div class="navtools">
+        ${drop(`${icon('globe', 18)}<span class="visually-hidden">${copy.language}</span> ${lang.toUpperCase()}`, languageLinks(file), 'lang')}
+        <span class="divider"></span>
+        <a class="tool hearts" href="${copy.favorites.href}" title="${copy.favorites.label}" aria-label="${copy.favorites.label}">${icon('heart', 21)}</a>
+        ${accountEntry(copy)}
+        <a class="mine" href="${copy.myInvitations.href}">${copy.myInvitations.label}</a>
+        <a class="btn small" href="${copy.editorHref}" data-create>${copy.makeYourOwn}</a>
+        <button type="button" class="tool" data-act="menu" title="${copy.menu}" aria-label="${copy.menu}">${icon('menu')}</button>
       </div>
     </div>
-  </header>${languageSheet(file)}
+  </header>
+  <dialog class="drawer" id="menu" aria-label="${copy.menu}">
+    <button type="button" class="tool close" data-act="close-menu" title="${copy.close}" aria-label="${copy.close}">${icon('x')}</button>
+    ${brand(copy)}
+    <div class="mobilelinks">
+      <a class="btn" href="${copy.editorHref}" data-create>${copy.makeYourOwn}</a>
+      ${links([copy.designs, copy.myInvitations, copy.favorites, copy.howItWorks])}
+      <a href="${copy.signIn.href}" data-account-sign-in>${copy.signIn.label}</a>
+      <a href="${copy.settings.href}" data-account-settings hidden>${copy.settings.label}</a>
+      <h3>${copy.footerOccasions}</h3>${links(occasionPages(lang))}
+      <h3>${copy.footerGuides}</h3>${guides}
+      <h3>${copy.language}</h3>${languageLinks(file)}
+    </div>
+  </dialog>
   <script type="module" src="/js/site-header.js"></script>`;
 };
 
@@ -448,8 +452,11 @@ const REGIONS = {
   hreflang: (file) => hreflangLinks(file),
   structured: structuredData,
   feed,
+  hero,
+  signature,
+  occasions: occasionGrid,
   directory: occasionDirectory,
-  footer: (file) => footer(fileLang(file)),
+  footer: (file) => (WORK_PAGES.includes(routeForFile(file)?.key) ? shortFooter : footer)(fileLang(file)),
   outline: guideOutline,
 };
 
@@ -467,8 +474,7 @@ function occasionPage(category, lang) {
   const url = `${ORIGIN}${canonicalPath(o.file)}`;
   const templates = templatesFor(lang).filter((t) => t.category === category);
   const others = categoriesFor(lang).filter((c) => c !== category);
-  const suite = suiteOf(category);
-  const example = occasionExample(suite, templates[0], lang);
+  const example = occasionExample(templates[0], lang);
   const html = `<!doctype html>
 <html lang="${lang}">
   <head>
@@ -493,38 +499,34 @@ function occasionPage(category, lang) {
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/css/fonts.css" />
-    <link rel="stylesheet" href="/css/styles.css" />
+    <link rel="stylesheet" href="/css/site.css" />
+    <link rel="stylesheet" href="/css/studio.css" />
+    <link rel="stylesheet" href="/css/stationery.css" />
+    <link rel="stylesheet" href="/css/app.css" />
   </head>
   <body>
-    <a class="skip-link" href="#main">${copy.skip}</a>
+    <a class="skip" href="#main">${copy.skip}</a>
     <!-- generated:header -->${header(o.file)}<!-- /generated:header -->
     <main id="main">
-      <section class="section" aria-labelledby="occasion-title">
-        <div class="section-head">
+      <section class="wrap collection" aria-labelledby="occasion-title">
+        <div class="sectionHead">
           <div>
             <h1 id="occasion-title">${o.heading}</h1>
-            <p>${o.lead}</p>
+            <p class="lead">${o.lead}</p>
           </div>
-          <a class="btn btn-primary" href="${editorUrl(templates[0].id, lang)}"><svg class="icon"><use href="#i-pen" /></svg>${copy.startInvite}</a>
+          <a class="btn" href="${editorUrl(templates[0].id, lang)}">${copy.startInvite}</a>
         </div>
-        <div class="occasion-suite occasion-suite--${suite}">
-          ${example}
-          <div class="gallery">${templates.map((t) => card(t, lang)).join('')}</div>
-        </div>
+        ${example}
+        ${gallery(templates, lang)}
       </section>
-      <div class="prose occasion-guide">${o.sections.map(guideSection).join('')}</div>
-      <section class="section" aria-labelledby="more-title">
-        <div class="section-head">
-          <div>
-            <h2 id="more-title">${copy.moreOccasions}</h2>
-            <p>${copy.moreLead}</p>
-          </div>
-        </div>
-        <div class="chips">${occasionLinks(others, lang)}</div>
+      <div class="prose occasionGuide">${o.sections.map(guideSection).join('')}</div>
+      <section class="wrap occasions" aria-labelledby="more-title">
+        <div class="sectionHead"><h2 id="more-title">${copy.moreOccasions}</h2><a class="all" href="${copy.designs.href}">${icon('grid', 17)}${copy.allDesigns}</a></div>
+        <div class="extras">${occasionLinks(others, lang)}</div>
       </section>
     </main>
     <!-- generated:footer -->${footer(lang)}<!-- /generated:footer -->
-    <script type="module" src="/js/occasion.js"></script>
+    <script type="module" src="/js/page.js"></script>
     <script src="/js/analytics.js"></script>
     <script defer src="/_vercel/insights/script.js"></script>
   </body>

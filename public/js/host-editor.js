@@ -1,44 +1,26 @@
-// Host editor mode for editor.html and ro/editor.html. Initialized only when the page is opened by a host, so guest
-// visits skip editor form setup. The editor runs in the steps of STEPS: Design for the card text, its text style and
-// the accent, Details for the date and the place, RSVP for the sub-events, the menu and the custom questions,
-// Envelope for the envelope style, and Review for the previews, the mode and publishing. The live preview follows every
-// control in every step, and on the RSVP step a guest preview of the reply form follows the sub-events, the menu and
-// the questions. drafts is a draft store of drafts.js, which keeps every change in this browser or in the signed-in
-// host's account.
-// From 1100px wide the editor is the studio of desktop screen 08: the steps as an icon rail, the step's panels beside
-// the canvas, and the Text style panel with a list of the card's text blocks on the right. A click on a text block of
-// the card picks it. The toolbar above holds undo and redo of the invitation's content, the zoom, the desktop or phone
-// size of the canvas and Review & share. The Envelope step shows the open or the sealed envelope, and its panels form
-// the dark dock of desktop screen 11 under it.
+// Host editor mode of editor.html and ro/editor.html: the tabs of TABS beside the stage, which shows the card, or on
+// the Envelope tab the envelope. Share opens share-sheet.js, which publishes through this module. Every change goes
+// through invite.js, repaints the stage and is saved by drafts, a draft store of drafts.js, which keeps it in this
+// browser or in the signed-in host's account. editor.js loads this module only for a host, so guest visits skip it.
 import { createClient, createCounter } from './api-client.js';
-import {
-  RISE,
-  canShareLink,
-  copyLink,
-  createLimitAlert,
-  createStatus,
-  renderInviteCard,
-  setOutcome,
-  shareLinkNative,
-  showOutcome,
-} from './editor-shared.js';
+import { blockAt } from './card-layout.js';
+import { paintCard, paintSamples } from './card.js';
+import { closeDialog, notify, openDialog } from './dialog.js';
+import { createLimitAlert } from './editor-shared.js';
 import {
   ENVELOPE_STYLE,
   PAPER,
   WAX,
   envelopeStyle,
-  initialsOf,
-  renderClosedArt,
-  renderClosedEnvelope,
+  monogram,
+  renderCard,
   renderEnvelope,
-  renderEnvelopeArt,
-  renderLinerSwatch,
-  renderSeal,
+  tableStyle,
 } from './envelope.js';
-import { ENVELOPE_LABELS, UI, accentLabel, localeOf, pagePath } from './i18n.js';
+import { icon } from './glyphs.js';
+import { openGuestPreview } from './guest-preview.js';
+import { ENVELOPE_LABELS, UI, accentLabel, pagePath } from './i18n.js';
 import {
-  EDITABLE,
-  FIELDS,
   FIELD_LIMITS,
   MAX_MENU_OPTIONS,
   MAX_QUESTIONS,
@@ -46,927 +28,557 @@ import {
   MAX_SUB_EVENTS,
   MENU_OPTION_LIMIT,
   QUESTION_LIMIT,
-  REGISTRY_FIELDS,
   REGISTRY_LIMITS,
   SUB_EVENT_LIMITS,
+  WORDING_FIELDS,
   addMenuOption,
   addQuestion,
   addRegistryLink,
   addSubEvent,
+  collectsReplies,
   eventLink,
-  eventPreviewMeta,
   invalidRegistryLink,
-  mapLink,
-  menuLabels,
+  matchEnvelope,
   moveSubEvent,
-  questionLabels,
   removeMenuOption,
   removeQuestion,
   removeRegistryLink,
   removeSubEvent,
   renameMenuOption,
-  resetInvite,
+  resetWording,
   setEnvelope,
-  setTextStyle,
-  shareLink,
-  slug,
-  subEventLabels,
+  switchTemplate,
   updateInvite,
   updateQuestion,
   updateRegistryLink,
   updateSubEvent,
-  whatsappLink,
 } from './invite.js';
-import { animate } from './motion.js';
-import { mountInvites } from './mount.js';
 import { resolvePublishResult } from './publish-recovery.js';
-import { attachCounter, createReplyFields } from './reply-fields.js';
-import { REPLY_LIMITS, editorPage, newId, newSecret } from './rsvp.js';
-import { leaveFor } from './site-header.js';
-import { ACCENTS, TEXT_BLOCKS, formatWhen, getTemplate, renderInvite } from './templates.js';
+import { attachCounter } from './reply-fields.js';
+import { newId, newSecret } from './rsvp.js';
+import { SIGNED_IN_KEY, leaveFor, storage } from './session.js';
+import { shareChecks } from './share-checks.js';
+import { openShareSheet } from './share-sheet.js';
+import { ACCENTS, escapeHtml, getTemplate, templatesFor } from './templates.js';
 
-const SUB_EVENT_INPUTS = { name: 'text', date: 'date', time: 'time', venue: 'text' };
-const REGISTRY_INPUTS = { title: 'text', url: 'url', note: 'text' };
-
-// Decodes a data URL in memory so building a PNG File never triggers fetch against the connect-src CSP.
-function dataUrlToFile(dataUrl, filename) {
-  const [header, encoded] = dataUrl.split(',');
-  const type = header.match(/data:([^;]+)/)?.[1] ?? 'image/png';
-  const binary = atob(encoded);
-  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
-  return new File([bytes], filename, { type });
-}
-
-function downloadDataUrl(dataUrl, filename) {
-  const link = document.createElement('a');
-  link.download = filename;
-  link.href = dataUrl;
-  link.click();
-}
-
-// The editor steps in order. Each names the data-step-panel that holds its controls.
-const STEPS = ['design', 'details', 'rsvp', 'envelope', 'review'];
-
-// A new envelope layer fades in over 200ms above the old one. A new seal drops from above, presses into the wax past
-// its size and settles over 450ms.
-const ENVELOPE_FADE = [{ opacity: 0 }, { opacity: 1 }];
-const SEAL_PRESS = [
-  { opacity: 0, transform: 'translateY(-30%) scale(1.3)' },
-  { opacity: 1, transform: 'scale(0.9)', offset: 0.55 },
-  { opacity: 1, transform: 'none' },
-];
-
-// The color swatches of the envelope and the seal, and the emblem choices, which show the emblem on a gold seal. The
-// initials choice shows the host's initials, or AB until they type some.
-const SWATCH_COLORS = { color: PAPER, seal: WAX };
-const emblemArt = (emblem, initials) => renderSeal({ seal: 'gold', emblem }, initials || 'AB');
-
-// The studio layout's minimum width, the zoom steps of the canvas in percent, and the most undo steps kept.
-const STUDIO = '(min-width: 1100px)';
-const ZOOMS = [50, 60, 70, 80, 90, 100, 110, 125, 150];
-const HISTORY_LIMIT = 50;
-// The card element classes of each text block, for picking a block on the canvas.
-const BLOCK_CLASSES = {
-  eyebrow: ['invite-eyebrow'],
-  title: ['invite-title'],
-  hosts: ['invite-hosts'],
-  details: ['invite-when', 'invite-venue', 'invite-address'],
-  message: ['invite-message'],
-  rsvp: ['invite-rsvp'],
+// The tabs in order. Share opens from the header and from the end of the last tab.
+const TABS = ['text', 'design', 'details', 'rsvp', 'envelope'];
+const HISTORY_LIMIT = 60;
+// The tab that holds the field of each block of the card, for a press on the card.
+const BLOCK_FIELDS = {
+  ...Object.fromEntries(WORDING_FIELDS.map((f) => [f, ['text', f]])),
+  ...Object.fromEntries(['date', 'venue', 'address'].map((f) => [f, ['details', f]])),
 };
 
-export function initHostEditor({ state, drafts, notice = null, lang, locale }) {
-  const editorCopy = UI[lang].editor;
+// The lists that the host adds to: the most items, and the functions that add, change and remove one.
+const LISTS = {
+  subEvents: { max: MAX_SUB_EVENTS, add: addSubEvent, remove: removeSubEvent },
+  registry: { max: MAX_REGISTRY_LINKS, add: addRegistryLink, remove: removeRegistryLink },
+  menu: { max: MAX_MENU_OPTIONS, add: addMenuOption, remove: removeMenuOption },
+  questions: { max: MAX_QUESTIONS, add: addQuestion, remove: removeQuestion },
+};
 
-  const form = /** @type {HTMLFormElement} */ (document.getElementById('form'));
-  const previewCard = document.getElementById('previewCard');
-  const setStatus = createStatus(document.getElementById('status'));
-  const pageBase = editorPage(location.origin, lang);
-  const shareUrl = () => shareLink(pageBase, state);
+// share opens the Share sheet at once, for a host who comes back from the account pages to send the invitation.
+export function initHostEditor({ state, drafts, notice = null, share = false, lang }) {
+  const editorCopy = UI[lang].editor;
+  const copy = UI[lang].studio;
+  const guestPreview = UI[lang].gallery.preview;
   const client = createClient(fetch, { lang });
   const countAction = createCounter((url, data) => navigator.sendBeacon(url, data), lang);
+  const template = () => getTemplate(state.t, lang);
+  const isLive = () => Boolean(state.publishedEvent && state.publishedEvent.version !== null);
 
-  const savedStatus = document.getElementById('studioSaved');
+  let tab = 'text';
+  let showLiner = false;
+  // Whether guests see an earlier version of a published invitation. A draft in this browser does not record it, so it
+  // counts as changed after a reload.
+  let changed = isLive() && (!drafts.tracksChanges || Boolean(state.draftId));
+
+  const button = (act, html, css = '', value = '', label = '') =>
+    `<button type="button" data-act="${act}"${css && ` class="${css}"`}${value !== '' ? ` data-value="${value}"` : ''}${label && ` aria-label="${label}"`}>${html}</button>`;
+  const tool = (act, name, label, value = '') =>
+    `<button type="button" class="tool" data-act="${act}"${value !== '' ? ` data-value="${value}"` : ''} title="${label}" aria-label="${label}">${icon(name)}</button>`;
+
+  const main = document.getElementById('main');
+  main.className = 'studio';
+  main.innerHTML = `<h1 class="visually-hidden">${copy.heading}</h1>
+    <div class="studioHead"><a class="tool" href="${pagePath('my-invitations', lang)}" title="${copy.back}" aria-label="${copy.back}">${icon('back')}</a>
+      <a class="brand" href="${pagePath('home', lang)}"><img alt="" src="/art/mark.svg" width="43" height="43">Petalpost</a>
+      <span class="status" id="status" role="status"></span>
+      ${tool('undo', 'undo', copy.undo)}${tool('redo', 'redo', copy.redo)}${tool('preview', 'eye', guestPreview)}
+      ${button('share', icon('share', 18) + copy.share, 'btn small')}</div>
+    <div class="workspace">
+      <section class="stage" aria-label="${copy.stage}">
+        <div class="stagePaper"></div>
+        <div class="stageTools">${button('preview', icon('eye', 18) + guestPreview)}
+          ${tool('enlarge', 'full', copy.enlarge)}</div>
+      </section>
+      <section class="panel" aria-label="${copy.heading}">
+        <nav class="tabs" aria-label="${copy.steps}">${TABS.map((name) => button('tab', copy.tabs[name], '', name)).join('')}</nav>
+        <form class="controls" id="form" novalidate></form><div class="panelFoot"></div>
+      </section>
+    </div>`;
+  const form = /** @type {HTMLFormElement} */ (main.querySelector('.controls'));
+  const stage = /** @type {HTMLElement} */ (main.querySelector('.stage'));
+  const holder = /** @type {HTMLElement} */ (main.querySelector('.stagePaper'));
+  const foot = main.querySelector('.panelFoot');
+  const status = document.getElementById('status');
+  const undoButton = /** @type {HTMLButtonElement} */ (main.querySelector('[data-act="undo"]'));
+  const redoButton = /** @type {HTMLButtonElement} */ (main.querySelector('[data-act="redo"]'));
+  const limitAlert = createLimitAlert();
+
+  // Saving
+  /** @type {ReturnType<typeof setTimeout>} */
   let saveTimer;
+  const showSaved = () => {
+    status.innerHTML = icon('check', 16) + editorCopy.saved;
+  };
   function save() {
     clearTimeout(saveTimer);
-    savedStatus.textContent = editorCopy.saving;
+    status.textContent = editorCopy.saving;
     saveTimer = setTimeout(() => {
       drafts.save(state);
-      savedStatus.textContent = editorCopy.saved;
+      showSaved();
     }, 250);
   }
 
-  const main = document.getElementById('main');
-  const phonePreview = document.getElementById('phonePreview');
-  const directions = document.getElementById('directions');
-  const directionsLink = /** @type {HTMLAnchorElement} */ (document.getElementById('directionsLink'));
-  const summary = document.getElementById('summary');
-  const rsvpPreview = document.getElementById('rsvpPreview');
-
-  // The guest preview of the reply form, which a guest of the open mode answers without the name field. It is rebuilt
-  // from the draft with every control disabled.
-  function renderReplyPreview() {
-    const copy = UI[lang].personal;
-    const fields = createReplyFields({
-      lang,
-      limit: REPLY_LIMITS.partySize,
-      subEvents: subEventLabels(state.d, lang),
-      menu: menuLabels(state.d, lang),
-      questions: questionLabels(state.d, lang),
-      prefix: 'preview',
-      copy: {
-        attending: copy.attending,
-        yes: copy.yes,
-        no: copy.no,
-        seats: copy.seats,
-        note: copy.note,
-        noteHint: copy.noteHint,
-      },
-    });
-    const heading = document.createElement('h2');
-    heading.textContent = copy.heading;
-    const fieldset = document.createElement('fieldset');
-    fieldset.disabled = true;
-    const send = document.createElement('button');
-    send.className = 'btn btn-primary';
-    send.type = 'button';
-    send.textContent = copy.send;
-    fieldset.append(fields.fragment, send);
-    document.getElementById('rsvpPreviewForm').replaceChildren(heading, fieldset);
-    fields.fill(null, 1);
-  }
-
-  // Envelope style choices: one radio group for each property of ENVELOPE_STYLE. The colors are swatches, and the
-  // liners and emblems show a sample beside their label.
-  for (const group of /** @type {NodeListOf<HTMLElement>} */ (form.querySelectorAll('[data-envelope-choices]'))) {
-    const property = group.dataset.envelopeChoices;
-    group.innerHTML = ENVELOPE_STYLE[property]
-      .map((value) => {
-        const label = ENVELOPE_LABELS[lang][property][value];
-        const input = `<input type="radio" name="envelope-${property}" value="${value}" data-envelope="${property}"`;
-        if (SWATCH_COLORS[property]) {
-          return `<label class="swatch" style="background:${SWATCH_COLORS[property][value]}" title="${label}">
-            ${input} aria-label="${label}"></label>`;
-        }
-        const art = property === 'liner' ? renderLinerSwatch(value) : emblemArt(value, initialsOf(state.d));
-        return `<label class="envelope-option">${input}><span class="envelope-option-art"
-          data-envelope-art="${value}">${art}</span>${label}</label>`;
-      })
-      .join('');
-  }
-
-  // The envelope preview, open or sealed. A new envelope color or liner cross-fades the envelope, and a new seal color
-  // or emblem presses the seal. drawn holds the envelope style, the initials and the view on screen.
-  const envelopePreview = document.getElementById('envelopePreview');
-  const envelopeStage = document.getElementById('envelopeStage');
-  const envelopeToggle = /** @type {HTMLButtonElement} */ (document.getElementById('envelopeToggle'));
-  const initialChoice = form.querySelector('[data-envelope-art="initial"]');
-  const initialsInput = /** @type {HTMLInputElement} */ (document.getElementById('sealInitials'));
-  let sealedView = false;
-  let drawn = null;
-
-  function drawEnvelope() {
-    const style = envelopeStyle(getTemplate(state.t, lang), state.d);
-    const initials = initialsOf(state.d);
-    const labels = ENVELOPE_LABELS[lang];
-    envelopePreview.setAttribute(
-      'aria-label',
-      editorCopy.envelopePreview(Object.fromEntries(Object.keys(ENVELOPE_STYLE).map((p) => [p, labels[p][style[p]]]))),
-    );
-    if (!drawn || drawn.sealed !== sealedView) {
-      envelopePreview.innerHTML = (sealedView ? renderClosedEnvelope : renderEnvelope)(style, initials);
-      if (drawn) animate([envelopePreview.firstElementChild], ENVELOPE_FADE, { duration: 200, easing: 'ease-out' });
-      drawn = { style, initials, sealed: sealedView };
-      return;
+  // Undo and redo step through the design and the content. Changes to one field within 850ms are one step.
+  const past = [];
+  const future = [];
+  let lastKey = '';
+  let lastTime = 0;
+  const snapshot = () => JSON.stringify({ t: state.t, d: state.d });
+  // Runs apply, which changes state through invite.js, and records, shows and saves the result. key names the field
+  // for a typed change, and is empty for a change that is its own step.
+  function change(apply, key = '') {
+    const before = snapshot();
+    apply();
+    if (snapshot() === before) return;
+    const now = Date.now();
+    if (!key || key !== lastKey || now - lastTime > 850) {
+      past.push(before);
+      if (past.length > HISTORY_LIMIT) past.shift();
     }
-    const seal = envelopePreview.querySelector('.envelope-seal');
-    if (style.color !== drawn.style.color || style.liner !== drawn.style.liner) {
-      seal.insertAdjacentHTML('beforebegin', (sealedView ? renderClosedArt : renderEnvelopeArt)(style));
-      const layer = seal.previousElementSibling;
-      animate([layer], ENVELOPE_FADE, { duration: 200, easing: 'ease-out' }).then(() => {
-        while (layer.previousElementSibling) layer.previousElementSibling.remove();
-      });
-    }
-    const sealChanged = style.seal !== drawn.style.seal || style.emblem !== drawn.style.emblem;
-    if (sealChanged || initials !== drawn.initials) seal.innerHTML = renderSeal(style, initials);
-    if (initials !== drawn.initials) initialChoice.innerHTML = emblemArt('initial', initials);
-    if (sealChanged) animate([seal], SEAL_PRESS, { duration: 450, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
-    drawn = { style, initials, sealed: sealedView };
-  }
-
-  envelopeToggle.addEventListener('click', () => {
-    sealedView = !sealedView;
-    envelopeToggle.setAttribute('aria-pressed', String(sealedView));
-    drawEnvelope();
-  });
-
-  function render() {
-    renderInviteCard(previewCard, state, lang, locale);
-    markBlock();
-    drawEnvelope();
-    // The phone preview is drawn only on the Review step, where it shows, so its text fits its own size.
-    if (!phonePreview.hidden) {
-      mountInvites(document.getElementById('phoneCard'), renderInvite(getTemplate(state.t, lang), state.d, { locale }));
-    }
-    if (!rsvpPreview.hidden) renderReplyPreview();
-    /** @type {HTMLAnchorElement} */ (document.getElementById('previewGuest')).href = shareUrl();
-    document.getElementById('templateName').textContent = getTemplate(state.t, lang).name;
-    const directionsUrl = mapLink(state.d);
-    directions.hidden = !directionsUrl;
-    directionsLink.href = directionsUrl ?? '#';
-    const none = summary.dataset.none;
-    document.getElementById('summaryTitle').textContent = state.d.title || none;
-    document.getElementById('summaryWhen').textContent = formatWhen(state.d.date, state.d.time, locale) || none;
-    document.getElementById('summaryWhere').textContent =
-      [state.d.venue, state.d.address].filter(Boolean).join(', ') || none;
-  }
-
-  function commit() {
-    render();
+    future.length = 0;
+    lastKey = key;
+    lastTime = now;
+    changed = isLive();
+    showStage();
     save();
-    record();
+  }
+  function travel(from, to) {
+    if (!from.length) return;
+    to.push(snapshot());
+    Object.assign(state, JSON.parse(from.pop()));
+    lastKey = '';
+    changed = isLive();
+    showTab(tab, { keep: true });
+    save();
   }
 
-  // A template or accent change settles the preview from opacity 0.6 to 1 over 180ms. A text edit does not animate.
-  function settlePreview() {
-    animate([previewCard], [{ opacity: 0.6 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+  // The fields. data-key names what a field changes: a field of the invitation, or <list>.<index>.<field>.
+  function field(key, id, label, value, { type = 'text', limit = null, attrs = '' } = {}) {
+    const args = `id="${id}" name="${id}" data-key="${key}"${limit ? ` maxlength="${limit}"` : ''} ${attrs}`;
+    const text = escapeHtml(value ?? '');
+    return `<label class="field">${label}${
+      type === 'area'
+        ? `<textarea rows="3" ${args}>${text}</textarea>`
+        : `<input type="${type}" value="${text}" ${args}>`
+    }</label>`;
+  }
+  const inviteField = (name, type = 'text') =>
+    field(name, name, copy.fields[name], state.d[name], { type, limit: FIELD_LIMITS[name] });
+  const toggle = (key, label, checked, disabled = false) =>
+    `<label class="toggle"><input type="checkbox" id="${key}" data-key="${key}"${checked ? ' checked' : ''}${disabled ? ' disabled' : ''}>${label}</label>`;
+  const swatch = (key, value, color, label, pressed) =>
+    `<button type="button" class="swatch" data-act="swatch" data-value="${key}:${value}" aria-pressed="${pressed}" title="${label}" aria-label="${label}" style="--color:${color}"></button>`;
+  // The buttons name themselves to a screen reader, and the picked one's name shows beside the label.
+  const swatches = (label, picked, items) =>
+    `<div class="field" role="group" aria-label="${label}"><span class="swatchLabel">${label}<strong>${picked}</strong></span><div class="swatches">${items.join('')}</div></div>`;
+  const select = (property, label, value) =>
+    `<label class="field">${label}<select id="envelope-${property}" data-key="envelope.${property}">${ENVELOPE_STYLE[
+      property
+    ]
+      .map(
+        (option) =>
+          `<option value="${option}"${option === value ? ' selected' : ''}>${ENVELOPE_LABELS[lang][property][option]}</option>`,
+      )
+      .join('')}</select></label>`;
+
+  // One of LISTS under its heading. item gives the fields of an item and its index.
+  function list(name, item) {
+    const items = state.d[name] ?? [];
+    const words = copy.lists[name];
+    return `<div class="group" id="${name}"><h3>${words.heading}</h3>
+      ${items.map((entry, i) => `<div class="sub" role="group" aria-label="${words.item} ${i + 1}">${item(entry, i, tool('remove', 'trash', `${copy.remove}: ${words.item} ${i + 1}`, `${name}.${i}`))}</div>`).join('')}
+      ${items.length < LISTS[name].max ? button('add', icon('plus', 17) + words.add, 'textLink', name) : ''}</div>`;
   }
 
-  const limitAlert = createLimitAlert();
-  const counters = FIELDS.filter((f) => FIELD_LIMITS[f]).map((f) =>
-    attachCounter(form.elements[f], FIELD_LIMITS[f], { lang, liveRegion: limitAlert }),
-  );
-  const showCounts = () => {
-    for (const c of counters) c.refresh();
+  const panels = {
+    text: () => `<h2>${copy.wording}</h2>
+      ${WORDING_FIELDS.map((f) => inviteField(f, f === 'message' ? 'area' : 'text')).join('')}
+      <div class="row"><a class="textLink" href="${pagePath('wording', lang)}" target="_blank" rel="noopener">${copy.ideas}</a>
+      ${button('reset', copy.reset, 'textLink')}</div>`,
+
+    design: () => {
+      const { accent } = state.d;
+      const original = getTemplate(state.t, lang).colors.accent;
+      return `<h2>${copy.design}</h2>
+        <div class="row templateName"><span id="templateName">${escapeHtml(template().name)}</span>${button('change', copy.change, 'textLink')}</div>
+        ${swatches(copy.accent, accent ? accentLabel(accent, lang) : copy.original, [
+          swatch('accent', '', original, copy.original, !accent),
+          ...ACCENTS.map(({ hex }) => swatch('accent', hex, hex, accentLabel(hex, lang), accent === hex)),
+        ])}`;
+    },
+
+    details: () => `<h2>${copy.when}</h2>
+      <div class="row">${inviteField('date', 'date')}${inviteField('time', 'time')}</div>
+      ${inviteField('venue')}${inviteField('address')}
+      ${list('subEvents', (entry, i, remove) => {
+        const part = (f, type = 'text') =>
+          field(`subEvents.${i}.${f}`, `sub${i}-${f}`, copy.lists.subEvents[f], entry[f], {
+            type,
+            limit: SUB_EVENT_LIMITS[f],
+          });
+        const last = state.d.subEvents.length - 1;
+        const moves = [
+          i > 0
+            ? button('move', copy.up, 'textLink', `${i}:-1`, `${copy.up}: ${copy.lists.subEvents.item} ${i + 1}`)
+            : '',
+          i < last
+            ? button('move', copy.down, 'textLink', `${i}:1`, `${copy.down}: ${copy.lists.subEvents.item} ${i + 1}`)
+            : '',
+        ].join('');
+        return `<div class="row">${part('name')}${remove}</div>
+          <div class="row">${part('date', 'date')}${part('time', 'time')}</div>${part('venue')}
+          ${moves ? `<div class="row moves">${moves}</div>` : ''}`;
+      })}
+      ${list('registry', (entry, i, remove) => {
+        const part = (f, type, attrs = '') =>
+          field(`registry.${i}.${f}`, `registry${i}-${f}`, copy.lists.registry[f], entry[f], {
+            type,
+            limit: REGISTRY_LIMITS[f],
+            attrs,
+          });
+        return `<div class="row">${part('title', 'text')}${remove}</div>
+          ${part('url', 'url', 'placeholder="https://"')}${part('note', 'text')}`;
+      })}`,
+
+    rsvp: () => {
+      const { d } = state;
+      const guestList = d.mode === 'guestList';
+      const live = isLive();
+      const single = (name, key, limit) => (entry, i, remove) =>
+        `<div class="row">${field(`${name}.${i}`, `${key}${i}`, `${copy.lists[name].item} ${i + 1}`, entry.name ?? entry.text, { limit })}${remove}</div>`;
+      return `<h2>${copy.replies}</h2>
+        ${toggle('collect', copy.collect, collectsReplies(d))}
+        ${
+          collectsReplies(d)
+            ? `${toggle('restricted', copy.restricted, guestList, live)}
+              <p id="modeHint">${guestList ? copy.restrictedHint : copy.openHint}${live ? ` ${copy.modeLive}` : ''}</p>
+              ${field('deadline', 'deadline', copy.deadline, d.deadline, { type: 'date' })}
+              ${list('menu', single('menu', 'menu', MENU_OPTION_LIMIT))}
+              ${list('questions', single('questions', 'question', QUESTION_LIMIT))}`
+            : ''
+        }`;
+    },
+
+    envelope: () => {
+      const style = envelopeStyle(template(), state.d);
+      const labels = ENVELOPE_LABELS[lang];
+      const colors = (property, palette) =>
+        Object.keys(palette).map((value) =>
+          swatch(property, value, palette[value], labels[property][value], style[property] === value),
+        );
+      return `<h2>${copy.envelope}</h2>
+        <div class="row">${button('preview', icon('play', 18) + copy.opening, 'textLink')}${button('match', copy.match, 'textLink')}</div>
+        ${swatches(copy.paper, labels.color[style.color], colors('color', PAPER))}
+        ${button('liner', linerLabel(), 'textLink')}
+        ${select('liner', copy.lining, style.liner)}
+        ${swatches(copy.seal, labels.seal[style.seal], colors('seal', WAX))}
+        ${select('emblem', copy.emblem, style.emblem)}
+        ${
+          style.emblem === 'initial'
+            ? field('envelope.initials', 'sealInitials', copy.initials, state.d.envelope?.initials, {
+                limit: 3,
+                attrs: `placeholder="${escapeHtml(monogram(state.d.title) ?? '')}"`,
+              })
+            : ''
+        }`;
+    },
   };
 
-  // Sub-event list controls.
-  const subEventList = document.getElementById('subEvents');
-  const addSubEventButton = /** @type {HTMLButtonElement} */ (document.getElementById('addSubEvent'));
+  const linerLabel = () => icon('open', 18) + (showLiner ? copy.closeFlap : copy.seeLining);
 
-  function fillSubEvents() {
-    const list = state.d.subEvents ?? [];
-    subEventList.innerHTML = list
-      .map((_, i) => {
-        const text = UI[lang].subEvents.part(i + 1);
-        const input = (f) => `<div class="field">
-            <label for="sub${i}-${f}">${text[f]}</label>
-            <input class="input" type="${SUB_EVENT_INPUTS[f]}" id="sub${i}-${f}" data-index="${i}" data-field="${f}" />
-          </div>`;
-        const button = (action, disabled) =>
-          `<button class="btn btn-ghost btn-small" type="button" data-index="${i}" data-action="${action}"
-            aria-label="${text[`${action}Label`]}"${disabled ? ' disabled' : ''}>${text[action]}</button>`;
-        return `<li class="sub-event"><fieldset>
-          <legend>${text.legend}</legend>
-          ${input('name')}
-          <div class="field-row">${input('date')}${input('time')}</div>
-          ${input('venue')}
-          <div class="sub-event-tools">
-            ${button('up', i === 0)}${button('down', i === list.length - 1)}${button('remove', false)}
-          </div>
-        </fieldset></li>`;
-      })
-      .join('');
-    subEventList.querySelectorAll('input').forEach((/** @type {HTMLInputElement} */ el) => {
-      const limit = SUB_EVENT_LIMITS[el.dataset.field];
-      if (limit) el.maxLength = limit;
-      el.value = list[Number(el.dataset.index)][el.dataset.field];
-    });
-    addSubEventButton.disabled = list.length >= MAX_SUB_EVENTS;
-  }
-
-  addSubEventButton.addEventListener('click', () => {
-    if (!addSubEvent(state, lang)) return;
-    fillSubEvents();
-    commit();
-    /** @type {HTMLElement} */ (subEventList.querySelector('li:last-child input')).focus();
-  });
-
-  subEventList.addEventListener('click', (e) => {
-    const button = /** @type {HTMLButtonElement} */ (/** @type {Element} */ (e.target).closest('button[data-action]'));
-    if (!button) return;
-    const index = Number(button.dataset.index);
-    const { action } = button.dataset;
-    const offset = action === 'up' ? -1 : 1;
-    const changed = action === 'remove' ? removeSubEvent(state, index, lang) : moveSubEvent(state, index, offset, lang);
-    if (!changed) return;
-    fillSubEvents();
-    commit();
-    const items = subEventList.children;
-    if (action === 'remove') {
-      const next = items[index] ?? items[index - 1];
-      /** @type {HTMLElement} */ (next?.querySelector('input') ?? addSubEventButton).focus();
-      return;
+  // keep leaves the panel's scroll position, for a change within the open tab.
+  function showTab(name, { keep = false } = {}) {
+    const offset = keep ? form.scrollTop : 0;
+    tab = name;
+    main.dataset.tab = name;
+    form.innerHTML = `${panels[name]()}<p class="studioHelp"><a class="textLink" href="${pagePath('help', lang)}" target="_blank" rel="noopener">${copy.help}</a></p>`;
+    form.scrollTop = offset;
+    for (const other of /** @type {NodeListOf<HTMLElement>} */ (main.querySelectorAll('.tabs button'))) {
+      other.setAttribute('aria-pressed', String(other.dataset.value === name));
     }
-    const moved = items[index + offset];
-    const same = /** @type {HTMLButtonElement} */ (moved.querySelector(`[data-action="${action}"]`));
-    /** @type {HTMLElement} */ (same.disabled ? moved.querySelector('[data-action]:not(:disabled)') : same).focus();
-  });
-
-  // Menu option list controls.
-  const menuList = document.getElementById('menuOptions');
-  const addMenuOptionButton = /** @type {HTMLButtonElement} */ (document.getElementById('addMenuOption'));
-
-  function fillMenu() {
-    const list = state.d.menu ?? [];
-    menuList.innerHTML = list
-      .map((_, i) => {
-        const text = UI[lang].menu.option(i + 1);
-        return `<li class="field">
-          <label for="menu${i}">${text.name}</label>
-          <div class="copy-row">
-            <input class="input" id="menu${i}" data-menu-index="${i}" maxlength="${MENU_OPTION_LIMIT}" />
-            <button class="btn btn-ghost btn-small" type="button" data-menu-index="${i}"
-              aria-label="${text.removeLabel}">${text.remove}</button>
-          </div>
-        </li>`;
-      })
-      .join('');
-    menuList.querySelectorAll('input').forEach((/** @type {HTMLInputElement} */ el) => {
-      el.value = list[Number(el.dataset.menuIndex)].name;
-    });
-    addMenuOptionButton.disabled = list.length >= MAX_MENU_OPTIONS;
+    for (const input of /** @type {NodeListOf<HTMLInputElement>} */ (
+      form.querySelectorAll('input[maxlength], textarea[maxlength]')
+    )) {
+      attachCounter(input, input.maxLength, { lang, liveRegion: limitAlert });
+    }
+    foot.innerHTML =
+      name === TABS.at(-1)
+        ? button('share', icon('share') + copy.share, 'btn')
+        : button('tab', copy.next, 'btn', TABS[TABS.indexOf(name) + 1]);
+    showStage();
   }
 
-  addMenuOptionButton.addEventListener('click', () => {
-    if (!addMenuOption(state, lang)) return;
-    fillMenu();
-    commit();
-    /** @type {HTMLElement} */ (menuList.querySelector('li:last-child input')).focus();
-  });
-
-  menuList.addEventListener('click', (e) => {
-    const button = /** @type {HTMLButtonElement} */ (
-      /** @type {Element} */ (e.target).closest('button[data-menu-index]')
-    );
-    if (!button) return;
-    const index = Number(button.dataset.menuIndex);
-    if (!removeMenuOption(state, index, lang)) return;
-    fillMenu();
-    commit();
-    const next = menuList.children[index] ?? menuList.children[index - 1];
-    /** @type {HTMLElement} */ (next?.querySelector('input') ?? addMenuOptionButton).focus();
-  });
-
-  // Custom question list controls.
-  const questionList = document.getElementById('questions');
-  const addQuestionButton = /** @type {HTMLButtonElement} */ (document.getElementById('addQuestion'));
-
-  function fillQuestions() {
-    const list = state.d.questions ?? [];
-    questionList.innerHTML = list
-      .map((_, i) => {
-        const text = UI[lang].questions.question(i + 1);
-        return `<li class="field">
-          <label for="question${i}">${text.name}</label>
-          <div class="copy-row">
-            <input class="input" id="question${i}" data-question-index="${i}" maxlength="${QUESTION_LIMIT}" />
-            <button class="btn btn-ghost btn-small" type="button" data-question-index="${i}"
-              aria-label="${text.removeLabel}">${text.remove}</button>
-          </div>
-        </li>`;
-      })
-      .join('');
-    questionList.querySelectorAll('input').forEach((/** @type {HTMLInputElement} */ el) => {
-      el.value = list[Number(el.dataset.questionIndex)].text;
-    });
-    addQuestionButton.disabled = list.length >= MAX_QUESTIONS;
+  // The stage
+  let blocks = [];
+  function showStage() {
+    stage.style.cssText = tableStyle(template());
+    holder.classList.toggle('showEnv', tab === 'envelope');
+    holder.classList.toggle('showLiner', tab === 'envelope' && showLiner);
+    if (tab === 'envelope') {
+      holder.innerHTML = button('preview', renderEnvelope(template(), state.d), 'trySeal', '', guestPreview);
+    } else {
+      if (!holder.querySelector(':scope > canvas')) holder.innerHTML = renderCard(template(), state.d.title);
+      paintCard(holder.querySelector('canvas'), template(), state.d, { resolution: 900, lang }).then(
+        (placed) => {
+          if (placed) blocks = placed;
+        },
+        () => notify(editorCopy.downloadFailed),
+      );
+    }
+    undoButton.disabled = !past.length;
+    redoButton.disabled = !future.length;
   }
-
-  addQuestionButton.addEventListener('click', () => {
-    if (!addQuestion(state, lang)) return;
-    fillQuestions();
-    commit();
-    /** @type {HTMLElement} */ (questionList.querySelector('li:last-child input')).focus();
+  // A press on a text of the card moves to its field.
+  holder.addEventListener('click', (e) => {
+    const target = /** @type {Element} */ (e.target);
+    if (target.tagName !== 'CANVAS') return;
+    const box = target.getBoundingClientRect();
+    const place = BLOCK_FIELDS[blockAt(blocks, ((e.clientY - box.top) / box.height) * 1200)];
+    if (!place) return;
+    if (tab !== place[0]) showTab(place[0]);
+    document.getElementById(place[1]).focus();
   });
 
-  questionList.addEventListener('click', (e) => {
-    const button = /** @type {HTMLButtonElement} */ (
-      /** @type {Element} */ (e.target).closest('button[data-question-index]')
-    );
-    if (!button) return;
-    const index = Number(button.dataset.questionIndex);
-    if (!removeQuestion(state, index, lang)) return;
-    fillQuestions();
-    commit();
-    const next = questionList.children[index] ?? questionList.children[index - 1];
-    /** @type {HTMLElement} */ (next?.querySelector('input') ?? addQuestionButton).focus();
-  });
-
-  // Registry link controls: the title, address and note of each link, in the Details step.
-  const registryList = document.getElementById('registryLinks');
-  const addRegistryLinkButton = /** @type {HTMLButtonElement} */ (document.getElementById('addRegistryLink'));
-
-  function fillRegistry() {
-    const copy = UI[lang].registry;
-    const list = state.d.registry ?? [];
-    registryList.innerHTML = list
-      .map((_, i) => {
-        const text = copy.link(i + 1);
-        const fields = REGISTRY_FIELDS.map(
-          (f) => `<div class="field">
-            <label for="registry${i}-${f}">${copy[f]}</label>
-            <input class="input" type="${REGISTRY_INPUTS[f]}" id="registry${i}-${f}" data-registry-index="${i}"
-              data-registry-field="${f}" maxlength="${REGISTRY_LIMITS[f]}"${f === 'url' ? ' placeholder="https://"' : ''} />
-          </div>`,
-        ).join('');
-        return `<li class="sub-event">
-          <fieldset>
-            <legend>${text.name}</legend>
-            ${fields}
-            <button class="btn btn-ghost btn-small" type="button" data-registry-index="${i}"
-              aria-label="${text.removeLabel}">${text.remove}</button>
-          </fieldset>
-        </li>`;
-      })
-      .join('');
-    registryList.querySelectorAll('input').forEach((/** @type {HTMLInputElement} */ el) => {
-      el.value = list[Number(el.dataset.registryIndex)][el.dataset.registryField];
-    });
-    addRegistryLinkButton.disabled = list.length >= MAX_REGISTRY_LINKS;
-  }
-
-  addRegistryLinkButton.addEventListener('click', () => {
-    if (!addRegistryLink(state, lang)) return;
-    fillRegistry();
-    commit();
-    /** @type {HTMLElement} */ (registryList.querySelector('li:last-child input')).focus();
-  });
-
-  registryList.addEventListener('click', (e) => {
-    const button = /** @type {HTMLButtonElement} */ (
-      /** @type {Element} */ (e.target).closest('button[data-registry-index]')
-    );
-    if (!button) return;
-    const index = Number(button.dataset.registryIndex);
-    if (!removeRegistryLink(state, index, lang)) return;
-    fillRegistry();
-    commit();
-    const next = registryList.children[index] ?? registryList.children[index - 1];
-    /** @type {HTMLElement} */ (next?.querySelector('input') ?? addRegistryLinkButton).focus();
-  });
-
-  // Text style controls: the block select and the font, size and color selects of the chosen block.
-  const styleBlock = /** @type {HTMLSelectElement} */ (document.getElementById('styleBlock'));
-  const styleSelects = /** @type {HTMLSelectElement[]} */ ([...form.querySelectorAll('select[data-style]')]);
-
-  function fillStyle() {
-    const style = state.d.styles?.[styleBlock.value] ?? {};
-    for (const select of styleSelects) select.value = String(style[select.dataset.style] ?? '');
-  }
-
-  // Focusing the field of a text block picks that block in the Text style panel.
+  form.addEventListener('submit', (e) => e.preventDefault());
+  // Safari scrolls a focused field only until its caret shows, which leaves the field's lower edge under the panel's
+  // foot. A field already in full view does not move.
   form.addEventListener('focusin', (e) => {
-    const block = /** @type {HTMLInputElement} */ (e.target).name;
-    if (!TEXT_BLOCKS.includes(block) || styleBlock.value === block) return;
-    styleBlock.value = block;
-    fillStyle();
+    const field = /** @type {HTMLElement} */ (e.target);
+    if (field.matches('input:not([type="checkbox"]), textarea')) field.scrollIntoView({ block: 'nearest' });
   });
-
-  function fillEnvelope() {
-    const style = envelopeStyle(getTemplate(state.t, lang), state.d);
-    form.querySelectorAll('input[type="radio"][data-envelope]').forEach((/** @type {HTMLInputElement} */ input) => {
-      input.checked = style[input.dataset.envelope] === input.value;
-    });
-    initialsInput.value = initialsOf(state.d);
-  }
-
-  function fillForm() {
-    EDITABLE.forEach((f) => {
-      form.elements[f].value = state.d[f] ?? '';
-    });
-    fillSubEvents();
-    fillMenu();
-    fillQuestions();
-    fillRegistry();
-    fillStyle();
-    fillEnvelope();
-    showCounts();
-  }
-
-  // Accent swatches.
-  document.getElementById('swatches').innerHTML =
-    `<label class="swatch swatch-default" title="${editorCopy.defaultSwatch}"><input type="radio" name="accent" value="" aria-label="${editorCopy.defaultSwatch}"></label>` +
-    ACCENTS.map((a) => {
-      const label = accentLabel(a.hex, lang);
-      return `
-      <label class="swatch" style="background:${a.hex}" title="${label}">
-        <input type="radio" name="accent" value="${a.hex}" aria-label="${label}">
-      </label>`;
-    }).join('');
-
-  function onInput(e) {
-    const { name, value, dataset } = /** @type {HTMLInputElement} */ (e.target);
-    if (dataset.field) {
-      if (updateSubEvent(state, Number(dataset.index), dataset.field, value, lang)) commit();
-      return;
-    }
-    if (dataset.menuIndex) {
-      if (renameMenuOption(state, Number(dataset.menuIndex), value, lang)) commit();
-      return;
-    }
-    if (dataset.questionIndex) {
-      if (updateQuestion(state, Number(dataset.questionIndex), value, lang)) commit();
-      return;
-    }
-    if (dataset.registryField) {
-      if (updateRegistryLink(state, Number(dataset.registryIndex), dataset.registryField, value, lang)) commit();
-      return;
-    }
-    if (e.target === styleBlock) {
-      fillStyle();
-      return;
-    }
-    if (e.target === initialsInput) {
-      // Typing initials picks the initials emblem, so the seal shows them at once.
-      setEnvelope(state, 'initials', value, lang);
-      if (initialsOf(state.d)) setEnvelope(state, 'emblem', 'initial', lang);
-      form.querySelectorAll('input[name="envelope-emblem"]').forEach((/** @type {HTMLInputElement} */ input) => {
-        input.checked = envelopeStyle(getTemplate(state.t, lang), state.d).emblem === input.value;
-      });
-      commit();
-      return;
-    }
-    if (dataset.envelope) {
-      if (setEnvelope(state, dataset.envelope, value, lang)) commit();
-      return;
-    }
-    if (dataset.style) {
-      if (setTextStyle(state, styleBlock.value, dataset.style, value, lang)) commit();
-      settlePreview();
-      return;
-    }
-    if (!updateInvite(state, name, value, lang)) return;
-    commit();
-    if (name === 'accent') settlePreview();
-  }
-  form.addEventListener('input', onInput);
-
-  // Steps. The step buttons and Back and Continue show one step's panels. The new panel rises in like a confirmation
-  // panel and takes focus, so a screen reader starts reading the step.
-  const stepButtons = /** @type {HTMLButtonElement[]} */ ([...document.querySelectorAll('#steps .editor-step')]);
-  const stepPanels = /** @type {HTMLElement[]} */ ([...form.querySelectorAll('[data-step-panel]')]);
-  const stepBack = /** @type {HTMLButtonElement} */ (document.getElementById('stepBack'));
-  const stepNext = /** @type {HTMLButtonElement} */ (document.getElementById('stepNext'));
-
-  function showStep(step, { focus = true } = {}) {
-    const index = STEPS.indexOf(step);
-    main.dataset.step = step;
-    for (const button of stepButtons) {
-      if (button.dataset.step === step) button.setAttribute('aria-current', 'step');
-      else button.removeAttribute('aria-current');
-    }
-    for (const panel of stepPanels) panel.hidden = panel.dataset.stepPanel !== step;
-    stepBack.hidden = index === 0;
-    stepNext.hidden = index === STEPS.length - 1;
-    phonePreview.hidden = step !== 'review';
-    envelopeStage.hidden = step !== 'envelope';
-    rsvpPreview.hidden = step !== 'rsvp';
-    if (step === 'review') main.dataset.device = 'desktop';
-    showDevice();
-    render();
-    if (!focus) return;
-    const panel = stepPanels.find((p) => p.dataset.stepPanel === step);
-    panel.focus({ preventScroll: true });
-    // The studio keeps the canvas in place; narrower editors bring the step's panels into view.
-    if (!matchMedia(STUDIO).matches) panel.scrollIntoView({ block: 'nearest' });
-    animate([panel], RISE, { duration: 250, easing: 'ease-out' });
-  }
-
-  for (const button of stepButtons) button.addEventListener('click', () => showStep(button.dataset.step));
-  stepBack.addEventListener('click', () => showStep(STEPS[STEPS.indexOf(main.dataset.step) - 1]));
-  stepNext.addEventListener('click', () => showStep(STEPS[STEPS.indexOf(main.dataset.step) + 1]));
-
-  // On narrow layouts keep focused controls clear of the floating Preview button.
-  const jumpPreview = document.querySelector('.jump-preview');
-  form.addEventListener('focusin', (e) => {
-    const target = /** @type {HTMLElement} */ (e.target);
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        if (document.activeElement !== target) return;
-        const cover = jumpPreview.getBoundingClientRect();
-        const rect = (target.closest('label') ?? target).getBoundingClientRect();
-        const overlaps = rect.left < cover.right && cover.left < rect.right && rect.bottom > cover.top;
-        if (cover.height && overlaps) scrollBy({ top: rect.bottom - cover.top + 16, behavior: 'instant' });
-      });
-    });
-  });
-
-  document.getElementById('reset').addEventListener('click', () => {
-    if (!window.confirm(editorCopy.resetConfirm)) return;
-    resetInvite(state, lang);
-    fillForm();
-    commit();
-    setStatus(editorCopy.resetDone);
-  });
-
-  const canShareFile = (() => {
-    if (!canShareLink || typeof navigator.canShare !== 'function') return false;
-    try {
-      return navigator.canShare({ files: [new File([], 'invite.png', { type: 'image/png' })] });
-    } catch {
-      return false;
-    }
-  })();
-
-  async function renderPng() {
-    await document.fonts.ready;
-    const card = /** @type {HTMLElement} */ (previewCard.querySelector('.invite'));
-    return htmlToImage.toPng(card, { pixelRatio: 1500 / card.offsetWidth });
-  }
-
-  document.getElementById('downloadPng').addEventListener('click', async (e) => {
-    const button = /** @type {HTMLButtonElement} */ (e.currentTarget);
-    if (typeof htmlToImage !== 'object') {
-      setStatus(editorCopy.imageToolLoading);
-      return;
-    }
-    button.disabled = true;
-    setStatus(editorCopy.preparingImage, { keep: true });
-    try {
-      downloadDataUrl(await renderPng(), `${slug(state.d.title)}.png`);
-      countAction('png_download');
-      setStatus(editorCopy.downloaded);
-    } catch {
-      setStatus(editorCopy.downloadFailed);
-    } finally {
-      button.disabled = false;
+  form.addEventListener('input', (e) => {
+    const input = /** @type {HTMLInputElement} */ (e.target);
+    const { key } = input.dataset;
+    if (!key) return;
+    const [group, index, name] = key.split('.');
+    const { value } = input;
+    if (group === 'collect') change(() => updateInvite(state, 'collect', input.checked, lang));
+    else if (group === 'restricted') {
+      change(() => updateInvite(state, 'mode', input.checked ? 'guestList' : 'open', lang));
+    } else if (group === 'envelope') {
+      if (index === 'liner') showLiner = true;
+      if (index === 'emblem') showLiner = false;
+      change(() => setEnvelope(state, index, value, lang), key);
+    } else if (group === 'subEvents') change(() => updateSubEvent(state, Number(index), name, value, lang), key);
+    else if (group === 'registry') change(() => updateRegistryLink(state, Number(index), name, value, lang), key);
+    else if (group === 'menu') change(() => renameMenuOption(state, Number(index), value, lang), key);
+    else if (group === 'questions') change(() => updateQuestion(state, Number(index), value, lang), key);
+    else change(() => updateInvite(state, group, value, lang), key);
+    if (input.type === 'checkbox' || input.tagName === 'SELECT') {
+      showTab(tab, { keep: true });
+      document.getElementById(input.id).focus({ preventScroll: true });
     }
   });
 
-  const sharePngButton = /** @type {HTMLButtonElement} */ (document.getElementById('sharePng'));
-  sharePngButton.hidden = !canShareFile;
-  sharePngButton.addEventListener('click', async () => {
-    if (typeof htmlToImage !== 'object') {
-      setStatus(editorCopy.imageToolLoading);
-      return;
-    }
-    sharePngButton.disabled = true;
-    setStatus(editorCopy.preparingImage, { keep: true });
-    let dataUrl;
-    try {
-      dataUrl = await renderPng();
-    } catch {
-      setStatus(editorCopy.downloadFailed);
-      sharePngButton.disabled = false;
-      return;
-    }
-    const filename = `${slug(state.d.title)}.png`;
-    try {
-      const file = dataUrlToFile(dataUrl, filename);
-      await navigator.share({ files: [file], title: eventPreviewMeta(state.d, localeOf(lang)).title });
-      countAction('png_share');
-      setStatus(editorCopy.inviteShared);
-    } catch (error) {
-      if (error?.name === 'AbortError') {
-        setStatus('');
-      } else {
-        downloadDataUrl(dataUrl, filename);
-        countAction('png_download');
-        setStatus(editorCopy.downloaded);
-      }
-    } finally {
-      sharePngButton.disabled = false;
-    }
-  });
-
-  // Publishing and recovery.
-  const publishButton = /** @type {HTMLButtonElement} */ (document.getElementById('publish'));
-  const publishStatus = document.getElementById('publishStatus');
-  const eventLinkInput = /** @type {HTMLInputElement} */ (document.getElementById('eventLink'));
-  const whatsappEventLink = /** @type {HTMLAnchorElement} */ (document.getElementById('whatsappEventLink'));
-  const trackerLink = /** @type {HTMLAnchorElement} */ (document.getElementById('trackerLink'));
-  const publishedPanel = document.getElementById('published');
-
-  function showPublished() {
-    const cred = state.publishedEvent;
-    const live = Boolean(cred && cred.version !== null);
-    form.querySelectorAll('input[name="mode"]').forEach((/** @type {HTMLInputElement} */ input) => {
-      input.disabled = live;
-    });
-    publishedPanel.hidden = !live;
-    if (!live) setOutcome(publishedPanel, null);
-    publishButton.lastChild.textContent = live ? editorCopy.publishChanges : editorCopy.publish;
-    eventLinkInput.value = live ? eventLink(location.origin, cred.id, lang) : '';
-    whatsappEventLink.href = live ? whatsappLink(state.d, localeOf(lang), eventLinkInput.value) : '#';
-    trackerLink.href = live ? `${location.origin}${pagePath('manage', lang)}#${cred.id}` : '#';
-  }
-
+  // Publishing
+  const signedInBefore = () => storage()?.getItem(SIGNED_IN_KEY) === '1';
   function rememberEvent(cred) {
     state.publishedEvent = cred;
-    const kept = drafts.keepEvent(state);
-    showPublished();
-    return kept;
+    return drafts.keepEvent(state);
   }
-
-  publishButton.addEventListener('click', async () => {
-    if (state.d.mode === 'guestList' && !state.d.date) {
-      // The Details step hides the publish status, so the status under the preview repeats the message.
-      publishStatus.textContent = editorCopy.guestListDate;
-      setStatus(editorCopy.guestListDate, { keep: true });
-      showStep('details', { focus: false });
-      document.getElementById('date').focus();
-      return;
-    }
+  // Opens the tab and field that keeps the invitation from publishing.
+  function askFor(name, id, message = '') {
+    closeDialog();
+    showTab(name);
+    document.getElementById(id).focus();
+    if (message) notify(message);
+    return { ok: false, message: '' };
+  }
+  // Publishes the current invitation for the Share sheet, and resolves {ok, message} to show in it.
+  async function publish() {
+    if (state.d.mode === 'guestList' && !state.d.date) return askFor('details', 'date', editorCopy.guestListDate);
     const invalidLink = invalidRegistryLink(state.d);
-    if (invalidLink !== -1) {
-      publishStatus.textContent = UI[lang].registry.invalid;
-      setStatus(UI[lang].registry.invalid, { keep: true });
-      showStep('details', { focus: false });
-      document.getElementById(`registry${invalidLink}-url`).focus();
-      return;
-    }
+    if (invalidLink !== -1) return askFor('details', `registry${invalidLink}-url`, UI[lang].registry.invalid);
     state.publishedEvent ??= drafts.storedEvent();
     if (!state.publishedEvent) rememberEvent({ id: newId(), secret: newSecret(), version: null });
     const cred = state.publishedEvent;
-    publishButton.disabled = true;
-    publishStatus.textContent = editorCopy.publishing;
-    setOutcome(publishedPanel, null);
     clearTimeout(saveTimer);
     drafts.save(state);
+    showSaved();
+    let message = '';
+    let published = false;
+    const sent = snapshot();
     await drafts.publish(state, async (draftId) => {
       const result = await client.publish(cred, state, draftId);
-      showPublishResult(cred, result);
+      published = result.ok;
+      message = applyPublishResult(cred, result);
       return result;
     });
-    publishButton.disabled = false;
-  });
-
-  function showPublishResult(cred, result) {
-    const transition = resolvePublishResult(cred, result);
-    if (transition.action === 'remember') {
-      const kept = rememberEvent(transition.nextCred);
-      publishStatus.textContent = [transition.message, kept ? '' : editorCopy.storageRefused].join(' ').trim();
-      if (transition.outcome) {
-        showOutcome(
-          publishedPanel,
-          transition.outcome === 'published' ? editorCopy.publishedHeading : editorCopy.changesPublishedHeading,
-        );
-      }
-    } else if (transition.statusKind === 'signIn' || transition.statusKind === 'verify') {
-      // The draft stays where the store keeps it, and the account pages return to it after sign-in or confirmation.
-      leaveFor(
-        pagePath(transition.statusKind === 'signIn' ? 'sign-in' : 'verify-email', lang),
-        `${location.pathname}${drafts.returnAddress(state)}`,
-      );
-    } else if (transition.action === 'forget') {
-      rememberEvent(null);
-      publishStatus.textContent = transition.statusKind === 'deleted' ? editorCopy.deletedOnServer : transition.message;
-    } else {
-      publishStatus.textContent = transition.message;
-    }
+    changed = isLive() && !(published && snapshot() === sent);
+    // The Share sheet shows the message, unless the host closed it meanwhile.
+    if (message && !document.querySelector('.shareSheet[open]')) notify(message);
+    return { ok: published, message };
   }
 
-  document.getElementById('copyEventLink').addEventListener('click', () =>
-    copyLink(eventLinkInput.value, editorCopy.copyPrompt, () => {
-      countAction('invitation_link_copy');
-      publishStatus.textContent = editorCopy.eventLinkCopied;
-    }),
-  );
-  const shareEventLinkButton = /** @type {HTMLButtonElement} */ (document.getElementById('shareEventLink'));
-  shareEventLinkButton.hidden = !canShareLink;
-  shareEventLinkButton.addEventListener('click', () =>
-    shareLinkNative(
-      state,
+  // field names a check of share-checks.js: a field of the invitation, or subEvents.<index>.date.
+  function editCheck(field) {
+    const [list, index, part] = field.split('.');
+    if (list === 'subEvents') askFor('details', `sub${index}-${part}`);
+    else askFor(BLOCK_FIELDS[field][0], field);
+  }
+  const openShare = () =>
+    openShareSheet({
       lang,
-      editorCopy.copyPrompt,
-      eventLinkInput.value,
-      () => {
-        countAction('invitation_link_share');
-        publishStatus.textContent = editorCopy.eventLinkShared;
-      },
-      () => {
-        countAction('invitation_link_copy');
-        publishStatus.textContent = editorCopy.eventLinkCopied;
-      },
-    ),
-  );
+      invitation: () => ({ template: template(), d: state.d }),
+      live: () =>
+        isLive()
+          ? {
+              url: eventLink(location.origin, state.publishedEvent.id, lang),
+              tracker: `${pagePath('manage', lang)}#${state.publishedEvent.id}`,
+            }
+          : null,
+      changed: () => changed,
+      checks: () => shareChecks(state.d, template().defaults, new Date()),
+      edit: editCheck,
+      publish,
+      needsAccount: !drafts.tracksChanges,
+      countAction,
+    });
 
-  // The studio. Its Text style panel sits in the right column from STUDIO wide, and in the Design step below it.
-  const studioProps = document.getElementById('studioProps');
-  const stylePanel = document.getElementById('style-panel');
-  const colorPanel = document.getElementById('color-panel');
-  const studio = matchMedia(STUDIO);
-  studioProps.addEventListener('input', onInput);
-  function placeStylePanel() {
-    if (studio.matches) studioProps.prepend(stylePanel);
-    else colorPanel.before(stylePanel);
-  }
-  studio.addEventListener('change', placeStylePanel);
-  placeStylePanel();
-
-  // The text blocks list picks the block that the Text style panel changes, as the block select does.
-  const blockList = document.getElementById('blockList');
-  blockList.innerHTML = TEXT_BLOCKS.map(
-    (block) =>
-      `<li><button class="block-item" type="button" data-block="${block}" aria-pressed="false"><svg class="icon"
-        aria-hidden="true"><use href="#i-pen"/></svg>${editorCopy.blocks[block]}</button></li>`,
-  ).join('');
-  function selectBlock(block) {
-    styleBlock.value = block;
-    fillStyle();
-    markBlock();
-  }
-  blockList.addEventListener('click', (e) => {
-    const button = /** @type {HTMLElement} */ (/** @type {Element} */ (e.target).closest('[data-block]'));
-    if (button) selectBlock(button.dataset.block);
-  });
-  styleBlock.addEventListener('change', markBlock);
-  form.addEventListener('focusin', markBlock);
-
-  // The picked block shows a frame with handles on the card, and its entry in the text blocks list is pressed.
-  function markBlock() {
-    const block = styleBlock.value;
-    for (const element of previewCard.querySelectorAll('[data-selected]')) element.removeAttribute('data-selected');
-    for (const name of BLOCK_CLASSES[block] ?? []) {
-      for (const element of previewCard.querySelectorAll(`.${name}`)) element.setAttribute('data-selected', '');
+  // Applies the result to the state and gives the message to show.
+  function applyPublishResult(cred, result) {
+    const next = resolvePublishResult(cred, result);
+    if (next.action === 'remember') {
+      const kept = rememberEvent(next.nextCred);
+      const outcome =
+        next.outcome &&
+        (next.outcome === 'published' ? editorCopy.publishedHeading : editorCopy.changesPublishedHeading);
+      return [outcome, next.message, kept ? '' : editorCopy.storageRefused].filter(Boolean).join('. ');
     }
-    for (const button of blockList.querySelectorAll('[data-block]')) {
-      button.setAttribute('aria-pressed', String(/** @type {HTMLElement} */ (button).dataset.block === block));
+    if (next.statusKind === 'signIn' || next.statusKind === 'verify') {
+      // The draft stays where the store keeps it, and the account pages return to it after sign-in or confirmation.
+      // A browser that never signed in most likely belongs to a new host.
+      const page = next.statusKind === 'verify' ? 'verify-email' : signedInBefore() ? 'sign-in' : 'sign-up';
+      leaveFor(pagePath(page, lang), `${location.pathname}${drafts.returnAddress(state)}#share`);
+      return '';
     }
+    if (next.action === 'forget') {
+      rememberEvent(null);
+      return next.statusKind === 'deleted' ? editorCopy.deletedOnServer : next.message;
+    }
+    return next.message;
   }
 
-  // On the Design step a click on a text block of the card picks it and moves to its text field.
-  previewCard.addEventListener('click', (e) => {
-    if (main.dataset.step !== 'design') return;
-    const target = /** @type {Element} */ (e.target);
-    const block = Object.keys(BLOCK_CLASSES).find((b) => BLOCK_CLASSES[b].some((name) => target.closest(`.${name}`)));
-    if (!block) return;
-    selectBlock(block);
-    const field = form.elements[block];
-    if (field instanceof HTMLElement) field.focus({ preventScroll: !studio.matches });
-  });
-
-  // Undo and redo step through the invitation's content. A pause of 400ms ends one step, so typing a word is one.
-  const undoButton = /** @type {HTMLButtonElement} */ (document.getElementById('undo'));
-  const redoButton = /** @type {HTMLButtonElement} */ (document.getElementById('redo'));
-  const past = [];
-  const future = [];
-  let current = JSON.stringify(state.d);
-  let historyTimer;
-  function remember() {
-    clearTimeout(historyTimer);
-    const now = JSON.stringify(state.d);
-    if (now === current) return;
-    past.push(current);
-    if (past.length > HISTORY_LIMIT) past.shift();
-    future.length = 0;
-    current = now;
-    showHistory();
-  }
-  function record() {
-    clearTimeout(historyTimer);
-    historyTimer = setTimeout(remember, 400);
-  }
-  function showHistory() {
-    undoButton.disabled = past.length === 0;
-    redoButton.disabled = future.length === 0;
-  }
-  function travel(from, to) {
-    remember();
-    if (!from.length) return;
-    to.push(current);
-    current = from.pop();
-    state.d = JSON.parse(current);
-    fillForm();
-    render();
-    save();
-    showHistory();
-  }
-  undoButton.addEventListener('click', () => travel(past, future));
-  redoButton.addEventListener('click', () => travel(future, past));
-
-  // The zoom scales the card or the envelope on the canvas.
-  const zoomLevel = document.getElementById('zoomLevel');
-  let zoom = ZOOMS.indexOf(100);
-  function setZoom(index) {
-    zoom = Math.max(0, Math.min(ZOOMS.length - 1, index));
-    main.style.setProperty('--zoom', String(ZOOMS[zoom] / 100));
-    zoomLevel.textContent = editorCopy.zoom(ZOOMS[zoom]);
-    /** @type {HTMLButtonElement} */ (document.getElementById('zoomOut')).disabled = zoom === 0;
-    /** @type {HTMLButtonElement} */ (document.getElementById('zoomIn')).disabled = zoom === ZOOMS.length - 1;
-  }
-  document.getElementById('zoomOut').addEventListener('click', () => setZoom(zoom - 1));
-  document.getElementById('zoomIn').addEventListener('click', () => setZoom(zoom + 1));
-  setZoom(zoom);
-
-  // The canvas shows the card at the desktop size or in a phone frame.
-  const deviceButtons = /** @type {HTMLButtonElement[]} */ ([...document.querySelectorAll('[data-device]')]);
-  function showDevice() {
-    const device = main.dataset.device ?? 'desktop';
-    for (const button of deviceButtons) button.setAttribute('aria-pressed', String(button.dataset.device === device));
-  }
-  for (const button of deviceButtons) {
-    button.addEventListener('click', () => {
-      main.dataset.device = button.dataset.device;
-      showDevice();
+  function pickDesign() {
+    const modal = openDialog(
+      `<h2>${copy.change}</h2><p>${copy.changeHint}</p>
+      <div class="gallery">${templatesFor(lang)
+        .map((item) =>
+          button('switch', renderCard(item, item.name, { sample: true }) + escapeHtml(item.name), 'pick', item.id),
+        )
+        .join('')}</div>`,
+      'picker',
+      copy.change,
+    );
+    paintSamples(modal);
+    modal.querySelector('.gallery').addEventListener('click', (e) => {
+      const picked = /** @type {HTMLElement} */ (/** @type {Element} */ (e.target).closest('[data-act="switch"]'));
+      if (!picked) return;
+      change(() => switchTemplate(state, picked.dataset.value, lang));
+      closeDialog();
+      showTab(tab);
     });
   }
-  document.getElementById('studioReview').addEventListener('click', () => showStep('review'));
 
-  showPublished();
-  fillForm();
-  showStep(STEPS[0], { focus: false });
-  if (notice) setStatus(notice, { keep: true });
+  const actions = {
+    tab: (value) => {
+      showTab(value);
+      /** @type {HTMLElement} */ (main.querySelector(`.tabs [data-value="${value}"]`))?.focus({ preventScroll: true });
+    },
+    share: openShare,
+    undo: () => travel(past, future),
+    redo: () => travel(future, past),
+    preview: () => openGuestPreview(template(), state.d),
+    enlarge: () => {
+      const modal = openDialog(
+        tab === 'envelope' ? renderEnvelope(template(), state.d) : renderCard(template(), state.d.title),
+        'fullCard',
+        copy.enlarge,
+      );
+      const canvas = /** @type {HTMLCanvasElement} */ (modal.querySelector('canvas'));
+      if (canvas && tab !== 'envelope') paintCard(canvas, template(), state.d, { resolution: 1200, lang });
+    },
+    reset: () => {
+      change(() => resetWording(state, lang));
+      showTab(tab, { keep: true });
+      notify(editorCopy.resetDone);
+    },
+    match: () => {
+      change(() => matchEnvelope(state, lang));
+      showTab(tab, { keep: true });
+    },
+    liner: (_, pressed) => {
+      showLiner = !showLiner;
+      // The envelope and the pressed button stay in the page, so the flap moves and the focus stays.
+      holder.classList.toggle('showLiner', showLiner);
+      pressed.innerHTML = linerLabel();
+    },
+    swatch: (value) => {
+      const [key, color] = value.split(':');
+      if (key === 'seal') showLiner = false;
+      change(() =>
+        key === 'accent' ? updateInvite(state, 'accent', color || null, lang) : setEnvelope(state, key, color, lang),
+      );
+      showTab(tab, { keep: true });
+      /** @type {HTMLElement} */ (form.querySelector(`[data-value="${value}"]`)).focus({ preventScroll: true });
+    },
+    add: (name) => {
+      change(() => LISTS[name].add(state, lang));
+      showTab(tab, { keep: true });
+      /** @type {HTMLElement} */ (form.querySelector(`#${name} .sub:last-of-type input`)).focus();
+    },
+    remove: (value) => {
+      const [name, index] = value.split('.');
+      change(() => LISTS[name].remove(state, Number(index), lang));
+      showTab(tab, { keep: true });
+      const left = form.querySelectorAll(`#${name} .sub`);
+      const next = left[Number(index)] ?? left[Number(index) - 1];
+      /** @type {HTMLElement} */ (
+        next?.querySelector('input') ?? form.querySelector(`[data-act="add"][data-value="${name}"]`)
+      ).focus();
+    },
+    move: (value) => {
+      const [index, offset] = value.split(':').map(Number);
+      change(() => moveSubEvent(state, index, offset, lang));
+      showTab(tab, { keep: true });
+      const moved = form.querySelectorAll('#subEvents .sub')[index + offset];
+      /** @type {HTMLElement} */ (
+        moved.querySelector(`[data-value="${index + offset}:${offset}"]`) ?? moved.querySelector('[data-act="move"]')
+      ).focus();
+    },
+    change: pickDesign,
+  };
+  main.addEventListener('click', (e) => {
+    const pressed = /** @type {HTMLButtonElement} */ (/** @type {Element} */ (e.target).closest('[data-act]'));
+    if (pressed) actions[pressed.dataset.act]?.(pressed.dataset.value, pressed);
+  });
+
+  showSaved();
+  showTab('text');
+  if (notice) notify(notice);
+  else if (share) openShare();
 }

@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { buildSite } from '../scripts/build.js';
 import { startServer } from '../scripts/server.js';
 import { CATEGORY_LABELS, ROUTE_PAIRS, alternatesFor, canonicalPath, fileLang } from '../public/js/i18n.js';
-import { EDITABLE } from '../public/js/invite.js';
+import { EDITABLE, WORDING_FIELDS } from '../public/js/invite.js';
 import { TEMPLATES, categoriesFor, linkPreviewPath } from '../public/js/templates.js';
 import { SECTIONS } from '../public/js/tracker/sections.js';
 import { OCCASIONS } from '../scripts/occasions.js';
@@ -207,18 +207,18 @@ test('every indexed page but the home pages is linked from at least two other in
   );
 });
 
-// The Romanian-only comparison guide has no English pair to link to it, so every Romanian footer lists all Romanian
-// guides.
-test("every Romanian page's footer Guides list links to every Romanian guide", () => {
+// The Romanian-only comparison guide has no English pair to link to it, so every full Romanian footer lists all
+// Romanian guides. The pages where a host works or signs in have the short footer, and the editor has none.
+test("every full Romanian footer's Guides list links to every Romanian guide", () => {
   const guides = [
     '/ro/text-invitatii.html',
     '/ro/cand-sa-trimiti-invitatiile.html',
     '/ro/invitatii-digitale-sau-tiparite.html',
   ];
   const missing = allHtmlFiles
-    .filter((file) => fileLang(file) === 'ro')
+    .filter((file) => fileLang(file) === 'ro' && file !== 'ro/editor.html' && !read(file).includes('"shortFooter"'))
     .flatMap((file) => {
-      const group = attr(read(file), /<p class="footer-title">Ghiduri<\/p>([\s\S]*?)<\/div>/) ?? '';
+      const group = attr(read(file), /<footer[\s\S]*?<h2>Ghiduri<\/h2>([\s\S]*?)<\/div>/) ?? '';
       return guides.filter((href) => !group.includes(`href="${href}"`)).map((href) => `${file}: ${href}`);
     });
   assert.deepEqual(missing, []);
@@ -235,12 +235,12 @@ test("each language's category labels name exactly that language's categories", 
   }
 });
 
-// pnpm pages writes an occasion page in full from its occasion copy, and only occasionPage writes the occasion-guide
+// pnpm pages writes an occasion page in full from its occasion copy, and only occasionPage writes the occasionGuide
 // block. A hand-written page with that block would look generated, but pnpm pages would never rewrite it.
 test("the pages that pnpm pages generates in full are each language's occasion pages", () => {
   for (const [lang, occasions] of Object.entries(OCCASIONS_BY_LANG)) {
     assert.deepEqual(
-      allHtmlFiles.filter((file) => fileLang(file) === lang && /class="prose occasion-guide"/.test(read(file))).sort(),
+      allHtmlFiles.filter((file) => fileLang(file) === lang && /class="prose occasionGuide"/.test(read(file))).sort(),
       Object.values(occasions)
         .map((o) => o.file)
         .sort(),
@@ -268,7 +268,7 @@ test('each English and Romanian occasion page has exactly one list, all of it, i
   }
 });
 
-test('index.html and ro/index.html say "No account" once, in the hero subtitle, and ro/index.html keeps it in its descriptions', () => {
+test('index.html and ro/index.html say "No account" once, in the hero facts, and ro/index.html keeps it in its descriptions', () => {
   for (const [file, phrase] of [
     ['index.html', 'no account'],
     ['ro/index.html', 'fără cont'],
@@ -277,7 +277,7 @@ test('index.html and ro/index.html say "No account" once, in the hero subtitle, 
     const body = html.slice(html.indexOf('<body'));
     assert.equal(body.toLowerCase().split(phrase).length - 1, 1, file);
     assert.ok(
-      attr(body, /<p class="lead">([\s\S]*?)<\/p>/)
+      attr(body, /<div class="facts">([\s\S]*?)<\/div>/)
         .toLowerCase()
         .includes(phrase),
       file,
@@ -294,16 +294,16 @@ test('no page says "al cui este ziua"', () => {
   );
 });
 
-// The search phrases from issue #27, as case-insensitive stems. The ro/index.html title, description and lead together
-// hold all of them, and each Romanian occasion description holds at least one.
+// The search phrases from issue #27, as case-insensitive stems. The ro/index.html title, description and hero facts
+// together hold all of them, and each Romanian occasion description holds at least one.
 const RO_SEARCH_PHRASES = ['gratuit', 'online', 'whatsapp', 'confirmare'];
 
-test('ro/index.html title, description and lead together use every Romanian search phrase', () => {
+test('ro/index.html title, description and hero facts together use every Romanian search phrase', () => {
   const html = read('ro/index.html');
   const text = [
     attr(html, /<title>([^<]+)<\/title>/),
     attr(html, /<meta\s+name="description"\s+content="([^"]+)"/),
-    attr(html, /<p class="lead">([\s\S]+?)<\/p>/),
+    attr(html, /<div class="facts">([\s\S]+?)<\/div>/),
   ]
     .join(' ')
     .toLowerCase();
@@ -435,8 +435,10 @@ test('pages, robots.txt and sitemap.xml share one origin', () => {
   assert.equal(new Set(urls.map((url) => new URL(url).origin)).size, 1);
 });
 
-test('every indexed page has the same contact address', () => {
-  const addresses = pages.map(({ html }) => attr(html, /href="mailto:([^"]+)"/));
+test('every indexed page with a footer has the same contact address', () => {
+  const addresses = pages
+    .filter(({ file }) => !file.endsWith('editor.html'))
+    .map(({ html }) => attr(html, /href="mailto:([^"]+)"/));
   assert.ok(addresses.every(Boolean), 'a page has no contact address');
   assert.equal(new Set(addresses).size, 1);
 });
@@ -500,26 +502,28 @@ for (const file of ['manage.html', 'ro/manage.html']) {
   });
 }
 
-// editor.js writes every invite field to the form control of the same name; it generates the accent swatches into
-// #swatches.
-for (const file of ['editor.html', 'ro/editor.html']) {
-  test(`${file} has a control for every invite field`, () => {
-    const editor = read(file);
-    const missing = EDITABLE.filter((f) => {
-      const control = f === 'accent' ? /id="swatches"/ : new RegExp(`<(input|textarea|select)\\b[^>]*\\bname="${f}"`);
-      return !control.test(editor);
-    });
-    assert.deepEqual(missing, []);
-  });
-}
+// host-editor.js fills the empty main element of the editor pages, so it needs a control for every invite field. The
+// mode, the accent and the reply collection have buttons and switches of their own.
+test('the editor has a control for every invite field', () => {
+  const editor = read('js/host-editor.js');
+  assert.match(editor, /WORDING_FIELDS\.map\(\(f\) => inviteField\(f/);
+  const missing = EDITABLE.filter((f) => !WORDING_FIELDS.includes(f) && !new RegExp(`['"]${f}['"]`).test(editor));
+  assert.deepEqual(missing, []);
+});
 
-// renderInvite gives each card a frame-<frame> and a font-<titleFont> class, styled only in css/styles.css.
-const styles = read('css/styles.css');
-test('css/styles.css styles every template frame and title font', () => {
-  const missing = TEMPLATES.flatMap((t) => [`.frame-${t.frame} `, `.font-${t.titleFont} `])
-    .filter((rule) => !styles.includes(rule))
-    .map((rule) => rule.trim());
-  assert.deepEqual([...new Set(missing)], []);
+const styles = ['site', 'studio', 'stationery', 'app'].map((name) => read(`css/${name}.css`)).join('\n');
+
+// card.js loads the artwork of a template at /art/<id>.webp, and an unknown title face falls back to the serif.
+test('every template has its artwork and a known title face', () => {
+  assert.deepEqual(
+    TEMPLATES.filter(({ id }) => !existsSync(new URL(`../public/art/${id}.webp`, import.meta.url))).map(({ id }) => id),
+    [],
+  );
+  const faces = ['script', 'display', 'italic', 'roman', 'modern'];
+  assert.deepEqual(
+    TEMPLATES.filter(({ typeface }) => !faces.includes(typeface)).map(({ id }) => id),
+    [],
+  );
 });
 
 // A custom property that refers to itself is invalid, and every rule using it falls back to transparent or inherited
@@ -532,8 +536,8 @@ test('no CSS custom property refers to itself', () => {
 });
 
 // Browsers report safe-area insets only under viewport-fit=cover, and no test browser has a notch or home indicator,
-// so this checks the rules that keep content and the Preview button clear of them.
-test('every page extends under the notch and keeps its content and Preview button clear of it', () => {
+// so this checks the rules that keep the content and the editor's bottom bar clear of them.
+test('every page extends under the notch and keeps its content and the editor bar clear of it', () => {
   const withoutCover = allHtmlFiles.filter(
     (file) => !/<meta name="viewport" content="[^"]*viewport-fit=cover/.test(read(file)),
   );
@@ -547,16 +551,15 @@ test('every page extends under the notch and keeps its content and Preview butto
       .join('');
   assert.match(rule('body'), /padding-left: env\(safe-area-inset-left\)/);
   assert.match(rule('body'), /padding-right: env\(safe-area-inset-right\)/);
-  assert.match(rule('.jump-preview'), /bottom: calc\([^;]*env\(safe-area-inset-bottom\)/);
-  assert.match(rule('.jump-preview'), /right: calc\([^;]*env\(safe-area-inset-right\)/);
+  assert.match(read('css/studio.css'), /padding: [^;]*env\(safe-area-inset-bottom\)/);
 });
 
 // Desktop WebKit in Playwright does not reproduce iOS Safari's native date and time minimum width,
-// so this checks the iOS-scoped rule that keeps both controls inside their field-row column.
-test('css/styles.css removes native appearance from date and time inputs on iOS', () => {
+// so this checks the iOS-scoped rule that keeps both controls inside their column.
+test('css/app.css removes native appearance from date and time inputs on iOS', () => {
   const iosBlock = styles.match(/@supports\s*\(-webkit-touch-callout:\s*none\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
-  assert.match(iosBlock, /\.input\[type='date'\]/);
-  assert.match(iosBlock, /\.input\[type='time'\]/);
+  assert.match(iosBlock, /input\[type='date'\]/);
+  assert.match(iosBlock, /input\[type='time'\]/);
   assert.match(iosBlock, /-webkit-appearance:\s*none/);
   assert.match(iosBlock, /(?:^|[;\s])appearance:\s*none/m);
 });
@@ -564,27 +567,24 @@ test('css/styles.css removes native appearance from date and time inputs on iOS'
 test('every page starts with a skip link to its main element', () => {
   const missing = allHtmlFiles.filter((file) => {
     const html = read(file);
-    return !/<body>\s*<a class="skip-link" href="#main">/.test(html) || !/<main[^>]* id="main"/.test(html);
+    return !/<body>\s*<a class="skip" href="#main">/.test(html) || !/<main[^>]* id="main"/.test(html);
   });
   assert.deepEqual(missing, []);
 });
 
-// The home page is the hero of desktop screen 01 alone: the fanned cards without a statistics widget, and links to the
-// occasions directory and how Petalpost works in place of the template gallery and the steps.
-test('index.html and ro/index.html show the hero alone, without statistics, gallery or steps', () => {
-  for (const [file, occasions] of [
-    ['index.html', '/occasions.html'],
-    ['ro/index.html', '/ro/ocazii.html'],
+// The home page has the hero with its design switch, the occasions, the featured designs and how Petalpost works.
+test('index.html and ro/index.html show the hero, the occasions, the featured designs and the steps', () => {
+  for (const [file, gallery, occasion] of [
+    ['index.html', '/templates.html', '/wedding-invitations.html'],
+    ['ro/index.html', '/ro/modele.html', '/ro/invitatii-nunta.html'],
   ]) {
     const index = read(file);
     const main = index.slice(index.indexOf('<main'), index.indexOf('</main>'));
-    assert.match(main, /id="heroFan"/, file);
-    for (const id of ['fanPrev', 'fanNext']) assert.match(main, new RegExp('id="' + id + '" aria-label="[^"]+"'), file);
-    assert.match(main, /id="fanCurrent" aria-live="polite"/, file);
-    assert.match(main, new RegExp(`class="btn btn-primary" href="${occasions}"`), file);
-    assert.doesNotMatch(main, /class="stats?[" ]|id="templateCount"|id="accentCount"/, file);
-    assert.doesNotMatch(main, /id="gallery"|class="steps"|id="carousel"/, file);
-    assert.equal((main.match(/<section\b/g) ?? []).length, 1, file);
+    assert.match(main, /id="hero"[\s\S]*data-act="feature"/, file);
+    assert.match(main, new RegExp(`class="btn" href="${gallery}"`), file);
+    assert.ok(main.includes(`href="${occasion}"`), file);
+    assert.match(main, /data-act="sample"/, file);
+    assert.match(main, /id="how-it-works"/, file);
   }
 });
 
@@ -652,7 +652,7 @@ for (const path of [
   '/editor.html',
   '/ro/',
   '/ro/editor.html',
-  '/css/styles.css',
+  '/css/site.css',
   '/missing.html',
   `/api/events/${'A'.repeat(22)}`,
   `/e/${'A'.repeat(22)}`,
@@ -852,12 +852,14 @@ test('the build contains no package file, server code, migration, tooling, docum
   );
 });
 
-// A font stack in css/styles.css whose first family has no @font-face falls back to the next family without an error,
+// A font stack whose first family has no @font-face falls back to the next family without an error,
 // and so does an @font-face whose file is missing.
-test('the first family of every css/styles.css font stack is self-hosted, and every font file exists', () => {
+test('the first family of every font stack is self-hosted, and every font file exists', () => {
   const fonts = read('css/fonts.css');
-  const declared = new Set([...fonts.matchAll(/font-family: '([^']+)'/g)].map(([, family]) => family));
-  const stacks = [...read('css/styles.css').matchAll(/--font-[a-z]+:\s*'([^']+)'/g)].map(([, family]) => family);
+  const declared = new Set([...fonts.matchAll(/font-family: '?([^';]+)'?;/g)].map(([, family]) => family));
+  const stacks = [...styles.matchAll(/(?:--serif:|font-family:|font:\s+400 100%\/1\.5)\s*([\w ]+),/g)].map(
+    ([, family]) => family,
+  );
   assert.deepEqual(
     stacks.filter((family) => !declared.has(family)),
     [],

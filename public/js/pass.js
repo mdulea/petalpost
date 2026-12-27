@@ -29,7 +29,7 @@ export function createPass(lang) {
   const card = document.createElement('div');
   card.className = 'pass';
   const button = document.createElement('button');
-  button.className = 'btn btn-primary btn-small';
+  button.className = 'btn outline small';
   button.type = 'button';
   button.innerHTML = `<svg class="icon"><use href="#i-download" /></svg>`;
   button.append(copy.download);

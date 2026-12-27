@@ -11,7 +11,7 @@ export function renderDeadline(party, { lang, locale, onDeadlineClosed, closeDea
   const words = UI[lang].deadline;
   const formatted = formatDate(deadline, locale);
   const panel = document.createElement('section');
-  panel.className = 'panel';
+  panel.className = 'guestSection';
   panel.id = 'personalDeadline';
   const text = document.createElement('p');
   text.className = 'status';

@@ -43,7 +43,7 @@ const RULES = VERCEL.headers.map((rule) => ({ pattern: new RegExp(`^${rule.sourc
 const REDIRECTS = VERCEL.redirects.map((rule) => ({ ...rule, pattern: new RegExp(`^${rule.source}$`) }));
 
 // The social card and template link preview generators are local tools that Vercel never serves. They are served
-// here in addition to the site files, because the README steps for og-image.png, pnpm previews and the browser checks
+// here in addition to the site files, because the README steps for og-image.jpg, pnpm previews and the browser checks
 // open them from this server.
 const LOCAL_TOOLS = [
   'scripts/og-card.html',

@@ -8,7 +8,7 @@ import { renderReply } from './reply.js';
 function renderShare(_party, page) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'btn btn-ghost btn-small';
+  button.className = 'textLink';
   button.textContent = page.copy.showFriend;
   button.addEventListener('click', page.shareView);
   return button;
@@ -18,10 +18,10 @@ function renderShare(_party, page) {
 function renderTable(party, { lang }) {
   if (!party.table) return null;
   const panel = document.createElement('section');
-  panel.className = 'panel';
+  panel.className = 'guestSection';
   panel.id = 'personalTable';
   panel.setAttribute('aria-labelledby', 'personalTableHeading');
-  const heading = document.createElement('h2');
+  const heading = document.createElement('h3');
   heading.id = 'personalTableHeading';
   heading.textContent = UI[lang].seating.guestHeading;
   const name = document.createElement('p');
@@ -30,12 +30,14 @@ function renderTable(party, { lang }) {
   return panel;
 }
 
-const sections = [renderShare, renderDeadline, renderTable, renderReply];
+// The deadline and the reply form show only on an invitation that collects replies.
+const sectionsFor = ({ replies }) =>
+  replies ? [renderShare, renderDeadline, renderTable, renderReply] : [renderShare, renderTable];
 
 // The update is host text, so it enters the page as textContent.
 function renderUpdate(updateNotice, copy) {
   const panel = document.createElement('section');
-  panel.className = 'panel party-update';
+  panel.className = 'guestSection party-update';
   panel.id = 'partyUpdate';
   const heading = document.createElement('h3');
   heading.textContent = copy.updateHeading;
@@ -47,7 +49,7 @@ function renderUpdate(updateNotice, copy) {
 
 export function showPersonalSections(party, page, viewOnly) {
   const container = document.getElementById('personalSections');
-  const greeting = document.createElement('h2');
+  const greeting = document.createElement('h3');
   greeting.textContent = page.copy.greeting(party.name);
   container.replaceChildren(greeting);
   if (party.updateNotice) container.append(renderUpdate(party.updateNotice, page.copy));
@@ -69,7 +71,11 @@ export function showPersonalSections(party, page, viewOnly) {
         for (const listener of deadlineClosedListeners) listener(closedMessage);
       },
     };
-    container.append(...sections.map((render) => render(party, sectionPage)).filter(Boolean));
+    container.append(
+      ...sectionsFor(page)
+        .map((render) => render(party, sectionPage))
+        .filter(Boolean),
+    );
   }
   container.hidden = false;
 }

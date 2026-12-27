@@ -39,8 +39,23 @@ export function attachCounter(input, limit, { lang, codePoints = false, liveRegi
   return { refresh };
 }
 
+// Puts the numbers from min to max into a select as its options.
+function fillNumbers(select, min, max) {
+  select.replaceChildren(
+    ...Array.from({ length: max - min + 1 }, (_, i) => new Option(String(min + i), String(min + i))),
+  );
+  return select;
+}
+function numberSelect(id, min, max) {
+  const select = document.createElement('select');
+  select.id = id;
+  return fillNumbers(select, min, max);
+}
+
 /**
- * One fieldset with a number input for each menu option of labels. Also used by the tracker's seat editor.
+ * One fieldset for the menu options of labels. One person picks a single option, and more people get a number select
+ * for each option with a line that says how many of them have a menu. The caller sets the number of people with
+ * setTotal. Also used by the tracker's seat editor.
  * @param {{id: string, name: string}[]} labels
  * @param {{prefix: string, limit: number, lang: string}} options
  */
@@ -54,34 +69,81 @@ export function createMealFields(labels, { prefix, limit, lang }) {
   const hint = document.createElement('p');
   hint.className = 'hint';
   hint.id = `${prefix}-hint`;
-  hint.textContent = copy.hint;
-  element.append(legend, hint);
   element.setAttribute('aria-describedby', hint.id);
+  const single = document.createElement('div');
+  single.className = 'row decisions';
+  const several = document.createElement('div');
+  const assigned = document.createElement('p');
+  assigned.className = 'meals-assigned';
+  assigned.setAttribute('role', 'status');
+  let total = 0;
   const inputs = labels.map(({ id, name }, i) => {
+    const choice = document.createElement('label');
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = `${prefix}-one`;
+    radio.value = id;
+    choice.append(radio, name);
+    single.append(choice);
     const label = document.createElement('label');
     label.htmlFor = `${prefix}-${i}`;
     label.textContent = name;
-    const input = document.createElement('input');
-    input.className = 'input';
-    input.type = 'number';
-    input.id = label.htmlFor;
-    input.min = '0';
-    input.max = String(limit);
+    const input = numberSelect(label.htmlFor, 0, limit);
     const row = document.createElement('div');
     row.className = 'meal-count';
     row.append(label, input);
-    element.append(row);
-    return { id, input };
+    several.append(row);
+    return { id, input, radio };
   });
+  several.append(assigned);
+  element.append(legend, hint, single, several);
+
+  function read() {
+    return Object.fromEntries(
+      inputs.map(({ id, input, radio }) => [id, total === 1 ? Number(radio.checked) : Number(input.value)]),
+    );
+  }
+  function refresh() {
+    const chosen = Object.values(read()).reduce((sum, count) => sum + count, 0);
+    // The line is a live region, so it changes only with the numbers.
+    const text = copy.assigned(chosen, total);
+    if (assigned.textContent !== text) assigned.textContent = text;
+    assigned.classList.toggle('done', chosen === total);
+  }
+  function setTotal(people) {
+    const next = Number.isInteger(people) && people > 0 ? Math.min(people, limit) : 0;
+    if (next === total) return;
+    const counts = read();
+    total = next;
+    const sum = Object.values(counts).reduce((all, count) => all + count, 0);
+    for (const { id, input, radio } of inputs) {
+      radio.checked = sum === 1 && counts[id] === 1;
+      fillNumbers(input, 0, total || limit);
+      input.value = String(Math.min(counts[id], total || limit));
+    }
+    hint.textContent = total === 1 ? copy.hintOne : copy.hint;
+    single.hidden = total !== 1;
+    several.hidden = total === 1;
+    refresh();
+  }
+  hint.textContent = copy.hint;
+  single.hidden = true;
+  element.addEventListener('change', refresh);
   return {
     element,
-    focusTarget: inputs[0]?.input ?? null,
+    focusTarget: () => (total === 1 ? inputs[0]?.radio : inputs[0]?.input) ?? null,
+    error: () => (total === 1 ? copy.errorOne : copy.error),
+    setTotal,
     fill(reply) {
-      for (const { id, input } of inputs) input.value = String(reply?.meals?.[id] ?? 0);
+      const counts = inputs.map(({ id }) => reply?.meals?.[id] ?? 0);
+      const sum = counts.reduce((all, count) => all + count, 0);
+      inputs.forEach(({ input, radio }, i) => {
+        input.value = String(Math.min(counts[i], total || limit));
+        radio.checked = sum === 1 && counts[i] === 1;
+      });
+      refresh();
     },
-    read() {
-      return Object.fromEntries(inputs.map(({ id, input }) => [id, input.valueAsNumber]));
-    },
+    read,
   };
 }
 
@@ -129,7 +191,7 @@ function createQuestionFields(labels, { prefix, lang, liveRegion }) {
 }
 
 /**
- * One fieldset per sub-event with yes/no choices and a people count disabled unless yes is checked.
+ * One fieldset per sub-event with yes/no choices and a people count that shows only while yes is checked.
  * @param {{id: string, name: string}[]} labels
  * @param {{prefix: string, limit: number, lang: string}} options
  */
@@ -144,10 +206,9 @@ function createSubEventFields(labels, { prefix, limit, lang }) {
     legend.className = 'field-label';
     legend.textContent = name;
     const choices = document.createElement('div');
-    choices.className = 'choices segmented';
+    choices.className = 'row decisions';
     const choice = (value, text) => {
       const label = document.createElement('label');
-      label.className = 'choice';
       const input = document.createElement('input');
       input.type = 'radio';
       input.name = `${prefix}-${i}-attending`;
@@ -161,19 +222,18 @@ function createSubEventFields(labels, { prefix, limit, lang }) {
     const sizeLabel = document.createElement('label');
     sizeLabel.htmlFor = `${prefix}-${i}-size`;
     sizeLabel.textContent = copy.people;
-    const size = document.createElement('input');
-    size.className = 'input';
-    size.type = 'number';
-    size.id = sizeLabel.htmlFor;
+    const size = numberSelect(sizeLabel.htmlFor, 1, limit);
     size.name = `${prefix}-${i}-size`;
-    size.min = '1';
-    size.max = String(limit);
     fieldset.append(legend, choices, sizeLabel, size);
     return { id, yes, no, size };
   });
   element.append(...rows.map(({ yes }) => yes.closest('fieldset')));
   const sync = () => {
-    for (const { yes, size } of rows) size.disabled = !yes.checked;
+    for (const { yes, size } of rows) {
+      size.disabled = !yes.checked;
+      size.hidden = !yes.checked;
+      /** @type {HTMLElement} */ (size.previousElementSibling).hidden = !yes.checked;
+    }
   };
   element.addEventListener('change', sync);
   return {
@@ -182,7 +242,7 @@ function createSubEventFields(labels, { prefix, limit, lang }) {
     sync,
     fill(reply, defaultSize) {
       for (const { id, yes, no, size } of rows) {
-        const answer = reply ? answerTo(reply, id) : { attending: true, partySize: defaultSize };
+        const answer = reply ? answerTo(reply, id) : null;
         yes.checked = answer?.attending === true;
         no.checked = answer?.attending === false;
         size.value = String(answer?.attending ? answer.partySize : defaultSize);
@@ -193,7 +253,7 @@ function createSubEventFields(labels, { prefix, limit, lang }) {
       return Object.fromEntries(
         rows.map(({ id, yes, no, size }) => [
           id,
-          { attending: yes.checked || (no.checked ? false : null), partySize: yes.checked ? size.valueAsNumber : 0 },
+          { attending: yes.checked || (no.checked ? false : null), partySize: yes.checked ? Number(size.value) : 0 },
         ]),
       );
     },
@@ -241,14 +301,13 @@ function buildGeneratedControls({
     const attendingId = ids.attending ?? `${prefix}Attending`;
     attendingField.setAttribute('aria-labelledby', attendingId);
     const label = document.createElement('span');
-    label.className = 'field-label';
+    label.className = 'visually-hidden';
     label.id = attendingId;
     label.textContent = copy.attending;
     const choices = document.createElement('div');
-    choices.className = 'choices segmented';
+    choices.className = 'row decisions';
     const makeChoice = (value, text, id, checked) => {
       const choiceLabel = document.createElement('label');
-      choiceLabel.className = 'choice';
       const input = document.createElement('input');
       input.type = 'radio';
       input.name = 'attending';
@@ -259,7 +318,7 @@ function buildGeneratedControls({
       choices.append(choiceLabel);
       return input;
     };
-    yes = makeChoice('yes', copy.yes, ids.yes, true);
+    yes = makeChoice('yes', copy.yes, ids.yes, false);
     no = makeChoice('no', copy.no, ids.no, false);
     attendingField.append(label, choices);
 
@@ -269,14 +328,8 @@ function buildGeneratedControls({
     const seatsLabel = document.createElement('label');
     seatsLabel.htmlFor = seatsId;
     seatsLabel.textContent = copy.seats;
-    partySizeInput = document.createElement('input');
-    partySizeInput.className = 'input';
-    partySizeInput.type = 'number';
+    partySizeInput = numberSelect(seatsId, 1, limit);
     partySizeInput.name = 'partySize';
-    partySizeInput.id = seatsId;
-    partySizeInput.min = '1';
-    partySizeInput.max = String(limit);
-    partySizeInput.required = true;
     seatsField.append(seatsLabel, partySizeInput);
     fragment.append(attendingField, seatsField);
   }
@@ -326,7 +379,7 @@ function buildGeneratedControls({
  *     form: HTMLFormElement,
  *     nameInput?: HTMLInputElement,
  *     attendingField: HTMLElement,
- *     partySizeInput: HTMLInputElement,
+ *     partySizeInput: HTMLSelectElement,
  *     noteInput: HTMLTextAreaElement,
  *   },
  *   inlineErrors?: boolean,
@@ -370,7 +423,7 @@ export function createReplyFields({
   let fragment = null;
 
   if (existing) {
-    partySizeInput.max = String(limit);
+    fillNumbers(partySizeInput, 1, limit);
     answersField = document.createElement('div');
     answersField.className = 'field';
     answersField.hidden = !answers;
@@ -416,12 +469,13 @@ export function createReplyFields({
     for (const c of fieldCounters) c.refresh();
   };
 
-  const errorCopy = {
+  const errors = {
     ...UI[lang].guest.replyErrors({ ...REPLY_LIMITS, partySize: limit }),
     answers: UI[lang].subEventReplies.error(limit),
-    meals: UI[lang].menu.error,
     questionAnswers: UI[lang].questions.error(REPLY_LIMITS.questionAnswer),
   };
+
+  const errorFor = (name) => (name === 'meals' ? meals.error() : errors[name]);
 
   function attendingChecked() {
     if (answers) return answers.anyAttending();
@@ -430,10 +484,26 @@ export function createReplyFields({
     return checked ? checked.value === 'yes' : null;
   }
 
+  // How many people the menu counts cover: the largest number at one sub-event, as makeReply counts them.
+  function people() {
+    if (!attendingChecked()) return 0;
+    if (answers) return Math.max(...Object.values(answers.read()).map(({ partySize }) => partySize));
+    return Number(partySizeInput.value);
+  }
+
   function sync() {
-    if (partySizeInput) partySizeInput.disabled = !attendingChecked();
+    // A guest who declines sees no counts, as in the reply that is saved.
+    const attending = Boolean(attendingChecked());
+    if (partySizeInput) {
+      partySizeInput.disabled = !attending;
+      /** @type {HTMLElement} */ (partySizeInput.closest('.field')).hidden = !attending || Boolean(answers);
+    }
     answers?.sync();
-    if (meals) meals.element.disabled = !attendingChecked();
+    if (meals) {
+      meals.setTotal(people());
+      meals.element.disabled = !attending;
+      meals.element.hidden = !attending;
+    }
   }
 
   function focusFor(fieldName) {
@@ -441,7 +511,7 @@ export function createReplyFields({
     if (fieldName === 'attending') return yesRadio ?? form?.querySelector('input[name="attending"]') ?? null;
     if (fieldName === 'partySize') return partySizeInput;
     if (fieldName === 'answers') return answers?.focusTarget ?? null;
-    if (fieldName === 'meals') return meals?.focusTarget ?? null;
+    if (fieldName === 'meals') return meals?.focusTarget() ?? null;
     if (fieldName === 'questionAnswers') return questionFields?.focusTarget ?? null;
     if (fieldName === 'note') return noteInput;
     return null;
@@ -486,7 +556,7 @@ export function createReplyFields({
     for (const { name, field, message, describedBy } of errorSlots) {
       const isInvalid = invalid.includes(name);
       message.hidden = !isInvalid;
-      message.textContent = isInvalid ? errorCopy[name] : '';
+      message.textContent = isInvalid ? errorFor(name) : '';
       if (isInvalid) field.setAttribute('aria-invalid', 'true');
       else field.removeAttribute('aria-invalid');
       const ariaIds = [describedBy, isInvalid ? message.id : null].filter(Boolean);
@@ -506,7 +576,7 @@ export function createReplyFields({
     return {
       ...(nameInput ? { name: nameInput.value } : nameOverride !== undefined ? { name: nameOverride } : {}),
       attending,
-      partySize: !answers && attending ? partySizeInput.valueAsNumber : 0,
+      partySize: !answers && attending ? Number(partySizeInput.value) : 0,
       ...(answers ? { answers: answers.read() } : {}),
       ...(meals ? { meals: meals.read() } : {}),
       ...(questionFields ? { questionAnswers: questionFields.read() } : {}),
@@ -522,7 +592,7 @@ export function createReplyFields({
     return {
       reply,
       invalid,
-      errorMessage: first ? errorCopy[first] : null,
+      errorMessage: first ? errorFor(first) : null,
       focusTarget: first ? focusFor(first) : null,
     };
   }
@@ -532,22 +602,25 @@ export function createReplyFields({
     if (answers) {
       answers.fill(reply, defaultSize);
     } else {
-      const attending = reply?.attending ?? true;
+      // A new reply starts without an answer, so nobody accepts by accident.
+      const attending = reply?.attending ?? null;
       if (yesRadio && noRadio) {
-        yesRadio.checked = attending;
-        noRadio.checked = !attending;
+        yesRadio.checked = attending === true;
+        noRadio.checked = attending === false;
       } else if (form) {
-        const radio = /** @type {HTMLInputElement | null} */ (
-          form.querySelector(`input[name="attending"][value="${attending ? 'yes' : 'no'}"]`)
-        );
-        if (radio) radio.checked = true;
+        for (const radio of /** @type {NodeListOf<HTMLInputElement>} */ (
+          form.querySelectorAll('input[name="attending"]')
+        )) {
+          radio.checked = attending !== null && radio.value === (attending ? 'yes' : 'no');
+        }
       }
       if (partySizeInput) partySizeInput.value = String(reply?.attending ? reply.partySize : defaultSize);
     }
-    meals?.fill(reply);
     questionFields?.fill(reply);
     noteInput.value = reply?.note ?? '';
     sync();
+    // The meal fields follow the number of people, which sync gives them.
+    meals?.fill(reply);
     refreshCounters();
   }
 

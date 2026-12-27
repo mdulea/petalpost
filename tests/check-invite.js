@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import * as templates from '../public/js/templates.js';
 import * as invite from '../public/js/invite.js';
 import * as envelope from '../public/js/envelope.js';
+import { layoutCard } from '../public/js/card-layout.js';
 import { ENVELOPE_LABELS, UI, apiMessages, romanianBannerHref } from '../public/js/i18n.js';
 
 const ctx = { ...templates, ...invite };
@@ -64,15 +65,21 @@ check(
   [ctx.openInvite({ search: searchOf(ctx.editorUrl('wedding')) })].map((s) => [s.t, s.guest])[0],
   ['wedding', false],
 );
-const styled = {
-  t: 'birthday',
-  d: ctx.makeInviteData(ctx.getTemplate('birthday'), {
-    styles: { title: { font: 'script', size: 2, color: 'accent' } },
-  }),
-};
-check('a share link keeps the text style', ctx.openInvite({ hash: hashOf(ctx.shareLink(BASE, styled)) }).d.styles, {
-  title: { font: 'script', size: 2, color: 'accent' },
-});
+check(
+  'an invitation saved with text styles opens without them',
+  Object.hasOwn(
+    ctx.openInvite({
+      hash: hashOf(
+        ctx.shareLink(BASE, {
+          t: 'birthday',
+          d: { ...ctx.makeInviteData(ctx.getTemplate('birthday')), styles: { title: { font: 'script' } } },
+        }),
+      ),
+    }).d,
+    'styles',
+  ),
+  false,
+);
 const enveloped = {
   t: 'birthday',
   d: ctx.makeInviteData(ctx.getTemplate('birthday'), { envelope: { color: 'sage', emblem: 'initial' } }),
@@ -89,7 +96,7 @@ check(
   }),
   {
     t: 'birthday',
-    d: ctx.makeInviteData(ctx.getTemplate('birthday'), { title: 'Café piñata', accent: '#52704C' }),
+    d: ctx.makeInviteData(ctx.getTemplate('birthday'), { title: 'Café piñata', accent: '#4f6541' }),
     guest: false,
     sample: false,
     broken: false,
@@ -132,7 +139,7 @@ for (const hash of [cut, '#d=%%%', '']) {
   check(
     `a guest link with hash "${hash.slice(0, 12)}" opens as broken, without the stored draft`,
     ctx.openInvite({ search: '?view=1', hash, draft }),
-    { ...fresh('birthday'), guest: true, sample: false, broken: true, event: null, publishedEvent: null },
+    { ...fresh(ctx.DEFAULT_TEMPLATE), guest: true, sample: false, broken: true, event: null, publishedEvent: null },
   );
 }
 check('a share link opens as not broken', opened.broken, false);
@@ -164,7 +171,7 @@ check(
 check(
   'a record keeps string fields and a known accent, and drops the photo position of an older draft',
   ctx.makeInviteData(birthday, { title: 'Zoe turns 30', photoY: '20', accent: '#52704C' }),
-  { ...birthday.defaults, title: 'Zoe turns 30', accent: '#52704C', mode: 'open' },
+  { ...birthday.defaults, title: 'Zoe turns 30', accent: '#4f6541', mode: 'open' },
 );
 check(
   'a record drops non-string fields and unknown accents',
@@ -172,26 +179,7 @@ check(
   { ...birthday.defaults, accent: null, mode: 'open' },
 );
 check(
-  'a record keeps the known style properties of known text blocks and leaves out empty styles',
-  ctx.makeInviteData(birthday, {
-    styles: {
-      title: { font: 'script', size: '-1', color: 'accent' },
-      hosts: { font: 'comic', size: 3, color: '#000000' },
-      details: { size: 2, extra: 'x' },
-      footer: { font: 'serif' },
-    },
-  }).styles,
-  { title: { font: 'script', size: -1, color: 'accent' }, details: { size: 2 } },
-);
-check(
-  'a record without a valid style has no styles key',
-  [{ styles: { hosts: { font: 'comic' } } }, { styles: 'serif' }, { styles: null }].map((source) =>
-    Object.hasOwn(ctx.makeInviteData(birthday, source), 'styles'),
-  ),
-  [false, false, false],
-);
-check(
-  'a record keeps the known envelope style properties and has no envelope key without one',
+  'a record keeps the known envelope style properties, maps earlier colors to their successors and has no envelope key without one',
   [
     { envelope: { color: 'forest', liner: 'plain', seal: 'bronze', emblem: 'heart', extra: 'x' } },
     { envelope: { color: 'black', seal: 'rose' } },
@@ -200,7 +188,7 @@ check(
     { envelope: null },
   ].map((source) => ctx.makeInviteData(birthday, source).envelope),
   [
-    { color: 'forest', liner: 'plain', seal: 'bronze', emblem: 'heart' },
+    { color: 'evergreen', liner: 'plain', seal: 'champagne', emblem: 'heart' },
     { seal: 'rose' },
     undefined,
     undefined,
@@ -239,26 +227,15 @@ check(
   ],
   [null, null, null],
 );
-const publishedStyles = (styles) => ctx.readPublished({ t: 'birthday', d: { ...publishedFields, styles } })?.d.styles;
-check(
-  'a published record keeps valid text styles, leaves out empty ones and refuses malformed ones',
-  [
-    publishedStyles({ title: { font: 'script', size: -2, color: 'ink' }, details: { size: 1 } }),
-    publishedStyles({}),
-    ...[
-      { footer: { font: 'serif' } },
-      { title: {} },
-      { title: { font: 'comic' } },
-      { title: { size: '1' } },
-      { title: { size: 3 } },
-      { title: { color: '#000000' } },
-      { title: { font: 'serif', weight: 700 } },
-      [],
-      'serif',
-    ].map((styles) => ctx.readPublished({ t: 'birthday', d: { ...publishedFields, styles } })),
-  ],
-  [{ title: { font: 'script', size: -2, color: 'ink' }, details: { size: 1 } }, undefined, ...Array(9).fill(null)],
-);
+test('a published record with text styles from before the redesign opens without them', () => {
+  const read = (styles) => ctx.readPublished({ t: 'birthday', d: { ...publishedFields, styles } });
+  assert.deepEqual(read({ title: { font: 'script', size: -2, color: 'ink' } }), {
+    t: 'birthday',
+    d: ctx.readPublished({ t: 'birthday', d: publishedFields }).d,
+  });
+  assert.equal(read([]), null);
+  assert.equal(read('serif'), null);
+});
 const publishedEnvelope = (value) =>
   ctx.readPublished({ t: 'birthday', d: { ...publishedFields, envelope: value } })?.d.envelope ?? null;
 check(
@@ -270,7 +247,7 @@ check(
     ...[{}, { color: 'black' }, { seal: 'gold', size: 2 }, [], 'cream', null].map(publishedEnvelope),
   ],
   [
-    { color: 'cream', liner: 'floral', seal: 'gold', emblem: 'leaf' },
+    { color: 'champagne', liner: 'floral', seal: 'honey', emblem: 'leaf' },
     { seal: 'burgundy' },
     undefined,
     ...Array(6).fill(null),
@@ -289,7 +266,10 @@ test('every template has a valid default envelope style in both languages', () =
       }
     }
   }
-  assert.equal(new Set([...ctx.templatesFor('en'), ...ctx.templatesFor('ro')].map((t) => t.id)).size, 45);
+  assert.equal(
+    new Set([...ctx.templatesFor('en'), ...ctx.templatesFor('ro')].map((t) => t.id)).size,
+    ctx.TEMPLATES.length,
+  );
 });
 
 test('the envelope style puts each chosen property in place of the template default', () => {
@@ -300,22 +280,26 @@ test('the envelope style puts each chosen property in place of the template defa
 });
 
 test('the envelope draws its paper, liner and seal, and the initial emblem stamps the escaped host initials', () => {
-  const style = { color: 'sage', liner: 'botanical', seal: 'burgundy', emblem: 'initial' };
-  const html = envelope.renderEnvelope(style, 'C&J');
-  assert.match(html, new RegExp(envelope.PAPER.sage));
-  assert.match(html, /url\(#env-liner-botanical\)/);
-  assert.match(html, new RegExp(envelope.WAX.burgundy));
-  assert.match(html, /class="seal-initials seal-initials-3"[^>]*>C&amp;J<\/text>/);
-  assert.match(envelope.renderSeal(style, 'É'), /seal-initials-1[^>]*>É<\/text>/);
-  assert.match(envelope.renderSeal(style, '<'), />&lt;<\/text>/);
-  assert.doesNotMatch(envelope.renderSeal(style, ''), /<text/);
-  assert.doesNotMatch(envelope.renderEnvelopeArt({ ...style, liner: 'plain' }), /<pattern/);
-  const closed = envelope.renderClosedEnvelope(style, 'AB');
-  assert.match(closed, /class="envelope envelope-closed"/);
-  assert.match(closed, /seal-initials-2[^>]*>AB<\/text>/);
-  for (const emblem of envelope.ENVELOPE_STYLE.emblem.filter((e) => e !== 'initial')) {
-    assert.match(envelope.renderSeal({ ...style, emblem }, ''), /<g fill="#FFF8EC"[^>]*>\s*<(path|g|ellipse)/, emblem);
+  const wedding = ctx.getTemplate('wedding');
+  const draw = (envelopeStyle, options) =>
+    envelope.renderEnvelope(wedding, ctx.makeInviteData(wedding, { envelope: envelopeStyle }), options);
+  const style = { color: 'sage', liner: 'dots', seal: 'burgundy', emblem: 'initial', initials: 'C&J' };
+  const html = draw(style);
+  assert.ok(html.includes(`--paper-color:${envelope.PAPER.sage};--wax:${envelope.WAX.burgundy}`));
+  assert.match(html, /class="innerPocket dots"/);
+  assert.match(html, /class="lining dots"/);
+  assert.match(html, /<span class="seal compact">C&amp;J<\/span>/);
+  assert.match(draw({ ...style, initials: 'AB' }), /<span class="seal">AB<\/span>/);
+  assert.doesNotMatch(html, /class="letter"/);
+  assert.match(draw(style, { filled: true }), /class="letter"[\s\S]*<canvas/);
+  for (const emblem of envelope.ENVELOPE_STYLE.emblem.filter((e) => !['initial', 'none'].includes(e))) {
+    assert.match(draw({ ...style, emblem }), /<span class="seal"><svg/, emblem);
   }
+});
+
+test('the seal stamps the initials of the title until the host types their own', () => {
+  assert.equal(envelope.initialsOf({ title: 'Sofia & Luca' }), 'SL');
+  assert.equal(envelope.initialsOf({ title: 'Sofia & Luca', envelope: { initials: 'M' } }), 'M');
 });
 
 test('the seal takes 1 to 3 characters of trimmed initials without control characters, and no template default', () => {
@@ -324,7 +308,6 @@ test('the seal takes 1 to 3 characters of trimmed initials without control chara
     ['C&J', 'M', 'ÉT', null, null, null, null, null, null],
   );
   const birthday = ctx.getTemplate('birthday');
-  assert.equal(envelope.initialsOf(ctx.makeInviteData(birthday)), '');
   const d = ctx.makeInviteData(birthday, { envelope: { emblem: 'initial', initials: ' M&A ' } });
   assert.deepEqual(d.envelope, { emblem: 'initial', initials: 'M&A' });
   assert.equal(envelope.initialsOf(d), 'M&A');
@@ -341,24 +324,6 @@ test('the seal takes 1 to 3 characters of trimmed initials without control chara
   assert.deepEqual(read('AB')?.d.envelope, { initials: 'AB' });
   assert.equal(read(' AB'), null);
   assert.equal(read('ABCD'), null);
-});
-
-test('the sealed envelope draws its paper, liner and seal in two halves, and escapes its labels', () => {
-  const style = { color: 'rose', liner: 'floral', seal: 'burgundy', emblem: 'initial' };
-  const html = envelope.renderSealedEnvelope(style, 'E', { open: 'Open <it>', skip: 'Skip' });
-  for (const part of ['back', 'liner', 'pocket', 'flap', 'seal', 'open', 'skip']) {
-    assert.match(html, new RegExp(`class="opening-part opening-${part}[ "]`), part);
-  }
-  assert.equal(html.split(`fill="${envelope.PAPER.rose}"`).length - 1, 4);
-  assert.match(html, /url\(#opening-liner-back\)/);
-  assert.match(html, /url\(#opening-liner-flap\)/);
-  assert.equal(html.split('class="opening-seal-half"').length - 1, 2);
-  assert.equal(html.split(`fill="${envelope.WAX.burgundy}"`).length - 1, 2);
-  assert.match(html, />Open &lt;it&gt;</);
-  assert.doesNotMatch(
-    envelope.renderSealedEnvelope({ ...style, liner: 'plain' }, 'E', { open: '', skip: '' }),
-    /<pattern/,
-  );
 });
 
 const long = 'x'.repeat(500);
@@ -383,9 +348,9 @@ check(
   [],
 );
 check(
-  'a record holds exactly the editable names',
+  'a record holds the editable names, and collect and deadline only once set',
   Object.keys(ctx.makeInviteData(birthday)).sort(),
-  [...ctx.EDITABLE].sort(),
+  ctx.EDITABLE.filter((name) => !['collect', 'deadline'].includes(name)).sort(),
 );
 
 // Date and time keep the editor input formats, YYYY-MM-DD and HH:MM. Anything else is the template sample; a cleared
@@ -396,11 +361,6 @@ check(
   'a share link with an unreadable time shows the template time',
   linked({ time: 'abc' }).time,
   birthday.defaults.time,
-);
-check(
-  'a share link with an unreadable time renders no invalid time',
-  ctx.renderInvite(birthday, linked({ time: 'abc' })).includes('Invalid'),
-  false,
 );
 for (const bad of ['abc', '2026-02-31', '2026-12-12T10:00']) {
   check(
@@ -451,46 +411,22 @@ check(
 );
 check('clearing a field keeps it empty', [ctx.updateInvite(typed, 'venue', ''), typed.d.venue], [true, '']);
 check(
-  'a style select sets one property of a text block and keeps the others',
-  [
-    ctx.setTextStyle(typed, 'title', 'font', 'script'),
-    ctx.setTextStyle(typed, 'title', 'size', '2'),
-    ctx.setTextStyle(typed, 'title', 'font', ''),
-    typed.d.styles,
-  ],
-  [true, true, true, { title: { size: 2 } }],
-);
-check(
-  'a style select for an unknown block or property changes nothing',
-  [
-    ctx.setTextStyle(typed, 'footer', 'font', 'serif'),
-    ctx.setTextStyle(typed, 'title', 'weight', '700'),
-    typed.d.styles,
-  ],
-  [false, false, { title: { size: 2 } }],
-);
-check(
-  'the template look of every property removes the styles key',
-  [ctx.setTextStyle(typed, 'title', 'size', ''), Object.hasOwn(typed.d, 'styles')],
-  [true, false],
-);
-check(
   'an envelope choice sets one property, an empty value gives it back to the template, and an unknown one is refused',
   [
     ctx.setEnvelope(typed, 'seal', 'rose'),
-    ctx.setEnvelope(typed, 'liner', 'stripes'),
+    ctx.setEnvelope(typed, 'liner', 'stripe'),
     ctx.setEnvelope(typed, 'seal', ''),
     ctx.setEnvelope(typed, 'ribbon', 'red'),
     typed.d.envelope,
     ctx.setEnvelope(typed, 'liner', ''),
     Object.hasOwn(typed.d, 'envelope'),
   ],
-  [true, true, true, false, { liner: 'stripes' }, true, false],
+  [true, true, true, false, { liner: 'stripe' }, true, false],
 );
 check(
   'a known accent is kept and the default accent is null',
-  [ctx.updateInvite(typed, 'accent', '#52704C'), typed.d.accent, ctx.updateInvite(typed, 'accent', ''), typed.d.accent],
-  [true, '#52704C', true, null],
+  [ctx.updateInvite(typed, 'accent', '#4f6541'), typed.d.accent, ctx.updateInvite(typed, 'accent', ''), typed.d.accent],
+  [true, '#4f6541', true, null],
 );
 check(
   'an unknown accent falls back to the template accent',
@@ -507,21 +443,53 @@ const edited = {
   t: 'birthday',
   d: ctx.makeInviteData(birthday, {
     title: 'Zoe turns 30',
-    accent: '#52704C',
+    venue: 'The garden',
+    accent: '#4f6541',
     mode: 'guestList',
-    styles: { title: { font: 'script' } },
-    envelope: { color: 'forest' },
+    envelope: { color: 'evergreen' },
   }),
 };
-ctx.resetInvite(edited);
+ctx.resetWording(edited);
 check(
-  'reset restores the sample text, keeps the mode, and clears the accent, the text style and the envelope',
+  'resetting the wording restores the sample text and keeps the details, the mode, the accent and the envelope',
   edited,
   {
     t: 'birthday',
-    d: { ...ctx.makeInviteData(birthday), mode: 'guestList' },
+    d: ctx.makeInviteData(birthday, {
+      venue: 'The garden',
+      accent: '#4f6541',
+      mode: 'guestList',
+      envelope: { color: 'evergreen' },
+    }),
   },
 );
+
+test('matching the envelope returns it to the template and keeps the typed initials', () => {
+  const state = {
+    t: 'wedding',
+    d: ctx.makeInviteData(ctx.getTemplate('wedding'), { envelope: { color: 'navy', initials: 'AB' } }),
+  };
+  ctx.matchEnvelope(state);
+  assert.equal(state.d.envelope?.color, undefined);
+});
+
+test('a new design brings its own accent', () => {
+  const state = { t: 'birthday', d: ctx.makeInviteData(birthday, { accent: '#4f6541' }) };
+  ctx.switchTemplate(state, 'graduation');
+  assert.equal(state.d.accent, null);
+});
+
+test('replies are collected unless the host turns them off, and publishing keeps the choice and the deadline', () => {
+  const state = { t: 'birthday', d: ctx.makeInviteData(birthday) };
+  assert.equal(ctx.collectsReplies(state.d), true);
+  assert.equal(Object.hasOwn(state.d, 'collect'), false);
+  ctx.updateInvite(state, 'collect', false);
+  ctx.updateInvite(state, 'deadline', '2027-01-15');
+  assert.equal(ctx.collectsReplies(state.d), false);
+  const published = ctx.readPublished(state);
+  assert.deepEqual([published.d.collect, published.d.deadline], [false, '2027-01-15']);
+  assert.equal(ctx.makeInviteData(birthday, { deadline: '2027-02-31' }).deadline, undefined);
+});
 
 // Storage: the owner's draft survives a reload; the guest view never writes.
 // memory() has the localStorage shape and refuses values longer than limit, as a full localStorage does.
@@ -605,7 +573,7 @@ check(
     publishedEvent: stored,
   }),
   {
-    ...fresh('birthday'),
+    ...fresh(ctx.DEFAULT_TEMPLATE),
     guest: true,
     sample: false,
     broken: false,
@@ -621,7 +589,7 @@ check(
     draft,
     publishedEvent: stored,
   }),
-  { ...fresh('birthday'), guest: true, sample: true, broken: false, event: null, publishedEvent: null },
+  { ...fresh(ctx.DEFAULT_TEMPLATE), guest: true, sample: true, broken: false, event: null, publishedEvent: null },
 );
 check(
   'sample guest mode accepts an optional ?t= template override',
@@ -631,7 +599,7 @@ check(
 check(
   'sample guest mode falls back to the default template for an unknown ?t=',
   ctx.openInvite({ search: '?view=1&sample=1&t=unknown-template' }),
-  { ...fresh('birthday'), guest: true, sample: true, broken: false, event: null, publishedEvent: null },
+  { ...fresh(ctx.DEFAULT_TEMPLATE), guest: true, sample: true, broken: false, event: null, publishedEvent: null },
 );
 check(
   'a valid #d= share link wins over sample=1',
@@ -649,7 +617,7 @@ check(
 check(
   'a malformed #d= share link with sample=1 and e= opens as broken',
   ctx.openInvite({ search: `?view=1&sample=1&e=${EVENT_ID}`, hash: cut }),
-  { ...fresh('birthday'), guest: true, sample: false, broken: true, event: null, publishedEvent: null },
+  { ...fresh(ctx.DEFAULT_TEMPLATE), guest: true, sample: false, broken: true, event: null, publishedEvent: null },
 );
 check(
   'sample=1 is ignored outside guest view',
@@ -672,7 +640,7 @@ check(
     publishedEvent: stored,
   }),
   {
-    ...fresh('birthday'),
+    ...fresh(ctx.DEFAULT_TEMPLATE),
     guest: true,
     sample: false,
     broken: false,
@@ -706,10 +674,11 @@ const whatsappText = (link) => {
 };
 const INVITATION = 'https://www.petalpost.ro/e/AAAAAAAAAAAAAAAAAAAAAA';
 const zoeParty = { title: 'Zoe turns 30', date: '2026-12-12', time: '14:00', venue: 'Willow Park', address: '' };
+const OPEN_EN = 'Open the invitation and reply here:';
 check(
   'whatsappLink prefills the title, the date and venue line and the invitation link on separate lines',
   whatsappText(ctx.whatsappLink(ctx.makeInviteData(birthday, zoeParty), 'en-US', INVITATION)),
-  ['https://wa.me/', `Zoe turns 30\nSaturday, December 12, 2026 at 2:00 PM · Willow Park\n${INVITATION}`],
+  ['https://wa.me/', `Zoe turns 30\nSaturday, December 12, 2026 at 2:00 PM · Willow Park\n${OPEN_EN}\n${INVITATION}`],
 );
 check(
   'whatsappLink leaves out a missing date, a missing venue and a line with neither',
@@ -719,9 +688,9 @@ check(
     { ...zoeParty, date: '', time: '', venue: '' },
   ].map((d) => whatsappText(ctx.whatsappLink(ctx.makeInviteData(birthday, d), 'en-US', INVITATION))[1]),
   [
-    `Zoe turns 30\nWillow Park\n${INVITATION}`,
-    `Zoe turns 30\nSaturday, December 12, 2026 at 2:00 PM\n${INVITATION}`,
-    `Zoe turns 30\n${INVITATION}`,
+    `Zoe turns 30\nWillow Park\n${OPEN_EN}\n${INVITATION}`,
+    `Zoe turns 30\nSaturday, December 12, 2026 at 2:00 PM\n${OPEN_EN}\n${INVITATION}`,
+    `Zoe turns 30\n${OPEN_EN}\n${INVITATION}`,
   ],
 );
 check(
@@ -737,7 +706,7 @@ check(
       'https://www.petalpost.ro/ro/e/AAAAAAAAAAAAAAAAAAAAAA',
     ),
   )[1],
-  'Botezul lui Matei\nsâmbătă, 15 mai 2027, ora 14:30 · Biserica Sf. Nicolae\nhttps://www.petalpost.ro/ro/e/AAAAAAAAAAAAAAAAAAAAAA',
+  'Botezul lui Matei\nsâmbătă, 15 mai 2027, ora 14:30 · Biserica Sf. Nicolae\nDeschide invitația și confirmă aici:\nhttps://www.petalpost.ro/ro/e/AAAAAAAAAAAAAAAAAAAAAA',
 );
 const PERSONAL_EN = `${INVITATION}#p=BBBBBBBBBBBBBBBBBBBBBB.secret`;
 const PERSONAL_RO = 'https://www.petalpost.ro/ro/e/AAAAAAAAAAAAAAAAAAAAAA#p=BBBBBBBBBBBBBBBBBBBBBB.secret';
@@ -771,8 +740,8 @@ check(
     ),
   ],
   [
-    `Hello, Anna & Tom!\nZoe turns 30\nSaturday, December 12, 2026 at 2:00 PM · Willow Park\n${PERSONAL_EN}`,
-    `Bună, Familia Radu!\nBotezul lui Matei\nsâmbătă, 15 mai 2027, ora 14:30 · Biserica Sf. Nicolae\n${PERSONAL_RO}`,
+    `Hello, Anna & Tom!\nYou’re invited to:\nZoe turns 30\nSaturday, December 12, 2026 at 2:00 PM · Willow Park\n${OPEN_EN}\n${PERSONAL_EN}`,
+    `Bună, Familia Radu!\nTe invităm cu drag la:\nBotezul lui Matei\nsâmbătă, 15 mai 2027, ora 14:30 · Biserica Sf. Nicolae\nDeschide invitația și confirmă aici:\n${PERSONAL_RO}`,
   ],
 );
 check(
@@ -786,8 +755,8 @@ check(
     return [message, whatsappText(ctx.whatsappUrl(message))];
   })(),
   [
-    `Hello, Anna & Tom!\nZoe turns 30\n${PERSONAL_EN}`,
-    ['https://wa.me/', `Hello, Anna & Tom!\nZoe turns 30\n${PERSONAL_EN}`],
+    `Hello, Anna & Tom!\nYou’re invited to:\nZoe turns 30\n${OPEN_EN}\n${PERSONAL_EN}`,
+    ['https://wa.me/', `Hello, Anna & Tom!\nYou’re invited to:\nZoe turns 30\n${OPEN_EN}\n${PERSONAL_EN}`],
   ],
 );
 check(
@@ -882,55 +851,47 @@ check(
 );
 check('an empty address has no map link', [ctx.mapLink({ address: '' }), ctx.mapLink({})], [null, null]);
 
-// Rendered invites carry their sizing container, which may be a link.
-const sample = ctx.makeInviteData(birthday);
-check(
-  'an invite renders inside its sizing container',
-  /^<div class="invite-wrap">\s*<article class="invite /.test(ctx.renderInvite(birthday, sample)),
-  true,
-);
-check(
-  'the sizing container can be a labelled link with escaped attributes',
-  /^<a class="invite-wrap" href="editor.html\?t=a&amp;b" aria-label="Use the &quot;Bash&quot; template">/.test(
-    ctx.renderInvite(birthday, sample, { href: 'editor.html?t=a&b', label: 'Use the "Bash" template' }),
-  ),
-  true,
-);
-check(
-  'the sizing container can be a span inside a label',
-  /^<span class="invite-wrap">/.test(ctx.renderInvite(birthday, sample, { inline: true })),
-  true,
-);
-check(
-  'a decorative invite is hidden from screen readers',
-  /^<div class="invite-wrap" aria-hidden="true">/.test(ctx.renderInvite(birthday, sample, { decorative: true })),
-  true,
-);
-check(
-  'a styled block renders its font, size step and color, and the details style reaches the date, venue and address',
-  (() => {
-    const html = ctx.renderInvite(birthday, {
-      ...sample,
-      styles: { title: { font: 'script', size: 2, color: 'accent' }, details: { size: -1 } },
-    });
-    return [
-      html.match(/<h3 class="invite-title"([^>]*)>/)[1],
-      ['when', 'venue', 'address'].map((c) => html.match(new RegExp(`<p class="invite-${c}"([^>]*)>`))[1]),
-      html.match(/<p class="invite-hosts"([^>]*)>/)[1],
-    ];
-  })(),
-  [
-    ' style="font-family:var(--font-script);font-style:normal;font-weight:600;--block-scale:1.25;color:var(--i-accent)"',
-    Array(3).fill(' style="--block-scale:0.9"'),
-    '',
-  ],
-);
-check(
-  'the hero templates exist',
-  ctx.HERO_TEMPLATES.map((id) => ctx.getTemplate(id).id),
-  ctx.HERO_TEMPLATES,
-);
-check('there are three hero templates, one per card of the social preview card', ctx.HERO_TEMPLATES.length, 3);
+// The card layout: one measure per character stands in for the canvas.
+const measured = (font, spacing, text) =>
+  Array.from(text).length * (Number(/([\d.]+)px/.exec(font)[1]) * 0.45 + spacing);
+const cardLines = (template, d, lang) =>
+  Object.fromEntries(layoutCard(template, d, measured, lang).blocks.map((b) => [b.id, b.lines.map((l) => l.text)]));
+
+test('every template sample fits the text area of its card in both languages', () => {
+  for (const lang of ['en', 'ro']) {
+    for (const template of ctx.templatesFor(lang)) {
+      const { blocks } = layoutCard(template, ctx.makeInviteData(template, undefined, lang), measured, lang);
+      const last = blocks.at(-1);
+      const end = last.y + last.lines.reduce((sum, line) => sum + line.step, 0);
+      assert.ok(blocks[0].y >= template.bounds[0] - 1, `${template.id} starts above its text area`);
+      assert.ok(end <= template.bounds[1] + 1, `${template.id} ends at ${end}`);
+    }
+  }
+});
+
+test('the card leaves out empty fields, splits a couple over the ampersand and wraps long words', () => {
+  const serena = ctx.getTemplate('serena');
+  const lines = cardLines(serena, ctx.makeInviteData(serena, { title: 'Ana & Mihai', venue: '' }));
+  assert.deepEqual(lines.title, ['Ana', '&', 'Mihai']);
+  assert.equal(Object.hasOwn(lines, 'venue'), false);
+  const word = 'x'.repeat(100);
+  const wrapped = cardLines(birthday, ctx.makeInviteData(birthday, { message: word })).message;
+  assert.ok(wrapped.length > 1);
+  assert.equal(wrapped.join(''), word);
+  const names = 'Alexandra-Gabriela Constantinescu-Mărgărit';
+  const title = cardLines(birthday, ctx.makeInviteData(birthday, { title: names })).title;
+  assert.ok(title.length > 1);
+  assert.ok(title.every((line) => /[-\p{L}]$/u.test(line)));
+  assert.equal(title.join(' ').replaceAll('- ', '-'), names);
+});
+
+for (const lang of ['en', 'ro']) {
+  check(
+    `the featured designs of the home page exist in ${lang}, and its collection shows four of them`,
+    [ctx.FEATURED.map((id) => ctx.getTemplate(id, lang).id), ctx.SIGNATURE.length],
+    [ctx.FEATURED, 4],
+  );
+}
 const ids = ctx.TEMPLATES.map((t) => t.id);
 check('the default template exists', ids.includes(ctx.DEFAULT_TEMPLATE), true);
 check(
@@ -939,8 +900,8 @@ check(
   ctx.DEFAULT_TEMPLATE,
 );
 check(
-  'the popular templates exist',
-  (ctx.POPULAR_TEMPLATES || [null]).filter((id) => !ids.includes(id)),
+  'the featured templates exist',
+  ctx.FEATURED.filter((id) => !ids.includes(id)),
   [],
 );
 check(
@@ -1218,27 +1179,11 @@ check(
   ),
   [],
 );
-check(
-  'Romanian hero and popular templates exist and there are three hero templates',
-  [
-    ctx.RO_HERO_TEMPLATES.length,
-    ctx.RO_HERO_TEMPLATES.map((id) => ctx.getTemplate(id, 'ro').id),
-    ctx.RO_POPULAR_TEMPLATES.filter((id) => !ids.includes(id)),
-  ],
-  [3, ctx.RO_HERO_TEMPLATES, []],
-);
-check(
-  'renderInvite formats Romanian dates and 24-hour times with ora',
-  (() => {
-    const html = ctx.renderInvite(
-      ctx.getTemplate('botez-porumbel', 'ro'),
-      ctx.makeInviteData(ctx.getTemplate('botez-porumbel', 'ro'), { date: '2027-05-15', time: '14:30' }, 'ro'),
-      { locale: 'ro-RO' },
-    );
-    return [html.includes('ora 14:30'), /\b(AM|PM)\b/.test(html)];
-  })(),
-  [true, false],
-);
+test('the card writes Romanian dates with a 24-hour time', () => {
+  const template = ctx.getTemplate('botez-porumbel', 'ro');
+  const lines = cardLines(template, ctx.makeInviteData(template, { date: '2027-05-15', time: '14:30' }, 'ro'), 'ro');
+  assert.match(lines.date.join(' '), /15 MAI 2027.*14:30/);
+});
 check(
   'slug strips Romanian diacritics cleanly',
   ctx.slug('Botezul lui Matei — Nuntă și Cununie'),

@@ -159,7 +159,7 @@ test('a publish with the version updates the invitation and the version', async 
 test('a republish keeps the chosen envelope style, and guests load it', async () => {
   const { client } = await setup();
   const cred = host();
-  const envelope = { color: 'forest', liner: 'floral', seal: 'bronze', emblem: 'initial' };
+  const envelope = { color: 'evergreen', liner: 'floral', seal: 'champagne', emblem: 'initial' };
   const styled = { t: 'birthday', d: makeInviteData(getTemplate('birthday'), { ...party.d, envelope }) };
   await client().publish(cred, styled);
   const retitled = { ...styled, d: { ...styled.d, title: 'Zoe turns 31' } };
@@ -511,7 +511,7 @@ test('malformed requests get their status and an error message', async () => {
     'a version of 0': [400, event, put({ ...fields, version: 0 }, auth)],
     'a version given as text': [400, event, put({ ...fields, version: '1' }, auth)],
     'an unknown template': [400, event, put({ ...fields, t: 'picnic' }, auth)],
-    'a title over its limit': [400, event, put(withField({ title: 'x'.repeat(49) }), auth)],
+    'a title over its limit': [400, event, put(withField({ title: 'x'.repeat(81) }), auth)],
     'an impossible date': [400, event, put(withField({ date: '2026-02-30' }), auth)],
     'an accent outside the palette': [400, event, put(withField({ accent: '#123456' }), auth)],
     'a photo position': [400, event, put(withField({ photoY: 20 }), auth)],
@@ -1026,14 +1026,14 @@ test('the /e/{id} route names the template link preview image, and the generic i
   ]);
 
   const english = [
-    'https://www.petalpost.ro/og-image.png',
-    'Petalpost: three hand-drawn invitation cards beside the words Your day, your invite.',
+    'https://www.petalpost.ro/og-image.jpg',
+    'Petalpost: a wine envelope and a rose wedding invitation beside the words An invitation worth keeping.',
     '1200',
     '630',
   ];
   const romanian = [
-    'https://www.petalpost.ro/ro/og-image.png',
-    'Petalpost: trei invitații ilustrate alături de mesajul Ziua ta, invitația ta.',
+    'https://www.petalpost.ro/ro/og-image.jpg',
+    'Petalpost: un plic vișiniu și o invitație de nuntă cu trandafiri alături de mesajul O invitație de păstrat.',
     '1200',
     '630',
   ];

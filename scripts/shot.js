@@ -4,7 +4,7 @@
 // Run: pnpm shot --sample <invitation|confirmation|tracker> [<selector>] <file>
 import { resolve } from 'node:path';
 import { chromium } from '@playwright/test';
-import { openGuest, openTracker, publish, reply, signIn } from '../tests/browser-setup.js';
+import { skipOpening, openGuest, openTracker, publish, reply, signIn } from '../tests/browser-setup.js';
 import { startServer } from './server.js';
 
 const SAMPLES = ['invitation', 'confirmation', 'tracker'];
@@ -38,8 +38,8 @@ async function openSample(browser, page, options) {
     return page;
   }
   const guest = await browser.newPage(options);
+  await skipOpening(guest);
   await openGuest(guest, invitation, 'openReply');
-  await guest.locator('.opening-skip').click();
   if (target === 'confirmation') await reply(guest, { name: 'Sam' });
   return guest;
 }

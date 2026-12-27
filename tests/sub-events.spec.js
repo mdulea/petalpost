@@ -5,32 +5,32 @@
 // takes a reply as before; no page breaks the Content-Security-Policy or throws.
 import { UI } from '../public/js/i18n.js';
 import { MAX_SUB_EVENTS } from '../public/js/invite.js';
-import { formatWhen } from '../public/js/templates.js';
-import { editorStep, expect, newBrowser, newHost, test } from './browser-setup.js';
+import { displayDate } from '../public/js/templates.js';
+import { accept, addButton, addItem, editorTab, expect, newBrowser, newHost, test } from './browser-setup.js';
 
 const LANGS = [
-  { lang: 'en', editor: 'editor.html?t=wedding', locale: 'en-US' },
-  { lang: 'ro', editor: 'ro/editor.html?t=cununie-verighete', locale: 'ro-RO' },
+  { lang: 'en', editor: 'editor.html?t=wedding' },
+  { lang: 'ro', editor: 'ro/editor.html?t=cununie-verighete' },
 ];
 
 // Adds a sub-event and fills the fields of its name, date, time and venue.
 async function addSubEvent(page, { name, date, time, venue }) {
-  await editorStep(page, 'rsvp');
-  await page.click('#addSubEvent');
-  const item = page.locator('#subEvents > li').last();
-  await expect(item.locator('[data-field="name"]')).toBeFocused();
-  await item.locator('[data-field="name"]').fill(name);
-  await item.locator('[data-field="date"]').fill(date);
-  await item.locator('[data-field="time"]').fill(time);
-  await item.locator('[data-field="venue"]').fill(venue);
+  await addItem(page, 'subEvents');
+  const item = page.locator('#subEvents .sub').last();
+  await expect(item.locator('[data-key$=".name"]')).toBeFocused();
+  await item.locator('[data-key$=".name"]').fill(name);
+  await item.locator('[data-key$=".date"]').fill(date);
+  await item.locator('[data-key$=".time"]').fill(time);
+  await item.locator('[data-key$=".venue"]').fill(venue);
 }
 
 const subEventNames = (page) =>
-  page.locator('#subEvents [data-field="name"]').evaluateAll((els) => els.map((el) => el.value));
+  page.locator('#subEvents [data-key$=".name"]').evaluateAll((els) => els.map((el) => el.value));
 
 // The calendar file of the opened guest view: the SUMMARY and DTSTART of each entry.
 async function calendarEntries(page) {
-  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#addCalendar')]);
+  await page.click('.calendar summary');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('.calendar [data-act="calendar"]')]);
   const chunks = [];
   for await (const chunk of await download.createReadStream()) chunks.push(chunk);
   const ics = Buffer.concat(chunks).toString('utf8').replace(/\r\n /g, '');
@@ -44,7 +44,7 @@ const civil = { name: 'Civil', date: '2027-06-12', time: '11:00', venue: 'City H
 const church = { name: 'Church', date: '2027-06-12', time: '14:00', venue: 'St. Mary' };
 const dinner = { name: 'Dinner', date: '2027-06-13', time: '19:30', venue: 'Lake House' };
 
-for (const { lang, editor, locale } of LANGS) {
+for (const { lang, editor } of LANGS) {
   test(`in ${lang}, a host adds, changes, reorders and removes sub-events, and guests see each one and get one calendar entry for each`, async ({
     browser,
   }) => {
@@ -55,15 +55,13 @@ for (const { lang, editor, locale } of LANGS) {
     await addSubEvent(page, { ...civil, name: 'Party' });
     await addSubEvent(page, church);
     await addSubEvent(page, dinner);
-    await editorStep(page, 'rsvp');
     await page.locator('#sub0-name').fill(civil.name);
-    await page.getByRole('button', { name: UI[lang].subEvents.part(3).upLabel }).click();
-    await expect(page.getByRole('button', { name: UI[lang].subEvents.part(2).upLabel })).toBeFocused();
+    await page.locator('[data-act="move"][data-value="2:-1"]').click();
+    await expect(page.locator('[data-act="move"][data-value="1:-1"]')).toBeFocused();
     expect(await subEventNames(page)).toEqual(['Civil', 'Dinner', 'Church']);
-    await page.getByRole('button', { name: UI[lang].subEvents.part(2).removeLabel }).click();
+    await page.locator('[data-act="remove"][data-value="subEvents.1"]').click();
     await expect(page.locator('#sub1-name')).toBeFocused();
     expect(await subEventNames(page)).toEqual(['Civil', 'Church']);
-    await expect(page.locator('#scheduleList .schedule-name')).toHaveText(['Civil', 'Church']);
 
     // The editor stores the draft 250ms after the last change, so the reload waits for it. Until then the draft is
     // missing and the poll reads undefined.
@@ -72,20 +70,19 @@ for (const { lang, editor, locale } of LANGS) {
       .poll(() => page.evaluate((k) => JSON.parse(localStorage.getItem(k))?.d?.subEvents?.map((s) => s.name), key))
       .toEqual(['Civil', 'Church']);
     await page.reload();
+    await editorTab(page, 'details');
     expect(await subEventNames(page)).toEqual(['Civil', 'Church']);
     await expect(page.locator('#sub1-venue')).toHaveValue(church.venue);
 
-    await editorStep(page, 'review');
+    await editorTab(page, 'share');
     await page.click('#publish');
-    await expect(page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
+    await expect(page.locator('#eventLink')).toHaveAttribute('href', /\/e\/[A-Za-z0-9_-]{22}$/);
     const guest = await newBrowser(browser);
-    await guest.page.goto(await page.locator('#eventLink').inputValue());
-    const items = guest.page.locator('#scheduleList > li');
-    await expect(items).toHaveCount(2);
-    for (const [i, s] of [civil, church].entries()) {
-      await expect(items.nth(i).locator('.schedule-name')).toHaveText(s.name);
-      await expect(items.nth(i).locator('.schedule-when')).toHaveText(formatWhen(s.date, s.time, locale));
-      await expect(items.nth(i).locator('.schedule-venue')).toHaveText(s.venue);
+    await guest.page.goto(await page.locator('#eventLink').getAttribute('href'));
+    const names = guest.page.locator('.guestDetails > h3');
+    await expect(names).toHaveText(['Civil', 'Church']);
+    for (const [i, part] of [civil, church].entries()) {
+      await expect(names.nth(i).locator('+ p')).toHaveText(`${displayDate(part, lang)} · ${part.venue}`);
     }
     expect(await calendarEntries(guest.page)).toEqual([
       ['DTSTART:20270612T110000', 'SUMMARY:Ana & Mihai: Civil'],
@@ -101,30 +98,29 @@ for (const { lang, editor, locale } of LANGS) {
     const { page } = host;
     await page.goto(editor);
     await page.fill('#title', 'Ana & Mihai');
-    await editorStep(page, 'details');
+    await editorTab(page, 'details');
     await page.fill('#date', '2027-06-12');
     await page.fill('#time', '16:00');
-    await expect(page.locator('#subEvents > li')).toHaveCount(0);
-    await editorStep(page, 'review');
+    await expect(page.locator('#subEvents .sub')).toHaveCount(0);
+    await editorTab(page, 'share');
     await page.click('#publish');
-    await expect(page.locator('#eventLink')).toHaveValue(/\/e\/[A-Za-z0-9_-]{22}$/);
+    await expect(page.locator('#eventLink')).toHaveAttribute('href', /\/e\/[A-Za-z0-9_-]{22}$/);
     const guest = await newBrowser(browser);
-    await guest.page.goto(await page.locator('#eventLink').inputValue());
+    await guest.page.goto(await page.locator('#eventLink').getAttribute('href'));
     await expect(guest.page.locator('#rsvpForm')).toBeVisible();
-    await expect(guest.page.locator('#schedule')).toBeHidden();
+    await expect(guest.page.locator('.guestDetails > h3')).toHaveCount(0);
     expect(await calendarEntries(guest.page)).toEqual([['DTSTART:20270612T160000', 'SUMMARY:Ana & Mihai']]);
     await guest.page.fill('#guestName', 'Sam');
+    await accept(guest.page);
     await guest.page.click('#sendReply');
-    await expect(guest.page.locator('#replyOutcome')).toHaveText(UI[lang].guest.replySent);
+    await expect(guest.page.locator('#replySaved .outcome')).toHaveText(UI[lang].personal.thanks);
     expect([...host.problems, ...guest.problems]).toEqual([]);
   });
 }
 
 test(`the add button stops at ${MAX_SUB_EVENTS} sub-events`, async ({ page }) => {
   await page.goto('editor.html?t=wedding');
-  await editorStep(page, 'rsvp');
-  await editorStep(page, 'rsvp');
-  for (let i = 0; i < MAX_SUB_EVENTS; i += 1) await page.click('#addSubEvent');
-  await expect(page.locator('#subEvents > li')).toHaveCount(MAX_SUB_EVENTS);
-  await expect(page.locator('#addSubEvent')).toBeDisabled();
+  for (let i = 0; i < MAX_SUB_EVENTS; i += 1) await addItem(page, 'subEvents');
+  await expect(page.locator('#subEvents .sub')).toHaveCount(MAX_SUB_EVENTS);
+  await expect(addButton(page, 'subEvents')).toBeHidden();
 });

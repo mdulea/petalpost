@@ -1,6 +1,6 @@
 // The site's motion rules. All motion uses the Web Animations API, a new animation on an element cancels the ones
 // running on it, and nothing animates when the visitor asks for reduced motion. The reduced-motion rules in
-// css/styles.css cover the CSS transitions and keyframe animations. The spring math needs no DOM, so the Node checks
+// css/app.css cover the CSS transitions and keyframe animations. The spring math needs no DOM, so the Node checks
 // run it; the module is listed in tests/check-dom-free.js.
 
 // The spring of a count that rolls up to a new value, from the 3-host motion sheet. The mass is 1.

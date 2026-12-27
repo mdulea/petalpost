@@ -49,7 +49,7 @@ test('a path without its leading slash opens the same page', () => {
 });
 
 for (const [sample, selector] of [
-  ['invitation', '#previewCard'],
+  ['invitation', '.guestDetails'],
   ['confirmation', '#replySaved'],
   ['tracker', '#manageContent'],
 ]) {

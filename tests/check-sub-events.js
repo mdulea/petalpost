@@ -12,7 +12,8 @@ import {
   updateSubEvent,
 } from '../public/js/invite.js';
 import { newId } from '../public/js/rsvp.js';
-import { getTemplate, renderSchedule } from '../public/js/templates.js';
+import { guestMarkup } from '../public/js/guest-markup.js';
+import { getTemplate } from '../public/js/templates.js';
 import { guest, host, openDatabase, setup } from './api-setup.js';
 
 const civil = { name: 'Civil ceremony', date: '2027-06-12', time: '11:00', venue: 'City Hall' };
@@ -283,19 +284,15 @@ test('the schedule lists each sub-event with its date, time and venue, escaped, 
       { name: '', date: '', time: '', venue: 'Garden' },
     ],
   });
-  const text = (html) =>
-    html
-      .replace(/<[^>]+>/g, '|')
-      .replace(/\s+/g, ' ')
-      .split('|')
-      .map((t) => t.trim())
-      .filter(Boolean);
-  assert.deepEqual(text(renderSchedule(d, 'en-US')), [
-    '&lt;b&gt;Civil&lt;/b&gt;',
-    'Saturday, June 12, 2027 at 11:00 AM',
-    'City Hall',
-    'Garden',
-  ]);
-  assert.deepEqual(text(renderSchedule(d, 'ro-RO')).slice(1, 2), ['sâmbătă, 12 iunie 2027, ora 11:00']);
-  assert.equal(renderSchedule(makeInviteData(getTemplate('wedding')), 'en-US'), '');
+  // Each sub-event on the guest page as its name and the line under it.
+  const schedule = (record, lang) =>
+    [...guestMarkup(getTemplate('wedding'), record, { lang }).matchAll(/<h3>(.*?)<\/h3><p>(.*?)<\/p>/g)].map(
+      ([, name, line]) => [name, line],
+    );
+  const [first, second] = schedule(d, 'en');
+  assert.equal(first[0], '&lt;b&gt;Civil&lt;/b&gt;');
+  assert.match(first[1], /12 June 2027.*11:00 AM · City Hall$/);
+  assert.deepEqual(second, ['Part 2', 'Garden']);
+  assert.match(schedule(d, 'ro')[0][1], /12 iunie 2027.*11:00 · City Hall$/);
+  assert.deepEqual(schedule(makeInviteData(getTemplate('wedding')), 'en'), []);
 });

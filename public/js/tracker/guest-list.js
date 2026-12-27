@@ -134,7 +134,7 @@ function init(page) {
 function button(label, click) {
   const element = document.createElement('button');
   element.type = 'button';
-  element.className = 'btn btn-ghost btn-small';
+  element.className = 'textLink';
   element.textContent = label;
   element.addEventListener('click', () => click(element));
   return element;
@@ -151,10 +151,9 @@ function subEventChoice(labels, checked, { legend, submit, lang, runAction }, sa
   title.className = 'field-label';
   title.textContent = legend;
   const choices = document.createElement('div');
-  choices.className = 'choices';
+  choices.className = 'row decisions';
   const boxes = labels.map(({ id, name }) => {
     const label = document.createElement('label');
-    label.className = 'choice';
     const box = document.createElement('input');
     box.type = 'checkbox';
     box.value = id;
@@ -165,7 +164,7 @@ function subEventChoice(labels, checked, { legend, submit, lang, runAction }, sa
   });
   const submitBtn = document.createElement('button');
   submitBtn.type = 'submit';
-  submitBtn.className = 'btn btn-ghost btn-small';
+  submitBtn.className = 'textLink';
   submitBtn.textContent = submit;
   fieldset.append(title, choices, submitBtn);
   form.append(fieldset);
@@ -194,20 +193,22 @@ function seatEditor(party, { client, cred, lang, runAction }, menu, words) {
   input.setAttribute('aria-label', `${words.seatsLabel} · ${party.name}`);
   const save = document.createElement('button');
   save.type = 'submit';
-  save.className = 'btn btn-ghost btn-small';
+  save.className = 'textLink';
   save.textContent = words.saveSeats;
   row.append(input, save);
   const meals = menu.length
     ? createMealFields(menu, { prefix: `seatMeals-${party.id}`, limit: PARTY_LIMITS.seats, lang })
     : null;
   const sync = () => {
-    if (meals) meals.element.disabled = !(input.valueAsNumber > 0);
+    if (!meals) return;
+    meals.setTotal(input.valueAsNumber);
+    meals.element.disabled = !(input.valueAsNumber > 0);
   };
   if (meals) {
-    meals.fill(party.reply);
     form.append(meals.element);
     input.addEventListener('input', sync);
     sync();
+    meals.fill(party.reply);
   }
   form.append(row);
   form.addEventListener('submit', (event) => {
@@ -260,11 +261,11 @@ function buildHostReplyForm(party, { client, cred, lang, runAction }, labels, me
   const actions = document.createElement('div');
   actions.className = 'reply-actions';
   const submit = document.createElement('button');
-  submit.className = 'btn btn-primary btn-small';
+  submit.className = 'btn small';
   submit.type = 'submit';
   submit.textContent = words.saveReply;
   const cancel = document.createElement('button');
-  cancel.className = 'btn btn-ghost btn-small';
+  cancel.className = 'textLink';
   cancel.type = 'button';
   cancel.textContent = words.cancel;
   actions.append(submit, cancel);
@@ -299,9 +300,19 @@ function buildHostReplyForm(party, { client, cred, lang, runAction }, labels, me
   return form;
 }
 
-function personalLinkControls(party, invite, words, linkControls) {
+// The one button a closed row shows: it opens the personal message in WhatsApp. It leads while a reply is missing.
+function whatsappButton(message, party, words) {
+  const whatsapp = document.createElement('a');
+  whatsapp.className = party.reply ? 'textLink' : 'btn small outline';
+  whatsapp.href = whatsappUrl(message);
+  whatsapp.target = '_blank';
+  whatsapp.rel = 'noopener noreferrer';
+  whatsapp.textContent = words.whatsapp;
+  return whatsapp;
+}
+
+function personalLinkControls(party, message, words, linkControls) {
   const { personal: link, preview: derivePreview } = party.links;
-  const message = personalMessage(party, invite, link);
   const copyMessage = button(words.copy, async () => {
     try {
       await navigator.clipboard.writeText(message);
@@ -319,7 +330,7 @@ function personalLinkControls(party, invite, words, linkControls) {
   const controls = document.createElement('div');
   controls.className = 'copy-row';
   const preview = document.createElement('a');
-  preview.className = 'btn btn-ghost btn-small';
+  preview.className = 'textLink';
   preview.href = '#';
   preview.target = '_blank';
   preview.rel = 'noopener';
@@ -347,16 +358,30 @@ function personalLinkControls(party, invite, words, linkControls) {
     const url = await ensurePreviewHref();
     window.open(url, '_blank', 'noopener');
   });
-  const whatsapp = document.createElement('a');
-  whatsapp.className = 'btn btn-ghost btn-small';
-  whatsapp.href = whatsappUrl(message);
-  whatsapp.target = '_blank';
-  whatsapp.rel = 'noopener noreferrer';
-  whatsapp.textContent = words.whatsapp;
-  controls.append(input, copyMessage, whatsapp, preview);
+  controls.append(input, copyMessage, preview);
   return controls;
 }
 
+// The parties whose further actions are open, which stay open when a load renders the rows again.
+const openParties = new Set();
+
+// Everything a host rarely needs for a party, behind one disclosure, so a closed row stays short on a phone.
+function moreActions(party, words) {
+  const more = document.createElement('details');
+  more.className = 'party-more';
+  more.open = openParties.has(party.id);
+  more.addEventListener('toggle', () => (more.open ? openParties.add(party.id) : openParties.delete(party.id)));
+  const summary = document.createElement('summary');
+  summary.className = 'textLink';
+  const whose = document.createElement('span');
+  whose.className = 'visually-hidden';
+  whose.textContent = `: ${party.name}`;
+  summary.append(words.more, whose);
+  more.append(summary);
+  return more;
+}
+
+// A closed row shows the party, its status and reply, and one WhatsApp button.
 function renderParty(party, page, invite, words) {
   const { client, cred, lang, formatTime, runAction } = page;
   const allLabels = subEventLabels(invite, lang);
@@ -420,6 +445,13 @@ function renderParty(party, page, invite, words) {
     revoked.textContent = words.revoked;
     row.append(revoked);
   }
+  const main = document.createElement('div');
+  main.className = 'party-main';
+  const more = moreActions(party, words);
+  const message = party.links && !party.revoked ? personalMessage(party, invite, party.links.personal) : null;
+  if (message) main.append(whatsappButton(message, party, words));
+  main.append(more);
+  row.append(main);
   if (labels.length) {
     const copy = UI[lang].subEventReplies;
     const hint = document.createElement('p');
@@ -434,13 +466,17 @@ function renderParty(party, page, invite, words) {
         return result.ok ? { ...result, message: copy.invitedSaved } : result;
       },
     );
-    row.append(choice, hint);
+    more.append(choice, hint);
   } else {
-    row.append(seatEditor(party, page, menu, words));
+    more.append(seatEditor(party, page, menu, words));
   }
+  const editForm = buildHostReplyForm(party, page, labels, menu, questions, words);
   const actions = document.createElement('div');
-  row.append(actions);
   actions.className = 'reply-actions';
+  // Actions that break a link or delete something come last, apart from the rest.
+  const risky = document.createElement('div');
+  risky.className = 'reply-actions risky';
+  more.append(actions, editForm, risky);
   const linkControls = [];
   const linkAction = (action, { label, confirm, done }) => {
     const element = button(label, () => {
@@ -454,22 +490,26 @@ function renderParty(party, page, invite, words) {
         },
       });
     });
+    element.classList.add('danger');
     linkControls.push(element);
-    actions.append(element);
+    risky.append(element);
   };
-  if (!party.revoked && party.links) {
-    actions.before(personalLinkControls(party, invite, words, linkControls));
+  if (message) {
+    more.querySelector('summary').after(personalLinkControls(party, message, words, linkControls));
     linkAction('revoke', { label: words.revoke, confirm: words.revokeConfirm, done: words.revoked });
   }
   linkAction('regenerate', { label: words.regenerate, confirm: words.regenerateConfirm, done: words.regenerated });
-  const editForm = buildHostReplyForm(party, page, labels, menu, questions, words);
+  const remove = button(words.delete, (element) => {
+    if (window.confirm(words.confirmDelete(party.name))) {
+      return runAction({ controls: [element], setStatus, action: () => client.deleteParty(cred, party.id) });
+    }
+  });
+  remove.classList.add('danger');
+  risky.append(remove);
   actions.append(
     button(words.editReply, () => {
       editForm.hidden = !editForm.hidden;
     }),
-  );
-  row.append(editForm);
-  actions.append(
     button(words.rename, (element) => {
       const value = window.prompt(words.renamePrompt, party.name)?.trim();
       if (value === undefined || value === party.name) return;
@@ -478,11 +518,6 @@ function renderParty(party, page, invite, words) {
         return;
       }
       return runAction({ controls: [element], setStatus, action: () => client.renameParty(cred, party.id, value) });
-    }),
-    button(words.delete, (element) => {
-      if (window.confirm(words.confirmDelete(party.name))) {
-        return runAction({ controls: [element], setStatus, action: () => client.deleteParty(cred, party.id) });
-      }
     }),
   );
   return { party, row };

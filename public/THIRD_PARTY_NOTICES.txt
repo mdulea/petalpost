@@ -53,3 +53,26 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+DM Sans, Great Vibes and Newsreader
+Files: fonts/, under the SIL Open Font License 1.1.
+Licenses: fonts/dm-sans-OFL.txt, fonts/great-vibes-OFL.txt and fonts/newsreader-OFL.txt.
+
+
+Photographs in the template artwork
+Files: some images in art/ are compositions that crop, mask and tone these photographs from Wikimedia Commons.
+Each is dedicated to the public domain under CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/.
+
+Jez Timms, Pastel rose bouquet
+https://commons.wikimedia.org/wiki/File:Pastel_rose_bouquet_%28Unsplash%29.jpg
+AMarmotNamedPhilX, Amalfi Coast, Italy
+https://commons.wikimedia.org/wiki/File:Amalfi_Coast,_Italy.jpg
+Manciniart, Amalfi coast 2023
+https://commons.wikimedia.org/wiki/File:Amalfi_coast_2023.jpg
+Vero Photoart, Lavender Fields
+https://commons.wikimedia.org/wiki/File:Lavender_Fields_%28Unsplash%29.jpg
+Ali Sabbagh, Tipico paesaggio toscano
+https://commons.wikimedia.org/wiki/File:Tipico_paesaggio_toscano.jpg
+Hermann Hammer, Morning in the Tuscany
+https://commons.wikimedia.org/wiki/File:Morning_in_the_Tuscany.jpg
