@@ -37,7 +37,7 @@ h1 + .lead {
   margin: 14px 0 28px;
 }
 .btn.danger {
-  color: #a11632;
+  color: var(--danger);
   border-color: #d9a3ae;
 }
 .accountEmail {
@@ -88,11 +88,11 @@ body:has(> .lang-banner + .studio) {
 }
 .field-error {
   margin-top: 6px;
-  color: #a11632;
+  color: var(--danger);
   font-size: 0.875rem;
 }
-.input[aria-invalid='true'] {
-  border-color: #a11632;
+:is(input, textarea, select)[aria-invalid='true'] {
+  border-color: var(--danger);
 }
 .input {
   min-height: 46px;
@@ -162,7 +162,7 @@ body:has(> .lang-banner + .studio) {
   justify-content: center;
 }
 .danger {
-  color: #a11632;
+  color: var(--danger);
 }
 form.reply,
 .guestSection,
@@ -1815,7 +1815,7 @@ li.reply p {
   font-size: 2rem;
 }
 .tracker .textLink.danger {
-  color: #a11632;
+  color: var(--danger);
 }
 
 .tracker #trackerTabs {
