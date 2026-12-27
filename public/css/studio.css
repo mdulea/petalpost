@@ -440,7 +440,7 @@ dialog :where(.guestDetails) h1 {
   color: #467452;
 }
 .error {
-  color: #a11632;
+  color: var(--danger);
 }
 .tracker {
   max-width: 960px;
