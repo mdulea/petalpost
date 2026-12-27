@@ -1,7 +1,7 @@
 import { UI } from '../i18n.js';
 import { animate } from '../motion.js';
 import { newId } from '../rsvp.js';
-import { isSeatingPublished, makeTable, TABLE_LIMITS } from '../seating.js';
+import { invalidTableFields, isSeatingPublished, makeTable, TABLE_LIMITS } from '../seating.js';
 
 const setStatus = (message) => {
   document.getElementById('seatingStatus').textContent = message;
@@ -16,6 +16,31 @@ function field(labelText, control) {
   control.className = 'input';
   container.append(label, control);
   return container;
+}
+
+function validatedField(labelText, control, errorText) {
+  const container = field(labelText, control);
+  const error = document.createElement('p');
+  error.className = 'field-error';
+  error.id = `${control.id}-error`;
+  error.setAttribute('role', 'alert');
+  error.hidden = true;
+  container.append(error);
+  return {
+    container,
+    control,
+    showError(invalid) {
+      error.hidden = !invalid;
+      error.textContent = invalid ? errorText : '';
+      if (invalid) {
+        control.setAttribute('aria-invalid', 'true');
+        control.setAttribute('aria-describedby', error.id);
+      } else {
+        control.removeAttribute('aria-invalid');
+        control.removeAttribute('aria-describedby');
+      }
+    },
+  };
 }
 
 function submitButton(text, primary = false) {
@@ -42,7 +67,7 @@ function tableForm({ client, cred, lang, runAction }, table) {
   capacity.min = '1';
   capacity.max = String(TABLE_LIMITS.capacity);
   capacity.required = true;
-  capacity.value = String(table?.capacity ?? NEW_CAPACITY);
+  capacity.defaultValue = String(table?.capacity ?? NEW_CAPACITY);
   const save = submitButton(table ? words.save : words.add, !table);
   const actions = document.createElement('div');
   actions.className = 'reply-actions';
@@ -51,20 +76,29 @@ function tableForm({ client, cred, lang, runAction }, table) {
   remove.formNoValidate = true;
   if (table) actions.append(remove);
   form.setAttribute('aria-label', table?.name ?? words.add);
-  form.append(field(words.name, name), field(words.capacity, capacity), actions);
+  const fields = {
+    name: validatedField(words.name, name, words.invalidName(TABLE_LIMITS.name)),
+    capacity: validatedField(words.capacity, capacity, words.invalidCapacity),
+  };
+  form.append(fields.name.container, fields.capacity.container, actions);
+
+  function showErrors(invalid) {
+    fields.name.showError(invalid.includes('name'));
+    fields.capacity.showError(invalid.includes('capacity'));
+    if (invalid.length) fields[invalid[0]].control.focus();
+  }
 
   let pendingId = table?.id ?? newId();
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const deleting = event.submitter === remove;
     if (deleting && !window.confirm(words.removeConfirm)) return;
-    let validated = null;
-    if (!deleting) {
-      validated = makeTable({ name: name.value, capacity: capacity.valueAsNumber });
-      if (!validated) {
-        setStatus(words.invalid);
-        return;
-      }
+    const entered = { name: name.value.replaceAll('\t', ' '), capacity: capacity.valueAsNumber };
+    const invalid = deleting ? [] : invalidTableFields(entered);
+    showErrors(invalid);
+    if (invalid.length) {
+      setStatus('');
+      return;
     }
     await runAction({
       controls: form.elements,
@@ -72,7 +106,7 @@ function tableForm({ client, cred, lang, runAction }, table) {
       action: () =>
         deleting
           ? client.removeTable(cred, pendingId, table.version)
-          : client.saveTable(cred, pendingId, { ...validated, version: table?.version }),
+          : client.saveTable(cred, pendingId, { ...makeTable(entered), version: table?.version }),
       reload: 'change',
       onResult: (result) => {
         if (result.ok && !table) {
