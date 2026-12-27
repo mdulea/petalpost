@@ -1,14 +1,3 @@
-// Fails when publishing stops needing a confirmed account, or the one host access check of the tracker and invitation
-// management routes lets in a stranger or keeps out the owner. Checks: a signed-out publish gets 401 and stores
-// nothing; an unconfirmed account gets 403 with verify, and publishes once it confirms; the owner's session, in a
-// browser without the management secret, lists the invitation under My invitations, opens its tracker with each party's
-// personal secret, which still opens the party's personal link, and passes the access check of every tracker and
-// management route; an accepted co-host passes every route except deletion and co-host management; a stranger
-// account gets 403 on every route, and a request without a session gets 401 on
-// each, also with the management secret, and another account's My invitations leaves the invitation out; on an
-// invitation from before accounts, a stranger account with the management secret gets 403 on every route.
-// Each test uses fresh accounts and ids in the shared migrated in-memory PGlite database of tests/api-setup.js.
-// Run: pnpm exec node --test tests/check-invitation-access.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createClient } from '../public/js/api-client.js';
@@ -57,52 +46,49 @@ test("the owner's session opens the tracker in a browser without the management 
   );
 });
 
-// Each tracker and invitation-management call has valid inputs and an exact success result.
 const OWNER_ONLY = new Set(['listCoHosts', 'createCoHostInvite', 'revokeCoHostInvite', 'removeCoHost', 'delete']);
 
-/** @type {Record<string, [number | true, (client: any, cred: any, context: any) => Promise<any>]>} */
-const ROUTES = {
-  tracker: [200, (c, cred) => c.loadResponses(cred)],
-  update: [204, (c, cred) => c.saveUpdate(cred, 'The party starts at 19:00')],
-  deadline: [200, (c, cred) => c.setDeadline(cred, '2099-01-01')],
-  mode: [200, (c, cred) => c.switchMode(cred, 'guestList')],
-  attach: [204, (c, cred, { replyId, partyId }) => c.attachReply(cred, replyId, partyId)],
-  addParty: [
-    201,
-    (c, cred, { seatPartyId }) => c.addParty(cred, seatPartyId, { name: 'Familia Dima', defaultSeats: 2 }),
-  ],
-  addParties: [true, (c, cred, { replyPartyId }) => c.addParties(cred, [{ id: replyPartyId, name: 'Familia Pop' }], 2)],
-  link: [204, (c, cred, { partyId }) => c.changePartyLink(cred, partyId, 'regenerate')],
-  rename: [204, (c, cred, { partyId }) => c.renameParty(cred, partyId, 'Familia Radu-Pop')],
-  seats: [200, (c, cred, { seatPartyId }) => c.setPartySeats(cred, seatPartyId, { partySize: 2 })],
-  hostReply: [
-    201,
-    (c, cred, { replyPartyId }) => c.saveHostPartyReply(cred, replyPartyId, { attending: true, partySize: 2 }),
-  ],
-  republish: [200, (c, cred, { invite }) => c.publish(cred, invite)],
-  subEvents: [204, (c, cred, { partyId }) => c.setPartySubEvents(cred, [partyId], ['dinner'])],
-  saveTable: [201, (c, cred, { tableId }) => c.saveTable(cred, tableId, { name: 'Table 1', capacity: 8 })],
-  assignTable: [204, (c, cred, { partyId, tableId }) => c.assignParty(cred, partyId, tableId)],
-  seating: [200, (c, cred) => c.setSeatingPublished(cred, true)],
-  removeTable: [204, (c, cred, { tableId }) => c.removeTable(cred, tableId, 1)],
-  removeParty: [204, (c, cred, { partyId }) => c.deleteParty(cred, partyId)],
-  eventDraft: [200, (c, cred) => c.loadEventDraft(cred.id)],
-  saveEventDraft: [
-    200,
-    (c, cred, { invite }) => c.saveDraft(newId(), invite, { id: cred.id, version: (cred.version ?? 1) + 1 }),
-  ],
-  listCoHosts: [200, (c, cred) => c.listCoHosts(cred)],
-  listWishes: [200, (c, cred) => c.loadHostWishes(cred)],
-  shareWishes: [204, (c, cred) => c.setWishesVisible(cred, true)],
-  hideWish: [204, (c, cred, { wishId }) => c.setWishHidden(cred, wishId, true)],
-  createCoHostInvite: [201, (c, cred) => c.createCoHostInvite(cred)],
-  revokeCoHostInvite: [204, (c, cred, { inviteId }) => c.revokeCoHostInvite(cred, inviteId)],
-  removeCoHost: [204, (c, cred, { accountId }) => c.removeCoHost(cred, accountId)],
-  end: [204, (c, cred) => c.endEvent(cred)],
-  delete: [204, (c, cred) => c.deleteEvent(cred)],
+const route = (success, call) => ({ success, call });
+const routes = {
+  tracker: route(200, (c, cred) => c.loadResponses(cred)),
+  update: route(204, (c, cred) => c.saveUpdate(cred, 'The party starts at 19:00')),
+  deadline: route(200, (c, cred) => c.setDeadline(cred, '2099-01-01')),
+  mode: route(200, (c, cred) => c.switchMode(cred, 'guestList')),
+  attach: route(204, (c, cred, { replyId, partyId }) => c.attachReply(cred, replyId, partyId)),
+  addParty: route(201, (c, cred, { seatPartyId }) =>
+    c.addParty(cred, seatPartyId, { name: 'Familia Dima', defaultSeats: 2 }),
+  ),
+  addParties: route(true, (c, cred, { replyPartyId }) =>
+    c.addParties(cred, [{ id: replyPartyId, name: 'Familia Pop' }], 2),
+  ),
+  link: route(204, (c, cred, { partyId }) => c.changePartyLink(cred, partyId, 'regenerate')),
+  rename: route(204, (c, cred, { partyId }) => c.renameParty(cred, partyId, 'Familia Radu-Pop')),
+  seats: route(200, (c, cred, { seatPartyId }) => c.setPartySeats(cred, seatPartyId, { partySize: 2 })),
+  hostReply: route(201, (c, cred, { replyPartyId }) =>
+    c.saveHostPartyReply(cred, replyPartyId, { attending: true, partySize: 2 }),
+  ),
+  republish: route(200, (c, cred, { invite }) => c.publish(cred, invite)),
+  subEvents: route(204, (c, cred, { partyId }) => c.setPartySubEvents(cred, [partyId], ['dinner'])),
+  saveTable: route(201, (c, cred, { tableId }) => c.saveTable(cred, tableId, { name: 'Table 1', capacity: 8 })),
+  assignTable: route(204, (c, cred, { partyId, tableId }) => c.assignParty(cred, partyId, tableId)),
+  seating: route(200, (c, cred) => c.setSeatingPublished(cred, true)),
+  removeTable: route(204, (c, cred, { tableId }) => c.removeTable(cred, tableId, 1)),
+  removeParty: route(204, (c, cred, { partyId }) => c.deleteParty(cred, partyId)),
+  eventDraft: route(200, (c, cred) => c.loadEventDraft(cred.id)),
+  saveEventDraft: route(200, (c, cred, { invite }) =>
+    c.saveDraft(newId(), invite, { id: cred.id, version: (cred.version ?? 1) + 1 }),
+  ),
+  listCoHosts: route(200, (c, cred) => c.listCoHosts(cred)),
+  listWishes: route(200, (c, cred) => c.loadHostWishes(cred)),
+  shareWishes: route(204, (c, cred) => c.setWishesVisible(cred, true)),
+  hideWish: route(204, (c, cred, { wishId }) => c.setWishHidden(cred, wishId, true)),
+  createCoHostInvite: route(201, (c, cred) => c.createCoHostInvite(cred)),
+  revokeCoHostInvite: route(204, (c, cred, { inviteId }) => c.revokeCoHostInvite(cred, inviteId)),
+  removeCoHost: route(204, (c, cred, { accountId }) => c.removeCoHost(cred, accountId)),
+  end: route(204, (c, cred) => c.endEvent(cred)),
+  delete: route(204, (c, cred) => c.deleteEvent(cred)),
 };
 
-// A client whose requests carry the Authorization header of secret, and the cookie header of cookie when given.
 const withSecret = (raw, secret, cookie = undefined) =>
   createClient((path, init = {}) =>
     raw(path, {
@@ -111,7 +97,6 @@ const withSecret = (raw, secret, cookie = undefined) =>
     }),
   );
 
-// Removes the owner and the link key of the invitation id, as on an invitation published before accounts.
 const withoutOwner = (db, id) => db.query('update events set owner_id = null, link_key = null where id = $1', [id]);
 
 async function trackerFixture() {
@@ -162,7 +147,7 @@ async function trackerFixture() {
 
 test('the owner can use every tracker route and unaffiliated requests are refused', async () => {
   const { owner, stranger, nobody, secretOnly, context, session } = await trackerFixture();
-  for (const [name, [success, call]] of Object.entries(ROUTES)) {
+  for (const [name, { success, call }] of Object.entries(routes)) {
     assert.equal((await call(stranger, session, context)).status, 403, name + ' from a stranger');
     assert.equal((await call(nobody, session, context)).status, 401, name + ' without a session');
     assert.equal((await call(secretOnly, session, context)).status, 401, name + ' with only the management secret');
@@ -175,7 +160,7 @@ test('the owner can use every tracker route and unaffiliated requests are refuse
 
 test('a co-host can use every tracker route except owner-only actions', async () => {
   const { owner, coHost, context, session } = await trackerFixture();
-  for (const [name, [success, call]] of Object.entries(ROUTES)) {
+  for (const [name, { success, call }] of Object.entries(routes)) {
     const result = await call(coHost, session, context);
     const expected = OWNER_ONLY.has(name) ? 403 : success;
     assert.equal(result.status ?? (result.ok && result.added === 1), expected, name + ' as co-host: ' + result.message);
@@ -201,7 +186,7 @@ test('a stranger account with the management secret of an invitation without an 
   const cookie = [...stranger.browser.jar].map(([name, value]) => `${name}=${value}`).join('; ');
   const holder = withSecret(event.raw, event.cred.secret, cookie);
   const statuses = {};
-  for (const [name, [, call]] of Object.entries(ROUTES))
+  for (const [name, { call }] of Object.entries(routes))
     statuses[name] = (await call(holder, event.cred, context)).status;
-  assert.deepEqual(statuses, Object.fromEntries(Object.keys(ROUTES).map((name) => [name, 403])));
+  assert.deepEqual(statuses, Object.fromEntries(Object.keys(routes).map((name) => [name, 403])));
 });

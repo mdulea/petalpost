@@ -1,21 +1,14 @@
-// The Add guests area of the Guests tab: the Type names and Import a CSV file tabs, and the CSV import. The import
-// reads a dropped or chosen file in the browser, lets the host map the name, seats and language columns, previews
-// every row with an error for each bad row, and adds the ready rows only when the host confirms. The import runs
-// through page.runAction like every other tracker write. The rules live in the DOM-free ../guest-import.js.
 import { guessColumns, importBatches, importRows, parseCsv } from '../guest-import.js';
 import { UI } from '../i18n.js';
 import { PARTY_LIMITS } from '../rsvp.js';
 
-// The largest file the import reads. 300 parties fit in far less.
 const MAX_BYTES = 1024 * 1024;
 
 const byId = (id) => document.getElementById(id);
-const select = (id) => /** @type {HTMLSelectElement} */ (byId(id));
 
-// Binds the tabs of the Add guests area, with the arrow, Home and End keys moving between them.
 function bindTabs() {
   const list = byId('addGuestsTabs');
-  const tabs = /** @type {HTMLButtonElement[]} */ ([...list.querySelectorAll('[role="tab"]')]);
+  const tabs = [...list.querySelectorAll('[role="tab"]')];
   const open = (target) => {
     for (const tab of tabs) {
       const selected = tab === target;
@@ -26,7 +19,8 @@ function bindTabs() {
     return target;
   };
   list.addEventListener('click', (event) => {
-    const tab = /** @type {HTMLElement} */ (event.target).closest('[role="tab"]');
+    if (!(event.target instanceof Element)) return;
+    const tab = event.target.closest('[role="tab"]');
     if (tab) open(tab);
   });
   list.addEventListener('keydown', (event) => {
@@ -43,23 +37,20 @@ function bindTabs() {
   });
 }
 
-/**
- * Binds the import. setStatus shows a message in the guest list's status line, and parties returns the parties of the
- * latest load. Returns refresh, which re-checks the previewed rows against the guest-list limit after each load.
- * @param {any} page
- * @param {(message: string) => void} setStatus
- * @param {() => any[]} parties
- */
 export function initImport({ client, cred, lang, runAction }, setStatus, parties) {
   bindTabs();
   const words = UI[lang].guestImport;
   const languages = UI[lang].guestList.language;
-  const file = /** @type {HTMLInputElement} */ (byId('importFile'));
+  const file = document.getElementById('importFile');
   const drop = byId('importDrop');
   const preview = byId('importPreview');
-  const header = /** @type {HTMLInputElement} */ (byId('importHeader'));
-  const fields = { name: select('importName'), seats: select('importSeats'), lang: select('importLang') };
-  const submit = /** @type {HTMLButtonElement} */ (byId('importSubmit'));
+  const header = document.getElementById('importHeader');
+  const fields = {
+    name: document.getElementById('importName'),
+    seats: document.getElementById('importSeats'),
+    lang: document.getElementById('importLang'),
+  };
+  const submit = document.getElementById('importSubmit');
   const cancel = byId('importCancel');
 
   let records = [];
@@ -71,8 +62,6 @@ export function initImport({ client, cred, lang, runAction }, setStatus, parties
     lang: Number(fields.lang.value),
   });
 
-  // The options of each column picker: a column name from the header row, or Column n without one. The seats and
-  // language pickers also offer Not in the file.
   function fillPickers(chosen) {
     const width = Math.max(...records.map((cells) => cells.length));
     const names = Array.from({ length: width }, (_, i) =>
@@ -92,7 +81,6 @@ export function initImport({ client, cred, lang, runAction }, setStatus, parties
     return importRows(records, columns(), { header: header.checked, lang, existingCount });
   }
 
-  // Shows each checked row, or its error, and the import button for the ready rows.
   function render(result) {
     const body = byId('importRows');
     body.replaceChildren(
@@ -129,7 +117,6 @@ export function initImport({ client, cred, lang, runAction }, setStatus, parties
     submit.disabled = !result.ready.length || result.overLimit;
   }
 
-  // Checks the rows after a change of file, header or columns, with new party ids for the ready rows.
   function update() {
     batches = [];
     const result = check();

@@ -1,4 +1,3 @@
-// The sample invitation of an occasion page opens from its envelope in a preview and honors reduced motion.
 import { expect, test } from '@playwright/test';
 
 test('a mobile occasion opens its sample invitation and skips motion when requested', async ({ page }) => {

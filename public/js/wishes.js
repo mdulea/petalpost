@@ -1,4 +1,3 @@
-// Renders the illustrated tree and readable wish cards for either a guest or the tracker.
 const SVG = 'http://www.w3.org/2000/svg';
 
 function drawTree(wishes) {
@@ -28,7 +27,6 @@ function drawTree(wishes) {
   return tree;
 }
 
-// Each leaf has a corresponding text card. appendAction can add tracker controls to the card.
 export function renderWishes(display, wishes, empty, formatTime, appendAction = undefined) {
   display.querySelector('.wish-tree').replaceChildren(drawTree(wishes));
   const message = display.querySelector('.wish-empty');

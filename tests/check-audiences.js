@@ -1,7 +1,3 @@
-// Fails when the audiences of the Messages tab break. Checks: everyone holds every party with a personal link and
-// leaves out revoked parties and parties without links, attending holds the parties whose reply accepts, and no reply
-// holds the parties without a reply.
-// Run: pnpm exec node tests/check-audiences.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AUDIENCES, audienceParties } from '../public/js/audiences.js';

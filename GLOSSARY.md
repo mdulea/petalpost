@@ -18,7 +18,15 @@ _Avoid_ `event` for one part of the event, and `session`.
 
 **Invitation draft**
 
-The host's working copy of a new invitation or of changes to an existing published invitation.
+The host's working copy of a new invitation or of changes to an existing published invitation. Signed-out drafts live in the browser. Signed-in drafts belong to the account. Duplicating a draft or invitation starts a separate draft.
+
+**Share sheet**
+
+The editor and tracker offer the invitation link, a PNG image and an animated HTML file here. Only the link requires publishing.
+
+**Animated file**
+
+A self-contained HTML download that plays the envelope opening offline. It cannot collect replies.
 
 **Published invitation**
 
@@ -75,6 +83,10 @@ The person who prepares an invitation or manages its published copy and replies.
 A host signs in to an account with an email address and a password. The host must confirm the email address before publishing. Guests can reply without an account.
 _Avoid_ `user`, `profile` and `login` for this concept.
 
+**Owner**
+
+The account that first publishes the invitation. Only its owner can delete the invitation or grant and revoke co-host access.
+
 **Co-host**
 
 A host who accepts an invite to manage someone else's invitation from their own account. The owner controls co-host access and can delete the invitation.
@@ -91,7 +103,7 @@ _Avoid_ `household`, `family` and `invitee` for this concept, and `guest` for th
 **Reply**
 
 A submitted RSVP for one published invitation. It records the name given by the guest, whether the party will attend, how many people will attend, any answers to custom questions, and an optional note. The name is a label, so two replies with the same name are still two replies.
-In the open mode, any guest with the invitation link can add a reply. In the guest-list mode, a reply belongs to one party, and each party has at most one reply. In both modes, a reply to an invitation with sub-events answers each sub-event of its party with yes or no and a party size, and a reply saved before the host added a sub-event has no answer to it. In both modes, an attending reply to an invitation with menu options gives a count for each menu option, and a declining reply gives none. In both modes, a reply may answer each custom question of the invitation. The host can also set or change a party's reply seats in the tracker at any time, and the guest sees the change on the party's personal link. Replies added before the host switched the invitation to the guest-list mode belong to no party until the host attaches each one to a party.
+In open mode, any guest with the invitation link can add a reply while replies are enabled and open. In the guest-list mode, a reply belongs to one party, and each party has at most one reply. In both modes, a reply to an invitation with sub-events answers each sub-event of its party with yes or no and a party size, and a reply saved before the host added a sub-event has no answer to it. In both modes, an attending reply to an invitation with menu options gives a count for each menu option, and a declining reply gives none. In both modes, a reply may answer each custom question of the invitation. The host can also set or change a party's reply seats in the tracker at any time, and the guest sees the change on the party's personal link. Replies added before the host switched the invitation to the guest-list mode belong to no party until the host attaches each one to a party.
 A reply answers the published invitation as it is at any time, so it stays valid when the host changes the invitation's details.
 _Avoid_ `response` when naming this concept in the domain model.
 
@@ -107,12 +119,12 @@ _Avoid_ `survey`, `field` and `prompt`, and `answer` alone, which names a reply'
 
 **Confirmation pass**
 
-An image of a saved reply that the guest downloads after replying, through the reply form of the invitation link or the personal link. It shows the event, the guest's name, the answer to each sub-event or else whether the party attends, and for an attending reply the seats and the menu option counts. The guest's browser makes it, so Petalpost stores no copy, and it has no QR code.
+An image of a saved attending reply that the guest downloads after replying, through the reply form of the invitation link or the personal link. It shows the event, the guest's name, the answer to each sub-event or else whether the party attends, and for an attending reply the seats and the menu option counts. The guest's browser makes it, so Petalpost stores no copy, and it has no QR code.
 _Avoid_ `ticket` and `receipt`.
 
 **RSVP deadline**
 
-An optional calendar date set by the host in the tracker of a guest-list invitation. Replies stay open through 23:59:59 Europe/Bucharest time on that date and close at 00:00 Europe/Bucharest time the next day. After the deadline passes, guest replies, changes and withdrawals are refused and the personal link shows the reply read-only. Without a deadline, replies stay open until the invitation ends. The host can still edit a party's reply in the tracker after the deadline.
+An optional date the host sets in the editor or tracker in either mode. Replies stay open through 23:59:59 Europe/Bucharest time on that date and close at 00:00 Europe/Bucharest time the next day. After the deadline passes, guest replies, changes and withdrawals are refused and the personal link shows the reply read-only. Without a deadline, replies stay open until the invitation ends. The host can still edit a party's reply in the tracker after the deadline.
 
 **Withdraw**
 
@@ -137,7 +149,7 @@ _Avoid_ `table plan` and `seating chart`.
 
 **Invitation link**
 
-The link guests use to open a published invitation. In the open mode, guests also reply through it. In the guest-list mode, it shows the invitation without a reply form.
+The link guests use to open a published invitation. In open mode, guests can reply through it while replies are enabled and open. In the guest-list mode, it shows the invitation without a reply form.
 _Avoid_ `event link` and `share link` for this concept.
 
 **Link preview**
@@ -186,4 +198,4 @@ The page in the account menu that lists the host's drafts and published invitati
 
 **Reply edit link**
 
-The private link that gives its holder access to view, change, or withdraw a single reply in the open mode. A withdrawn reply no longer belongs to the invitation. In the guest-list mode, guests change a party's reply through the party's personal link instead.
+The private link for one open-mode reply. Its holder can change or withdraw that reply until the RSVP deadline passes. A withdrawn reply no longer belongs to the invitation. In the guest-list mode, guests change a party's reply through the party's personal link instead.

@@ -1,11 +1,3 @@
-// Fails when registry links or the confirmation pass break. Checks: the editor actions on registry links, which cut
-// each field to its limit, stop at 10 and leave a record without links unchanged; readPublished, which refuses
-// malformed links and addresses that are not https, unless the draft flag allows unfinished addresses; the guest
-// registry, which keeps only https links; publishing through the API, which refuses an http address, 11 links and a
-// note over 140 characters, while the draft store keeps an unfinished address; the pass summary of open-mode and
-// sub-event replies with seats and menu counts, in English and Romanian.
-// Each API test uses fresh random ids in the shared migrated in-memory PGlite database of tests/api-setup.js.
-// Run: pnpm exec node tests/check-registry.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {

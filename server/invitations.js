@@ -1,8 +1,3 @@
-// Deep published-invitation lifecycle module: lookup, ended-invitation resolution, the one host access check of every
-// tracker and invitation-management route (without exposing secret_hash or link_key), editor republish merging,
-// tracker settings updates, and public/host payload projection.
-//
-// A host is the signed-in account {id, email, verified} of a request from hostOf.
 import { isValidDate } from '../public/js/countdown.js';
 import { normalizeLang } from '../public/js/i18n.js';
 import { modeOf } from '../public/js/invite.js';
@@ -12,30 +7,21 @@ import { addCount, hash, Refusal } from './routes/shared.js';
 
 export const DAILY_EVENTS = 20;
 
-// True when a host ended the invitation or retention deleted it after the event.
 export async function isEnded(db, id) {
   return (await db.query('select 1 from ended_events where id = $1', [id])).rows.length > 0;
 }
 
-// The Refusal for an invitation id without a row: 410 eventEnded after retention, else 404 eventMissing.
 async function absent(db, id) {
   const ended = await isEnded(db, id);
   return new Refusal(ended ? 410 : 404, ended ? 'eventEnded' : 'eventMissing');
 }
 
-// Resolves a published invitation for HTML/public rendering without throwing: status is 200, 410 (ended) or 404.
 export async function findInvitation(db, id) {
   const event = (await db.query('select t, d, version, ended_at from events where id = $1', [id])).rows[0];
   if (event) return event.ended_at ? { status: 410, event: null } : { status: 200, event };
   return { status: (await isEnded(db, id)) ? 410 : 404, event: null };
 }
 
-// Reads a published invitation row (optionally locked) or throws 410 eventEnded / 404 eventMissing.
-/**
- * @param {any} db
- * @param {string} id
- * @param {{ lock?: 'update' | 'key share' | false }} [options]
- */
 export async function readInvitation(db, id, options = {}) {
   const { lock = false } = options;
   const event = (
@@ -46,27 +32,12 @@ export async function readInvitation(db, id, options = {}) {
   return event;
 }
 
-// The signed-in account of the request, or a 401 Refusal without a session.
-/**
- * @param {any} db
- * @param {Request} request
- * @param {Date} now
- * @returns {Promise<{ id: string, email: string, verified: boolean }>}
- */
 export async function hostOf(db, request, now) {
   const account = await signedInAccount(db, request, now);
   if (!account) throw new Refusal(401, 'signedOut');
   return account;
 }
 
-// Checks the owner or a co-host. Owner-only actions use the same check with ownerOnly set. The invitation row
-// locks before the membership lookup so a write waiting behind removal sees the updated membership.
-/**
- * @param {any} tx
- * @param {string} id
- * @param {{ id: string }} host
- * @param {{ lock?: 'update' | 'key share' | false, ownerOnly?: boolean }} [options]
- */
 export async function verifyHost(tx, id, host, options = {}) {
   const { lock = 'update', ownerOnly = false } = options;
   const row = (
@@ -85,7 +56,6 @@ export async function verifyHost(tx, id, host, options = {}) {
   return { id, version: row.version, t: row.t, d: row.d, linkKey: row.link_key, isOwner, ended: Boolean(row.ended_at) };
 }
 
-// Lists published invitations the account owns or co-hosts, newest first.
 export async function listAccountInvitations(db, id) {
   const { rows } = await db.query(
     `select e.id, e.t, e.d, e.owner_id = $1 as is_owner from events e
@@ -96,15 +66,11 @@ export async function listAccountInvitations(db, id) {
   return rows;
 }
 
-// Keeps the tracker update outside the editor's invitation fields and includes it only on authorized reads.
 export function projectInvitation(event, { includeUpdate = false } = {}) {
   const { updateNotice, ...d } = event.d;
   return { t: event.t, d, ...(includeUpdate && updateNotice ? { updateNotice } : {}) };
 }
 
-// Merges an editor republish payload with all tracker-managed settings on storedD in one place so editing an
-// invitation never erases mode, update notice, or published seating state. The editor and the tracker both set the RSVP
-// deadline: a payload with a deadline key sets or, when empty, clears it, and one without the key keeps the stored one.
 export function mergeRepublish(storedD, nextD) {
   const { deadline = storedD?.deadline, ...next } = nextD;
   return {
@@ -116,11 +82,6 @@ export function mergeRepublish(storedD, nextD) {
   };
 }
 
-// Single interface for tracker-managed settings updates on a locked invitation row:
-// - {updateNotice: string | null} keeps version
-// - {deadline: string | null} keeps version
-// - {seatingPublished: boolean} keeps version
-// - {mode: 'open' | 'guestList'} bumps version when the mode changes
 export async function updateSettings(tx, id, event, patch) {
   const next = { ...event.d };
   let bumpVersion = false;
@@ -133,7 +94,7 @@ export async function updateSettings(tx, id, event, patch) {
   if (Object.hasOwn(patch, 'deadline')) {
     if (patch.deadline) next.deadline = patch.deadline;
     else delete next.deadline;
-    // An open draft of changes takes the deadline too, so publishing it later does not bring the old one back.
+
     await tx.query(
       `update drafts set d = jsonb_set(d, '{deadline}', to_jsonb($2::text)) where event_id = $1 and d ? 'deadline'`,
       [id, patch.deadline ?? ''],
@@ -167,9 +128,6 @@ export async function updateSettings(tx, id, event, patch) {
   };
 }
 
-// Creates, replays, or republishes an invitation. Only a signed-in host whose email address is confirmed creates one,
-// at most dailyEvents a UTC day, with linkKey, the Bearer secret that the browser generated. Their account owns it.
-// A create or republish deletes draft, the id of the host's draft that it publishes, when one is given.
 export function putInvitation(db, { id, host, linkKey, record, version, draft, dailyEvents, lang, now }) {
   const published = (tx) =>
     draft ? tx.query('delete from drafts where id = $1 and account_id = $2', [draft, host.id]) : null;
@@ -195,7 +153,7 @@ export function putInvitation(db, { id, host, linkKey, record, version, draft, d
     if (!host.verified) throw new Refusal(403, 'verifyFirst', { verify: true });
     if (!linkKey) throw new Refusal(401, 'unauthorized');
     if (record.d.mode === 'guestList' && !record.d.date) throw new Refusal(400, 'guestListDate');
-    // The count rolls back with a refused create, so only stored invitations count.
+
     if ((await countToday(tx, now, `publish:${host.id}`)) > dailyEvents) {
       throw new Refusal(429, 'dailyEvents');
     }
@@ -209,7 +167,6 @@ export function putInvitation(db, { id, host, linkKey, record, version, draft, d
   });
 }
 
-// Closes guest access and preserves the ended page even after the host or retention deletes the invitation.
 export function endInvitation(db, id, host, now) {
   return db.transaction(async (tx) => {
     const event = await verifyHost(tx, id, host);
@@ -219,7 +176,6 @@ export function endInvitation(db, id, host, now) {
   });
 }
 
-// Deletes an invitation and its cascading rows after verifying the owner.
 export function deleteInvitation(db, id, host) {
   return db.transaction(async (tx) => {
     await verifyHost(tx, id, host, { ownerOnly: true });

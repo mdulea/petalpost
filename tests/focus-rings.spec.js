@@ -1,10 +1,7 @@
-// Covers the focus rings: a click on a radio button or checkbox draws none, the keyboard draws one ring on the control,
-// a picked swatch shows the keyboard focus, and a text field shows its ring on a click.
-// Run: pnpm test:browser tests/focus-rings.spec.js
 import { editorTab, expect, newBrowser, newHost, publish, openGuest, test } from './browser-setup.js';
 
 const WINE = 'rgb(132, 33, 62)';
-// The outline of an element as drawn: its width and color, or none.
+
 const ring = (locator) =>
   locator.evaluate((element) => {
     const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(element);

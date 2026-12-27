@@ -1,6 +1,3 @@
-// Covers layout, focus, touch targets and overflow at supported viewports in Chromium and WebKit.
-// WebKit emulates an iPhone, so it skips viewports that no iPhone or iPad has.
-// Run: pnpm test:browser
 import { readFileSync } from 'node:fs';
 import {
   accept,
@@ -21,12 +18,12 @@ const CSS = ['site', 'studio', 'stationery', 'app']
 const BREAKPOINTS = [...CSS.matchAll(/\((max|min)-width:\s*(\d+)px\)/g)].flatMap(([, side, px]) =>
   side === 'max' ? [Number(px), Number(px) + 1] : [Number(px) - 1, Number(px)],
 );
-// iPhone SE, iPhone 13 to 17, Plus and Max phones, iPad mini, iPad, iPad Air and iPad Pro.
+
 const PHONES_AND_TABLETS = [320, 375, 390, 402, 414, 430, 440, 744, 768, 820, 1024];
-// Laptops, desktops, 1440p and 4K.
+
 const DESKTOPS = [1280, 1440, 1920, 2560, 3840];
 const WIDTHS = [...new Set([...BREAKPOINTS, ...PHONES_AND_TABLETS, ...DESKTOPS])].sort((a, b) => a - b);
-// Landscape phones and tablets, where the height is the short side.
+
 const LANDSCAPES = [
   { width: 874, height: 402 },
   { width: 1133, height: 744 },
@@ -34,13 +31,11 @@ const LANDSCAPES = [
 const VIEWPORTS = [...WIDTHS.map((width) => ({ width, height: 900 })), ...LANDSCAPES];
 const onDevice = ({ width, height }) =>
   PHONES_AND_TABLETS.includes(width) || LANDSCAPES.some((l) => l.width === width && l.height === height);
-// The viewports of a project: every one in Chromium, and the device ones where Playwright emulates a phone.
+
 const viewportsFor = (isMobile) => (isMobile ? VIEWPORTS.filter(onDevice) : VIEWPORTS);
 
-// Sub-pixel rounding differs between engines; one CSS pixel is below what a reader sees.
 const SLACK = 1;
 
-// Returns one message per broken rule on the current page, empty when the layout holds.
 function layoutProblems(slack) {
   const problems = [];
   const visible = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
@@ -51,7 +46,6 @@ function layoutProblems(slack) {
     problems.push(`page is ${document.documentElement.scrollWidth}px wide`);
   }
 
-  // The boxes that hold fields and buttons, and what must stay inside them.
   const holders = '.panel, .panelFoot, .settings-card, .account-card, .guestDetails, .project, #manageContent section';
   const fields = 'input:not([type="radio"], [type="checkbox"], [type="file"]), select, textarea, .btn';
   for (const holder of [...document.querySelectorAll(holders)].filter(visible)) {
@@ -64,7 +58,6 @@ function layoutProblems(slack) {
     }
   }
 
-  // The fields side by side in a row line up and do not overlap.
   for (const row of [...document.querySelectorAll('.controls .row')].filter(visible)) {
     const boxes = [...row.querySelectorAll('input')]
       .filter(visible)
@@ -82,16 +75,14 @@ function layoutProblems(slack) {
   const coarse = matchMedia('(pointer: coarse)').matches;
   const controls =
     'a[href], button, summary, select, textarea, input:not([type="radio"], [type="checkbox"], [type="file"])';
-  const found = /** @type {HTMLElement[]} */ ([...document.querySelectorAll(controls)]);
+  const found = [...document.querySelectorAll(controls)];
   for (const control of found.filter(visible)) {
-    // A link inside a sentence takes the height of its line, and the skip link shows only with the focus.
     if (control.matches('p a, li a, .skip') || control.closest('.visually-hidden')) continue;
-    // The links of a footer column sit one under another and the swatches side by side, so a press area ends where the
-    // next one starts.
+
     const least = coarse ? 44 : 24;
     const minHeight = coarse && control.matches('.foot > div:not(:first-child) a') ? 30 : least;
     const minWidth = coarse && control.matches('.swatch') ? 35 : least;
-    // An ::after on top of a control widens its press area past what shows.
+
     const area = getComputedStyle(control, '::after');
     const reaches = area.content !== 'none' && area.position === 'absolute';
     const rect = control.getBoundingClientRect();
@@ -106,7 +97,6 @@ function layoutProblems(slack) {
   return problems;
 }
 
-// Checks every viewport on one page and reports all failures together, so one run shows the whole breakage.
 async function checkAllViewports(page, isMobile) {
   const failures = [];
   for (const viewport of viewportsFor(isMobile)) {
@@ -136,7 +126,6 @@ test('the editor keeps its grid at every viewport on every step', async ({ page,
   await checkAllViewports(page, isMobile);
 });
 
-// The tabs, the fields and the button below them share a panel of its own scroll on every width.
 test('the button below the editor panel never covers the focused field at any narrow viewport', async ({
   page,
   isMobile,
@@ -175,7 +164,7 @@ test('the sample guest invitation fits every viewport', async ({ page, isMobile 
   await page.goto('editor.html?view=1&sample=1');
   await page.removeLocatorHandler(page.locator('.guestPage .welcome'));
   await checkAllViewports(page, isMobile);
-  // The keyboard, as in skipOpening of browser-setup.js: a click can take WebKit longer than the opening lasts.
+
   await page.press('.welcome > .btn', 'Enter');
   await page.press('.skipOpening', 'Enter');
   await expect(page.locator('.guestDetails h2')).toBeVisible();
@@ -259,7 +248,7 @@ test('My invitations with a published invitation fits every viewport in English 
   isMobile,
 }) => {
   await signIn(page);
-  // The Upcoming tab lists it whatever the template's sample date is.
+
   await publish(page, 'Zoe turns 30 and the whole street is invited to the garden party', {
     fields: { date: '2099-12-12' },
   });

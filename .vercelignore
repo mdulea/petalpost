@@ -10,7 +10,6 @@ tsconfig.json
 types/
 .env
 .env.*
-# The build runs scripts/build.js on Vercel; the other scripts are local tooling.
 scripts/*
 !scripts/build.js
 dist/

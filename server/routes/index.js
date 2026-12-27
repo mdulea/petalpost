@@ -1,6 +1,3 @@
-// The route list of server/api.js. Each route module exports routes: {pattern, methods} entries, where pattern
-// matches the whole path and captures the ids, and methods maps an HTTP method to its action. A new module adds
-// one entry here.
 import { routes as account } from './account.js';
 import { routes as accountSettings } from './account-settings.js';
 import { routes as coHosts } from './co-hosts.js';

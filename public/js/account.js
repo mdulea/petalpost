@@ -1,12 +1,3 @@
-// Entry module of the account pages: sign-up, sign-in, email verification, password reset and account settings in
-// both languages. The main element's data-account-page names the page. It runs only in the browser.
-// A signed-in browser keeps SIGNED_IN_KEY in localStorage, so site-header.js asks the API for the account only then.
-// The session itself is the HttpOnly cookie that the API sets.
-// A verification link, and the link that confirms a new email address, open verify-email.html with #token=<token>; a
-// reset link opens reset-password.html the same way. Each page removes the token from the address before it sends it,
-// so the token never stays in the history. A confirmed sign-in, and a confirmation while signed in, go back to the
-// page that leaveFor of site-header.js stored, such as the editor with the host's draft.
-// Signing in moves the drafts in this browser's storage to the account, before the page goes back.
 import { createClient } from './api-client.js';
 import { moveBrowserDrafts } from './drafts.js';
 import { normalizeLang, pagePath, UI } from './i18n.js';
@@ -24,7 +15,6 @@ const show = (text, error = false) => {
   status.classList.toggle('field-error', error);
 };
 
-// Reading localStorage throws when the browser blocks storage; null storage then holds no draft.
 function browserStorage() {
   try {
     return localStorage;
@@ -38,15 +28,11 @@ function remember(signedIn) {
     if (signedIn) localStorage.setItem(SIGNED_IN_KEY, '1');
     else localStorage.removeItem(SIGNED_IN_KEY);
   } catch {
-    // Without storage the header shows Sign in.
+    return;
   }
 }
 
-// Runs submit with the form's values, the email address trimmed, while the form's button is disabled. Each form shows
-// its messages in the status element inside it, or else in the page's #accountStatus. The button starts disabled in
-// the page and is enabled here, so a click before this module runs cannot submit the form as a GET with its values
-// in the address.
-function onSubmit(submit, form = /** @type {HTMLFormElement} */ (document.getElementById('accountForm'))) {
+function onSubmit(submit, form = document.getElementById('accountForm')) {
   const button = form.querySelector('button');
   const own = form.querySelector('.status') ?? status;
   const say = (text, error = false) => {
@@ -91,8 +77,6 @@ function signInPage() {
   });
 }
 
-// Without a token the page asks for a reset link; the link opens it with #token=<token>, which the page removes from
-// the address and keeps for the new password form. A changed password signs the browser out.
 function resetPage() {
   const token = new URLSearchParams(location.hash.slice(1)).get('token');
   if (!token) {
@@ -105,7 +89,7 @@ function resetPage() {
     return;
   }
   history.replaceState(null, '', location.pathname);
-  const form = /** @type {HTMLFormElement} */ (document.getElementById('newPasswordForm'));
+  const form = document.getElementById('newPasswordForm');
   document.getElementById('accountForm').hidden = true;
   document.getElementById('accountLead').textContent = copy.newPassword;
   form.hidden = false;
@@ -118,8 +102,6 @@ function resetPage() {
   }, form);
 }
 
-// A signed-out visitor goes to the sign-in page, which returns here. Signing out everywhere and deleting the account
-// go home.
 async function settingsPage() {
   show(copy.loading);
   const account = await client.loadAccount();
@@ -133,34 +115,34 @@ async function settingsPage() {
     remember(false);
     location.assign(pageHref('home'));
   };
-  const form = (id) => /** @type {HTMLFormElement} */ (document.getElementById(id));
+
   onSubmit(async ({ email, password }, say, emailForm) => {
     const result = await client.changeEmail(email, password);
     if (!result.ok) return say(result.message, true);
     emailForm.reset();
     say(copy.emailSent(email));
-  }, form('emailForm'));
+  }, document.getElementById('emailForm'));
   onSubmit(async ({ current, password }, say, passwordForm) => {
     const result = await client.changePassword(current, password);
     if (!result.ok) return say(result.message, true);
     passwordForm.reset();
     say(copy.passwordChanged);
-  }, form('passwordForm'));
+  }, document.getElementById('passwordForm'));
   onSubmit(async (_values, say) => {
     const result = await client.signOutEverywhere();
     if (!result.ok) return say(result.message, true);
     leave();
-  }, form('everywhereForm'));
+  }, document.getElementById('everywhereForm'));
   onSubmit(async ({ password }, say) => {
     if (!confirm(copy.deleteConfirm)) return;
     const result = await client.deleteAccount(password);
     if (!result.ok) return say(result.message, true);
     leave();
-  }, form('deleteForm'));
+  }, document.getElementById('deleteForm'));
 }
 
 async function verifyPage() {
-  const resend = /** @type {HTMLButtonElement} */ (document.getElementById('accountResend'));
+  const resend = document.getElementById('accountResend');
   const token = new URLSearchParams(location.hash.slice(1)).get('token');
   if (token) {
     history.replaceState(null, '', location.pathname);
@@ -174,8 +156,7 @@ async function verifyPage() {
       const back = signedIn && takeReturn();
       if (back) location.assign(back);
       else if (!signedIn) {
-        // The next step is to sign in, and the sign-in page goes on to the waiting invitation.
-        const next = /** @type {HTMLAnchorElement} */ (document.querySelector('.account-switch a'));
+        const next = document.querySelector('.account-switch a');
         next.className = 'btn';
         if (isSharing()) next.textContent = copy.continueSharing;
         next.parentElement.replaceChildren(next);

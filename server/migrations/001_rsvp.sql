@@ -1,5 +1,3 @@
--- Published invitations, guest responses and the daily event creation counter.
--- Secrets are stored only as sha256 hex hashes.
 create table events (
   id text primary key,
   secret_hash text not null,
@@ -24,7 +22,6 @@ create table responses (
 
 create index responses_event_id on responses (event_id);
 
--- client is the sha256 hex hash of the client IP; day is the UTC date.
 create table creation_quota (
   client text not null,
   day date not null,

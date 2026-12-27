@@ -1,4 +1,3 @@
--- Memberships follow the invitation and the account. Pending links store only a token hash.
 create table co_hosts (
   event_id text not null references events (id) on delete cascade,
   account_id text not null references accounts (id) on delete cascade,
@@ -15,6 +14,5 @@ create table co_host_invites (
   primary key (event_id, id)
 );
 
--- A manual end closes guest access while the tracker keeps the invitation until deletion or retention.
 alter table events add column ended_at timestamptz;
 

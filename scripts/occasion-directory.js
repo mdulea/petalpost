@@ -1,4 +1,3 @@
-// The plural heading and the line of each occasion in the occasions directory and on the home page, by language.
 export const DIRECTORY_COPY = {
   en: {
     Wedding: ['Weddings', 'Formal and garden suites'],

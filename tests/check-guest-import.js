@@ -1,9 +1,3 @@
-// Fails when the guest-list CSV import breaks. Checks: parsing with the comma, the semicolon and the tab, a byte
-// order mark, quoted cells with doubled quotes and line breaks, CRLF and LF rows, and blank rows kept; the name, seats
-// and language columns guessed from English or Romanian headers; row checks with spreadsheet row numbers, an error for
-// each bad name, seats or language cell, 1 seat and the page language for unmapped columns, and the 300-party limit;
-// batches grouped by seats and language with a new id for each party.
-// Run: pnpm exec node tests/check-guest-import.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { guessColumns, importBatches, importRows, parseCsv } from '../public/js/guest-import.js';

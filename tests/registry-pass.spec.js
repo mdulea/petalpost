@@ -1,10 +1,3 @@
-// Fails when the registry links or the confirmation pass break in the browser, in English and Romanian. Checks: the
-// host adds registry links in the Details step up to 10, and publishing stops at an address that is not https and
-// focuses it; the guest page shows a card for each link, whose link opens a new tab with noopener and noreferrer and
-// shows no amounts; an open-mode guest gets the pass after replying, with the event, the name, the answer and the
-// seats, downloads it as a PNG image, and sees it again through the reply edit link; a guest-list party gets the pass
-// on its personal link and loses it on withdrawal; no page breaks the Content-Security-Policy or throws.
-// Run: pnpm test:browser tests/registry-pass.spec.js
 import { UI } from '../public/js/i18n.js';
 import { accept, addButton, addItem, editorTab, expect, newBrowser, newHost, test } from './browser-setup.js';
 
@@ -49,7 +42,7 @@ for (const { lang, editor } of LANGS) {
     await guest.page.goto(invitation);
     const gifts = guest.page.getByRole('group', { name: copy.guestCard.registry });
     const links = gifts.getByRole('link');
-    // A link without a title shows its address's host.
+
     await expect(links).toHaveText(['Home goods', 'fund.example']);
     await expect(gifts.locator('p').first()).toContainText('Anything from the kitchen list.');
     await expect(links.first()).toHaveAttribute('href', 'https://shop.example/list');

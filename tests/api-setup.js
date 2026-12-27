@@ -1,15 +1,3 @@
-// The shared setup of the API checks: server/api.js over a migrated in-memory PGlite database, the client the
-// browser uses, and a published invitation. A check file imports what it needs, so a new route module's check file
-// starts from the same setup.
-// setup(db?, options?) gives {db, raw, client} over db, or else over one database that every caller in the process
-// shares and that closes after the file's last test. Every id is random, and each setup call gets its own client
-// IP, so tests on the shared database stay independent. client(ip?, lang?) talks to the API the way the browser
-// does; raw(path, init) sends a hand-made request for input that the client never produces. Both send the API's own
-// Origin unless init.headers sets one. client() with the setup's own IP is the host's browser: it sends the session
-// cookie of a confirmed account that setup stores for it, so it publishes, and setup returns that cookie as
-// hostCookie. A client with any other IP has no session. options go to createApi, with a capture outbox of
-// server/mail.js as the mailer unless options set one; setup returns it as outbox. browser(ip?, lang?) is a client
-// with its own cookie jar, as one browser has, and signedIn(api, options?) signs one up and in through the API.
 import { after } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import { createClient } from '../public/js/api-client.js';
@@ -26,7 +14,6 @@ import { hash } from '../server/routes/shared.js';
 let shared;
 after(async () => (await shared)?.close());
 
-// A migrated in-memory database of its own; the caller closes it.
 export async function openDatabase() {
   const db = new PGlite();
   await migrate(db);
@@ -36,8 +23,6 @@ export async function openDatabase() {
 export const ORIGIN = 'http://petalpost.test';
 export const PASSWORD = 'lilac envelope 42';
 
-// Stores a confirmed account with a session that never expires, and gives the session's Cookie header. It skips the
-// password hash that a sign-up through the API computes, which keeps each setup call fast.
 async function hostSession(db) {
   const id = newId();
   const token = newSecret();
@@ -70,7 +55,7 @@ export async function setup(db, options = {}) {
         }),
       { lang },
     );
-  // Keeps the cookies that responses set and sends them back, as a browser does.
+
   const browser = (ip = ownIp, lang = 'en') => {
     const jar = new Map();
     const fetchFn = async (path, init = {}) => {
@@ -92,7 +77,6 @@ export async function setup(db, options = {}) {
   return { db, raw, client, browser, outbox, hostCookie };
 }
 
-// A browser that signed up with a fresh address, opened the verification link unless verify is false, and signed in.
 export async function signedIn(api, { verify = true } = {}) {
   const email = `host-${newId()}@example.test`.toLowerCase();
   const browser = api.browser(newId());
@@ -106,7 +90,6 @@ export async function signedIn(api, { verify = true } = {}) {
   return { email, browser };
 }
 
-// Fresh credentials for a host's invitation and for a guest's reply.
 export const host = () => ({ id: newId(), secret: newSecret(), version: null });
 export const guest = () => ({ id: newId(), secret: newSecret(), version: null });
 
@@ -115,8 +98,6 @@ export const party = {
   d: makeInviteData(getTemplate('birthday'), { title: 'Zoë turns 7', message: 'Café, a piñata and 🎂', photoY: 20 }),
 };
 
-// The party invitation published on the shared database; a separate browser, without the management secret, plays
-// the guests.
 export async function publishedEvent() {
   const { db, client, raw, hostCookie } = await setup();
   const cred = host();
@@ -124,7 +105,6 @@ export async function publishedEvent() {
   return { db, client, raw, hostCookie, cred, guests: client(newId()) };
 }
 
-// Publishes a guest-list invitation and adds any requested parties, returning their personal and view credentials.
 export async function guestListEvent({
   db = undefined,
   options = undefined,

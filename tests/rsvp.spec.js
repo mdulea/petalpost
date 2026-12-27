@@ -1,5 +1,3 @@
-// Covers publishing, replying, tracker updates, error states, sharing and browser privacy behavior.
-// Run: pnpm test:browser
 import { UI } from '../public/js/i18n.js';
 import {
   accept,
@@ -68,7 +66,6 @@ test('a published invitation shows its guests the days left before the event', a
   expect([...host.problems, ...guest.problems]).toEqual([]);
 });
 
-// The totals and replies the management page shows, as text.
 async function managed(page) {
   await page.click('#tab-guests');
   await expect(page.locator('#responseList')).toBeVisible();
@@ -130,7 +127,6 @@ test('a guest note loads through the edit link, and the host sees it under the r
   expect([...host.problems, ...sam.problems, ...samLater.problems, ...ana.problems]).toEqual([]);
 });
 
-// The year-month-day hours:minutes of each minute from start to end in timeZone, as the CSV writes its times.
 function minutesIn(timeZone, start, end) {
   const format = new Intl.DateTimeFormat('sv-SE', { timeZone, dateStyle: 'short', timeStyle: 'short' });
   const minutes = new Set();
@@ -138,7 +134,6 @@ function minutesIn(timeZone, start, end) {
   return [...minutes];
 }
 
-// Clicks Download CSV on the management page and returns the file name and the file text with its byte order mark.
 async function downloadCsv(page) {
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#downloadCsv')]);
   const stream = await download.createReadStream();
@@ -148,7 +143,6 @@ async function downloadCsv(page) {
 }
 
 test('the host downloads every reply as a CSV file in the browser time zone', async ({ browser }) => {
-  // A time zone 14 hours ahead of UTC, so a time in the server's UTC would show another hour.
   const timeZone = 'Pacific/Kiritimati';
   const host = await newHost(browser, { timezoneId: timeZone });
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
@@ -228,7 +222,7 @@ test('the published links and each reply confirmation take focus, and the confir
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   await expect(host.page.locator('#published')).toBeFocused();
   await expect(host.page.locator('#publishStatus')).toHaveText('Invitation published');
-  // A change asks for one more press, and until then the link is there to send.
+
   await editorTab(host.page, 'text');
   await host.page.fill('#title', 'Zoe turns 31');
   await editorTab(host.page, 'share');
@@ -273,7 +267,7 @@ test('once the envelope is skipped, sending or changing a reply does not animate
   const sam = await newBrowser(browser);
   await recordAnimations(sam.page, '.guestArt .card');
   await sam.page.goto(invitation);
-  // The test presses the skip button itself.
+
   await sam.page.removeLocatorHandler(sam.page.locator('.guestPage .welcome'));
   await sam.page.click('.welcome > .btn');
   await sam.page.click('.skipOpening');
@@ -299,7 +293,7 @@ test('under reduced motion the invitation and the confirmation panels open witho
   await sam.page.click('#withdrawReply');
   await expect(sam.page.locator('#replyWithdrawn')).toBeFocused();
   expect(await recordedAnimations(sam.page)).toEqual([]);
-  // Reduced motion keeps color fades, such as a button's hover background under the cursor; nothing else may run.
+
   const moving = await sam.page.evaluate(
     (fades) =>
       document
@@ -367,10 +361,6 @@ test('the invitation link and a management link with any secret cannot open the 
   await reply(sam.page, { name: 'Sam' });
   const guessed = `${manage}.${'x'.repeat(43)}`;
 
-  // A browser of its own for each link: a link that differs only after the # would not reload the page. The tracker
-  // link opens the tracker only for the owner's session, so a signed-out stranger goes to the sign-in page and a
-  // signed-in one is refused. A management link with any secret opens the same tracker without its secret, so it is
-  // refused the same way.
   const accountLink = manage;
   const signedOut = await newBrowser(browser);
   await signedOut.page.goto(accountLink);
@@ -408,7 +398,6 @@ test("one guest's edit link cannot load another guest's reply", async ({ browser
   await reply(ana.page, { name: 'Ana' });
   const anaLink = await ana.page.locator('#replyLink').inputValue();
 
-  // Sam's reply id with Ana's secret, in a new browser because Ana's page would treat it as a jump within the page.
   const mixed = await newBrowser(browser);
   await mixed.page.goto(samLink.replace(/\.[^.]+$/, anaLink.slice(anaLink.lastIndexOf('.'))));
   await expect(mixed.page.locator('#rsvpStatus')).toHaveText('This link does not give access to this reply.');
@@ -438,7 +427,6 @@ test('a failed reply shows the failure without a confirmation, and the retry sav
   );
   await expect(sam.page.locator('#replySaved')).toBeHidden();
 
-  // The reload has no saved reply to load, so the form keeps what Sam wrote.
   await sam.page.unrouteAll();
   await sam.page.reload();
   await expect(sam.page.locator('#rsvpStatus')).toHaveText(UI.en.guest.draftKept);
@@ -457,7 +445,7 @@ test('a reply whose confirmation is lost loads again after a reload, and the res
   const { invitation, manage } = await publish(host.page, 'Zoe turns 30');
   const sam = await newBrowser(browser);
   await openGuest(sam.page, invitation, 'openReply');
-  // The first PUT reaches the server and commits, but the page gets a 503 instead of the answer.
+
   await sam.page.route(
     '**/api/events/*/responses/*',
     async (route) => {
@@ -637,7 +625,7 @@ test('a publish whose confirmation is lost keeps its event identity, and the ret
   host.page.on('request', (request) => {
     if (request.method() === 'PUT') created.push(new URL(request.url()).pathname);
   });
-  // The first PUT reaches the server and commits, but the page gets a 503 instead of the answer.
+
   await host.page.route(
     '**/api/events/*',
     async (route) => {
@@ -680,7 +668,7 @@ test("the report link names the invitation link and never the guest's edit secre
   const guest = await newBrowser(browser);
   await openGuest(guest.page, invitation, 'openReply');
   await reply(guest.page, { name: 'Sam' });
-  // The reply put the edit link, with its secret after #r=, in the address bar.
+
   expect(guest.page.url()).toContain('#r=');
   const href = await guest.page.locator('#reportLink').getAttribute('href');
   const body = new URL(href).searchParams.get('body');
@@ -745,7 +733,6 @@ test('a guest sees the free templates prompt once from page load, and the host n
   expect([...host.problems, ...guest.problems]).toEqual([]);
 });
 
-// The WhatsApp link of the page as its label, how it opens, its address and the lines of its prefilled message.
 async function whatsappMessage(page) {
   const link = page.locator('#whatsappEventLink');
   await expect(link).toBeVisible();
@@ -759,7 +746,6 @@ async function whatsappMessage(page) {
   };
 }
 
-// Requests a page makes to an origin other than origin, the local server.
 function foreignRequests(page, origin) {
   const foreign = [];
   page.on('request', (req) => {
@@ -796,14 +782,11 @@ test('a host sends the invitation link on WhatsApp from the Share sheet of the e
   expect(host.problems).toEqual([]);
 });
 
-// An init script that replaces navigator.share, navigator.canShare and the clipboard. window.__shareTest records
-// each share as calls and each copied text as copied, and failNext(name) makes the next share throw a DOMException
-// with that name. pending is true until that share is attempted.
 function stubShare() {
   const calls = [];
   const copied = [];
   let nextError = null;
-  /** @type {any} */ (window).__shareTest = {
+  window.__shareTest = {
     calls,
     copied,
     failNext(name) {
@@ -843,7 +826,6 @@ function stubShare() {
   });
 }
 
-// Records the parsed body of each request the page sends to /api/stats.
 function recordCounts(page) {
   const counts = [];
   page.on('request', (request) => {
@@ -875,12 +857,12 @@ test('native navigator.share shares invitation links and PNG files, ignores abor
 
   const share = page.locator('[data-act="shareLink"]');
   const notice = page.locator('#notice');
-  await page.evaluate(() => /** @type {any} */ (window).__shareTest.failNext('AbortError'));
+  await page.evaluate(() => window.__shareTest.failNext('AbortError'));
   await share.click();
   await shareSettled(page);
   await expect(notice).toBeEmpty();
 
-  await page.evaluate(() => /** @type {any} */ (window).__shareTest.failNext('NotAllowedError'));
+  await page.evaluate(() => window.__shareTest.failNext('NotAllowedError'));
   await share.click();
   await expect(notice).toHaveText('Invitation link copied. Paste it into a message to your guests.');
 
@@ -893,8 +875,8 @@ test('native navigator.share shares invitation links and PNG files, ignores abor
   await expect(notice).toHaveText('Invite shared.');
 
   const recorded = await page.evaluate(() => ({
-    calls: /** @type {any} */ (window).__shareTest.calls,
-    copied: /** @type {any} */ (window).__shareTest.copied,
+    calls: window.__shareTest.calls,
+    copied: window.__shareTest.copied,
   }));
   expect(recorded.calls[0]).toMatchObject({ title: 'Zoe turns 30', url: invitation });
   expect(recorded.calls[1].title).toBe('Zoe turns 30');
@@ -905,7 +887,6 @@ test('native navigator.share shares invitation links and PNG files, ignores abor
   expect([...noShare.problems, ...problems]).toEqual([]);
 });
 
-// A browser of its own with the share stub and any further init scripts, and the counts its page sends.
 async function stubbedBrowser(browser, ...scripts) {
   const context = await browser.newContext();
   for (const script of [stubShare, ...scripts]) await context.addInitScript(script);
@@ -914,10 +895,9 @@ async function stubbedBrowser(browser, ...scripts) {
   await signIn(page);
   return { page, problems: watch(page), counts: recordCounts(page) };
 }
-const failNext = (page, name) => page.evaluate((name) => /** @type {any} */ (window).__shareTest.failNext(name), name);
-const shareSettled = (page) => page.waitForFunction(() => !(/** @type {any} */ (window).__shareTest.pending));
+const failNext = (page, name) => page.evaluate((name) => window.__shareTest.failNext(name), name);
+const shareSettled = (page) => page.waitForFunction(() => !window.__shareTest.pending);
 
-// Publishes the invitation that the editor address opens and returns the links the editor shows.
 async function publishFrom(page, editor) {
   await page.goto(editor);
   await editorTab(page, 'share');
@@ -960,7 +940,7 @@ for (const { lang, editor } of [
     await expect(image).toBeEnabled();
     await image.click();
     await expect(notice).toHaveText(editorCopy.inviteShared);
-    // A refused share saves the image instead.
+
     await expect(image).toBeEnabled();
     await failNext(page, 'NotAllowedError');
     const download = page.waitForEvent('download');
@@ -1033,7 +1013,7 @@ for (const { lang, editor } of [
     expect((await calendarFile(guest.page)).suggestedFilename()).toMatch(/\.ics$/);
 
     const recorded = await page.evaluate(() => {
-      const { calls, copied } = /** @type {any} */ (window).__shareTest;
+      const { calls, copied } = window.__shareTest;
       return { shares: calls.length, copied: copied.length };
     });
     expect({ recorded, counts: [...host.counts, ...guest.counts] }).toEqual({
@@ -1045,7 +1025,6 @@ for (const { lang, editor } of [
 }
 
 test('publish and reply requests carry the page language in English and Romanian', async ({ browser }) => {
-  // Records the lang of each PUT body to /api/events.
   const record = (page) => {
     const langs = [];
     page.on('request', (request) => {
@@ -1235,7 +1214,7 @@ test('an invitation that collects no replies shows its guests the event alone', 
   await expect(guest.page.locator('#rsvpForm, #replyNotice, [data-act="toReply"]')).toHaveCount(2);
   await expect(guest.page.locator('#rsvpForm')).toBeHidden();
   await expect(guest.page.locator('#replyNotice')).toBeHidden();
-  // The server refuses a reply sent past the page.
+
   const refused = await guest.page.request.put(
     `/api/events/${invitation.split('/').pop()}/responses/${'a'.repeat(22)}`,
     { headers: { authorization: `Bearer ${'b'.repeat(43)}` }, data: { name: 'Sam', attending: true, partySize: 1 } },

@@ -1,23 +1,18 @@
-// Lists parties without a reply and marks the WhatsApp links opened in this tab's session.
-// Reads each active party's pre-derived personal link from party.links synchronously.
 import { UI } from '../i18n.js';
 import { reminderMessage, whatsappUrl } from '../invite.js';
 import { renderTotals } from './totals.js';
 
-// Keys of reminders opened in this tab. Memory keeps them through tracker refreshes if storage is blocked.
 const opened = new Set();
 
-// Records that the host opened the reminder keyed by invitation and party. Stores only a marker.
 function markReminderOpened(key) {
   opened.add(key);
   try {
     sessionStorage.setItem(key, '1');
   } catch {
-    // Storage is blocked, so only memory keeps the marker.
+    return;
   }
 }
 
-// True when the host opened the reminder keyed by invitation and party in this tab session.
 function isReminderOpened(key) {
   try {
     return opened.has(key) || sessionStorage.getItem(key) === '1';

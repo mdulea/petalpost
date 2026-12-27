@@ -1,5 +1,3 @@
-// Covers invitation modes, guest lists, party management and switching modes through the API.
-// Run: pnpm exec node tests/check-guest-list.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { partyTotals } from '../public/js/guest-list.js';
@@ -13,16 +11,14 @@ const invitation = (mode) => ({
   d: makeInviteData(getTemplate('birthday'), { title: 'Zoë turns 7', mode }),
 });
 const sam = { name: 'Sam', attending: true, partySize: 2, note: '' };
-// The refusal of a reply through the invitation link of a guest-list invitation, in each request language.
+
 const REFUSED = {
   en: 'This invitation takes replies only through the personal links the host sends.',
   ro: 'Această invitație primește confirmări doar prin linkurile personale trimise de gazdă.',
 };
 
-// The invitation fields that a page loaded before invitations had modes sends, without photoY and mode.
 const { photoY: _photoY, mode: _mode, ...unmoded } = invitation('open').d;
 
-// Publishes the invitation in the mode in lang and returns the host's credentials and a guest's client in lang.
 async function published(mode, lang) {
   if (mode === 'guestList') return guestListEvent({ lang });
   const { client, raw, hostCookie } = await setup();
@@ -31,7 +27,6 @@ async function published(mode, lang) {
   return { client, raw, hostCookie, cred, guests: client(newId(), lang) };
 }
 
-// A PUT of the hand-made invitation body with the host's secret from the host's signed-in browser.
 const putEvent = ({ raw, hostCookie }, cred, body) =>
   raw(`/api/events/${cred.id}`, {
     method: 'PUT',
@@ -210,24 +205,20 @@ for (const lang of ['en', 'ro']) {
     assert.equal(switched.status, 200);
     assert.equal(switched.data.mode, 'guestList');
 
-    // Public link keeps the invitation but refuses new replies, edits and withdrawals.
     assert.equal((await guests.loadEvent(cred.id)).data.d.mode, 'guestList');
     assert.equal((await guests.saveReply(cred.id, guest(), sam)).status, 403);
     assert.equal((await guests.withdrawReply(cred.id, edit)).status, 403);
     const oldEdit = await guests.loadReply(cred.id, edit);
     assert.deepEqual([oldEdit.status, oldEdit.message], [404, EDIT_LINK_ENDED[lang]]);
 
-    // Earlier replies stay and count in totals.
     const list = await owner.loadResponses(cred);
     assert.equal(list.data.responses.length, 1);
     assert.equal(list.data.responses[0].name, 'Sam');
     assert.deepEqual(list.data.totals, { responses: 1, yes: 1, no: 0, attending: 2 });
 
-    // Switching back works while no parties exist, then switching to guestList again works.
     assert.equal((await owner.switchMode(cred, 'open')).status, 200);
     assert.equal((await owner.switchMode(cred, 'guestList')).status, 200);
 
-    // An open invitation without a date cannot switch, because a guest-list invitation needs one.
     const noDate = host();
     await owner.publish(noDate, {
       t: 'birthday',
@@ -237,7 +228,6 @@ for (const lang of ['en', 'ro']) {
     assert.deepEqual([undated.status, undated.message], [400, DATE_REQUIRED[lang]]);
     assert.equal((await guests.loadEvent(noDate.id)).data.d.mode, 'open');
 
-    // Once a party exists, switching back is refused.
     assert.equal((await owner.addParty(cred, newId(), { name: 'Familia Sam', defaultSeats: 2 })).status, 201);
     const blocked = await owner.switchMode(cred, 'open');
     assert.equal(blocked.status, 409);
@@ -270,16 +260,14 @@ for (const lang of ['en', 'ro']) {
     const replyB = before.responses.find((r) => r.name === 'Lee');
     assert.ok(replyA.id && replyB.id);
 
-    // Attach replyA to partyA.
     assert.equal((await owner.attachReply(cred, replyA.id, partyA)).status, 204);
-    // Idempotent retry to same party succeeds.
+
     assert.equal((await owner.attachReply(cred, replyA.id, partyA)).status, 204);
-    // Refuses attaching another reply to a party that already has a reply.
+
     assert.equal((await owner.attachReply(cred, replyB.id, partyA)).status, 409);
-    // Refuses attaching an already-attached reply to another party.
+
     assert.equal((await owner.attachReply(cred, replyA.id, partyB)).status, 409);
 
-    // The guest-list totals count both the attached party reply and the remaining unattached reply.
     const after = (await owner.loadResponses(cred)).data;
     assert.deepEqual(
       after.responses.map((r) => r.name),
@@ -287,12 +275,11 @@ for (const lang of ['en', 'ro']) {
     );
     assert.deepEqual(partyTotals(after.parties, after.responses), { accepted: 3, declined: 1, pending: 1 });
     const attachedParty = after.parties.find((p) => p.id === partyA);
-    // The tracker read adds the time of the reply's last change, which orders the Overview tab's recent replies.
+
     const { updatedAt, ...attachedReply } = attachedParty.reply;
     assert.deepEqual(attachedReply, { attending: true, partySize: 3, note: 'Vegan', version: 2 });
     assert.ok(updatedAt >= replyA.updatedAt, `${updatedAt} is at or after ${replyA.updatedAt}`);
 
-    // The party's personal link shows the attached reply, and the old reply edit link no longer works.
     const personal = { id: partyA, secret: await partyLinkSecret(cred.secret, partyA, 'personal') };
     const loaded = await guests.loadParty(cred.id, personal);
     assert.equal(loaded.status, 200);

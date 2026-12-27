@@ -1,5 +1,3 @@
-// Covers tracker action locking, ended states and retries for unfinished batch actions.
-// Run: pnpm exec node tests/check-tracker.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createClient } from '../public/js/api-client.js';
@@ -32,7 +30,6 @@ test('createTrackerCoordinator serializes actions, preserves already-disabled co
   assert.equal(activeControl.disabled, true);
   assert.equal(preDisabled.disabled, true);
 
-  // Concurrent click from another section is rejected while the first action runs.
   let secondRan = false;
   const skipped = await coordinator.run({
     action: async () => {
@@ -50,7 +47,6 @@ test('createTrackerCoordinator serializes actions, preserves already-disabled co
   assert.deepEqual(statuses, ['', 'Saved.']);
   assert.equal(loads, 1);
 
-  // reload: 'change' reloads on 409/404 and skips on 400; reload: 'none' never reloads.
   await coordinator.run({ action: async () => ({ ok: false, status: 400 }), reload: 'change' });
   assert.equal(loads, 1);
   await coordinator.run({ action: async () => ({ ok: false, status: 409 }), reload: 'change' });
@@ -91,7 +87,6 @@ test('createTrackerCoordinator stops reloads and later actions when an injected 
   assert.equal(loads, 0);
   assert.deepEqual(statuses, ['']);
 
-  // Any later action after 410 is skipped.
   let ranAfterEnd = false;
   const blocked = await coordinator.run({
     action: async () => {
@@ -131,7 +126,6 @@ test('prepareBatch validates names and 300-party cap, and reuses retry state unc
     },
   });
 
-  // Active retry ignores changed form fields and keeps the same ids, seats and language.
   const reused = prepareBatch(prepared.batch, { text: 'Changed', defaultSeats: 1, lang: 'en', existingCount: 100 });
   assert.deepEqual(reused, prepared);
 });
@@ -147,7 +141,6 @@ test('applyBatchResult locks remaining entries on transient failures, unlocks on
     lang: 'ro',
   };
 
-  // Partial 503 failure keeps only unconfirmed entries locked for retry.
   const partial503 = applyBatchResult(batch, { ok: false, status: 503, added: 1 });
   assert.deepEqual(partial503, {
     retry: {
@@ -165,13 +158,11 @@ test('applyBatchResult locks remaining entries on transient failures, unlocks on
     retryable: true,
   });
 
-  // Network failure (status 0) on the retry keeps the remaining entries locked.
   const offline = applyBatchResult(partial503.retry, { ok: false, status: 0, added: 0 });
   assert.equal(offline.locked, true);
   assert.equal(offline.partial, false);
   assert.deepEqual(offline.retry, partial503.retry);
 
-  // Non-retryable 429 clears retry lock while keeping unconfirmed names visible.
   const nonRetryable = applyBatchResult(partial503.retry, { ok: false, status: 429, added: 1 });
   assert.deepEqual(nonRetryable, {
     retry: null,
@@ -182,7 +173,6 @@ test('applyBatchResult locks remaining entries on transient failures, unlocks on
     retryable: false,
   });
 
-  // Success resets the form and clears retry lock.
   const done = applyBatchResult(partial503.retry, { ok: true, added: 2 });
   assert.deepEqual(done, {
     retry: null,

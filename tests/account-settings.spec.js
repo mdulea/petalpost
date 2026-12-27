@@ -1,19 +1,8 @@
-// Fails when a host cannot reset a forgotten password or use the account settings page. Checks: the sign-in page
-// links the reset page, whose emailed link opens a new password form that leaves no token in the address bar and
-// whose new password signs in; a signed-out visitor of the settings page goes to the sign-in page; on the settings page
-// a host sees the address, asks for a new address and confirms it through the emailed link, changes the password,
-// downloads the data as petalpost-account.json and signs out everywhere; deleting the account asks for the password
-// and a confirmation and goes home; the Romanian page shows Romanian messages; the button of an account form stays
-// disabled until the page script runs, so the form never submits its email address in the address bar.
-// The local server records each email in its capture outbox, which the tests read through /api/outbox.
-// Run: pnpm test:browser tests/account-settings.spec.js
 import { readFile } from 'node:fs/promises';
 import { PASSWORD, emailLink, expect, freshEmail, signIn, test, watch } from './browser-setup.js';
 
 const NEW_PASSWORD = 'quince ribbon 81';
 
-// The status of a sign-in through the API from request, a context without the page's cookies, so the page's own
-// session stays open.
 async function signInStatus(request, email, password) {
   const { origin } = new URL(test.info().project.use.baseURL);
   return (await request.post('/api/account/sign-in', { data: { email, password }, headers: { origin } })).status();
@@ -34,8 +23,7 @@ test('a host who forgot the password sets a new one through the emailed link', a
   await page.goto('sign-in.html');
   await page.getByRole('link', { name: 'Forgot your password?' }).click();
   await expect(page).toHaveURL(/\/reset-password\.html$/);
-  // The URL changes before account.js attaches the submit handler, and a submit without it reloads the page. The load
-  // event comes after the page's module scripts run.
+
   await page.waitForLoadState('load');
   await page.fill('#accountEmail', email);
   await page.getByRole('button', { name: 'Send a reset link' }).click();
@@ -43,7 +31,6 @@ test('a host who forgot the password sets a new one through the emailed link', a
     `If ${email} has a Petalpost account, we sent a link to it. The link works for 1 hour.`,
   );
 
-  // The link differs from the open page only after #, so a direct goto would not load the page again.
   await page.goto('about:blank');
   await page.goto(await emailLink(page, email));
   await expect(page.locator('#accountLead')).toHaveText('Choose a new password of at least 10 characters.');

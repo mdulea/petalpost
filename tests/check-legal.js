@@ -1,4 +1,3 @@
-// The published English and Romanian legal pages expose a dated document and a working section outline.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';

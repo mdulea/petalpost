@@ -1,4 +1,3 @@
-// The Wishes tab lists private and shared wishes. Hosts can change visibility for the tree or for one wish.
 import { UI } from '../i18n.js';
 import { MODES } from '../invite.js';
 import { renderWishes } from '../wishes.js';
@@ -6,9 +5,9 @@ import { renderWishes } from '../wishes.js';
 let latestRead = 0;
 const panel = () => document.getElementById('panel-wishes');
 const controls = () => ({
-  toggle: /** @type {HTMLInputElement} */ (document.getElementById('wishVisibility')),
+  toggle: document.getElementById('wishVisibility'),
   status: document.getElementById('hostWishStatus'),
-  display: /** @type {HTMLElement} */ (document.querySelector('#trackerWishes .wish-display')),
+  display: document.querySelector('#trackerWishes .wish-display'),
 });
 
 function init(page) {
@@ -64,7 +63,7 @@ async function refresh(page) {
           const write = await client.setWishHidden(cred, wish.id, !wish.hidden);
           if (write.status !== 410) await refresh(page);
           if (document.activeElement === document.body) {
-            /** @type {HTMLElement | null} */ (display.querySelector(`[data-wish-id="${wish.id}"]`))?.focus();
+            display.querySelector(`[data-wish-id="${wish.id}"]`)?.focus();
           }
           return write;
         },

@@ -1,7 +1,3 @@
-// Fails when a template lacks a known style or color, a style or color lacks an English or Romanian label, a filter
-// value of the template feed matches no template of a language, the occasion, style and color filters stop combining,
-// or the match count reads wrong in English or Romanian.
-// Run: pnpm exec node tests/check-template-feed.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { COLOR_LABELS, STYLE_LABELS, UI } from '../public/js/i18n.js';

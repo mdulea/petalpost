@@ -1,31 +1,3 @@
-// The account routes of server/api.js:
-//
-// POST /api/account/sign-up                public; {email, password, lang} creates an unverified account and emails a
-//                                          verification link, or emails the address's existing account a sign-in
-//                                          link; 202 {} in both cases
-// POST /api/account/verify                 public; {token} verifies the account of the link's token, and makes the
-//                                          new address of an email change link its address and ends the account's
-//                                          reset links; 200 {}
-// POST /api/account/verification           session; {lang} emails a new verification link; 202 {}
-// POST /api/account/sign-in                public; {email, password} starts a session and sets its cookie;
-//                                          200 {email, verified}
-// POST /api/account/sign-out               public; {} ends the request's session and removes its cookie; 204
-// GET  /api/account                        session; {email, verified}
-// GET  /api/account/invitations            session; {invitations: [{id, isOwner, t, d}]}, the published invitations the
-//                                          account owns or co-hosts, newest first
-//
-// Sign-up and sign-in hash a password whether or not the address has an account, so both answer the same and take
-// similar time either way. A verification link is ${origin}/verify-email.html#token=<token>, or the Romanian page
-// for lang ro. Every email link, here and in account-settings.js, works once, for LINK_MINUTES, and only its hash is
-// stored; a new link replaces the account's earlier ones of the same purpose. A verify link of purpose email, which
-// account-settings.js sends to a new address, also makes that address the account's email address. A sign-up stores
-// its lang as the account's email language, and sign-up and sign-in set the account's active_at for retention.js.
-// Limits: signUpsPerDay sign-ups per IP address, an option of createApi that is SIGN_UPS_PER_DAY by default, and
-// RESENDS_PER_DAY verification emails per account each UTC day. Each sign-in attempt that has not succeeded adds a
-// failure to its email address and to its IP address. After FREE_FAILURES of them, the next attempt waits 1 second
-// after the last one, and each further failure doubles the wait up to MAX_WAIT_SECONDS; an attempt during the wait
-// gets a 429 with {retryAfter} in seconds and checks no password. A successful sign-in clears the failures of its
-// address.
 import { randomBytes } from 'node:crypto';
 import { normalizeLang, pagePath } from '../../public/js/i18n.js';
 import { newId, SECRET_PATTERN } from '../../public/js/rsvp.js';
@@ -60,8 +32,6 @@ export const routes = [
   { pattern: /^\/api\/account\/invitations$/, methods: { GET: listInvitations } },
 ];
 
-// A password hash that matches no password, checked when an address has no account so the answer takes as long.
-// It is made at the first sign-in that needs it, so a failure there refuses that request and not the module import.
 let noAccountHash;
 const noAccount = () =>
   (noAccountHash ??= hashPassword(randomBytes(32).toString('base64url')).catch((error) => {
@@ -71,18 +41,13 @@ const noAccount = () =>
 
 export const ipOf = (request) => request.headers.get('x-real-ip') || 'unknown';
 
-// The site page of route key in lang, on the origin that server/api.js checked.
 export const pageUrl = (request, key, lang) => `${request.headers.get('origin')}${pagePath(key, lang)}`;
 
-// The body's email address and password, or a 400 Refusal when either is not a string.
 function credentials(body) {
   if (typeof body.email !== 'string' || typeof body.password !== 'string') throw new Refusal(400, 'body');
   return { email: normalizeEmail(body.email), password: body.password };
 }
 
-// Stores a new link of purpose for the account, replacing its earlier links of that purpose, and emails
-// mail(lang, link, LINK_MINUTES) to the account's address, or to newEmail for purpose email. The link opens the page
-// of route key page with #token=<token>. Reports whether the sender accepted the email.
 export async function sendLink({ db, request, mailer, now }, account, { purpose, page, lang, mail, newEmail = null }) {
   const token = randomBytes(32).toString('base64url');
   await db.transaction(async (tx) => {
@@ -156,15 +121,12 @@ async function resendVerification(context) {
   return json(202, {});
 }
 
-// The seconds an attempt still waits after failures, the last at lastFailedAt, with free failures before any wait.
 function waitSeconds(failures, lastFailedAt, free, now) {
   if (failures < free) return 0;
   const wait = Math.min(2 ** (failures - free), MAX_WAIT_SECONDS);
   return Math.max(0, Math.ceil(wait - (now.getTime() - new Date(lastFailedAt).getTime()) / 1000));
 }
 
-// Counts the attempt as a failure of each key before the password check, so parallel attempts cannot skip a wait,
-// or refuses it with 429 while a key waits.
 async function countAttempt(db, keys, now) {
   const time = now.toISOString();
   await db.query('delete from sign_in_failures where last_failed_at < $1', [
@@ -195,8 +157,6 @@ async function countAttempt(db, keys, now) {
   });
 }
 
-// Checks password against the signed-in account's own, or refuses with 403. A wrong password counts as a failed
-// sign-in of the account's address, so a stolen session cannot guess the password faster than a sign-in can.
 export async function confirmPassword({ db, now }, account, password) {
   if (typeof password !== 'string') throw new Refusal(400, 'body');
   const key = await saltedKey(db, now(), `sign-in:email:${account.email}`);

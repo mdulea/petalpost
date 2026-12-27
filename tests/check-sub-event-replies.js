@@ -1,5 +1,3 @@
-// Covers sub-event reply validation, storage, formatting and derived attendance.
-// Run: pnpm exec node tests/check-sub-event-replies.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { guestListCsv, repliesCsv } from '../public/js/csv.js';
@@ -34,7 +32,7 @@ test('a record keeps sub-event ids through edits and moves, and a sub-event with
   assert.match(added, /^[A-Za-z0-9_-]{22}$/);
   assert.equal(moveSubEvent(state, 2, -1), true);
   assert.deepEqual(subEventIds(state.d), ['1', added, 'church']);
-  // A repeated or malformed id gets a new id or the position.
+
   const repaired = subEventIds(makeInviteData(getTemplate('wedding'), { subEvents: [civil, civil, { id: 'a b' }] }));
   assert.deepEqual([repaired[0], repaired[2]], ['civil', '3']);
   assert.match(repaired[1], /^[A-Za-z0-9_-]{22}$/);
@@ -227,7 +225,7 @@ test('the replies CSV and the guest-list CSV add a column pair for each sub-even
     { name: 'Ana', attending: false, partySize: 0, note: '', createdAt: at, updatedAt: at },
   ];
   const lines = (text) => text.slice(1).split('\r\n');
-  // The reply times depend on the runtime's time zone, so the comparison stops before them.
+
   assert.deepEqual(
     lines(repliesCsv(replies, 'en', labels))
       .slice(0, 4)

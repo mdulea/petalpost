@@ -1,12 +1,3 @@
-// The seating plan routes take the host of the one access check of server/invitations.js and are available in
-// guest-list mode.
-// PUT /api/events/{eventId}/tables/{id} creates from {name, capacity} and returns {version} with 201.
-// A repeated create returns the existing version with 200. With {version}, PUT updates and returns the next version.
-// DELETE /api/events/{eventId}/tables/{id} takes {version}, unassigns its parties and returns 204.
-// A stale table version gets 409. PATCH /api/events/{eventId}/parties/{id}/table takes {tableId} (null to unassign)
-// and returns 204. The invitation must own both the party and the destination table.
-// PATCH /api/events/{eventId}/seating takes {published} as a boolean, stores it as d.seatingPublished and returns
-// {published}. While the plan is published, each party's personal link shows its table name.
 import { ID_PATTERN } from '../../public/js/rsvp.js';
 import { makeTable } from '../../public/js/seating.js';
 import { hostOf, updateSettings } from '../invitations.js';

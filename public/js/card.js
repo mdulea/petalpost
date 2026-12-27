@@ -1,5 +1,3 @@
-// Paints invitation cards on canvases, for the previews and the PNG download. A card is its template's artwork, a
-// paper grain and the text that card-layout.js places. It runs only in the browser.
 import { FACES, layoutCard } from './card-layout.js';
 import { normalizeLang } from './i18n.js';
 import { makeInviteData, slug } from './invite.js';
@@ -12,7 +10,7 @@ function picture(path) {
     const img = new Image();
     img.src = path;
     const loaded = img.decode().then(() => img);
-    // A failed load is forgotten, so the next paint tries again.
+
     loaded.catch(() => pictures.delete(path));
     pictures.set(path, loaded);
   }
@@ -33,7 +31,6 @@ const measureWith = (ctx) => (font, spacing, text) => {
   return ctx.measureText(text).width;
 };
 
-// The foil ornament that separates the names from the event information.
 function drawOrnament(ctx, y, scale, dark) {
   ctx.save();
   ctx.translate(400, y - 34 * scale);
@@ -86,14 +83,6 @@ function drawText(ctx, template, d, lang) {
 
 const revisions = new WeakMap();
 
-// Paints the card of template with the record d on canvas, resolution pixels wide. Resolves the placed text blocks,
-// or null when a later paint of the same canvas took over. The canvas's label becomes the event's main facts.
-/**
- * @param {HTMLCanvasElement} canvas
- * @param {any} template
- * @param {Record<string, any>} d
- * @param {{ resolution?: number, lang?: string }} [options]
- */
 export async function paintCard(canvas, template, d, { resolution = 720, lang = pageLang() } = {}) {
   const revision = (revisions.get(canvas) ?? 0) + 1;
   revisions.set(canvas, revision);
@@ -122,15 +111,14 @@ export async function paintCard(canvas, template, d, { resolution = 720, lang = 
   return blocks;
 }
 
-// Created on first use, so the Node checks can load the modules that import this one.
 let observer;
 const samples = () =>
   (observer ??= new IntersectionObserver(
     (entries) => {
       for (const { isIntersecting, target } of entries) {
-        if (!isIntersecting) continue;
+        if (!isIntersecting || !(target instanceof HTMLCanvasElement)) continue;
         observer.unobserve(target);
-        const canvas = /** @type {HTMLCanvasElement} */ (target);
+        const canvas = target;
         const template = getTemplate(canvas.dataset.template, pageLang());
         const resolution = canvas.closest('.hero, .detail') ? 900 : 540;
         paintCard(canvas, template, makeInviteData(template, undefined, pageLang()), { resolution }).catch(() => {});
@@ -139,9 +127,8 @@ const samples = () =>
     { rootMargin: '320px' },
   ));
 
-// Paints every template sample in root once it nears the viewport.
-/** @param {ParentNode} [root] */
-export function paintSamples(root = document) {
+export function paintSamples(root) {
+  root ??= document;
   for (const canvas of root.querySelectorAll('canvas[data-template]')) samples().observe(canvas);
 }
 
@@ -151,16 +138,14 @@ export async function cardCanvas(template, d, lang = pageLang()) {
   return canvas;
 }
 
-// The invitation as a PNG file of 1600 by 2400 pixels.
 export async function cardFile(template, d, lang = pageLang()) {
   const canvas = await cardCanvas(template, d, lang);
-  /** @type {Blob | null} */
+
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('The browser returned no image.');
   return new File([blob], `${slug(d.title)}.png`, { type: 'image/png' });
 }
 
-// Saves blob on the device under name.
 export function saveFile(blob, name) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);

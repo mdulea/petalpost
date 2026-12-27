@@ -1,5 +1,3 @@
-// Draws the link preview card of the site for og-card.html (?lang=ro for Romanian): the default template's suite on the
-// tabletop of the home page. Sets data-ready on #card once drawn. The imports resolve as in preview-card.js.
 import { paintCard } from '../js/card.js';
 import { renderSuite, tableStyle } from '../js/envelope.js';
 import { normalizeLang } from '../js/i18n.js';

@@ -1,9 +1,3 @@
-// Wishes routes under /api/events/{id}/wishes:
-// GET /            guests; {visible, wishes} includes only shared and unhidden wishes.
-// PUT /{wishId}    guests; {name, text, browser} creates a wish on an active invitation; 201, or 204 on replay.
-// GET /manage      owner or co-host; {visible, wishes} includes all wishes, even after the invitation ends.
-// PATCH /manage    owner or co-host; {visible} shares the tree or makes it private; 204.
-// PATCH /{wishId}  owner or co-host; {hidden} hides a wish from guests or restores it; 204.
 import { SECRET_PATTERN, WISH_LIMITS } from '../../public/js/rsvp.js';
 import { countToday, saltedKey } from '../accounts.js';
 import { hostOf, readInvitation, verifyHost } from '../invitations.js';

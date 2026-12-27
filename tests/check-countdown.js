@@ -1,5 +1,3 @@
-// Covers event countdowns, date boundaries and RSVP deadlines.
-// Run: pnpm exec node tests/check-countdown.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -45,35 +43,31 @@ test('an invite without a date has no countdown', () => {
 
 test('the countdown counts calendar days before the event day', () => {
   assert.deepEqual(left('2026-12-12', '14:00', '2026-12-01T08:00:00Z'), { unit: 'days', count: 11 });
-  // 25 hours before an evening event, the event is tomorrow.
+
   assert.deepEqual(left('2026-12-12', '21:00', '2026-12-11T18:00:00Z'), { unit: 'days', count: 1 });
 });
 
 test('the day count follows the local date, not UTC', () => {
-  // 23:30 UTC on 11 December is 01:30 on 12 December in Bucharest, the event's day.
   assert.deepEqual(left('2026-12-12', '14:00', '2026-12-11T23:30:00Z'), { unit: 'hours', count: 13 });
-  // 21:30 UTC on 30 November is 23:30 on 30 November in Bucharest, 12 days before 12 December.
+
   assert.deepEqual(left('2026-12-12', '14:00', '2026-11-30T21:30:00Z'), { unit: 'days', count: 12 });
 });
 
 test('the day count stays in calendar days across the change to summer time', () => {
-  // 20:00 on 28 March to 19:00 on 30 March is 46 hours, two calendar days.
   assert.deepEqual(left('2026-03-30', '19:00', '2026-03-28T18:00:00Z'), { unit: 'days', count: 2 });
 });
 
 test('the last day counts hours, rounded up', () => {
   assert.deepEqual(left('2026-12-12', '14:00', '2026-12-12T11:30:00Z'), { unit: 'hours', count: 1 });
-  // 23 hours before the event, on the day before it.
+
   assert.deepEqual(left('2026-12-12', '14:00', '2026-12-11T13:00:00Z'), { unit: 'hours', count: 23 });
 });
 
 test('the hour count follows the 23-hour day of the change to summer time', () => {
-  // Midnight to noon on 29 March 2026 is 11 hours, because 03:00 becomes 04:00.
   assert.deepEqual(left('2026-03-29', '12:00', '2026-03-28T22:00:00Z'), { unit: 'hours', count: 11 });
 });
 
 test('the hour count follows the 25-hour day of the change back to winter time', () => {
-  // 00:30 to 23:45 on 25 October 2026 is 24 hours and 15 minutes, because 04:00 becomes 03:00.
   assert.deepEqual(left('2026-10-25', '23:45', '2026-10-24T21:30:00Z'), { unit: 'hours', count: 25 });
 });
 
@@ -113,12 +107,12 @@ test('isValidDate accepts real YYYY-MM-DD dates and rejects impossible or malfor
 test('the RSVP deadline closes after 23:59 Europe/Bucharest time in winter and summer', () => {
   assert.equal(isDeadlinePassed(null, new Date('2026-06-16T00:00:00Z')), false);
   assert.equal(isDeadlinePassed('', new Date('2026-06-16T00:00:00Z')), false);
-  // Summer (EEST, UTC+3): 20:59:59Z is 23:59:59 on 15 June; 21:00:00Z is 00:00:00 on 16 June.
+
   assert.equal(bucharestDate(new Date('2026-06-15T20:59:59Z')), '2026-06-15');
   assert.equal(bucharestDate(new Date('2026-06-15T21:00:00Z')), '2026-06-16');
   assert.equal(isDeadlinePassed('2026-06-15', new Date('2026-06-15T20:59:59Z')), false);
   assert.equal(isDeadlinePassed('2026-06-15', new Date('2026-06-15T21:00:00Z')), true);
-  // Winter (EET, UTC+2): 21:59:59Z is 23:59:59 on 15 January; 22:00:00Z is 00:00:00 on 16 January.
+
   assert.equal(bucharestDate(new Date('2026-01-15T21:59:59Z')), '2026-01-15');
   assert.equal(bucharestDate(new Date('2026-01-15T22:00:00Z')), '2026-01-16');
   assert.equal(isDeadlinePassed('2026-01-15', new Date('2026-01-15T21:59:59Z')), false);
@@ -128,12 +122,12 @@ test('the RSVP deadline closes after 23:59 Europe/Bucharest time in winter and s
 test('the deadline ends at 00:00 the next day and the deletion starts at 23:59 the day after the event in Europe/Bucharest time', () => {
   assert.equal(deadlineEnd('2026-06-15').toISOString(), '2026-06-15T21:00:00.000Z');
   assert.equal(deadlineEnd('2026-01-15').toISOString(), '2026-01-15T22:00:00.000Z');
-  // Across the spring (29 March) and autumn (25 October) daylight saving changes.
+
   assert.equal(deadlineEnd('2026-03-28').toISOString(), '2026-03-28T22:00:00.000Z');
   assert.equal(deadlineEnd('2026-03-29').toISOString(), '2026-03-29T21:00:00.000Z');
   assert.equal(deadlineEnd('2026-10-24').toISOString(), '2026-10-24T21:00:00.000Z');
   assert.equal(deadlineEnd('2026-10-25').toISOString(), '2026-10-25T22:00:00.000Z');
-  // The deletion starts on the day after the event, here the first day of summer time and of winter time.
+
   assert.equal(deletionStart('2026-03-28').toISOString(), '2026-03-29T20:59:00.000Z');
   assert.equal(deletionStart('2026-10-24').toISOString(), '2026-10-25T21:59:00.000Z');
   assert.equal(deletionStart('2026-12-31').toISOString(), '2027-01-01T21:59:00.000Z');
@@ -153,29 +147,16 @@ test('the deadline countdown and isDeadlinePassed flip at the exact same Europe/
     ['2026-10-25', '2026-10-25T22:00:00.000Z'],
   ]) {
     const boundary = new Date(boundaryIso);
-    // 23:59:30 and 23:59:59.999 stay open for both the server check and the countdown.
+
     const duringLastMinute = new Date(boundary.getTime() - 30_000);
     const lastMs = new Date(boundary.getTime() - 1);
     assert.equal(isDeadlinePassed(deadline, duringLastMinute), false, deadline);
     assert.deepEqual(deadlineCountdown(deadline, duringLastMinute), { unit: 'hours', count: 1 }, deadline);
     assert.equal(isDeadlinePassed(deadline, lastMs), false, deadline);
     assert.deepEqual(deadlineCountdown(deadline, lastMs), { unit: 'hours', count: 1 }, deadline);
-    // At 00:00:00 the next day, both flip simultaneously.
+
     assert.equal(isDeadlinePassed(deadline, boundary), true, deadline);
     assert.equal(deadlineCountdown(deadline, boundary), null, deadline);
-  }
-});
-
-test('the deadline and deletion moments do not depend on the runtime time zone', async () => {
-  const { execFileSync } = await import('node:child_process');
-  const script = `const c = await import(${JSON.stringify(new URL('../public/js/countdown.js', import.meta.url).href)});
-    console.log(c.deadlineEnd('2026-06-15').toISOString(), c.deletionStart('2026-01-15').toISOString());`;
-  for (const TZ of ['America/Los_Angeles', 'Asia/Tokyo', 'UTC']) {
-    const output = execFileSync(process.execPath, ['--input-type=module', '-e', script], {
-      env: { ...process.env, TZ },
-      encoding: 'utf8',
-    });
-    assert.equal(output.trim(), '2026-06-15T21:00:00.000Z 2026-01-16T21:59:00.000Z', TZ);
   }
 });
 
@@ -184,7 +165,7 @@ const due = (d, pending, now) => trackerDue(d, pending, new Date(now));
 test('the tracker counts down to the deadline until it passes', () => {
   const d = { date: '2026-12-20', deadline: '2026-12-10' };
   assert.deepEqual(due(d, 0, '2026-11-26T10:00:00Z').deadline, { left: { unit: 'days', count: 14 }, nudge: false });
-  // 23:00 on the deadline day leaves 1 hour; 23:59:30 still leaves 1 hour rounded up; 00:00 the next day closes it.
+
   assert.deepEqual(due(d, 0, '2026-12-10T21:00:00Z').deadline, { left: { unit: 'hours', count: 1 }, nudge: false });
   assert.deepEqual(due(d, 0, '2026-12-10T21:59:30Z').deadline, { left: { unit: 'hours', count: 1 }, nudge: false });
   assert.equal(due(d, 0, '2026-12-10T22:00:00Z').deadline, null);

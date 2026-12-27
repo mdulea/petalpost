@@ -1,9 +1,3 @@
-// Checks that a host saves, changes and removes the update for every party in both languages, that the WhatsApp
-// queue has one message per party in the party's language with its personal link and leaves out a revoked link, and
-// that personal links and view links show the latest update; that the audiences everyone, attending and no reply
-// count their parties and narrow the queue to them, each with its personal link; and that the Messages tab has no
-// email, SMS or rich text controls.
-// Run: pnpm test:browser tests/party-update.spec.js
 import { editorTab, expect, manageParty, newBrowser, newHost, test } from './browser-setup.js';
 
 const COPY = {
@@ -79,7 +73,6 @@ for (const lang of ['en', 'ro']) {
     await host.page.reload();
     await expect(host.page.locator('#updateText')).toHaveValue(update);
 
-    // Each party gets one message in its own language with its greeting, the update and its personal link.
     await expect(host.page.locator('#updateQueue li')).toHaveCount(2);
     const message = async (name) => {
       const href = await host.page.getByRole('link', { name: `${copy.whatsapp} · ${name}` }).getAttribute('href');
@@ -95,7 +88,6 @@ for (const lang of ['en', 'ro']) {
     expect(abroad).toBe([otherCopy.greeting('Anna & Tom'), otherCopy.heading, update, abroadLink].join('\n'));
     expect(abroadLink).toMatch(otherCopy.linkPath);
 
-    // A revoked personal link leaves the queue, because its message would carry a link that no longer works.
     await host.page.click('#tab-guests');
     const abroadRow = host.page.locator('#partyList li').filter({ hasText: 'Anna & Tom' });
     await manageParty(abroadRow);

@@ -1,9 +1,3 @@
-// Fails when the RSVP step or the custom questions break in the browser, in English and Romanian. Checks: the RSVP
-// step holds the sub-events, the menu and the questions, and its guest preview of the reply form follows each edit;
-// the host adds questions up to 3 and removes them; an open-mode guest answers a question, a blank answer stays
-// optional, and the reply edit link shows the answer again; the management page lists each answer, and its CSV has a
-// column for each question; no page breaks the Content-Security-Policy or throws.
-// Run: pnpm test:browser tests/custom-questions.spec.js
 import { UI } from '../public/js/i18n.js';
 import { accept, addButton, addItem, editorTab, expect, newBrowser, newHost, test } from './browser-setup.js';
 
@@ -12,7 +6,6 @@ const LANGS = [
   { lang: 'ro', editor: 'ro/editor.html?t=cununie-verighete' },
 ];
 
-// The text of the downloaded CSV after the click on selector.
 async function csvText(page, selector) {
   const [download] = await Promise.all([page.waitForEvent('download'), page.click(selector)]);
   const chunks = [];
@@ -54,7 +47,6 @@ test('the RSVP tab holds the menu and the questions, and the guest preview shows
   await page.keyboard.press('Escape');
   await expect(preview).toBeHidden();
 
-  // The editor saves the draft 250ms after the last change, so the reload waits for the save.
   await expect.poll(() => page.evaluate(() => JSON.stringify(localStorage))).toContain('Which song gets you dancing?');
   await page.reload();
   await editorTab(page, 'rsvp');

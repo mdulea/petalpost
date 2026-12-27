@@ -1,25 +1,17 @@
-// Locale metadata, route pairings and UI copy shared by browser modules, static page generation and the RSVP API.
-// No DOM access, so Node scripts and server/api.js import it directly; tests/check-dom-free.js enforces it.
-
 export const LANGS = ['en', 'ro'];
 
 const roPlural = new Intl.PluralRules('ro-RO');
-// A Romanian count with its noun. one is the phrase for 1 and many the plural noun, as in "o zi", "3 zile" and
-// "20 de zile". Counts in the plural category other, such as 20 and 120, take "de".
+
 const roCount = (count, [one, many]) =>
   ({ one, few: `${count} ${many}` })[roPlural.select(count)] ?? `${count} de ${many}`;
-// The time left in a result of countdown() in countdown.js, as in "3 days" and "3 zile".
+
 const enLeft = ({ unit, count }) => `${count} ${unit === 'days' ? 'day' : 'hour'}${count === 1 ? '' : 's'}`;
 const roLeft = ({ unit, count }) => roCount(count, unit === 'days' ? ['o zi', 'zile'] : ['o oră', 'ore']);
 
-/** @param {string} [lang] */
 export const normalizeLang = (lang) => (typeof lang === 'string' && lang.toLowerCase().startsWith('ro') ? 'ro' : 'en');
 
-/** @param {string} [lang] */
 export const localeOf = (lang) => (normalizeLang(lang) === 'ro' ? 'ro-RO' : 'en-US');
 
-// Every English and Romanian page and its reciprocal alternate. Occasions and guides unique to Romanian have en: null.
-// guide: true marks the hand-written guides.
 export const ROUTE_PAIRS = [
   { key: 'home', en: 'index.html', ro: 'ro/index.html', indexed: true },
   { key: 'occasions', en: 'occasions.html', ro: 'ro/ocazii.html', indexed: true },
@@ -58,31 +50,18 @@ export const ROUTE_PAIRS = [
   { key: 'account-settings', en: 'account-settings.html', ro: 'ro/setari-cont.html', indexed: false },
 ];
 
-/** @param {string} file */
 export const canonicalPath = (file) => {
   if (file === 'index.html') return '/';
   if (file.endsWith('/index.html')) return `/${file.slice(0, -'index.html'.length)}`;
   return `/${file}`;
 };
 
-// The path of the page of route key in lang.
-/**
- * @param {string} key
- * @param {'en' | 'ro'} lang
- */
 export const pagePath = (key, lang) => canonicalPath(ROUTE_PAIRS.find((r) => r.key === key)[lang]);
 
-/** @param {string} file */
 export const fileLang = (file) => (file.startsWith('ro/') ? 'ro' : 'en');
 
-/** @param {string} file */
 export const routeForFile = (file) => ROUTE_PAIRS.find((pair) => pair.en === file || pair.ro === file) || null;
 
-// Alternate links for <head>. Paired indexed pages emit en, ro and x-default (en); RO-only pages emit self ro only.
-/**
- * @param {string} file
- * @param {string} origin
- */
 export function alternatesFor(file, origin) {
   const pair = routeForFile(file);
   if (!pair || !pair.indexed) return [];
@@ -100,8 +79,6 @@ export function alternatesFor(file, origin) {
   return [{ hreflang: lang, href: `${origin}${canonicalPath(target)}` }];
 }
 
-// Target path for the opposite-language switcher button on any page.
-/** @param {string} file */
 export function languageSwitchHref(file) {
   const lang = fileLang(file);
   const other = lang === 'ro' ? 'en' : 'ro';
@@ -110,10 +87,6 @@ export function languageSwitchHref(file) {
   return other === 'ro' ? '/ro/' : '/';
 }
 
-// Path the Romanian language banner opens, or null when the banner stays hidden. It shows on an English page whose
-// head has a Romanian alternate, to a browser that lists Romanian among its preferred languages, until the visitor
-// closes it. alternate is that link's absolute href or null; the path keeps the link on the current origin.
-/** @param {{ lang: string, languages: readonly string[], alternate: string | null, closed: boolean }} page */
 export function romanianBannerHref({ lang, languages, alternate, closed }) {
   if (lang !== 'en' || !alternate || closed || !languages.some((l) => normalizeLang(l) === 'ro')) return null;
   return new URL(alternate).pathname;
@@ -141,13 +114,8 @@ export const CATEGORY_LABELS = {
   },
 };
 
-/**
- * @param {string} category
- * @param {string} [lang]
- */
 export const categoryLabel = (category, lang = 'en') => CATEGORY_LABELS[normalizeLang(lang)][category] ?? category;
 
-// Labels of the template styles and colors in templates.js, which the template feed filters by.
 export const STYLE_LABELS = {
   en: { playful: 'Playful', botanical: 'Botanical', elegant: 'Elegant', cozy: 'Cozy' },
   ro: { playful: 'Jucăuș', botanical: 'Botanic', elegant: 'Elegant', cozy: 'Primitor' },
@@ -195,13 +163,8 @@ export const ACCENT_LABELS = {
   },
 };
 
-/**
- * @param {string} hex
- * @param {string} [lang]
- */
 export const accentLabel = (hex, lang = 'en') => ACCENT_LABELS[normalizeLang(lang)][hex] ?? hex;
 
-// Labels of the envelope style choices in envelope.js, by property.
 export const ENVELOPE_LABELS = {
   en: {
     color: {
@@ -293,7 +256,6 @@ export const ENVELOPE_LABELS = {
   },
 };
 
-// Strings that scripts write into pages, one group per feature in each language. Both languages have the same keys.
 export const UI = {
   en: {
     templateFeed: {
@@ -413,7 +375,7 @@ export const UI = {
       initials: 'Initials',
       next: 'Continue',
     },
-    // The sheet that sends an invitation, in share-sheet.js. sample and past take the text of a point to check.
+
     share: {
       heading: 'Share your invitation',
       formats: 'What to send',
@@ -493,7 +455,7 @@ export const UI = {
       deletedOnServer: 'This invitation was deleted with its replies. Share it again to make a new invitation link.',
       eventLinkCopied: 'Invitation link copied. Paste it into a message to your guests.',
       eventLinkShared: 'Invitation link shared.',
-      // The studio toolbar, the text blocks list and the envelope view, from desktop screens 08 and 11.
+
       saving: 'Saving',
       saved: 'Saved',
       zoom: (percent) => `${percent}%`,
@@ -506,9 +468,8 @@ export const UI = {
         rsvp: 'How to reply',
       },
     },
-    // The guest view of a published invitation and its reply form.
+
     guest: {
-      // The argument is a result of countdown() in countdown.js.
       countdown: ({ unit, count }) => `Starts in ${count} ${unit === 'days' ? 'day' : 'hour'}${count === 1 ? '' : 's'}`,
       replyErrors: (limits) => ({
         name: 'Enter your name.',
@@ -538,7 +499,7 @@ export const UI = {
       replyLinkUnavailable:
         'This link no longer works. Use the personal link the host sent you to view or change your reply.',
     },
-    // The confirmation pass that a guest downloads after replying, in pass.js.
+
     pass: {
       heading: 'Your confirmation pass',
       hint: 'Keep a picture of your reply with your answers and seats.',
@@ -552,7 +513,7 @@ export const UI = {
       downloaded: 'Pass downloaded.',
       failed: 'The download failed. Try again, or take a screenshot of the pass.',
     },
-    // The wishes form and the tracker's visibility and moderation controls.
+
     wishes: {
       sent: 'Your wish was sent.',
       empty: 'No wishes yet.',
@@ -564,7 +525,7 @@ export const UI = {
       private: 'The tree is visible only to hosts.',
       storage: 'Allow site storage in your browser to send a wish.',
     },
-    // The registry links in the editor's Details step and on the guest page.
+
     registry: {
       link: (n) => ({ name: `Registry link ${n}`, remove: 'Remove', removeLabel: `Remove registry link ${n}` }),
       title: 'Title',
@@ -689,7 +650,7 @@ export const UI = {
       attached: 'Reply attached to party.',
       noPartyToAttach: 'Add a party without a reply to attach this reply.',
     },
-    // The guest-list CSV import of the Guests tab. An error names the problem in one row of the file.
+
     guestImport: {
       tooBig: 'Choose a CSV file of up to 1 MB.',
       unreadable: 'This file cannot be read. Choose a CSV file.',
@@ -721,8 +682,7 @@ export const UI = {
       removed: 'Update removed.',
       removeConfirm: 'Remove the update from every personal link and view link?',
     },
-    // The countdowns to the RSVP deadline and the deletion of a guest list, and the tracker's nudges. A left argument
-    // is a result of countdown() in countdown.js.
+
     countdowns: {
       deadline: (left) => `Replies close in ${enLeft(left)}.`,
       pending: (n) => `${n} ${n === 1 ? 'party has' : 'parties have'} not replied.`,
@@ -730,9 +690,7 @@ export const UI = {
       deletionDue: 'The guest list and its replies are deleted within a day.',
       download: 'Download the guest-list CSV to keep a copy.',
     },
-    // The progress ring of the tracker's Overview tab: part of whole parties replied, or part of whole replies said
-    // yes.
-    // The Overview tab of the tracker, from desktop screen 13: the stat cards, the breakdown and the recent replies.
+
     overview: {
       peopleComing: (n) => (n === 1 ? 'Person coming' : 'People coming'),
       noReplies: (n) => (n === 1 ? 'Reply says no' : 'Replies say no'),
@@ -752,7 +710,7 @@ export const UI = {
       answerYes: 'Attending',
       answerNo: 'Declined',
     },
-    // The editor fields and buttons of sub-event n, counted from 1.
+
     subEvents: {
       part: (n) => ({
         legend: `Part ${n}`,
@@ -768,10 +726,7 @@ export const UI = {
         removeLabel: `Remove part ${n}`,
       }),
     },
-    // The answers of a reply to each sub-event in the reply forms, the tracker and the CSV files. A sub-event appears
-    // under its name, or as part n, counted from 1, when it has none. An answer argument is {attending, partySize},
-    // and a totals argument is a result of subEventTally in rsvp.js. The tracker's totals add pending from
-    // partySubEventTally in guest-list.js.
+
     subEventReplies: {
       untitled: (n) => `Part ${n}`,
       yes: 'Yes',
@@ -796,9 +751,7 @@ export const UI = {
       bulkNone: 'No parties match the search and filter.',
       bulkSaved: (n) => `Parts saved for ${n} ${n === 1 ? 'party' : 'parties'}.`,
     },
-    // The menu options in the editor, and the meal counts of a reply in the reply forms, the tracker and the CSV files.
-    // An option appears under its name, or as option n, counted from 1, when it has none. A count argument and a totals
-    // argument are {name, count} of one option, and counts joins the count texts of every option.
+
     menu: {
       untitled: (n) => `Option ${n}`,
       option: (n) => ({ name: `Menu option ${n}`, remove: 'Remove', removeLabel: `Remove menu option ${n}` }),
@@ -815,8 +768,7 @@ export const UI = {
       missing: (n) => `${n} attending ${n === 1 ? 'reply' : 'replies'} without menu counts`,
       csvCount: (name) => `${name}: meals`,
     },
-    // The custom questions in the editor, and a reply's answers to them in the reply forms and the tracker. A question
-    // appears as its text, or as question n, counted from 1, when it has none.
+
     questions: {
       untitled: (n) => `Question ${n}`,
       question: (n) => ({ name: `Question ${n}`, remove: 'Remove', removeLabel: `Remove question ${n}` }),
@@ -915,7 +867,7 @@ export const UI = {
       passwordChanged: 'Your password is changed. Every other device is signed out.',
       deleteConfirm: 'Delete the account with all its invitations and their replies?',
     },
-    // Excel in English uses a comma between values.
+
     csv: {
       separator: ',',
       columns: ['Name', 'Attending', 'Party size', 'Note', 'Replied', 'Changed'],
@@ -1144,7 +1096,7 @@ export const UI = {
         'Această invitație a fost ștearsă împreună cu răspunsurile. Distribuie din nou pentru un link nou.',
       eventLinkCopied: 'Linkul invitației a fost copiat. Trimite-l într-un mesaj invitaților.',
       eventLinkShared: 'Linkul invitației a fost distribuit.',
-      // The studio toolbar, the text blocks list and the envelope view, from desktop screens 08 and 11.
+
       saving: 'Se salvează',
       saved: 'Salvat',
       zoom: (percent) => `${percent}%`,
@@ -1157,9 +1109,8 @@ export const UI = {
         rsvp: 'Cum se răspunde',
       },
     },
-    // The guest view of a published invitation and its reply form.
+
     guest: {
-      // The argument is a result of countdown() in countdown.js.
       countdown: ({ unit, count }) =>
         `Începe peste ${roCount(count, unit === 'days' ? ['o zi', 'zile'] : ['o oră', 'ore'])}`,
       replyErrors: (limits) => ({
@@ -1375,8 +1326,7 @@ export const UI = {
       removed: 'Mesajul a fost șters.',
       removeConfirm: 'Ștergi mesajul de pe toate linkurile personale și linkurile de vizualizare?',
     },
-    // The countdowns to the RSVP deadline and the deletion of a guest list, and the tracker's nudges. A left argument
-    // is a result of countdown() in countdown.js.
+
     countdowns: {
       deadline: (left) => `Confirmările se închid peste ${roLeft(left)}.`,
       pending: (n) => `Încă nu ${n === 1 ? 'a' : 'au'} răspuns ${roCount(n, ['un grup', 'grupuri'])}.`,
@@ -1384,9 +1334,7 @@ export const UI = {
       deletionDue: 'Lista de invitați și răspunsurile ei se șterg în cel mult o zi.',
       download: 'Descarcă lista de invitați în format CSV ca să păstrezi o copie.',
     },
-    // The progress ring of the tracker's Overview tab: part of whole parties replied, or part of whole replies said
-    // yes.
-    // The Overview tab of the tracker, from desktop screen 13: the stat cards, the breakdown and the recent replies.
+
     overview: {
       peopleComing: (n) => (n === 1 ? 'Persoană vine' : 'Persoane vin'),
       noReplies: (n) => (n === 1 ? 'Răspuns cu nu' : 'Răspunsuri cu nu'),
@@ -1406,7 +1354,7 @@ export const UI = {
       answerYes: 'Participă',
       answerNo: 'A refuzat',
     },
-    // The editor fields and buttons of sub-event n, counted from 1.
+
     subEvents: {
       part: (n) => ({
         legend: `Momentul ${n}`,
@@ -1422,10 +1370,7 @@ export const UI = {
         removeLabel: `Șterge momentul ${n}`,
       }),
     },
-    // The answers of a reply to each sub-event in the reply forms, the tracker and the CSV files. A sub-event appears
-    // under its name, or as part n, counted from 1, when it has none. An answer argument is {attending, partySize},
-    // and a totals argument is a result of subEventTally in rsvp.js. The tracker's totals add pending from
-    // partySubEventTally in guest-list.js.
+
     subEventReplies: {
       untitled: (n) => `Momentul ${n}`,
       yes: 'Da',
@@ -1450,9 +1395,7 @@ export const UI = {
       bulkNone: 'Niciun grup nu corespunde căutării și filtrului.',
       bulkSaved: (n) => `Momentele au fost salvate pentru ${roCount(n, ['un grup', 'grupuri'])}.`,
     },
-    // The menu options in the editor, and the meal counts of a reply in the reply forms, the tracker and the CSV files.
-    // An option appears under its name, or as option n, counted from 1, when it has none. A count argument and a totals
-    // argument are {name, count} of one option, and counts joins the count texts of every option.
+
     menu: {
       untitled: (n) => `Felul ${n}`,
       option: (n) => ({
@@ -1473,8 +1416,7 @@ export const UI = {
       missing: (n) => `${roCount(n, ['un răspuns', 'răspunsuri'])} cu participare fără meniu`,
       csvCount: (name) => `${name}: meniuri`,
     },
-    // The custom questions in the editor, and a reply's answers to them in the reply forms and the tracker. A question
-    // appears as its text, or as question n, counted from 1, when it has none.
+
     questions: {
       untitled: (n) => `Întrebarea ${n}`,
       question: (n) => ({ name: `Întrebarea ${n}`, remove: 'Șterge', removeLabel: `Șterge întrebarea ${n}` }),
@@ -1575,7 +1517,7 @@ export const UI = {
       passwordChanged: 'Parola a fost schimbată. Celelalte dispozitive au fost deconectate.',
       deleteConfirm: 'Ștergi contul cu toate invitațiile și răspunsurile lor?',
     },
-    // Excel in Romanian uses the comma as the decimal mark and a semicolon between values.
+
     csv: {
       separator: ';',
       columns: ['Nume', 'Participă', 'Persoane', 'Notă', 'A răspuns', 'Modificat'],
@@ -1606,18 +1548,6 @@ export const UI = {
   },
 };
 
-/**
- * Localized API error strings for server/api.js.
- * @param {string} lang
- * @param {{
- *   replyNameLimit: number, partySizeLimit: number, replyNoteLimit: number, replyAnswerLimit: number,
- *   dailyEvents: number,
- *   eventResponses: number, partyNameLimit: number, partySeatsLimit: number,
- *   eventParties: number, updateNoticeLimit: number, passwordMin: number, passwordMax: number,
- *   signUpsPerDay: number, draftsLimit: number,
- *   wishes: {name: number, text: number, perBrowser: number}
- * }} limits
- */
 export function apiMessages(
   lang,
   {

@@ -1,8 +1,3 @@
-// The Seating tab: a card for each table with its parties, a way to seat several parties there and its edit form, then
-// every party with a table picker and, on a desktop, a drag handle onto a table card. It also publishes or unpublishes
-// the seating plan. The pickers appear with the first table, and the form that adds a table folds away after it. All
-// writes run through page.runAction and report status in #seatingStatus rather than mutating the guest-list status
-// element.
 import { UI } from '../i18n.js';
 import { animate } from '../motion.js';
 import { newId } from '../rsvp.js';
@@ -31,7 +26,6 @@ function submitButton(text, primary = false) {
   return button;
 }
 
-// The seats of a new table, before the host changes them.
 const NEW_CAPACITY = 8;
 
 function tableForm({ client, cred, lang, runAction }, table) {
@@ -97,7 +91,6 @@ function tableForm({ client, cred, lang, runAction }, table) {
 const PARTY_TYPE = 'application/x-petalpost-party';
 const LANDING = [{ transform: 'scale(1.02)' }, { transform: 'none' }];
 
-// Saves the party's table, or null to unassign it, through the serialized tracker coordinator.
 async function assign(page, controls, partyId, tableId, afterUnlock) {
   const result = await page.runAction({
     controls,
@@ -109,7 +102,6 @@ async function assign(page, controls, partyId, tableId, afterUnlock) {
   return Boolean(result?.ok);
 }
 
-// Makes the element a drag handle for the party. Touch and keyboard users seat parties with the picker.
 function partyHandle(element, party) {
   element.draggable = true;
   element.classList.add('drag-handle');
@@ -119,8 +111,6 @@ function partyHandle(element, party) {
   });
 }
 
-// Saves a party's table as soon as the host picks one, or clears it. The native select supplies touch and keyboard
-// interaction.
 function tablePicker(party, tables, page) {
   const words = UI[page.lang].seating;
   const select = document.createElement('select');
@@ -135,12 +125,11 @@ function tablePicker(party, tables, page) {
     }),
   );
   const container = field(words.picker, select);
-  // The row names the party beside the select, whose own text says table, so the label is for screen readers.
+
   container.firstElementChild.className = 'visually-hidden';
   return container;
 }
 
-// The disclosures the host opened, by table and purpose, which stay open when a load renders the cards again.
 const opened = new Set();
 
 function disclosure(key, label, ...content) {
@@ -155,7 +144,6 @@ function disclosure(key, label, ...content) {
   return details;
 }
 
-// Seats several parties at once: a checkbox for each party that has no table and did not decline.
 function seatForm(table, waiting, page) {
   const words = UI[page.lang].seating;
   const form = document.createElement('form');
@@ -179,7 +167,7 @@ function seatForm(table, waiting, page) {
     return page.runAction({
       controls: form.elements,
       setStatus,
-      // One request for each party, which stops at the first one that fails.
+
       action: async () => {
         let result;
         for (const id of ids) {
@@ -193,16 +181,15 @@ function seatForm(table, waiting, page) {
   return form;
 }
 
-// How many tables the last load had, or null before the first load.
 let shownTables = null;
-// The last loaded published state, which the publish button toggles.
+
 let published = false;
 
 function init(page) {
   document.getElementById('addTable').append(tableForm(page));
   document.getElementById('printSeating').addEventListener('click', () => window.print());
   const { client, cred, runAction } = page;
-  const button = /** @type {HTMLButtonElement} */ (document.getElementById('publishSeating'));
+  const button = document.getElementById('publishSeating');
   button.addEventListener('click', () =>
     runAction({
       controls: [button],
@@ -213,7 +200,6 @@ function init(page) {
   );
 }
 
-// The party's accepted seats, its decline or its missing reply.
 function partyAnswer(party, lang) {
   const words = UI[lang].seating;
   return party.reply
@@ -255,11 +241,11 @@ function show({ d, tables, parties }, page) {
     return row;
   });
   document.getElementById('seatingTables').replaceChildren(...rows);
-  // The first table needs the form in sight. After it, the tables lead and the host opens the form for the next one.
-  const add = /** @type {HTMLDetailsElement} */ (document.getElementById('addTable'));
+
+  const add = document.getElementById('addTable');
   if (tables.length !== shownTables) add.open = tables.length === 0;
   shownTables = tables.length;
-  // An empty guest list has nobody to seat, so the line says that and not that every party has a table.
+
   let note = words.firstTable;
   if (!parties.length) note = document.getElementById('noParties').textContent;
   else if (tables.length) note = words.unassignedCount(parties.filter((party) => !party.tableId).length);
@@ -279,7 +265,6 @@ function show({ d, tables, parties }, page) {
   );
 }
 
-// Accepts dropped parties on the table row. After the save, the reloaded row plays a short landing animation.
 function dropTarget(row, table, page) {
   row.dataset.tableId = table.id;
   const carriesParty = (event) => event.dataTransfer.types.includes(PARTY_TYPE);
@@ -290,7 +275,7 @@ function dropTarget(row, table, page) {
     row.classList.add('drop-target');
   });
   row.addEventListener('dragleave', (event) => {
-    if (!row.contains(/** @type {Node} */ (event.relatedTarget))) row.classList.remove('drop-target');
+    if (!row.contains(event.relatedTarget)) row.classList.remove('drop-target');
   });
   row.addEventListener('drop', async (event) => {
     if (!carriesParty(event)) return;

@@ -1,22 +1,3 @@
-// The invitation draft routes of server/api.js. Each one needs the session of a signed-in host, whose account owns the
-// drafts it reads and writes:
-//
-// GET    /api/account/drafts               session; {drafts: [{id, t, d, eventId, updatedAt}]}, newest change first
-// GET    /api/drafts/{id}                  session; {t, d, eventId, eventVersion}; 404 unless the account owns it
-// PUT    /api/drafts/{id}                  session; {t, d, event?: {id, version} | null} creates or replaces the draft;
-//                                          200 {updatedAt}; 400 when {t, d} is not an invitation that publishing takes,
-//                                          apart from registry addresses, which a draft may hold unfinished;
-//                                          404 when another account owns the id; 409 over DRAFTS_LIMIT drafts
-// DELETE /api/drafts/{id}                  session; removes the draft; a draft that is already gone counts as removed;
-//                                          204
-// GET    /api/events/{id}/draft            host; {draftId, t, d, version}: the account's draft of changes to the
-//                                          invitation, or the published invitation with draftId null
-//
-// event names the published invitation that the draft changes, and version is the invitation's version the changes
-// start from. The account must pass the host access check of server/invitations.js for it. A draft of changes leaves
-// the invitation as it is; publishing it through PUT /api/events/{id} with {draft} deletes the draft in the same
-// transaction. An account keeps one draft of each invitation, so saving one replaces the account's earlier draft of
-// that invitation. Drafts change last write wins: a host editing one draft in two browsers keeps the later save.
 import { readPublished } from '../../public/js/invite.js';
 import { ID_PATTERN } from '../../public/js/rsvp.js';
 import { hostOf, projectInvitation, verifyHost } from '../invitations.js';
@@ -32,7 +13,6 @@ export const routes = [
 
 const accountOf = ({ db, request, now }) => hostOf(db, request, now());
 
-// The draft's published invitation {id, version}, or null for a draft of a new invitation; a 400 Refusal otherwise.
 function eventOf(body) {
   if (body.event === undefined || body.event === null) return null;
   const { id, version } = body.event;
@@ -76,7 +56,6 @@ async function saveDraft(context) {
   const event = eventOf(body);
   const updatedAt = now().toISOString();
   return db.transaction(async (tx) => {
-    // Locking the account row serializes the account's saves, so parallel saves cannot pass the limit together.
     await tx.query('select 1 from accounts where id = $1 for update', [account.id]);
     const owner = (await tx.query('select account_id from drafts where id = $1', [ids[0]])).rows[0]?.account_id;
     if (owner && owner !== account.id) throw new Refusal(404, 'draftMissing');

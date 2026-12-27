@@ -1,5 +1,3 @@
-// Covers reply validation, the API client, RSVP routes and dynamic invitation metadata.
-// Run: pnpm exec node tests/check-rsvp.js
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -71,7 +69,6 @@ test('a note of 300 code points is accepted, counting each emoji once', () => {
   assert.equal(makeReply({ name: 'Sam', attending: true, partySize: 1, note }).reply?.note, note);
 });
 
-// Each invalid reply with the fields it reports, in form order.
 const invalidReplies = {
   'an empty name': { source: { name: '   ', attending: true, partySize: 1 }, invalid: ['name'] },
   'a name of 81 code points': { source: { name: 'a'.repeat(81), attending: true, partySize: 1 }, invalid: ['name'] },
@@ -289,7 +286,6 @@ test('a guest changes and clears the note through the edit link', async () => {
   );
 });
 
-// A page loaded before the note existed sends no note field, so its edits leave the stored note alone.
 test('an update without a note field keeps the stored note', async () => {
   const { cred, guests } = await publishedEvent();
   const reply = guest();
@@ -556,10 +552,8 @@ test('the 21st invitation of one account in a day gets 429 and is not stored', a
   );
 });
 
-// The action count tests read the totals with the query that the README Database section documents, each in a
-// database of its own. totals(db) maps "action lang" to its count for today's UTC date, and fails on any other day.
-const README = await readFile(new URL('../README.md', import.meta.url), 'utf8');
-const TOTALS_QUERY = README.match(/```sql\n(select [^`]*from action_counts[^`]*)```/)?.[1];
+const DECISION = await readFile(new URL('../docs/decisions/0007-action-counts.md', import.meta.url), 'utf8');
+const TOTALS_QUERY = DECISION.match(/```sql\n(select [^`]*from action_counts[^`]*)```/)?.[1];
 async function totals(db) {
   const { rows } = await db.query(TOTALS_QUERY, []);
   const day = new Date().toISOString().slice(0, 10);
@@ -575,7 +569,8 @@ async function countingSetup(options) {
   return { db, ...(await setup(db, options)) };
 }
 
-test('the README documents the query that reads the action totals', () => assert.equal(typeof TOTALS_QUERY, 'string'));
+test('the action count decision documents the query that reads the action totals', () =>
+  assert.equal(typeof TOTALS_QUERY, 'string'));
 
 test('a new published invitation and a new reply each add 1 under the language of their page', async () => {
   const { db, client } = await countingSetup();
@@ -603,7 +598,6 @@ test('republishing, replays, reply changes, withdrawals and refused requests add
   await browser.saveReply(cred.id, reply, sam);
   const before = await totals(db);
   const statuses = [
-    // A create retried after a lost confirmation replays, then updates with the returned version.
     (await browser.publish(cred, party)).status,
     (await browser.publish({ ...cred, version: 2 }, edited)).status,
     (await browser.publish(host(), party)).status,
@@ -656,7 +650,6 @@ test('the count language comes from the body, and a missing or unknown language 
   );
 });
 
-// stat(body) posts the body to /api/stats as navigator.sendBeacon sends a string, as text/plain.
 const statRequest = (body, method = 'POST') => ({
   method,
   headers: { 'content-type': 'text/plain;charset=UTF-8' },
@@ -722,8 +715,6 @@ test('the browser counter posts the action and page language, and ignores a fail
   assert.deepEqual(sent, [['/api/stats', { action: 'calendar_add', lang: 'ro' }]]);
 });
 
-// The retention job deletes an invitation, with its replies, 91 days after the later of its event date and its
-// last change. dayOffset(n) is the UTC date n days from today.
 const dayOffset = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 
 test('the retention job deletes an invitation and its replies 91 days after the later of the event date and the last change', async () => {
@@ -731,7 +722,7 @@ test('the retention job deletes an invitation and its replies 91 days after the 
   after(() => db.close());
   const { client, raw } = await setup(db);
   const browser = client();
-  // idle is how many days ago the invitation was last changed.
+
   const cases = {
     'event 91 days ago': { date: dayOffset(-91), idle: 91, deleted: true },
     'event 90 days ago': { date: dayOffset(-90), idle: 90, deleted: false },
@@ -804,8 +795,6 @@ test('one IP address adds at most 20 new replies to an invitation a day, and cha
   assert.equal((await guests.saveReply(cred.id, guest(), ana)).status, 201);
 });
 
-// PGlite runs one transaction at a time, so these pass without the row locks too. They hold the result that the
-// locks in putReply give on Postgres, where transactions overlap.
 test('two simultaneous new replies at the 200-reply limit store one of them', async () => {
   const { client, cred } = await publishedEvent();
   for (let i = 0; i < 199; i += 1) await client(newId()).saveReply(cred.id, guest(), lee);
@@ -998,7 +987,7 @@ test('the /e/{id} route renders dynamic OG tags, escapes special text and handle
 
 test('the /e/{id} route names the template link preview image, and the generic image when it cannot', async () => {
   const { db, client } = await setup();
-  // The og:image address and og:image:alt text that the page at path names.
+
   const image = async (path, pageDb = db) => {
     const html = await (await createEventPage(pageDb)(new Request(`https://petalpost.test${path}`))).text();
     return [

@@ -1,18 +1,14 @@
-// Guests can leave a wish on a published invitation independently of the reply form.
 import { UI } from './i18n.js';
 import { SECRET_PATTERN, WISH_LIMITS, newId, newSecret } from './rsvp.js';
 import { renderWishes } from './wishes.js';
 
-// Stores a random quota token for this invitation. A read-write transaction serializes first use across tabs.
 async function browserToken(eventId) {
-  const db = await /** @type {Promise<IDBDatabase>} */ (
-    new Promise((resolve, reject) => {
-      const request = indexedDB.open('petalpost.wishes', 1);
-      request.onupgradeneeded = () => request.result.createObjectStore('invitations');
-      request.onerror = () => reject(request.error);
-      request.onsuccess = () => resolve(request.result);
-    })
-  );
+  const db = await new Promise((resolve, reject) => {
+    const request = indexedDB.open('petalpost.wishes', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('invitations');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => resolve(request.result);
+  });
   try {
     return await new Promise((resolve, reject) => {
       const transaction = db.transaction('invitations', 'readwrite');
@@ -36,16 +32,15 @@ async function browserToken(eventId) {
   }
 }
 
-// Shows the form on active invitations, and the tree only when the server shares it.
 export function showGuestWishes({ client, eventId, lang, locale }) {
   const copy = UI[lang].wishes;
   const panel = document.getElementById('guestWishes');
-  const form = /** @type {HTMLFormElement} */ (document.getElementById('wishForm'));
-  const name = /** @type {HTMLInputElement} */ (document.getElementById('wishName'));
-  const text = /** @type {HTMLTextAreaElement} */ (document.getElementById('wishText'));
-  const submit = /** @type {HTMLButtonElement} */ (form.querySelector('button'));
+  const form = document.getElementById('wishForm');
+  const name = document.getElementById('wishName');
+  const text = document.getElementById('wishText');
+  const submit = form.querySelector('button');
   const status = document.getElementById('guestWishStatus');
-  const display = /** @type {HTMLElement} */ (panel.querySelector('.wish-display'));
+  const display = panel.querySelector('.wish-display');
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
   let pending = newId();
   name.maxLength = WISH_LIMITS.name;
@@ -56,7 +51,6 @@ export function showGuestWishes({ client, eventId, lang, locale }) {
     const result = await client.loadWishes(eventId);
     display.hidden = true;
     if (!result.ok) {
-      // The form can still retry after a transient read failure.
       if (!status.textContent) status.textContent = result.message;
       return;
     }

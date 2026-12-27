@@ -1,11 +1,3 @@
-// The account emails and the senders that deliver them. A sender is {send({to, subject, text})}, whose promise
-// resolves once the message is accepted and rejects when it is not. createApi takes one as its mailer option.
-// createBrevoSender sends through the Brevo transactional email API; api/index.js builds it from BREVO_API_KEY,
-// MAIL_FROM and MAIL_REPLY_TO. createOutbox records each message in memory instead, for scripts/server.js and the
-// checks; only scripts/server.js shows it, at OUTBOX_PATH, so the production function has no route to it.
-// Every email is plain text, so it carries no tracking pixel and every link shows as written. It states how long its
-// link works, and it has no marketing.
-
 export const OUTBOX_PATH = '/api/outbox';
 const BREVO_URL = 'https://api.brevo.com/v3/smtp/email';
 
@@ -19,8 +11,6 @@ export function createOutbox() {
   };
 }
 
-// env holds BREVO_API_KEY, MAIL_FROM and MAIL_REPLY_TO. A missing variable fails each send, not the import, so the
-// rest of the API keeps working.
 export function createBrevoSender(env, fetchFn = fetch) {
   return {
     async send({ to, subject, text }) {
@@ -28,7 +18,7 @@ export function createBrevoSender(env, fetchFn = fetch) {
       if (!apiKey || !from || !replyTo) throw new Error('BREVO_API_KEY, MAIL_FROM or MAIL_REPLY_TO is not set');
       const response = await fetchFn(BREVO_URL, {
         method: 'POST',
-        // Bound the time a retention warning can keep its account locked.
+
         signal: AbortSignal.timeout(10000),
         headers: { 'api-key': apiKey, 'content-type': 'application/json', accept: 'application/json' },
         body: JSON.stringify({
@@ -44,7 +34,6 @@ export function createBrevoSender(env, fetchFn = fetch) {
   };
 }
 
-// Sends a message and reports whether the sender accepted it. A failure is logged without the address or the link.
 export async function deliver(mailer, message) {
   try {
     await mailer.send(message);
@@ -198,20 +187,14 @@ Petalpost`,
   },
 };
 
-// The email with the verification link, in lang.
 export const verificationMail = (lang, link, minutes) => COPY[lang].verify(link, minutes);
 
-// The email to an address that already has an account, with the sign-in page link, in lang.
 export const accountExistsMail = (lang, link) => COPY[lang].exists(link);
 
-// The email with the password reset link, in lang.
 export const resetMail = (lang, link, minutes) => COPY[lang].reset(link, minutes);
 
-// The answer to a reset request for an address without an account, with the sign-up page link, in lang.
 export const noAccountMail = (lang, link) => COPY[lang].noAccount(link);
 
-// The email with the link that confirms a new address for an account, in lang.
 export const emailChangeMail = (lang, link, minutes) => COPY[lang].email(link, minutes);
 
-// The warning to an inactive account that it is deleted in days days, with the sign-in page link, in lang.
 export const inactiveMail = (lang, link, days) => COPY[lang].inactive(link, days);

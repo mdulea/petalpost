@@ -7,8 +7,7 @@
     <meta name="description" content="Această invitație s-a încheiat." />
     <meta name="robots" content="noindex" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <!-- The server sends this page with status 410 for every link of an ended invitation, at /e/{id} and /ro/e/{id},
-         so every URL here starts at the site root. -->
+
     <link rel="stylesheet" href="/css/fonts.css" />
     <link rel="stylesheet" href="/css/site.css" />
     <link rel="stylesheet" href="/css/studio.css" />
@@ -17,7 +16,7 @@
   </head>
   <body>
     <a class="skip" href="#main">Sari la conținut</a>
-    <!-- generated:header -->
+    <template data-start="header"></template>
     <header class="site">
       <div class="topbar wrap">
         <a class="brand" href="/ro/" aria-label="Petalpost acasă"
@@ -222,7 +221,7 @@
       </div>
     </dialog>
     <script type="module" src="/js/site-header.js"></script>
-    <!-- /generated:header -->
+    <template data-end="header"></template>
 
     <main class="ended" id="main">
       <div class="ended-art">
@@ -275,7 +274,7 @@
       </div>
     </main>
 
-    <!-- generated:footer -->
+    <template data-start="footer"></template>
     <footer>
       <nav class="wrap foot" aria-label="Subsol">
         <div>
@@ -308,7 +307,7 @@
         </div>
       </nav>
     </footer>
-    <!-- /generated:footer -->
+    <template data-end="footer"></template>
 
     <script src="/js/analytics.js"></script>
     <script defer src="/_vercel/insights/script.js"></script>

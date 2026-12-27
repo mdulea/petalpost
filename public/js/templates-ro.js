@@ -1,6 +1,3 @@
-// Romanian display names, taglines and sample invitation data for the shared templates in js/templates.js.
-// Keys match template ids; unset defaults inherit from the first template in the same category.
-
 export const RO_TEMPLATE_COPY = {
   serena: {
     name: 'Trandafiri de vară',

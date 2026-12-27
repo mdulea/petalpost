@@ -1,5 +1,3 @@
-// Covers worktree creation, base selection, inventory and cleanup against a throwaway repository.
-// Run: pnpm exec node tests/check-worktree.js
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -12,8 +10,6 @@ const SCRIPT = fileURLToPath(new URL('../scripts/worktree.js', import.meta.url))
 const temps = [];
 after(() => temps.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
 
-// A git hook or git rebase --exec sets GIT_DIR and GIT_INDEX_FILE, which would point every git call here at the
-// repository running the checks. Dropping every GIT_ variable keeps the calls on the throwaway repository.
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
 
 const git = (cwd, ...args) =>
@@ -30,7 +26,6 @@ const commit = (cwd, file) => {
   git(cwd, 'commit', '-m', `Add ${file}`);
 };
 
-// A bare origin and a main checkout that ignores .worktrees/, as this repo does.
 const setup = () => {
   const dir = mkdtempSync(join(tmpdir(), 'petalpost-worktree-'));
   temps.push(dir);
@@ -59,7 +54,7 @@ test('the checks leave the repository named by an inherited GIT_DIR untouched', 
   const result = spawnSync(
     process.execPath,
     ['--test', '--test-name-pattern=^add creates branch', fileURLToPath(import.meta.url)],
-    // NODE_TEST_CONTEXT would make the nested run report to this one instead of exiting with its own status.
+
     { env: { ...env, NODE_TEST_CONTEXT: undefined, GIT_DIR: join(decoy, '.git') }, encoding: 'utf8' },
   );
   assert.equal(result.status, 0, result.stdout + result.stderr);
@@ -156,23 +151,18 @@ test('remove drops the remote-tracking branch of a remote branch that GitHub alr
   assert.deepEqual([result.status, git(main, 'branch', '-r', '--list', 'origin/fix/*')], [0, '']);
 });
 
-// Windows refuses to delete a folder that a process uses as its current directory, as a shell left in a worktree does.
-// POSIX systems refuse to delete a folder whose parent is read-only. Both leave git unable to delete the folder after
-// it has deleted the files. The returned function releases the folder.
 const lockFolder = (folder) => {
   if (process.platform === 'win32') {
     const holder = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { cwd: folder, stdio: 'ignore' });
     return () =>
-      /** @type {Promise<void>} */ (
-        new Promise((resolve) => (holder.exitCode === null ? holder.once('exit', () => resolve()).kill() : resolve()))
+      new Promise((resolve) =>
+        holder.exitCode === null ? holder.once('exit', () => resolve(undefined)).kill() : resolve(undefined),
       );
   }
   chmodSync(join(folder, '..'), 0o555);
   return async () => chmodSync(join(folder, '..'), 0o755);
 };
 
-// Runs remove while the worktree folder is locked. With release set, the folder is released once remove reports its
-// first retry of the deletion.
 const removeLocked = (main, name, { release }) =>
   new Promise((resolve) => {
     const unlock = lockFolder(join(main, '.worktrees', name));

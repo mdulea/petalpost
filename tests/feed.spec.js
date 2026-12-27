@@ -1,8 +1,3 @@
-// Fails when the gallery of designs breaks in Chromium: a design misses its painted card or its link to its page, the
-// occasion, style, color and search filters stop combining or counting the matches, the empty state does not offer to
-// clear them, the address loses the occasion, a design's dialog does not open or does not start an invitation, the
-// opening does not play from the gallery, or a favorite does not survive a reload, show under Favorites or leave it.
-// Run: pnpm test:browser tests/feed.spec.js
 import { matchesFilters, templatesFor } from '../public/js/templates.js';
 import { expect, test, watch } from './browser-setup.js';
 

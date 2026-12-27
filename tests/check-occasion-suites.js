@@ -1,5 +1,3 @@
-// The generated directory groups every current occasion by language and links to the existing pages. Each directory
-// card has its artwork, its plural name and its line, and each occasion page has an example invitation.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { templatesFor } from '../public/js/templates.js';

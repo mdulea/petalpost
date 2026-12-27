@@ -1,5 +1,3 @@
-// Covers sub-event assignment in the tracker and restricted views and replies for parties.
-// Run: pnpm test:browser tests/party-sub-events.spec.js
 import { UI } from '../public/js/i18n.js';
 import { addItem, editorTab, expect, manageParty, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
 
@@ -11,7 +9,6 @@ const LANGS = [
 const civil = { name: 'Civil', date: '2027-06-12', time: '11:00', venue: 'City Hall' };
 const church = { name: 'Church', date: '2027-06-12', time: '14:00', venue: 'St. Mary' };
 
-// Adds a sub-event and fills the fields of its name, date, time and venue.
 async function addSubEvent(page, { name, date, time, venue }) {
   await addItem(page, 'subEvents');
   const item = page.locator('#subEvents .sub').last();
@@ -49,7 +46,6 @@ for (const { lang, editor } of LANGS) {
     const partyTotals = host.page.locator('#partyTotals .total-line');
     await expect(partyTotals).toHaveText([totals('Civil', { pending: 2 }), totals('Church', { pending: 2 })]);
 
-    // One party: Familia Radu goes only to the civil ceremony.
     await manageParty(radu);
     const raduChoice = radu.getByRole('group', { name: `${copy.invitedTo} · Familia Radu` });
     await raduChoice.getByLabel('Church').uncheck();
@@ -58,7 +54,6 @@ for (const { lang, editor } of LANGS) {
     await expect(raduChoice.getByLabel('Church')).not.toBeChecked();
     await expect(raduChoice.getByLabel('Civil')).toBeChecked();
 
-    // Many parties: every party the search shows, here Ion Pop, goes only to the church.
     await host.page.fill('#partySearch', 'ion');
     const bulk = host.page.getByRole('group', { name: copy.bulkInvitedTo });
     await bulk.getByLabel('Civil').uncheck();

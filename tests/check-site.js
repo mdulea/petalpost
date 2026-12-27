@@ -1,5 +1,3 @@
-// Checks the pages, sitemap, generated page regions, local server and site build against production rules.
-// Run: pnpm exec node tests/check-site.js
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -37,7 +35,6 @@ const allHtmlFiles = [
     .map((file) => `ro/${file}`),
 ];
 
-// Indexed pages are the root and ro/ pages whose robots tag allows indexing.
 const pages = allHtmlFiles
   .map((file) => ({ file, html: read(file) }))
   .filter(({ html }) => /<meta name="robots" content="index/.test(html));
@@ -90,10 +87,9 @@ test('robots.txt names the sitemap', () => assert.ok(sitemapLine));
 
 test('sitemap.xml lists exactly the indexed pages', () => assert.deepEqual([...locs].sort(), [...canonicals].sort()));
 
-// Google ignores lastmod dates that move without content changes, so a page's date moves only with its own text.
 const page = (main, footer) =>
-  `<html><head><!-- generated:hreflang --><link rel="alternate" /><!-- /generated:hreflang --></head><body><main>${main}</main>
-<!-- generated:footer --><footer>${footer}</footer><!-- /generated:footer --></body></html>`;
+  `<html><head><template data-start="hreflang"></template><link rel="alternate" /><template data-end="hreflang"></template></head><body><main>${main}</main>
+<template data-start="footer"></template><footer>${footer}</footer><template data-end="footer"></template></body></html>`;
 
 test('a change inside a generated region or in whitespace keeps the content fingerprint', () => {
   const base = contentFingerprint(page('<p>Hello</p>', '<a href="/about.html">About</a>'));
@@ -120,8 +116,6 @@ test('nextLedger keeps an unchanged date, dates a changed or new page today and 
   });
 });
 
-// The future-date check below reads a lastmod as UTC midnight, so a run just after local midnight east of UTC must
-// still write the UTC date. At 10:30 UTC on 6 May it is already 00:30 on 7 May in Kiritimati, UTC+14.
 test('pnpm pages dates a changed page with the UTC date and keeps the stored date of an unchanged page', async () => {
   const stored = JSON.parse(readFileSync(new URL('../scripts/lastmod.json', import.meta.url), 'utf8'));
   const ledger = { ...stored, 'about.html': { lastmod: '2026-01-02', fingerprint: 'stale' } };
@@ -137,7 +131,6 @@ test('pnpm pages dates a changed page with the UTC date and keeps the stored dat
   }
 });
 
-// Google trusts lastmod only when it is a real date, so each URL needs one that is not in the future.
 test('every sitemap.xml URL has a lastmod date that is not in the future', () => {
   const urls = [...read('sitemap.xml').matchAll(/<url>([\s\S]*?)<\/url>/g)].map(([, url]) => url);
   const invalid = urls.filter((url) => {
@@ -147,7 +140,6 @@ test('every sitemap.xml URL has a lastmod date that is not in the future', () =>
   assert.deepEqual(invalid, []);
 });
 
-// Link previews show the og: copies, and search results show the title and meta description.
 test('every indexed page has an og:title equal to its title and an og:description equal to its description', () => {
   const copies = {
     'og:title': [/<meta\s+property="og:title"\s+content="([^"]+)"/, /<title>([^<]+)<\/title>/],
@@ -176,7 +168,6 @@ test('indexed pages have distinct titles and descriptions and one h1 each', () =
   );
 });
 
-// vercel.json redirects /index.html to / and /ro/index.html to /ro/, so no page links to either redirect.
 test('no page links to index.html or /ro/index.html', () => {
   assert.deepEqual(
     allHtmlFiles.filter((file) => /href="(?:\/|\/ro\/)?index\.html/.test(read(file))),
@@ -184,7 +175,6 @@ test('no page links to index.html or /ro/index.html', () => {
   );
 });
 
-// Google finds and ranks a page by the links to it; a page only in the sitemap is an orphan.
 test('every indexed page but the home pages is linked from at least two other indexed pages', () => {
   const resolveTarget = (fromFile, href) => {
     if (!href || /^[a-z]+:/i.test(href) || href.startsWith('#')) return null;
@@ -207,8 +197,6 @@ test('every indexed page but the home pages is linked from at least two other in
   );
 });
 
-// The Romanian-only comparison guide has no English pair to link to it, so every full Romanian footer lists all
-// Romanian guides. The pages where a host works or signs in have the short footer, and the editor has none.
 test("every full Romanian footer's Guides list links to every Romanian guide", () => {
   const guides = [
     '/ro/text-invitatii.html',
@@ -235,8 +223,6 @@ test("each language's category labels name exactly that language's categories", 
   }
 });
 
-// pnpm pages writes an occasion page in full from its occasion copy, and only occasionPage writes the occasionGuide
-// block. A hand-written page with that block would look generated, but pnpm pages would never rewrite it.
 test("the pages that pnpm pages generates in full are each language's occasion pages", () => {
   for (const [lang, occasions] of Object.entries(OCCASIONS_BY_LANG)) {
     assert.deepEqual(
@@ -249,7 +235,6 @@ test("the pages that pnpm pages generates in full are each language's occasion p
   }
 });
 
-// A list is in the bold-label format when its items start with a bold label.
 const lists = (html) =>
   [...html.matchAll(/<ul\b[^>]*>([\s\S]*?)<\/ul>/g)].map(([, body]) =>
     [...body.matchAll(/<li\b[^>]*>\s*([\s\S]*?)<\/li>/g)].map(([, item]) => item),
@@ -283,7 +268,7 @@ test('index.html and ro/index.html say "No account" once, in the hero facts, and
       file,
     );
   }
-  // The og:description check above keeps the Open Graph copy equal to this description.
+
   assert.match(attr(read('ro/index.html'), /<meta\s+name="description"\s+content="([^"]+)"/), /fără cont/);
 });
 
@@ -294,8 +279,6 @@ test('no page says "al cui este ziua"', () => {
   );
 });
 
-// The search phrases from issue #27, as case-insensitive stems. The ro/index.html title, description and hero facts
-// together hold all of them, and each Romanian occasion description holds at least one.
 const RO_SEARCH_PHRASES = ['gratuit', 'online', 'whatsapp', 'confirmare'];
 
 test('ro/index.html title, description and hero facts together use every Romanian search phrase', () => {
@@ -313,7 +296,6 @@ test('ro/index.html title, description and hero facts together use every Romania
   );
 });
 
-// JSON-LD blocks per page, parsed; a block that does not parse fails every check that reads it.
 const parseJsonLd = (html) =>
   [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(([, json]) => JSON.parse(json));
 const ofType = (html, type) => parseJsonLd(html).filter((data) => data['@type'] === type);
@@ -370,7 +352,6 @@ for (const file of breadcrumbFiles) {
   });
 }
 
-// Copy that would close the JSON-LD script element early if it reached the page unescaped.
 const SCRIPT_CLOSE = 'Free </script><script>alert(1)</script>';
 
 test('a home page description containing </script> stays inside its JSON-LD block', () => {
@@ -443,9 +424,6 @@ test('every indexed page with a footer has the same contact address', () => {
   assert.equal(new Set(addresses).size, 1);
 });
 
-// The privacy page promises no cookies and nothing loaded from a third party. The only absolute source is
-// Vercel's /_vercel/insights/script.js, which has a root-relative address. Adding a tracker that reads or writes on the
-// device needs a consent banner first (ePrivacy Art. 5(3)).
 test('no page loads a resource from another origin', () => {
   const external = allHtmlFiles.flatMap((file) =>
     [
@@ -464,8 +442,6 @@ test('no script writes a cookie', () => {
   assert.deepEqual(writers, []);
 });
 
-// manage.js shows and hides each tracker section by its element id, so every entry of SECTIONS has its element in
-// both pages and every section of the page has an entry.
 for (const file of ['manage.html', 'ro/manage.html']) {
   test(`${file} has one section element for each tracker section`, () => {
     const body = read(file).match(/id="manageContent"[\s\S]*<\/main>/)[0];
@@ -477,9 +453,6 @@ for (const file of ['manage.html', 'ro/manage.html']) {
   });
 }
 
-// tabs.js opens a tab by showing the panel its aria-controls names, so each tab controls a panel labelled by the tab,
-// and every tracker section sits in one of those panels. The tabs inside a panel, such as those of Add guests on the
-// Guests tab, are not tracker tabs.
 for (const file of ['manage.html', 'ro/manage.html']) {
   test(`${file} puts every tracker section in the panel of a tab`, () => {
     const body = read(file).match(/id="manageContent"[\s\S]*<\/main>/)[0];
@@ -502,8 +475,6 @@ for (const file of ['manage.html', 'ro/manage.html']) {
   });
 }
 
-// host-editor.js fills the empty main element of the editor pages, so it needs a control for every invite field. The
-// mode, the accent and the reply collection have buttons and switches of their own.
 test('the editor has a control for every invite field', () => {
   const editor = read('js/host-editor.js');
   assert.match(editor, /WORDING_FIELDS\.map\(\(f\) => inviteField\(f/);
@@ -513,7 +484,6 @@ test('the editor has a control for every invite field', () => {
 
 const styles = ['site', 'studio', 'stationery', 'app'].map((name) => read(`css/${name}.css`)).join('\n');
 
-// card.js loads the artwork of a template at /art/<id>.webp, and an unknown title face falls back to the serif.
 test('every template has its artwork and a known title face', () => {
   assert.deepEqual(
     TEMPLATES.filter(({ id }) => !existsSync(new URL(`../public/art/${id}.webp`, import.meta.url))).map(({ id }) => id),
@@ -526,8 +496,6 @@ test('every template has its artwork and a known title face', () => {
   );
 });
 
-// A custom property that refers to itself is invalid, and every rule using it falls back to transparent or inherited
-// color.
 test('no CSS custom property refers to itself', () => {
   const selfReferring = [...styles.matchAll(/(--[\w-]+):([^;]+);/g)]
     .filter(([, name, value]) => value.includes(`var(${name})`))
@@ -535,14 +503,12 @@ test('no CSS custom property refers to itself', () => {
   assert.deepEqual(selfReferring, []);
 });
 
-// Browsers report safe-area insets only under viewport-fit=cover, and no test browser has a notch or home indicator,
-// so this checks the rules that keep the content and the editor's bottom bar clear of them.
 test('every page extends under the notch and keeps its content and the editor bar clear of it', () => {
   const withoutCover = allHtmlFiles.filter(
     (file) => !/<meta name="viewport" content="[^"]*viewport-fit=cover/.test(read(file)),
   );
   assert.deepEqual(withoutCover, []);
-  // The declarations of every rule for the selector, at the top level or indented in a media query, joined.
+
   const rule = (selector) =>
     styles
       .split(new RegExp(`\\n *${selector.replace('.', '\\.')} \\{`))
@@ -554,8 +520,6 @@ test('every page extends under the notch and keeps its content and the editor ba
   assert.match(read('css/studio.css'), /padding: [^;]*env\(safe-area-inset-bottom\)/);
 });
 
-// Desktop WebKit in Playwright does not reproduce iOS Safari's native date and time minimum width,
-// so this checks the iOS-scoped rule that keeps both controls inside their column.
 test('css/app.css removes native appearance from date and time inputs on iOS', () => {
   const iosBlock = styles.match(/@supports\s*\(-webkit-touch-callout:\s*none\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
   assert.match(iosBlock, /input\[type='date'\]/);
@@ -572,7 +536,6 @@ test('every page starts with a skip link to its main element', () => {
   assert.deepEqual(missing, []);
 });
 
-// The home page has the hero with its design switch, the occasions, the featured designs and how Petalpost works.
 test('index.html and ro/index.html show the hero, the occasions, the featured designs and the steps', () => {
   for (const [file, gallery, occasion] of [
     ['index.html', '/templates.html', '/wedding-invitations.html'],
@@ -588,7 +551,6 @@ test('index.html and ro/index.html show the hero, the occasions, the featured de
   }
 });
 
-// vendor/ stays byte-for-byte as published. Replacing the library means updating this hash and THIRD_PARTY_NOTICES.txt.
 test('vendor/html-to-image.js is the published html-to-image 1.11.11 dist/html-to-image.js', () => {
   const bytes = readFileSync(new URL('../public/vendor/html-to-image.js', import.meta.url));
   assert.equal(
@@ -597,25 +559,17 @@ test('vendor/html-to-image.js is the published html-to-image 1.11.11 dist/html-t
   );
 });
 
-// scripts/server.js runs pnpm dev and the browser checks in place of Vercel, so it must answer like production:
-// the vercel.json headers on every path, / and /ro/ as index.html, no clean URLs, no directory listing, 404.html for
-// unknown paths, no dotfiles, no file outside public/, /api paths through the API and /e/{id} or
-// /ro/e/{id} through the dynamic event page.
-// The first test that needs the server starts it, so it listens only after every top-level line has run, and a run
-// filtered to other tests never starts it. A server started at top level kept the process alive when a later top-level
-// line threw. A server started in a before hook kept a filtered run alive, because the after hook ran before it
-// listened.
 let localServer;
 const localUrl = async () => (await (localServer ??= startServer({ port: 0, memory: true }))).url;
 after(async () => (await localServer)?.close());
 const fetchLocal = async (path) => fetch(new URL(path, await localUrl()), { redirect: 'manual' });
 
-// Another worktree's server, or any other program, can hold the port. The server then refuses to start instead of
-// leaving the browser checks to test that program.
 const holdPort = async () => {
   const holder = createNetServer();
   await new Promise((done) => holder.listen(0, 'localhost', () => done(undefined)));
-  return { holder, port: /** @type {import('node:net').AddressInfo} */ (holder.address()).port };
+  const address = holder.address();
+  if (typeof address === 'string') throw new Error('Expected TCP address');
+  return { holder, port: address.port };
 };
 const portInUseMessage = (port) => new RegExp(`port ${port}\\b.*BROWSER_CHECK_PORT`, 's');
 
@@ -724,7 +678,6 @@ test('the local server serves /e/{id} with dynamic OG metadata for published eve
   assert.equal(missing.headers.get('cache-control'), 'no-store');
   assert.match(await missing.text(), /<meta name="robots" content="noindex, nofollow" \/>/);
 
-  // A host signs up, confirms the address through the link that the outbox recorded, and signs in.
   const origin = new URL(await localUrl()).origin;
   const post = (path, body, headers = {}) =>
     fetch(new URL(path, origin), {
@@ -777,7 +730,6 @@ test('the local server serves /e/{id} with dynamic OG metadata for published eve
   );
 });
 
-// Vercel serves only the buildSite output, so the pages must find in it every file they load.
 const outDir = mkdtempSync(join(tmpdir(), 'petalpost-build-'));
 after(() => rmSync(outDir, { recursive: true, force: true }));
 buildSite(outDir);
@@ -785,8 +737,6 @@ const built = readdirSync(outDir, { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile())
   .map((entry) => relative(outDir, join(entry.parentPath, entry.name)).split(sep).join('/'));
 
-// The same-origin paths a built file loads or links to, resolved against the file's own path. An /api/ path, such as
-// the account export link, is the function's and not a file of the build.
 const references = (file) => {
   const text = readFileSync(join(outDir, file), 'utf8');
   const urls = file.endsWith('.html')
@@ -815,7 +765,6 @@ test('the build contains every English and Romanian page and every file the buil
   assert.deepEqual([...seen].filter((file) => !built.includes(file)).sort(), []);
 });
 
-// The width and height of a JPEG, read from its first start-of-frame segment, or null when it has none.
 const jpegSize = (bytes) => {
   for (let i = 2; i + 9 < bytes.length; i += 2 + bytes.readUInt16BE(i + 2)) {
     if (bytes[i] !== 0xff) return null;
@@ -824,7 +773,6 @@ const jpegSize = (bytes) => {
   return null;
 };
 
-// Messaging apps drop link preview images over 300 KB, and Vercel serves only the buildSite output.
 test('every template has a 1200 by 630 JPEG link preview image under 300 KB in public/ and in the build', () => {
   const problems = TEMPLATES.flatMap(({ id }) => {
     const path = linkPreviewPath(id);
@@ -842,7 +790,6 @@ test('every template has a 1200 by 630 JPEG link preview image under 300 KB in p
   assert.deepEqual(problems, []);
 });
 
-// Vercel uploads package files, server code, migrations and tooling for the API functions; none of them may be a URL.
 test('the build contains no package file, server code, migration, tooling, documentation, dotfile or type declaration', () => {
   const nonSite =
     /^(package\.json|pnpm-[\w-]+\.yaml|node_modules\/.*|(server|migrations|api|scripts|docs)\/.*|(.*\/)?\..*|.*\.d\.ts|.*\.md)$/;
@@ -852,8 +799,6 @@ test('the build contains no package file, server code, migration, tooling, docum
   );
 });
 
-// A font stack whose first family has no @font-face falls back to the next family without an error,
-// and so does an @font-face whose file is missing.
 test('the first family of every font stack is self-hosted, and every font file exists', () => {
   const fonts = read('css/fonts.css');
   const declared = new Set([...fonts.matchAll(/font-family: '?([^';]+)'?;/g)].map(([, family]) => family));

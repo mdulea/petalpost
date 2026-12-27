@@ -1,17 +1,14 @@
-// Checks the draft of a reply that a guest has not sent: it survives a reload, belongs to one version of the saved
-// reply, and never breaks the form when storage is blocked or holds something else.
-// Run: pnpm exec node tests/check-reply-draft.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { replyDraft } from '../public/js/reply-draft.js';
 
 const memory = () => {
   const items = new Map();
-  return /** @type {any} */ ({
+  return {
     getItem: (key) => items.get(key) ?? null,
     setItem: (key, value) => items.set(key, value),
     removeItem: (key) => items.delete(key),
-  });
+  };
 };
 const values = { attending: true, partySize: 2, note: 'With love' };
 

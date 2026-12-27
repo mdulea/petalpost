@@ -1,5 +1,3 @@
-// Checks sharing, clipboard fallback, and the invitation shown by view links in both languages.
-// Run: pnpm test:browser tests/view-link.spec.js
 import { accept, editorTab, expect, manageParty, newBrowser, newHost, replyStatus, test } from './browser-setup.js';
 
 const COPY = {
@@ -52,7 +50,7 @@ for (const lang of ['en', 'ro']) {
 
     const guest = await newBrowser(browser, options);
     await guest.page.addInitScript((useShareSheet) => {
-      const counts = /** @type {any} */ (window);
+      const counts = window;
       counts.signCalls = 0;
       const originalSign = crypto.subtle.sign.bind(crypto.subtle);
       crypto.subtle.sign = (...args) => {
@@ -66,9 +64,9 @@ for (const lang of ['en', 'ro']) {
     await guest.page.goto(link);
     const form = guest.page.locator('#personalReply');
     await expect(form).toBeVisible();
-    // Guest visits skip host template picker rendering and defer view-link derivation until share.
+
     await expect(guest.page.locator('#picker .picker-item')).toHaveCount(0);
-    expect(await guest.page.evaluate(() => /** @type {any} */ (window).signCalls)).toBe(0);
+    expect(await guest.page.evaluate(() => window.signCalls)).toBe(0);
     await accept(guest.page);
     await form.locator('[name="note"]').fill('Fără nuci');
     await form.locator('button[type="submit"]').click();
@@ -76,7 +74,7 @@ for (const lang of ['en', 'ro']) {
 
     await guest.page.getByRole('button', { name: copy.showFriend }).click();
     await expect(guest.page.getByText(lang === 'en' ? copy.viewShared : copy.viewCopied)).toBeVisible();
-    expect(await guest.page.evaluate(() => /** @type {any} */ (window).signCalls)).toBe(1);
+    expect(await guest.page.evaluate(() => window.signCalls)).toBe(1);
     const view = await guest.page.evaluate(() => navigator.clipboard.readText());
     expect(view).toMatch(/\/e\/[\w-]+#v=[\w-]+\.[\w-]+$/);
     const friend = await newBrowser(browser);

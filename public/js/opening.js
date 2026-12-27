@@ -1,25 +1,15 @@
-// The opening of an invitation: the guest presses the envelope or its button, the seal gives, the flap swings up and
-// the card turns out of the pocket, then lands in its place on the page. css/stationery.css holds the motion. The
-// skip button and reduced motion go straight to the page, and "View envelope" seals it again.
-// wireEnvelope also runs by itself in the downloaded invitation of keepsake.js, so it uses nothing outside its body.
-
-/**
- * @param {HTMLElement} root The guest page or preview, with its .welcome and .guestBody.
- * @param {{ onOpen?: () => void }} [options] onOpen runs each time the page shows.
- */
-export function wireEnvelope(root, { onOpen } = {}) {
-  /** @type {HTMLElement} */
+export function wireEnvelope(root, { onOpen = undefined } = {}) {
   const welcome = root.querySelector('.welcome');
-  /** @type {HTMLElement} */
+
   const body = root.querySelector('.guestBody');
   const dialog = root.closest('dialog');
-  /** @type {HTMLElement} */
+
   const trigger = welcome.querySelector('.openEnvelope');
   const letter = welcome.querySelector('.letter');
-  /** @type {HTMLElement} */
+
   const skip = welcome.querySelector('[data-act=skipOpening]');
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-  /** @type {NodeListOf<HTMLElement>} */
+
   const buttons = welcome.querySelectorAll('[data-act=unseal]');
   let current = null;
 
@@ -36,17 +26,15 @@ export function wireEnvelope(root, { onOpen } = {}) {
     if (!root.isConnected || (dialog && !dialog.open)) return;
     if (dialog) dialog.scrollTop = 0;
     else window.scrollTo(0, 0);
-    /** @type {HTMLElement} */ (body.querySelector('h2')).focus({ preventScroll: true });
+    body.querySelector('h2').focus({ preventScroll: true });
     onOpen?.();
 
-    // Keep the print in place as the page switches to the event layout, then ease it to the actual position of the
-    // final card on this device.
     if (!start || !scene || !start.width || reduce.matches) return;
     const print = body.querySelector('.guestArt .card');
     const end = print.getBoundingClientRect();
     if (!end.width) return;
-    // Fade the tabletop behind the moving card as the details come into view.
-    const backdrop = /** @type {HTMLElement} */ (welcome.cloneNode(false));
+
+    const backdrop = welcome.cloneNode(false);
     backdrop.hidden = false;
     backdrop.inert = true;
     backdrop.classList.add('landingTable');
@@ -72,7 +60,7 @@ export function wireEnvelope(root, { onOpen } = {}) {
     const scene = welcome.getBoundingClientRect();
     const envelope = trigger.getBoundingClientRect();
     const center = scene.top + scene.height / 2 - (envelope.top + envelope.height / 2);
-    // The sideways card is 62% of the envelope width before turning upright.
+
     const zoom = Math.min(
       1.46,
       (scene.width - 44) / (0.62 * envelope.width),
@@ -85,15 +73,13 @@ export function wireEnvelope(root, { onOpen } = {}) {
     for (const button of buttons) button.inert = true;
     skip.hidden = false;
     skip.focus({ preventScroll: true });
-    const motion = letter
-      .getAnimations()
-      .find((animation) => /** @type {CSSAnimation} */ (animation).animationName === 'withdraw');
+    const motion = letter.getAnimations().find((animation) => animation.animationName === 'withdraw');
     if (!motion) {
       finish();
       return;
     }
     current = motion;
-    // Ignore a canceled animation from a previous replay.
+
     motion.finished.then(
       () => {
         if (motion === current) finish(true);

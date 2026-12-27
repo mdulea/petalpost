@@ -1,5 +1,3 @@
-// The markup of an invitation as a guest sees it: the sealed envelope, then the card beside the event details. The
-// guest page, the previews and the downloaded invitation share it. No DOM access, so the Node checks import it.
 import { PETALS, SPRIG, renderCard, renderEnvelope } from './envelope.js';
 import { icon } from './glyphs.js';
 import { UI, normalizeLang } from './i18n.js';
@@ -9,18 +7,10 @@ import { displayDate, escapeHtml } from './templates.js';
 const link = (href, text) =>
   `<a class="textLink" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
 
-// party is the name on a personal link, or empty. replies says whether a reply form or a note about replies follows,
-// which the caller puts into the .guestReply element. Without it the details become a centered event program. calendar
-// is the markup of the calendar action, by default a button with data-act="calendar".
-/**
- * @param {any} template
- * @param {Record<string, any>} d
- * @param {{ lang?: string, party?: string, replies?: boolean, canReply?: boolean, calendar?: string }} [options]
- */
 export function guestMarkup(
   template,
   d,
-  { lang = 'en', party = '', replies = true, canReply = replies, calendar } = {},
+  { lang = 'en', party = '', replies = true, canReply = replies, calendar = undefined } = {},
 ) {
   const code = normalizeLang(lang);
   const copy = UI[code].guestCard;
@@ -32,7 +22,7 @@ export function guestMarkup(
     .map((part, i) => {
       const name = escapeHtml(part.name || UI[code].subEventReplies.untitled(i + 1));
       const facts = [displayDate(part, code), part.venue].filter(Boolean).join(' · ');
-      // A part that holds only a name takes one line, without the space of the missing facts.
+
       return facts ? `<h3>${name}</h3><p>${escapeHtml(facts)}</p>` : `<h3 class="partName">${name}</h3>`;
     })
     .join('');

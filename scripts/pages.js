@@ -1,16 +1,3 @@
-// Generates the site HTML that crawlers must read without running JavaScript, from the template catalog,
-// scripts/occasions.js and scripts/occasions-ro.js: one page per occasion in English and Romanian, and the
-// regions between <!-- generated:NAME --> and <!-- /generated:NAME --> markers in public/ and public/ro/ pages, which
-// are the hreflang links, JSON-LD structured data, the template feed filters and cards, the occasions directory, guide
-// outlines and every page header and footer.
-// It also writes sitemap.xml with every indexed page and its lastmod date. scripts/lastmod.json keeps each indexed
-// page's date with a fingerprint of its content: the page text outside its generated regions, or the copy and example
-// of an occasion page. A page whose fingerprint changed gets today's UTC date. Changes inside a generated region,
-// such as a new footer link, leave every date alone.
-// generatePages({ now, ledger }) dates a changed page with the date of now, by default the current time, and reads
-// the stored dates from ledger, by default scripts/lastmod.json. It resolves a Map from file path relative to the
-// repository root to its content, formatted with Prettier; check-site.js fails when a committed file differs from it.
-// Run: pnpm pages, which writes the files.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -50,7 +37,6 @@ const root = new URL('public/', repo);
 const LEDGER = 'scripts/lastmod.json';
 const read = (file) => readFileSync(new URL(file, root), 'utf8');
 
-// Every absolute URL derives from the index.html canonical, so changing the production origin starts there.
 export const ORIGIN = new URL(read('index.html').match(/<link rel="canonical" href="([^"]+)"/)[1]).origin;
 
 export const OCCASIONS_BY_LANG = {
@@ -161,12 +147,9 @@ const hreflangLinks = (file) =>
     .map(({ hreflang, href }) => `<link rel="alternate" hreflang="${hreflang}" href="${href}" />`)
     .join('\n    ');
 
-// A JSON-LD block. Its script type makes it a data block that the browser never runs, so script-src 'self' allows it.
-// Escaping < keeps a value from closing the script element.
 const jsonLd = (data) =>
   `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...data }).replace(/</g, '\\u003c')}</script>`;
 
-// Describes Petalpost as a free web application on the home page in lang, under that page's meta description.
 const webApplication = (lang, description) =>
   jsonLd({
     '@type': 'WebApplication',
@@ -179,8 +162,6 @@ const webApplication = (lang, description) =>
     offers: { '@type': 'Offer', price: '0', priceCurrency: PAGE_COPY[lang].currency },
   });
 
-// Two levels: the home page in the page's language, then the page itself under its heading.
-// The heading is plain text; markup or an entity would reach crawlers verbatim, so it throws.
 export const breadcrumb = (lang, heading, url) => {
   if (/[<&]/.test(heading)) throw new Error(`breadcrumb heading "${heading}" is not plain text`);
   return jsonLd({
@@ -197,8 +178,6 @@ export const breadcrumb = (lang, heading, url) => {
   });
 };
 
-// Fills the structured region of a hand-written page: a WebApplication on the home pages, a breadcrumb on the guides.
-// It reads the committed meta description or h1, so the JSON-LD repeats the visible text. Any other page throws.
 export const structuredData = (file, html) => {
   const lang = fileLang(file);
   const route = routeForFile(file);
@@ -220,8 +199,6 @@ const occasionLinks = (categories, lang) => {
   return categories.map((c) => `<a href="${canonicalPath(occasions[c].file)}">${categoryLabel(c, lang)}</a>`).join('');
 };
 
-// The arch of an occasion: one of the six tiles of art/occasions.webp in the order of categoriesFor, or for an
-// occasion after them the artwork of its first template.
 const archOf = (category, lang) => {
   const index = categoriesFor(lang).indexOf(category);
   if (index < 6) return `<i class="art a${index}"></i>`;
@@ -229,7 +206,6 @@ const archOf = (category, lang) => {
   return `<i class="art" style="background: url(/art/${template.id}.webp) center top / cover"></i>`;
 };
 
-// The occasion arches of the home page. The Romanian page has nine, which fill three rows of three on a phone.
 function occasionGrid(file) {
   const lang = fileLang(file);
   const categories = categoriesFor(lang);
@@ -244,7 +220,6 @@ const arches = (categories, lang) =>
     )
     .join('');
 
-// The occasions directory names every occasion of the page's language with a line about it.
 function occasionDirectory(file) {
   const lang = fileLang(file);
   return `<div class="ocGrid ocDirectory">${categoriesFor(lang)
@@ -255,8 +230,6 @@ function occasionDirectory(file) {
     .join('')}</div>`;
 }
 
-// One design of a gallery: its card and envelope on the tabletop, which opens the design's page, or its dialog with
-// gallery.js, then the heart and the button that plays the opening. The data attributes are what feed.js filters by.
 const design = (t, lang, tag = 'article') => {
   const copy = UI[lang].gallery;
   const sample = makeInviteData(t, undefined, lang);
@@ -278,7 +251,6 @@ const signature = (file) => {
   );
 };
 
-// The first design of the home page hero. landing.js turns through the others.
 const hero = (file) => {
   const lang = fileLang(file);
   const copy = UI[lang].gallery;
@@ -294,8 +266,6 @@ const hero = (file) => {
   </div>`;
 };
 
-// The gallery of every design in the page's language: the occasion pills, the style and color selects, the count and
-// the designs, which feed.js filters and searches.
 const feed = (file) => {
   const lang = fileLang(file);
   const copy = UI[lang].templateFeed;
@@ -333,7 +303,6 @@ const occasionPages = (lang) =>
   }));
 const guidePages = (copy) => [...copy.footerGuideLinks, copy.footerHelp];
 
-// The pages where a host works or signs in end in one line of links, without the lists that lead a visitor on.
 const WORK_PAGES = [
   'manage',
   'my-invitations',
@@ -355,7 +324,6 @@ const shortFooter = (lang) => {
   </footer>`;
 };
 
-// Footer links are root-relative so 404.html and nested /ro/ pages link cleanly to the same destinations.
 const footer = (lang) => {
   const copy = PAGE_COPY[lang];
   return `
@@ -380,8 +348,6 @@ const languageLinks = (file) =>
     })
     .join('');
 
-// The account entry: the Sign in link, or the account menu that site-header.js shows in its place to a signed-in
-// host. The header and the drawer each hold one.
 const accountEntry = (copy) => `
   <a class="tool" href="${copy.signIn.href}" title="${copy.signIn.label}" aria-label="${copy.signIn.label}" data-account-sign-in>${icon('user', 21)}</a>
   <details class="drop account" data-account-menu hidden>
@@ -391,8 +357,6 @@ const accountEntry = (copy) => `
       <button type="button" data-account-sign-out>${copy.signOut}</button></div>
   </details>`;
 
-// Every page but the editor has this site header, and the drawer that its menu button opens on narrow screens.
-// site-header.js opens the drawer, closes the drop-downs and fills the account entry.
 const header = (file) => {
   const lang = fileLang(file);
   const copy = PAGE_COPY[lang];
@@ -437,7 +401,6 @@ const header = (file) => {
   <script type="module" src="/js/site-header.js"></script>`;
 };
 
-// The outline of a guide or legal page links to each <h2 id> in page order.
 const guideOutline = (file, html) => {
   const sections = [...html.matchAll(/<h2 id="([^"]+)">([\s\S]*?)<\/h2>/g)];
   const copy = PAGE_COPY[fileLang(file)];
@@ -484,7 +447,7 @@ function occasionPage(category, lang) {
     <meta name="description" content="${o.description}" />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="${url}" />
-    <!-- generated:hreflang -->${hreflangLinks(o.file)}<!-- /generated:hreflang -->
+    <template data-start="hreflang"></template>${hreflangLinks(o.file)}<template data-end="hreflang"></template>
     ${breadcrumb(lang, o.heading, url)}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Petalpost" />
@@ -506,7 +469,7 @@ function occasionPage(category, lang) {
   </head>
   <body>
     <a class="skip" href="#main">${copy.skip}</a>
-    <!-- generated:header -->${header(o.file)}<!-- /generated:header -->
+    <template data-start="header"></template>${header(o.file)}<template data-end="header"></template>
     <main id="main">
       <section class="wrap collection" aria-labelledby="occasion-title">
         <div class="sectionHead">
@@ -525,7 +488,7 @@ function occasionPage(category, lang) {
         <div class="extras">${occasionLinks(others, lang)}</div>
       </section>
     </main>
-    <!-- generated:footer -->${footer(lang)}<!-- /generated:footer -->
+    <template data-start="footer"></template>${footer(lang)}<template data-end="footer"></template>
     <script type="module" src="/js/page.js"></script>
     <script src="/js/analytics.js"></script>
     <script defer src="/_vercel/insights/script.js"></script>
@@ -535,10 +498,8 @@ function occasionPage(category, lang) {
   return { html, content: JSON.stringify({ occasion: o, example }) };
 }
 
-// A generated region with its markers: the opening marker, the region name and the closing marker are groups 1 to 3.
-const GENERATED = /(<!-- generated:(\w+) -->)[\s\S]*?(<!-- \/generated:\2 -->)/g;
+const GENERATED = /(<template data-start="(\w+)"><\/template>)[\s\S]*?(<template data-end="\2"><\/template>)/g;
 
-// Replaces the content of every known marker region in html. A region reads the file name and the committed html.
 const fillRegions = (file, html) =>
   html.replace(GENERATED, (match, open, name, close) =>
     REGIONS[name] ? `${open}${REGIONS[name](file, html)}${close}` : match,
@@ -553,8 +514,6 @@ function siteHtmlFiles() {
   return files;
 }
 
-// The fingerprint of a page's content: its text with every generated region emptied, runs of whitespace joined and
-// whitespace next to a tag bracket dropped, so neither a generated region nor reformatting changes it.
 export const contentFingerprint = (text) => {
   const content = text
     .replace(GENERATED, '$1$3')
@@ -563,8 +522,6 @@ export const contentFingerprint = (text) => {
   return createHash('sha256').update(content).digest('hex').slice(0, 16);
 };
 
-// The new ledger from the fingerprint of each indexed page: an unchanged page keeps its date, a changed or new page
-// gets today, and a page missing from fingerprints leaves the ledger. Keys are sorted, so the output is stable.
 export function nextLedger(fingerprints, ledger, today) {
   const next = {};
   for (const file of [...fingerprints.keys()].sort()) {
@@ -575,16 +532,13 @@ export function nextLedger(fingerprints, ledger, today) {
   return next;
 }
 
-// The UTC calendar date as YYYY-MM-DD, which the sitemap check compares with the current time.
 const utcDate = (date) => date.toISOString().slice(0, 10);
 
-// The stored ledger, or an empty one before the first run.
 const readLedger = () => {
   const url = new URL(LEDGER, repo);
   return existsSync(url) ? JSON.parse(readFileSync(url, 'utf8')) : {};
 };
 
-// The sitemap.xml text for a list of {loc, lastmod} entries, in list order.
 const sitemap = (urls) => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map(({ loc, lastmod }) => `  <url><loc>${loc}</loc><lastmod>${lastmod}</lastmod></url>\n`).join('')}</urlset>
@@ -592,7 +546,7 @@ ${urls.map(({ loc, lastmod }) => `  <url><loc>${loc}</loc><lastmod>${lastmod}</l
 
 export async function generatePages({ now = new Date(), ledger: stored = readLedger() } = {}) {
   const raw = new Map();
-  // The generated example and the occasion copy both supply page content.
+
   const occasionContent = new Map();
   for (const lang of ['en', 'ro']) {
     for (const c of categoriesFor(lang)) {
@@ -604,7 +558,7 @@ export async function generatePages({ now = new Date(), ledger: stored = readLed
   }
   for (const file of siteHtmlFiles().filter((f) => !raw.has(f))) {
     const html = read(file);
-    if (html.includes('<!-- generated:')) raw.set(file, fillRegions(file, html));
+    if (html.includes('<template data-start="')) raw.set(file, fillRegions(file, html));
   }
   const config = await resolveConfig(new URL('index.html', root));
   const pages = new Map();

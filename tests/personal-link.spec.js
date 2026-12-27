@@ -1,5 +1,3 @@
-// Covers personal links, guest-list filters, reply changes, revocation and regeneration.
-// Run: pnpm test:browser tests/personal-link.spec.js
 import {
   accept,
   editorTab,
@@ -167,7 +165,6 @@ for (const lang of ['en', 'ro']) {
     await host.page.goto(await manage.getAttribute('href'));
     await host.page.click('#tab-guests');
 
-    // The language picker defaults to the invitation's language.
     await expect(host.page.locator('#partyLang')).toHaveValue(lang, { timeout: 5000 });
     await host.page.locator('#partyName').fill('Familia Radu');
     await host.page.locator('#defaultSeats').fill('3');
@@ -175,7 +172,6 @@ for (const lang of ['en', 'ro']) {
     const row = host.page.locator('#partyList li').filter({ hasText: 'Familia Radu' });
     await expect(row).toContainText(copy.notOpened);
 
-    // A second party in the opposite language gets a message and personal link in that language.
     await host.page.locator('#partyName').fill('Anna & Tom');
     await host.page.locator('#defaultSeats').fill('2');
     await host.page.locator('#partyLang').selectOption(otherLang);
@@ -321,7 +317,6 @@ for (const lang of ['en', 'ro']) {
     await expect(form.getByRole('radio', { checked: true })).toHaveCount(0);
     await expectUnavailable(newLink);
 
-    // Check the abroad party's WhatsApp/copy message and personal link in the opposite language.
     await manageParty(abroadRow);
     await abroadRow.getByRole('button', { name: copy.copy }).click();
     await expect(host.page.locator('#partyStatus')).toHaveText(copy.copied);
@@ -371,10 +366,8 @@ for (const lang of ['en', 'ro']) {
     await accept(guest.page);
     await expect(form.locator('[name="partySize"]')).toHaveValue('3');
 
-    // The list of seats ends at 20.
     await expect(form.locator('[name="partySize"] option').last()).toHaveText('20');
 
-    // Above default (3) up to 20 is accepted.
     await form.locator('[name="partySize"]').selectOption('5');
     await form.locator('button[type="submit"]').click();
     await expect(replyStatus(form)).toHaveText(copy.sent);
@@ -384,7 +377,6 @@ for (const lang of ['en', 'ro']) {
     const acceptedSeats = host.page.locator('#partyTotals .total').first().locator('strong');
     await expect(acceptedSeats).toHaveText('5');
 
-    // Host edits the party's seats in the tracker and the guest sees the change.
     await manageParty(row);
     await row.getByRole('spinbutton', { name: `${copy.seatsLabel} · Familia Radu` }).fill('6');
     await row.getByRole('button', { name: copy.saveSeats }).click();

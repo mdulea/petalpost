@@ -1,5 +1,3 @@
-// Covers invitation modes, guest-list management, switching modes and ended invitations in both languages.
-// Run: pnpm test:browser tests/guest-list.spec.js
 import { UI } from '../public/js/i18n.js';
 import { readFile } from 'node:fs/promises';
 import { startServer } from '../scripts/server.js';
@@ -18,23 +16,17 @@ import {
   test,
 } from './browser-setup.js';
 
-// Retention deletes expired invitations across the database, so each retention test gets its own server.
-/**
- * @typedef {{ host: Awaited<ReturnType<typeof newHost>>, newGuest: () => ReturnType<typeof newBrowser> }} Retention
- */
-const extendRetention = /** @type {typeof test.extend<{ retention: Retention }>} */ (test.extend);
-const retentionTest = extendRetention({
-  retention: async ({ browser }, use) => {
+const retentionTest = (title, run) =>
+  test(title, async ({ browser }) => {
     const server = await startServer({ port: 0, memory: true });
     try {
       const options = { baseURL: server.url };
       const host = await newHost(browser, options);
-      await use({ host, newGuest: () => newBrowser(browser, options) });
+      await run({ host, newGuest: () => newBrowser(browser, options) });
     } finally {
       await server.close();
     }
-  },
-});
+  });
 
 const COPY = {
   en: {
@@ -90,7 +82,6 @@ const COPY = {
   },
 };
 
-// Publishes the invitation and verifies that the editor locks its mode.
 async function publishIn(page, lang, mode) {
   const copy = COPY[lang];
   const links = await publish(page, copy.title, {
@@ -212,63 +203,65 @@ for (const lang of ['en', 'ro']) {
     expect(host.problems).toEqual([]);
   });
 
-  retentionTest(`in ${lang}, guest-list invitations require a date and end on all links`, async ({ retention }) => {
-    const { host, newGuest } = retention;
-    await host.page.goto(copy.editor);
-    await editorTab(host.page, 'rsvp');
-    await host.page.check('#restricted');
-    await editorTab(host.page, 'text');
-    await host.page.fill('#title', copy.title);
-    await editorTab(host.page, 'details');
-    await host.page.fill('#date', '');
-    await editorTab(host.page, 'share');
-    await host.page.click('#publish');
-    await expect(host.page.locator('#notice')).toHaveText(copy.dateRequired);
-    await expect(host.page.locator('#date')).toBeFocused();
-    await expect(host.page.locator('#published')).toBeHidden();
+  retentionTest(
+    `in ${lang}, guest-list invitations require a date and end on all links`,
+    async ({ host, newGuest }) => {
+      await host.page.goto(copy.editor);
+      await editorTab(host.page, 'rsvp');
+      await host.page.check('#restricted');
+      await editorTab(host.page, 'text');
+      await host.page.fill('#title', copy.title);
+      await editorTab(host.page, 'details');
+      await host.page.fill('#date', '');
+      await editorTab(host.page, 'share');
+      await host.page.click('#publish');
+      await expect(host.page.locator('#notice')).toHaveText(copy.dateRequired);
+      await expect(host.page.locator('#date')).toBeFocused();
+      await expect(host.page.locator('#published')).toBeHidden();
 
-    await editorTab(host.page, 'details');
-    await host.page.fill('#date', '2020-01-01');
-    await editorTab(host.page, 'share');
-    await host.page.click('#publish');
-    await expect(host.page.locator('#eventLink')).toHaveAttribute('href', /\/e\/[A-Za-z0-9_-]{22}$/);
-    const invitation = await host.page.locator('#eventLink').getAttribute('href');
-    const manage = await host.page.locator('#trackerLink').getAttribute('href');
+      await editorTab(host.page, 'details');
+      await host.page.fill('#date', '2020-01-01');
+      await editorTab(host.page, 'share');
+      await host.page.click('#publish');
+      await expect(host.page.locator('#eventLink')).toHaveAttribute('href', /\/e\/[A-Za-z0-9_-]{22}$/);
+      const invitation = await host.page.locator('#eventLink').getAttribute('href');
+      const manage = await host.page.locator('#trackerLink').getAttribute('href');
 
-    await openTracker(host.page, manage);
-    await host.page.click('#tab-guests');
-    await host.page.locator('#partyName').fill('Familia Radu');
-    await host.page.locator('#defaultSeats').fill('2');
-    await host.page.getByRole('button', { name: copy.add }).click();
-    const row = host.page.locator('#partyList li').filter({ hasText: 'Familia Radu' });
-    const personal = await row.locator('input[readonly]').inputValue();
+      await openTracker(host.page, manage);
+      await host.page.click('#tab-guests');
+      await host.page.locator('#partyName').fill('Familia Radu');
+      await host.page.locator('#defaultSeats').fill('2');
+      await host.page.getByRole('button', { name: copy.add }).click();
+      const row = host.page.locator('#partyList li').filter({ hasText: 'Familia Radu' });
+      const personal = await row.locator('input[readonly]').inputValue();
 
-    const response = await host.page.request.get('/api/retention');
-    expect(response.status()).toBe(200);
+      const response = await host.page.request.get('/api/retention');
+      expect(response.status()).toBe(200);
 
-    await host.page.locator('#partyName').fill('Another party');
-    await host.page.locator('#defaultSeats').fill('2');
-    await host.page.getByRole('button', { name: copy.add }).click();
-    await expect(host.page.locator('#manageHeading')).toHaveText(copy.endedHeading);
-    await expect(host.page.locator('#manageStatus')).toHaveText(copy.endedMessage);
-    await expect(host.page.locator('#manageContent')).toBeHidden();
+      await host.page.locator('#partyName').fill('Another party');
+      await host.page.locator('#defaultSeats').fill('2');
+      await host.page.getByRole('button', { name: copy.add }).click();
+      await expect(host.page.locator('#manageHeading')).toHaveText(copy.endedHeading);
+      await expect(host.page.locator('#manageStatus')).toHaveText(copy.endedMessage);
+      await expect(host.page.locator('#manageContent')).toBeHidden();
 
-    await host.page.reload();
-    await expect(host.page.locator('#manageHeading')).toHaveText(copy.endedHeading);
-    await expect(host.page.locator('#manageStatus')).toHaveText(copy.endedMessage);
-    await expect(host.page.locator('#manageContent')).toBeHidden();
+      await host.page.reload();
+      await expect(host.page.locator('#manageHeading')).toHaveText(copy.endedHeading);
+      await expect(host.page.locator('#manageStatus')).toHaveText(copy.endedMessage);
+      await expect(host.page.locator('#manageContent')).toBeHidden();
 
-    const guest = await newGuest();
-    await guest.page.goto(invitation);
-    await expect(guest.page.locator('main h1')).toHaveText(copy.endedHeading);
-    await expect(guest.page.getByText(copy.title)).toBeHidden();
+      const guest = await newGuest();
+      await guest.page.goto(invitation);
+      await expect(guest.page.locator('main h1')).toHaveText(copy.endedHeading);
+      await expect(guest.page.getByText(copy.title)).toBeHidden();
 
-    const invited = await newGuest();
-    await invited.page.goto(personal);
-    await expect(invited.page.locator('main h1')).toHaveText(copy.endedHeading);
-    await expect(invited.page.getByText('Familia Radu')).toBeHidden();
-    expect([...host.problems, ...guest.problems, ...invited.problems]).toEqual([]);
-  });
+      const invited = await newGuest();
+      await invited.page.goto(personal);
+      await expect(invited.page.locator('main h1')).toHaveText(copy.endedHeading);
+      await expect(invited.page.getByText('Familia Radu')).toBeHidden();
+      expect([...host.problems, ...guest.problems, ...invited.problems]).toEqual([]);
+    },
+  );
 
   test(`in ${lang}, a host switches an open invitation to guest-list mode and attaches an earlier reply`, async ({
     browser,
@@ -405,13 +398,13 @@ test('concurrent tracker writes across sections serialize through one coordinato
   });
   await page.locator('#partyName').fill('Familia Radu');
   await page.getByRole('button', { name: COPY.en.add }).click();
-  // While the add-party write is in flight, clicking publish seating is blocked by the coordinator lock.
+
   await page.click('#tab-seating');
   await page.locator('#publishSeating').click();
   expect(seatingRequests).toBe(0);
   releaseParty();
   await expect(page.locator('#partyList > li')).toHaveCount(1);
-  // Once unlocked, the seating action runs cleanly.
+
   await page.locator('#publishSeating').click();
   await expect(page.locator('#seatingSummary')).toHaveText('Guests see their table on their personal link.');
   expect(seatingRequests).toBe(1);

@@ -1,5 +1,3 @@
-// Covers sub-event editing, validation, storage and rendering.
-// Run: pnpm exec node tests/check-sub-events.js
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import {
@@ -147,8 +145,7 @@ test('an invitation without sub-events and its replies behave as before, also af
   const browser = client();
   const guests = client(newId());
   const cred = host();
-  // A page loaded before sub-events existed sends no subEvents key; this page sends none for an empty list either,
-  // and an empty list from a hand-made request stores no key.
+
   await browser.publish(cred, wedding(undefined));
   assert.equal('subEvents' in (await guests.loadEvent(cred.id)).data.d, false);
   const empty = host();
@@ -182,7 +179,6 @@ test('an invitation without sub-events and its replies behave as before, also af
   );
 });
 
-// dayOffset(n) is the UTC date n days from today.
 const dayOffset = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 
 test('the retention job counts 90 days from the latest sub-event date, or from the invitation date without one', async () => {
@@ -284,7 +280,7 @@ test('the schedule lists each sub-event with its date, time and venue, escaped, 
       { name: '', date: '', time: '', venue: 'Garden' },
     ],
   });
-  // Each sub-event on the guest page as its name and the line under it.
+
   const schedule = (record, lang) =>
     [...guestMarkup(getTemplate('wedding'), record, { lang }).matchAll(/<h3>(.*?)<\/h3><p>(.*?)<\/p>/g)].map(
       ([, name, line]) => [name, line],

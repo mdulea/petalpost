@@ -1,9 +1,3 @@
-// Entry module of my-invitations.html and ro/invitatiile-mele.html. It lists the invitation drafts of the signed-in
-// account from GET /api/account/drafts and its published invitations from GET /api/account/invitations under three
-// tabs: drafts; upcoming, which includes an invitation without a date; and past, whose event date is before today in
-// Europe/Bucharest time. Each one opens in the editor, a published one also in its tracker at manage.html#<id>, and
-// each can be duplicated as a new draft or, by its owner, deleted. A signed-out visitor goes to the sign-in page, which
-// returns here.
 import './icons.js';
 import { createClient } from './api-client.js';
 import { cardFile, paintCard, saveFile } from './card.js';
@@ -23,11 +17,10 @@ const client = createClient(fetch, { lang });
 const status = document.getElementById('myInvitationsStatus');
 const empty = document.getElementById('myInvitationsEmpty');
 const list = document.getElementById('myInvitationsList');
-const tabs = /** @type {HTMLButtonElement[]} */ ([...document.querySelectorAll('[data-tab]')]);
+const tabs = [...document.querySelectorAll('[data-tab]')];
 const lists = { drafts: [], upcoming: [], past: [] };
 const EMPTY = { drafts: copy.noDrafts, upcoming: copy.noUpcoming, past: copy.noPast };
 
-// The draft or the published invitation as the card shows it.
 function detailsOf(entry) {
   const template = getTemplate(entry.t, lang);
   const invite = makeInviteData(template, entry.d, lang);
@@ -80,7 +73,6 @@ function openTab() {
   return tabs.find((button) => button.getAttribute('aria-pressed') === 'true').dataset.tab;
 }
 
-// Asks before it deletes the draft or the invitation.
 function confirmDelete(entry, tab) {
   const draft = tab === 'drafts';
   const text = draft
@@ -95,7 +87,7 @@ function confirmDelete(entry, tab) {
     '',
     copy.deleteHeading,
   );
-  const button = /** @type {HTMLButtonElement} */ (modal.querySelector('#confirmDelete'));
+  const button = modal.querySelector('#confirmDelete');
   button.addEventListener('click', async () => {
     button.disabled = true;
     const result = draft ? await client.deleteDraft(entry.id) : await client.deleteEvent({ id: entry.id });
@@ -105,7 +97,7 @@ function confirmDelete(entry, tab) {
       return;
     }
     lists[tab] = lists[tab].filter((other) => other.id !== entry.id);
-    // The account's draft of changes to a deleted invitation goes with it.
+
     if (!draft) lists.drafts = lists.drafts.filter((other) => other.eventId !== entry.id);
     show(tab);
     notify(draft ? copy.draftDeleted : copy.invitationDeleted);
@@ -128,10 +120,11 @@ async function duplicate(entry) {
 
 for (const button of tabs) button.addEventListener('click', () => show(button.dataset.tab));
 list.addEventListener('click', async (e) => {
-  const button = /** @type {HTMLButtonElement} */ (/** @type {Element} */ (e.target).closest('[data-act]'));
-  if (!button) return;
+  if (!(e.target instanceof Element)) return;
+  const button = e.target.closest('[data-act]');
+  if (!(button instanceof HTMLButtonElement)) return;
   const tab = openTab();
-  const { id } = /** @type {HTMLElement} */ (button.closest('.project')).dataset;
+  const { id } = button.closest('.project').dataset;
   const entry = lists[tab].find((other) => other.id === id);
   if (button.dataset.act === 'delete') {
     confirmDelete(entry, tab);

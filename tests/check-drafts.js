@@ -1,17 +1,3 @@
-// Fails when an invitation draft stops following its account or reaches anyone else. Checks: a draft saved in one
-// browser opens with its latest save in another browser of the same account and in the account's draft list; a
-// stranger account cannot read, overwrite or delete it, and a signed-out request gets 401; a draft of changes to a
-// published invitation leaves the invitation unchanged until the host publishes it, and publishing deletes the draft;
-// an account keeps one draft of each invitation; a draft cannot name an invitation the account does not manage;
-// publishing a new draft deletes it; deleting a draft removes it; deleting the account deletes its drafts; a draft
-// that publishing would refuse gets 400; an account holds at most DRAFTS_LIMIT drafts. The draft stores of
-// public/js/drafts.js: signing in moves this browser's drafts to the account under their ids and clears the browser
-// copy, and a draft of changes to an invitation the account does not manage moves as a new draft; the account store
-// sends saves in order, and a change made while a publish is in flight saves as a draft of changes to the published
-// invitation; the editor opens a draft by ?draft= or ?event=, opens a new invitation with a message when the draft is
-// gone, and falls back to the browser draft when the session has ended; the account export holds the drafts.
-// Each test uses fresh accounts and ids in the shared migrated in-memory PGlite database of tests/api-setup.js.
-// Run: pnpm exec node --test tests/check-drafts.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { accountDrafts, browserDrafts, moveBrowserDrafts, openAccountDraft } from '../public/js/drafts.js';
@@ -23,7 +9,6 @@ import { host, party, PASSWORD, setup, signedIn } from './api-setup.js';
 
 const draft = (title) => ({ t: 'birthday', d: makeInviteData(getTemplate('birthday'), { title }) });
 
-// Two browsers signed in to one confirmed account.
 async function twoBrowsers() {
   const api = await setup();
   const { email, browser: first } = await signedIn(api);
@@ -172,7 +157,6 @@ test(`an account holds at most ${DRAFTS_LIMIT} drafts`, async () => {
   );
 });
 
-// A Map with the localStorage shape.
 const memory = () => {
   const items = new Map();
   return {
@@ -183,7 +167,6 @@ const memory = () => {
   };
 };
 
-// A browser draft of the editor in lang, saved the way the editor saves it before the host leaves to sign in.
 function browserDraft(storage, title, lang = 'en', publishedEvent = null) {
   const state = { ...openInvite({ search: '?t=birthday', lang }), publishedEvent };
   state.d.title = title;
@@ -248,7 +231,7 @@ test('the account store saves in order, and a change during a publish becomes a 
   state.publishedEvent = cred;
   await drafts.publish(state, async (draftId) => {
     assert.equal((await owner.loadDraft(draftId)).data.d.title, 'Zoe');
-    // The request body holds the state as the publish starts, and the host edits while it is in flight.
+
     const request = owner.publish(cred, state, draftId);
     state.d.title = 'Zoe turns 30';
     drafts.save(state);
@@ -257,7 +240,7 @@ test('the account store saves in order, and a change during a publish becomes a 
     drafts.keepEvent(state);
     return result;
   });
-  // A publish that runs no request waits for the held save.
+
   await drafts.publish(state, async () => ({ ok: false }));
   assert.deepEqual(
     [

@@ -1,10 +1,3 @@
-// Fails when the Guests tab's CSV import or its row motion breaks in Chromium against the real API of
-// scripts/server.js. Checks: a chosen file shows the guessed name, seats and language columns and a preview row for
-// each party, with an error for each bad row; no request carries the file before the host confirms; a changed column
-// mapping updates the preview; the import adds the ready parties with their seats and language; a dropped file imports
-// too, in Romanian; the import refuses rows that would pass the 300-party guest list; a filter change slides the rows
-// into place 30ms apart, and under reduced motion nothing moves; no page breaks the Content-Security-Policy or throws.
-// Run: pnpm test:browser tests/guest-import.spec.js
 import {
   editorTab,
   expect,
@@ -15,7 +8,6 @@ import {
   test,
 } from './browser-setup.js';
 
-// Publishes a guest-list invitation from the editor at path and opens its tracker on the Guests tab.
 async function guestListTracker(page, path = '/editor.html?t=birthday') {
   await page.goto(path);
   await editorTab(page, 'rsvp');
@@ -31,7 +23,7 @@ async function guestListTracker(page, path = '/editor.html?t=birthday') {
 
 const csvFile = (name, text) => ({ name, mimeType: 'text/csv', buffer: Buffer.from(text) });
 const rows = (page) => page.locator('#partyList > li');
-// Waits until no animation runs on the page.
+
 const settle = (page) =>
   page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running'));
 
@@ -97,7 +89,7 @@ test('in ro, a dropped file imports, and the import keeps the 300-party limit', 
   await page.click('#importSubmit');
   await expect(page.locator('#partyStatus')).toHaveText('299 de grupuri au fost adăugate pe lista de invitați.');
   await expect(rows(page)).toHaveCount(299);
-  // The Guests rows show before the other tabs render the 299 parties, and the load clears its status once they have.
+
   await expect(page.locator('#manageStatus')).toHaveText('');
 
   await drop('Nume\nMaria\nIoana\n');
@@ -111,12 +103,11 @@ test('in ro, a dropped file imports, and the import keeps the 300-party limit', 
   expect(host.problems).toEqual([]);
 });
 
-// Each row that a filter change shows again rises into place, ROW_STAGGER ms after the one before.
 const RISE = [0, 30, 60, 90].map((delay) => ({ delay, from: { transform: 'translateY(12px)', opacity: 0 } }));
 const rises = async (page) =>
   (await recordedAnimations(page)).map(({ delay, keyframes }) => ({ delay: delay ?? 0, from: keyframes[0] }));
 
-for (const reducedMotion of /** @type {const} */ (['no-preference', 'reduce'])) {
+for (const reducedMotion of ['no-preference', 'reduce']) {
   const still = reducedMotion === 'reduce';
   test(`with ${reducedMotion} motion, a filter change ${still ? 'keeps rows still' : 'slides rows 30ms apart'}`, async ({
     browser,
@@ -139,7 +130,7 @@ for (const reducedMotion of /** @type {const} */ (['no-preference', 'reduce'])) 
     await expect(rows(page).filter({ visible: true })).toHaveCount(0);
     await settle(page);
     await page.evaluate(() => {
-      /** @type {any} */ (window).animations = [];
+      window.animations = [];
     });
     await filterParties(page, 'all');
     await expect(rows(page).filter({ visible: true })).toHaveCount(4);

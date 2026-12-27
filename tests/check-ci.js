@@ -1,7 +1,3 @@
-// Fails when .github/workflows/checks.yml leaves out a script that pnpm check runs, when the required checks job does
-// not need every other job, or when the browser jobs leave out a Playwright project or one of its shards, and when a
-// local browser run includes WebKit without CI or BROWSER_CHECK_WEBKIT.
-// Run: pnpm exec node tests/check-ci.js
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -11,19 +7,18 @@ const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf
 const { scripts } = JSON.parse(read('package.json'));
 const WORKFLOW = read('.github/workflows/checks.yml');
 
-// The scripts that run a command themselves, reached from name through each `pnpm <script>` part of its command.
-function leaves(name) {
-  return scripts[name].split('&&').flatMap((part) => {
-    const script = part.trim().match(/^pnpm (\S+)$/)?.[1];
-    return script in scripts ? leaves(script) : [name];
-  });
-}
-
-test('CI runs each script that pnpm check runs, as a step of its own', () => {
-  // Script names hold only letters and colons, so each reads literally in the pattern.
-  const runs = (name) => new RegExp(`run: pnpm ${name}( |$)`, 'm').test(WORKFLOW);
-  const missing = [...new Set(leaves('check'))].filter((name) => !runs(name));
-  assert.deepEqual(missing, []);
+test('local unit tests also run in CI alongside the full suite', () => {
+  assert.equal(scripts.check, 'pnpm test');
+  assert.match(scripts.test, /^node --test --test-isolation=none (tests\/check-[a-z-]+\.js ?)+$/);
+  assert.equal(scripts['test:node'], 'node --test tests/check-*.js');
+  for (const name of ['format:check', 'lint', 'typecheck', 'test:node', 'test:browser']) {
+    assert.ok(
+      WORKFLOW.split('\n').some(
+        (line) => line.trim() === '- run: pnpm ' + name || line.trim().startsWith('- run: pnpm ' + name + ' '),
+      ),
+      name,
+    );
+  }
 });
 
 test('the required checks job needs every other job', () => {

@@ -1,7 +1,3 @@
-// The one place where a host sends an invitation, in the dialog that the Share button of the editor and of the tracker
-// opens. The host picks a form, the link, the image or the animated file, and one button sends it. The link form
-// publishes first when guests would not see the current invitation, and then leads with WhatsApp. It runs only in the
-// browser.
 import { cardFile, saveFile } from './card.js';
 import { notify, openDialog } from './dialog.js';
 import { canShareLink, copyLink, shareLinkNative } from './editor-shared.js';
@@ -22,26 +18,13 @@ const canShareFile = (() => {
   }
 })();
 
-/**
- * Opens the sheet. The functions give the current values, because the sheet stays open across a publish.
- * @param {object} page
- * @param {string} page.lang
- * @param {() => {template: any, d: Record<string, any>}} page.invitation
- * @param {() => {url: string, tracker?: string} | null} page.live the published links, or null before the first publish
- * @param {() => boolean} [page.changed] whether guests see an earlier version
- * @param {() => {field: string, kind: string, value: string}[]} [page.checks] points to check before sending
- * @param {(field: string) => void} [page.edit] opens the field of a check, after the sheet closes
- * @param {() => Promise<{ok: boolean, message: string}>} [page.publish]
- * @param {boolean} [page.needsAccount] whether publishing may lead to the account pages first
- * @param {(action: string) => void} page.countAction
- */
 export function openShareSheet({
   lang,
   invitation,
   live,
   changed = () => false,
   checks = () => [],
-  edit = () => {},
+  edit = undefined,
   publish = async () => ({ ok: false, message: '' }),
   needsAccount = false,
   countAction,
@@ -64,8 +47,8 @@ export function openShareSheet({
     'shareSheet',
     copy.heading,
   );
-  const form = /** @type {HTMLFormElement} */ (modal.querySelector('#shareForm'));
-  const step = /** @type {HTMLElement} */ (form.querySelector('#shareStep'));
+  const form = modal.querySelector('#shareForm');
+  const step = form.querySelector('#shareStep');
 
   function checkList() {
     const points = checks();
@@ -78,12 +61,6 @@ export function openShareSheet({
       .join('')}</ul></div>`;
   }
 
-  // The published links. WhatsApp leads, unless a changed invitation has to go out first, or guests reply only through
-  // the personal links of the guest list.
-  /**
-   * @param {{url: string, tracker?: string}} published
-   * @param {boolean} stale
-   */
   function links({ url, tracker }, stale) {
     const { d } = invitation();
     const guestList = d.mode === 'guestList';
@@ -135,9 +112,9 @@ export function openShareSheet({
     busy = false;
     message = result.message;
     show();
-    // The step is new after a publish, so the focus goes to the links, or back to the button when it failed.
+
     if (form.isConnected) {
-      /** @type {HTMLElement} */ (step.querySelector(result.ok ? '#published' : '#publish'))?.focus();
+      step.querySelector(result.ok ? '#published' : '#publish')?.focus();
     }
   }
 
@@ -166,7 +143,8 @@ export function openShareSheet({
   }
 
   form.addEventListener('change', (e) => {
-    const input = /** @type {HTMLInputElement} */ (e.target);
+    const input = e.target;
+    if (!(input instanceof HTMLInputElement)) return;
     if (input.name !== 'format') return;
     format = input.value;
     show();
@@ -178,7 +156,7 @@ export function openShareSheet({
       if (!step.querySelector('#publish')) return;
       return sendLink();
     }
-    const button = /** @type {HTMLButtonElement} */ (step.querySelector('#shareFile'));
+    const button = step.querySelector('#shareFile');
     button.disabled = true;
     try {
       await (format === 'image' ? sendImage() : saveAnimated());
@@ -197,11 +175,12 @@ export function openShareSheet({
     notify(words.eventLinkShared);
   };
   step.addEventListener('click', (e) => {
-    const pressed = /** @type {HTMLElement} */ (/** @type {Element} */ (e.target).closest('[data-act]'));
+    if (!(e.target instanceof Element)) return;
+    const pressed = e.target.closest('[data-act]');
     const { act, value } = pressed?.dataset ?? {};
     if (act === 'edit') {
       modal.close();
-      edit(value);
+      edit?.(value);
     } else if (act === 'copyLink') copyLink(live().url, words.copyPrompt, copied);
     else if (act === 'shareLink') {
       shareLinkNative(invitation(), lang, words.copyPrompt, live().url, shared, copied);

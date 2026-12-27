@@ -1,6 +1,3 @@
-// Covers migration planning and approval, schema upgrades, and guest-list data constraints.
-// Each test runs in its own in-memory PGlite database.
-// Run: pnpm exec node tests/check-migrations.js
 import assert from 'node:assert/strict';
 import { copyFile, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -55,7 +52,6 @@ test('duplicate migration numbers fail before a migration can write', async (t) 
   assert.equal((await db.query("select to_regclass('schema_migrations') as ledger")).rows[0].ledger, null);
 });
 
-// A database with the migrations before the guest-list one applied, as production holds before this change.
 async function earlierSchema(t) {
   const dir = await mkdtemp(join(tmpdir(), 'petalpost-migrations-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
@@ -83,7 +79,6 @@ const client = (db) =>
 const record = { t: 'wedding', d: makeInviteData(getTemplate('wedding'), { title: 'Ana and Lee' }) };
 const reply = { name: 'Sam', attending: true, partySize: 3, note: 'No nuts' };
 
-// Publishes from the signed-in browser of a host of tests/api-setup.js, and returns the credential and that browser.
 async function publish(db) {
   const cred = { id: newId(), secret: newSecret(), version: null };
   const owner = (await setup(db)).client();
@@ -97,7 +92,7 @@ const insertParty = (db, eventId, id, tableId = null) =>
      values ($1, $2, 'Familia Popescu', 'ro', 4, 'personal', 'view', $3)`,
     [id, eventId, tableId],
   );
-// A reply row with a party and no edit secret hash, or with an edit secret hash and no party. 0 people declines.
+
 const insertReply = (db, eventId, { partyId = null, secretHash = partyId ? null : 'edit', partySize = 0 }) =>
   db.query(
     `insert into responses (id, event_id, party_id, secret_hash, name, attending, party_size)
@@ -122,8 +117,7 @@ test('the guest-list migration keeps an earlier invitation and reply and their r
     record.t,
     JSON.stringify(d),
   ]);
-  // The current code reads the answers column of the guest-list migration, so the reply is written as the code
-  // before that migration wrote it.
+
   const edit = { id: newId(), secret: newSecret(), version: null };
   await db.query(
     `insert into responses (id, event_id, secret_hash, name, attending, party_size, note)
@@ -144,7 +138,7 @@ test('the guest-list migration keeps an earlier invitation and reply and their r
     '015_drop_passkeys.sql',
   ]);
   const owner = (await setup(db)).client();
-  // An invitation from before accounts has an owner once its host gives it to an account, as accounts launched.
+
   await db.query('update events set owner_id = (select id from accounts), link_key = $2 where id = $1', [
     cred.id,
     cred.secret,

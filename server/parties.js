@@ -1,7 +1,3 @@
-// Deep party access, link secret derivation/verification, and reply storage module.
-// Owns guest-list host gating, owned-party lookup (uniform 404 partyMissing on host routes), SQL reply JSONB
-// hydration and serialization, lockstep party-and-reply version mutations, read-only REPEATABLE READ tracker
-// snapshots with out-of-transaction view-link backfill, and open-mode reply storage with 410 ended resolution.
 import { isDeadlinePassed } from '../public/js/countdown.js';
 import { validPartyName } from '../public/js/guest-list.js';
 import { normalizeLang } from '../public/js/i18n.js';
@@ -32,10 +28,9 @@ import { isEnded, projectInvitation, readInvitation, verifyHost } from './invita
 import { addCount, hash, matches, Refusal } from './routes/shared.js';
 
 export const EVENT_RESPONSES = 200;
-// New open-mode replies to one invitation from one IP address per UTC day. Changes to a reply do not count.
+
 export const REPLIES_PER_IP_DAY = 20;
 
-// SQL JSONB serialization helpers kept server-side so browser modules carry no Postgres storage formatting.
 const answersOf = (stored) => (stored && Object.keys(stored).length ? { answers: stored } : {});
 const storedAnswers = (reply) => JSON.stringify(reply.answers ?? {});
 const mealsOf = (stored) => (stored && Object.keys(stored).length ? { meals: stored } : {});
@@ -43,13 +38,11 @@ const storedMeals = (reply) => JSON.stringify(reply.meals ?? {});
 const questionAnswersOf = (stored) => (stored && Object.keys(stored).length ? { questionAnswers: stored } : {});
 const storedQuestionAnswers = (reply) => JSON.stringify(reply.questionAnswers ?? {});
 
-// The makeReply options of the menu options and the custom questions of d.
 const choiceIds = (d) => ({ menuIds: menuOptionIds(d), questionIds: questionIds(d) });
 
 const PARTY_REPLY_COLUMNS =
   'r.attending, r.party_size, r.answers, r.meals, r.question_answers, r.note, r.version as reply_version';
 
-// Hydrates a stored response row into its API shape.
 function hydrateReply(
   row,
   {
@@ -83,13 +76,6 @@ const hydratePartyReply = (row, ids) =>
     ? null
     : hydrateReply(row, { includeVersion: true, versionKey: 'reply_version', subEventIds: ids });
 
-// Verifies the host and enforces guest-list mode.
-/**
- * @param {any} tx
- * @param {string} eventId
- * @param {{ id: string }} host
- * @param {{ lock?: 'update' | 'key share' | false, modeCode?: string }} [options]
- */
 export async function requireGuestListHost(tx, eventId, host, options = {}) {
   const { lock = 'update', modeCode = 'partyMode' } = options;
   const event = await verifyHost(tx, eventId, host, { lock });
@@ -97,13 +83,6 @@ export async function requireGuestListHost(tx, eventId, host, options = {}) {
   return event;
 }
 
-// Loads a party owned by eventId (optionally locked) and always refuses missing parties with host 404 partyMissing.
-/**
- * @param {any} tx
- * @param {string} eventId
- * @param {string} partyId
- * @param {{ columns?: string, lock?: 'update' | false }} [options]
- */
 export async function requireOwnedParty(tx, eventId, partyId, options = {}) {
   const { columns = 'id', lock = 'update' } = options;
   const {
@@ -126,7 +105,6 @@ async function deriveHashesWithKey(signingKey, partyId, generation = null) {
   return { personal, secret_hash: hash(personal), view_hash: hash(view) };
 }
 
-// Inserts one or more parties with idempotent client-generated ids, importing the HMAC key once per batch.
 export async function insertParties(db, eventId, host, entries, defaultSeats, lang) {
   const parties = new Map();
   for (const entry of entries) {
@@ -162,7 +140,6 @@ export async function insertParties(db, eventId, host, entries, defaultSeats, la
       }),
     );
     const { rows } = await tx.query(
-      // One statement gives every row the same now(), so a microsecond per position keeps the order of the host's list.
       `insert into parties (id, event_id, name, lang, default_seats, secret_hash, view_hash, created_at)
        select id, $1, name, $2, $3, secret_hash, view_hash, now() + position * interval '1 microsecond'
        from jsonb_to_recordset($4) as entry(id text, name text, secret_hash text, view_hash text, position int)
@@ -174,8 +151,6 @@ export async function insertParties(db, eventId, host, entries, defaultSeats, la
   });
 }
 
-// Backfills legacy view hashes outside the REPEATABLE READ snapshot transaction so concurrent party edits never
-// trigger serialization failures. Conditional WHERE guards against overwriting concurrent revokes or regenerations.
 async function backfillViewHashes(db, eventId, linkKey, candidates) {
   const active = candidates.filter((party) => !party.revoked);
   if (!active.length) return;
@@ -200,9 +175,6 @@ async function backfillViewHashes(db, eventId, linkKey, candidates) {
   );
 }
 
-// Reads the tracker snapshot in a read-only REPEATABLE READ transaction so concurrently attached replies appear
-// exactly once, then backfills any legacy view hashes outside the snapshot transaction. Each party carries secret,
-// the personal secret of its current link, or null when the link is revoked.
 export async function listTrackerResponses(db, eventId, host) {
   const { payload, previewCandidates, linkKey } = await db.transaction(async (tx) => {
     await tx.query('set transaction isolation level repeatable read read only');
@@ -245,7 +217,7 @@ export async function listTrackerResponses(db, eventId, host) {
             lastOpenedAt: p.last_opened_at ? new Date(p.last_opened_at).toISOString() : null,
             tableId: p.table_id,
             subEvents,
-            // The host's tracker orders recent replies by the time of the last change.
+
             reply: reply && { ...reply, updatedAt: new Date(p.reply_updated_at).toISOString() },
             secret: p.revoked ? null : await signPartySecret(signingKey, p.id, 'personal', p.link_generation),
           };
@@ -341,7 +313,7 @@ export async function readPartyPersonal(db, eventId, partyId, secret, now) {
   if (!party && (await isEnded(db, eventId))) throw new Refusal(410, 'eventEnded');
   verifyPartyLink(party, secret);
   const view = await viewLinkSecret(secret, partyId);
-  // Use the current credential so a concurrent revoke or regeneration cannot record a stale open.
+
   const opened = await db.query(
     `update parties
      set first_opened_at = coalesce(first_opened_at, now()), last_opened_at = greatest(last_opened_at, now()),
@@ -367,13 +339,11 @@ async function currentPartyReply(tx, partyId, ids) {
   return hydratePartyReply(reply, ids);
 }
 
-// Refuses a guest's reply to an invitation that does not collect replies or whose RSVP deadline has passed.
 function refuseClosedReplies(d, now) {
   if (!collectsReplies(d)) throw new Refusal(403, 'repliesOff');
   if (isDeadlinePassed(d.deadline, now)) throw new Refusal(403, 'deadlinePassed');
 }
 
-// Serializes guest reply changes through the party row after locking the parent invitation in deletion order.
 async function lockPartyForGuestReply(tx, eventId, partyId, secret, now) {
   const {
     rows: [event],
@@ -392,14 +362,12 @@ async function lockPartyForGuestReply(tx, eventId, partyId, secret, now) {
   return { ...party, d: event.d, subEventIds: ids, reply: await currentPartyReply(tx, partyId, ids) };
 }
 
-// Advances the party's monotonic version in lockstep with a reply write or attachment.
 async function advancePartyVersion(tx, partyId, currentVersion) {
   const nextVersion = currentVersion + 1;
   await tx.query('update parties set version = $2 where id = $1', [partyId, nextVersion]);
   return nextVersion;
 }
 
-// Verifies the reply version, upserts the party's reply and advances the party version in lockstep.
 async function writePartyReply(tx, eventId, partyId, party, reply, expectedVersion) {
   if (expectedVersion !== party.reply?.version) throw new Refusal(409, 'replyChanged', { reply: party.reply });
   const version = await advancePartyVersion(tx, partyId, party.version);
@@ -482,7 +450,6 @@ export function setPartySeats(db, eventId, partyId, host, { partySize, meals, ve
     const party = await requireOwnedParty(tx, eventId, partyId, { columns: 'name, version' });
     const current = await currentPartyReply(tx, partyId, []);
     const { reply } = makeReply(
-      // The seat editor sends no answers or note, so the reply keeps the stored ones.
       {
         name: party.name,
         attending: partySize > 0,
@@ -522,7 +489,6 @@ export async function assignPartyTable(tx, eventId, partyId, tableId) {
   if (!rows.length) throw new Refusal(404, 'partyMissing');
 }
 
-// Attaches an earlier unattached open-mode reply to a party and advances both versions in lockstep.
 export function attachReplyToParty(db, eventId, replyId, partyId, host) {
   return db.transaction(async (tx) => {
     await requireGuestListHost(tx, eventId, host);
@@ -546,7 +512,6 @@ export function attachReplyToParty(db, eventId, replyId, partyId, host) {
   });
 }
 
-// Open-mode reply lookup, locked for update, after checking invitation ownership and edit secret.
 async function ownedOpenReply(tx, eventId, id, secret) {
   const reply = (
     await tx.query(
@@ -571,7 +536,6 @@ export function readOpenReply(db, eventId, replyId, secret) {
 
 export function saveOpenReply(db, eventId, replyId, secret, body, { ip, now }) {
   return db.transaction(async (tx) => {
-    // The event row lock serializes the count and insert below across concurrent replies to one event.
     const event = await readInvitation(tx, eventId, { lock: 'update' });
     if (modeOf(event.d) === 'guestList') throw new Refusal(403, 'guestListReply');
     refuseClosedReplies(event.d, now);
@@ -592,7 +556,7 @@ export function saveOpenReply(db, eventId, replyId, secret, body, { ip, now }) {
       await tx.query(
         `update responses set name = $2, attending = $3, party_size = $4, note = $5, answers = $6, meals = $7,
          question_answers = $8, version = version + 1, updated_at = now() where id = $1`,
-        // A page loaded before replies had notes sends none, so an update without the field keeps the stored note.
+
         [
           replyId,
           reply.name,
@@ -636,7 +600,6 @@ export function saveOpenReply(db, eventId, replyId, secret, body, { ip, now }) {
 
 export function withdrawOpenReply(db, eventId, replyId, secret, version) {
   return db.transaction(async (tx) => {
-    // The same event row lock as saveOpenReply, so a withdrawal and a new reply to one event take turns.
     const event = await readInvitation(tx, eventId, { lock: 'update' });
     if (modeOf(event.d) === 'guestList') throw new Refusal(403, 'guestListReply');
     const existing = await ownedOpenReply(tx, eventId, replyId, secret);

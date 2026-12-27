@@ -1,10 +1,6 @@
-// The template catalog shared by every page, the server and the scripts. card.js draws a template's card on a canvas.
 import { COLOR_LABELS, STYLE_LABELS, categoryLabel, normalizeLang } from './i18n.js';
 import { RO_TEMPLATE_COPY } from './templates-ro.js';
 
-// Each template's artwork is public/art/<id>.webp, a 2:3 sheet. bounds are the top, the bottom and the width of its
-// text area on an 800 by 1200 card, and typeface picks the title's face in card.js. colors.bg is the median color of
-// the artwork behind the text, which check-contrast.js reads. dark marks artwork that takes the light accents.
 export const TEMPLATES = [
   {
     id: 'serena',
@@ -1134,7 +1130,6 @@ export const TEMPLATES = [
   },
 ];
 
-// Later templates in a category inherit unset sample text from the category's first template, in each language.
 const categoryDefaults = {};
 const roCategoryDefaults = {};
 TEMPLATES.forEach((t) => {
@@ -1154,7 +1149,6 @@ const EN_CATEGORIES = [
 ];
 const RO_CATEGORIES = [...EN_CATEGORIES, 'Cununie', 'Botez', 'Moț'];
 
-// Accent swatches. Templates marked dark render each swatch's light variant so text stays readable.
 export const ACCENTS = [
   { hex: '#85223c', name: 'Rose', light: '#ffc2c4' },
   { hex: '#4f6541', name: 'Sage', light: '#c9dda9' },
@@ -1163,26 +1157,17 @@ export const ACCENTS = [
   { hex: '#734f8f', name: 'Lilac', light: '#dfc1f3' },
   { hex: '#14504a', name: 'Evergreen', light: '#b9e6dc' },
 ];
-// The accents that invitations stored before the 2027 collection use, in the order of ACCENTS.
+
 const EARLIER_ACCENTS = ['#A44E47', '#52704C', '#4F6993', '#8A5F18', '#7A5A9A', '#2F3D35'];
 
-// The hex of the accent swatch that an untrusted accent names, or null for the template's own accent.
 export function accentHex(value) {
   const earlier = EARLIER_ACCENTS.indexOf(value);
   return ACCENTS[earlier]?.hex ?? ACCENTS.find((a) => a.hex === value)?.hex ?? null;
 }
 
-// The template feed filters by these values of each template's style and color, in this order. i18n.js holds their
-// labels.
 export const TEMPLATE_STYLES = ['playful', 'botanical', 'elegant', 'cozy'];
 export const TEMPLATE_COLORS = ['blush', 'sage', 'blue', 'lilac', 'honey', 'terracotta', 'ivory', 'dark'];
 
-// Whether a template, or a feed card's dataset, passes every filter of the template feed. filters maps occasion, style
-// and color to the template's category, style or color key, or to 'all', which passes every template.
-/**
- * @param {{ category?: string, style?: string, color?: string }} template
- * @param {{ occasion: string, style: string, color: string }} filters
- */
 export const matchesFilters = (template, { occasion, style, color }) =>
   (occasion === 'all' || template.category === occasion) &&
   (style === 'all' || template.style === style) &&
@@ -1190,13 +1175,6 @@ export const matchesFilters = (template, { occasion, style, color }) =>
 
 const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 
-// Whether every word of query is in the template's name, occasion, style, color or sample title, in English or in
-// lang, without regard to case and accents.
-/**
- * @param {(typeof TEMPLATES)[number]} template
- * @param {string} query
- * @param {'en' | 'ro'} lang
- */
 export function matchesSearch(template, query, lang) {
   const { id, name, category, style, color, defaults } = template;
   const original = TEMPLATES.find((t) => t.id === id);
@@ -1207,37 +1185,23 @@ export function matchesSearch(template, query, lang) {
     .every((word) => text.includes(word));
 }
 
-// The designs that the home page hero turns through, and the first four of its signature collection.
 export const FEATURED = ['serena', 'wedding', 'midnight-garden', 'amalfi', 'cloud', 'confetti'];
 export const SIGNATURE = FEATURED.slice(0, 4);
 
-// The editor opens this template when a link or draft names none or an unknown one.
 export const DEFAULT_TEMPLATE = 'serena';
 
-/** @param {string} [lang] */
 export const categoriesFor = (lang = 'en') => (normalizeLang(lang) === 'ro' ? RO_CATEGORIES : EN_CATEGORIES);
 
-/**
- * Returns a template with its localized display name, tagline and sample defaults for lang.
- * @param {(typeof TEMPLATES)[number]} template
- * @param {string} [lang]
- */
 export function localizeTemplate(template, lang = 'en') {
   if (normalizeLang(lang) !== 'ro' || !template.ro) return template;
   return { ...template, name: template.ro.name, tagline: template.ro.tagline, defaults: template.ro.defaults };
 }
 
-/**
- * Templates of the pages in lang, in catalog order.
- * @param {string} [lang]
- */
 export function templatesFor(lang = 'en') {
   const code = normalizeLang(lang);
   return TEMPLATES.filter((t) => !t.locales || t.locales.includes(code)).map((t) => localizeTemplate(t, code));
 }
 
-// The site path of a template's link preview image, a 1200 by 630 JPEG that pnpm previews writes into public/, or
-// null for an id that names no template.
 export const linkPreviewPath = (id) => (TEMPLATES.some((t) => t.id === id) ? `previews/${id}.jpg` : null);
 
 export function getTemplate(id, lang = 'en') {
@@ -1273,7 +1237,6 @@ export function formatTime(hhmm, locale) {
   );
 }
 
-// The date and time as one line, such as "Saturday, June 12, 2027 at 4:00 PM", or empty without either.
 export function formatWhen(date, time, locale) {
   const dateText = formatDate(date, locale);
   const timeText = formatTime(time, locale);
@@ -1283,14 +1246,7 @@ export function formatWhen(date, time, locale) {
     : [dateText, timeText].filter(Boolean).join(' at ');
 }
 
-// The date and time as a card prints them, such as "12 June 2027 · 4:00 PM", or either one alone. short abbreviates
-// the month, for lists.
-/**
- * @param {{ date?: string, time?: string }} event
- * @param {string} [lang]
- * @param {{ short?: boolean }} [options]
- */
-export function displayDate({ date, time }, lang = 'en', { short = false } = {}) {
+export function displayDate({ date, time = undefined }, lang = 'en', { short = false } = {}) {
   const ro = normalizeLang(lang) === 'ro';
   const day = date
     ? new Date(`${date}T12:00:00`).toLocaleDateString(ro ? 'ro-RO' : 'en-GB', {
@@ -1302,7 +1258,6 @@ export function displayDate({ date, time }, lang = 'en', { short = false } = {})
   return [day, formatTime(time, ro ? 'ro-RO' : 'en-US')].filter(Boolean).join(' · ');
 }
 
-// The color of the accent as rendered on the template's card: a chosen swatch, or the template's own.
 export function accentOn(template, hex) {
   const swatch = ACCENTS.find((a) => a.hex === hex);
   return swatch ? swatch[template.dark ? 'light' : 'hex'] : template.colors.accent;

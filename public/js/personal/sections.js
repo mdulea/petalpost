@@ -1,6 +1,3 @@
-// Both party links show the greeting and the host's latest update. The personal link adds the share button,
-// RSVP deadline banner, published table assignment, and reply form in page order, coordinating mid-session deadline
-// closing through an explicit callback seam.
 import { UI } from '../i18n.js';
 import { renderDeadline } from './deadline.js';
 import { renderReply } from './reply.js';
@@ -14,7 +11,6 @@ function renderShare(_party, page) {
   return button;
 }
 
-// Shows the party's table on the personal link page once the host publishes the seating plan.
 function renderTable(party, { lang }) {
   if (!party.table) return null;
   const panel = document.createElement('section');
@@ -30,11 +26,9 @@ function renderTable(party, { lang }) {
   return panel;
 }
 
-// The deadline and the reply form show only on an invitation that collects replies.
 const sectionsFor = ({ replies }) =>
   replies ? [renderShare, renderDeadline, renderTable, renderReply] : [renderShare, renderTable];
 
-// The update is host text, so it enters the page as textContent.
 function renderUpdate(updateNotice, copy) {
   const panel = document.createElement('section');
   panel.className = 'guestSection party-update';

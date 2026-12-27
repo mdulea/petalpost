@@ -1,12 +1,3 @@
-// Fails when the language menu, the Help page, the guides' "Copy wording to editor" or the ended page break in
-// Chromium. Checks: the header's language menu and the phone drawer open the page in the other language; every guide
-// keeps its address in both languages and the Romanian-only guide has no English pair; a Help question opens and closes
-// its answer over 300ms on grid-template-rows, the search shows only matching questions with their count, and the Help
-// page has a Romanian pair; "Copy wording to editor" fills the editor's text fields and keeps the draft's template, and
-// a signed-in host gets the wording in a draft of the account; the ended page offers Make your own and no host contact,
-// and has no live chat. Under reduced motion the accordions do not animate. No page breaks the
-// Content-Security-Policy.
-// Run: pnpm test:browser tests/public-pages.spec.js
 import { ROUTE_PAIRS } from '../public/js/i18n.js';
 import { expect, newBrowser, signIn, signInOnPage, test, watch } from './browser-setup.js';
 

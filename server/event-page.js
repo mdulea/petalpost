@@ -1,8 +1,3 @@
-// Dynamic HTML route for published invitations at /e/{id} and /ro/e/{id}. Serves editor.html or ro/editor.html with
-// per-event Open Graph metadata built from the event's title, date, time and venue and its template's link preview
-// image, noindex so personal invites stay out of search engines, and cache-control: no-store so edits and deletions
-// take effect immediately. An ended invitation gets the ended page, invitation-ended.html or
-// ro/invitatie-incheiata.html, with status 410 instead, so no script runs to find out that it ended.
 import { readFileSync } from 'node:fs';
 import { localeOf, normalizeLang } from '../public/js/i18n.js';
 import { eventPreviewMeta, makeInviteData } from '../public/js/invite.js';
@@ -43,18 +38,14 @@ const FALLBACK_META = {
   },
 };
 
-// The word that the alt text of a template's link preview image puts after the invitation title.
 const INVITATION_WORD = { en: 'invitation', ro: 'invitație' };
 
-// Replaces the static editor HTML head metadata with per-event Open Graph tags and noindex. A found event whose
-// template has a link preview image names that image; any other page keeps the generic image of its language.
-// Reads the production origin from the template's og:url so the site origin has one source of truth.
 export function renderEventPage(templateHtml, { id = null, event = null, status = 200, lang = 'en' } = {}) {
   const code = normalizeLang(lang);
   const originMatch = templateHtml.match(/<meta\s+property="og:url"\s+content="([^"]+)"\s*\/>/);
   const origin = originMatch ? new URL(originMatch[1]).origin : 'https://www.petalpost.ro';
   let meta;
-  // The template's link preview image; null keeps the generic image of the page language.
+
   let image = null;
   if (event) {
     const data = makeInviteData(getTemplate(event.t, code), event.d, code);
@@ -74,7 +65,7 @@ export function renderEventPage(templateHtml, { id = null, event = null, status 
     )
     .replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/>/, '<meta name="robots" content="noindex, nofollow" />')
     .replace(/\s*<link\s+rel="canonical"\s+href="[^"]*"\s*\/>/, '')
-    .replace(/\s*<!-- generated:hreflang -->[\s\S]*?<!-- \/generated:hreflang -->/, '')
+    .replace(/\s*<template data-start="hreflang"><\/template>[\s\S]*?<template data-end="hreflang"><\/template>/, '')
     .replace(
       /<meta\s+property="og:title"\s+content="[^"]*"\s*\/>/,
       () => `<meta property="og:title" content="${escapeHtml(meta.pageTitle)}" />`,
@@ -106,9 +97,6 @@ function htmlResponse(status, html, method) {
   });
 }
 
-// Fetch API handler for /e/{id} and /ro/e/{id}. Accepts GET and HEAD; returns 405 for other methods, 404 HTML when the
-// id is malformed or the event does not exist, the ended page with 410 when the event ended, and 503 HTML when storage
-// cannot be reached.
 export function createEventPage(db, templates = DEFAULT_TEMPLATES) {
   const byLang = typeof templates === 'string' ? { en: templates, ro: templates } : templates;
   return async function handleEventPage(request) {

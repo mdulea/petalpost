@@ -1,8 +1,7 @@
-// Closes guest links while the tracker keeps the invitation and its replies.
 import { UI } from '../i18n.js';
 import { MODES } from '../invite.js';
 
-const endButton = () => /** @type {HTMLButtonElement} */ (document.getElementById('endEvent'));
+const endButton = () => document.getElementById('endEvent');
 
 function init({ client, cred, lang, runAction }) {
   const button = endButton();
