@@ -17,7 +17,7 @@ function renderTable(party, { lang }) {
   panel.className = 'guestSection';
   panel.id = 'personalTable';
   panel.setAttribute('aria-labelledby', 'personalTableHeading');
-  const heading = document.createElement('h3');
+  const heading = document.createElement('h2');
   heading.id = 'personalTableHeading';
   heading.textContent = UI[lang].seating.guestHeading;
   const name = document.createElement('p');
@@ -33,7 +33,7 @@ function renderUpdate(updateNotice, copy) {
   const panel = document.createElement('section');
   panel.className = 'guestSection party-update';
   panel.id = 'partyUpdate';
-  const heading = document.createElement('h3');
+  const heading = document.createElement('h2');
   heading.textContent = copy.updateHeading;
   const text = document.createElement('p');
   text.textContent = updateNotice;
@@ -43,7 +43,7 @@ function renderUpdate(updateNotice, copy) {
 
 export function showPersonalSections(party, page, viewOnly) {
   const container = document.getElementById('personalSections');
-  const greeting = document.createElement('h3');
+  const greeting = document.createElement('h2');
   greeting.textContent = page.copy.greeting(party.name);
   container.replaceChildren(greeting);
   if (party.updateNotice) container.append(renderUpdate(party.updateNotice, page.copy));

@@ -17,7 +17,7 @@ export function renderReply(
   form.autocomplete = 'off';
   form.noValidate = true;
 
-  const heading = document.createElement('h3');
+  const heading = document.createElement('h2');
   heading.textContent = copy.heading;
   const fields = document.createElement('fieldset');
   const replyFields = createReplyFields({
@@ -63,8 +63,8 @@ export function renderReply(
   done.id = 'personalDone';
   done.tabIndex = -1;
   done.hidden = true;
-  done.innerHTML = `${icon('check', 28)}<h3 class="outcome"></h3><p></p>`;
-  done.querySelector('h3').textContent = copy.thanks;
+  done.innerHTML = `${icon('check', 28)}<h2 class="outcome"></h2><p></p>`;
+  done.querySelector('h2').textContent = copy.thanks;
   done.querySelector('p').textContent = copy.saved;
   const change = document.createElement('button');
   change.className = 'textLink';
@@ -101,7 +101,7 @@ export function renderReply(
   function showPass(reply) {
     const card = UI[lang].guestCard;
     if (shortcut) shortcut.lastChild.textContent = reply ? card.yourReply : card.toReply;
-    done.querySelector('h3').textContent = reply && !reply.attending ? copy.thanksDeclined : copy.thanks;
+    done.querySelector('h2').textContent = reply && !reply.attending ? copy.thanksDeclined : copy.thanks;
     if (reply?.attending) pass.show(party.d, reply, party.name);
     else pass.hide();
   }

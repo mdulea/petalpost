@@ -314,7 +314,7 @@ body:has(> main .studio, > .studio) > #notice {
 }
 .project h2,
 .response h3,
-.guestDetails h2,
+.guestDetails h1,
 .tracker h1,
 .welcome h1 {
   overflow-wrap: anywhere;
@@ -364,7 +364,7 @@ body:has(> main .studio, > .studio) > #notice {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.guestDetails h2 {
+.guestDetails h1 {
   font-size: 2.45rem;
 }
 .guestDetails p {
@@ -379,13 +379,19 @@ body:has(> main .studio, > .studio) > #notice {
   margin-top: 2px;
   color: var(--wine);
 }
-.guestDetails h3 {
+.guestDetails h2 {
+  font-size: 1.55rem;
+}
+.guestDetails :is(h2, h3) {
   margin: 22px 0 5px;
+}
+dialog :where(.guestDetails) h1 {
+  margin-bottom: 18px;
 }
 .guestDetails .partName {
   margin: 12px 0 0;
 }
-.guestDetails h3:not(.partName) + p + .partName {
+.guestDetails h2:not(.partName) + p + .partName {
   margin-top: 22px;
 }
 .guestDetails .row,
@@ -616,7 +622,7 @@ body:has(> main .studio, > .studio) > #notice {
   .guestDetails {
     padding: 28px 6%;
   }
-  .guestDetails h2 {
+  .guestDetails h1 {
     font-size: 2rem;
   }
   .guestBanner {

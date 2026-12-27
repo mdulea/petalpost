@@ -886,10 +886,10 @@
 .guestButtons [data-act='toReply'] {
   display: none;
 }
-.guestDetails h2[tabindex='-1']:focus {
+.guestDetails h1[tabindex='-1']:focus {
   outline: none;
 }
-.guestDetails h2 {
+.guestDetails h1 {
   margin-top: 0;
   color: var(--print);
 }
@@ -1038,7 +1038,7 @@
   color: #aa7d46;
   transform: rotate(12deg);
 }
-.eventOnly h2 {
+.eventOnly h1 {
   font: var(--heading);
   font-size: clamp(2.6rem, 4vw, 3.8rem);
   line-height: 1.07;

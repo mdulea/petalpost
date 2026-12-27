@@ -184,11 +184,11 @@ form.reply fieldset {
   padding: 0;
   border: 0;
 }
-#personalSections > h3:first-child {
+#personalSections > h2:first-child {
   margin-top: 26px;
 }
 .replyDone:focus,
-.guestDetails h3:focus,
+.guestDetails h2:focus,
 #published:focus {
   outline: none;
 }

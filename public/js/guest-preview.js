@@ -19,7 +19,7 @@ export function previewReply(d) {
   const form = document.createElement('form');
   form.id = 'reply';
   form.noValidate = true;
-  const heading = document.createElement('h3');
+  const heading = document.createElement('h2');
   heading.textContent = guest.heading;
   const fields = createReplyFields({
     lang,
@@ -67,7 +67,7 @@ export function previewReply(d) {
     const done = document.createElement('div');
     done.className = 'replyDone';
     done.tabIndex = -1;
-    done.innerHTML = `${icon('check', 28)}<h3>${guest.previewDone}</h3><p>${guest.previewNote}</p>`;
+    done.innerHTML = `${icon('check', 28)}<h2>${guest.previewDone}</h2><p>${guest.previewNote}</p>`;
     form.replaceWith(done);
     done.focus({ preventScroll: true });
     done.scrollIntoView({ block: 'center' });

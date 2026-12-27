@@ -16,7 +16,7 @@ export function createPass(lang) {
   panel.className = 'pass-panel';
   panel.dataset.pass = '';
   panel.hidden = true;
-  const heading = document.createElement('h3');
+  const heading = document.createElement('h2');
   heading.textContent = copy.heading;
   const hint = document.createElement('p');
   hint.className = 'hint';

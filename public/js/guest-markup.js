@@ -23,7 +23,7 @@ export function guestMarkup(
       const name = escapeHtml(part.name || UI[code].subEventReplies.untitled(i + 1));
       const facts = [displayDate(part, code), part.venue].filter(Boolean).join(' · ');
 
-      return facts ? `<h3>${name}</h3><p>${escapeHtml(facts)}</p>` : `<h3 class="partName">${name}</h3>`;
+      return facts ? `<h2>${name}</h2><p>${escapeHtml(facts)}</p>` : `<h2 class="partName">${name}</h2>`;
     })
     .join('');
   const gifts = guestRegistry(d)
@@ -56,7 +56,7 @@ export function guestMarkup(
       </div></div>
       <div class="guestDetails${replies ? '' : ' eventOnly'}">
         ${replies ? '' : `<div class="eventHeading">${SPRIG}${escapeHtml(d.eyebrow)}</div>`}
-        <h2 tabindex="-1" aria-level="1">${title}</h2>
+        <h1 tabindex="-1">${title}</h1>
         ${!replies && d.hosts ? `<p class="hosts">${escapeHtml(d.hosts)}</p>` : ''}
         ${d.message ? `<p>${escapeHtml(d.message)}</p>` : ''}
         ${d.date || d.time ? `<p class="meta">${icon('calendar')}${escapeHtml(displayDate(d, code))}</p>` : ''}

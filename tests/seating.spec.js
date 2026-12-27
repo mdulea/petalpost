@@ -324,7 +324,7 @@ for (const lang of ['en', 'ro']) {
     const [invitation, hash] = links['Familia Radu'].split('#');
     const personal = readCredential(`#${hash}`, 'p=');
     await guest.page.goto(viewLink(invitation, personal.id, await viewLinkSecret(personal.secret, personal.id)));
-    await expect(guest.page.locator('#personalSections h3')).toContainText('Familia Radu');
+    await expect(guest.page.locator('#personalSections h2')).toContainText('Familia Radu');
     await expect(tableRegion).toHaveCount(0);
     await guest.page.goto(invitation);
     await expect(guest.page.locator('#replyNotice')).toBeVisible();

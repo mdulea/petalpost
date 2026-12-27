@@ -189,7 +189,7 @@ for (const lang of ['en', 'ro']) {
       row.getByRole('link', { name: copy.preview }).click(),
     ]);
     await skipOpening(previewPage);
-    await expect(previewPage.locator('#guest .guestDetails h2')).toHaveText('Daria');
+    await expect(previewPage.locator('#guest .guestDetails h1')).toHaveText('Daria');
     await expect(previewPage.getByRole('heading', { name: copy.greeting('Familia Radu') })).toBeVisible();
     await expect(previewPage.locator('#personalReply')).toHaveCount(0);
     await expect(previewPage.locator('#rsvpForm')).toBeHidden();
@@ -213,7 +213,7 @@ for (const lang of ['en', 'ro']) {
     const guest = await newBrowser(browser);
     await guest.page.goto(link);
     await expect(guest.page.locator('html')).toHaveAttribute('lang', lang);
-    await expect(guest.page.locator('#guest .guestDetails h2')).toHaveText('Daria');
+    await expect(guest.page.locator('#guest .guestDetails h1')).toHaveText('Daria');
     await expect(guest.page.getByRole('heading', { name: copy.greeting('Familia Radu') })).toBeVisible();
 
     await host.page.reload();
