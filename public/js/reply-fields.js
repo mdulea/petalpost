@@ -372,7 +372,6 @@ export function createReplyFields({
   let yesRadio = null;
   let noRadio = null;
   let answersField = null;
-  let mealsField = null;
   let questionsField = null;
   let fragment = null;
 
@@ -387,7 +386,7 @@ export function createReplyFields({
       attendingField.hidden = true;
       partySizeInput.closest('.field').hidden = true;
     }
-    mealsField = document.createElement('div');
+    const mealsField = document.createElement('div');
     mealsField.className = 'field';
     mealsField.hidden = !meals;
     noteInput.closest('.field').before(mealsField);
