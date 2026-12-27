@@ -271,6 +271,15 @@ const hero = (file) => {
   </div>`;
 };
 
+const ABOUT_TEMPLATE = { en: 'serena', ro: 'cununie-bujori' };
+
+const stationery = (file) => {
+  const lang = fileLang(file);
+  const t = getTemplate(ABOUT_TEMPLATE[lang], lang);
+  const sample = makeInviteData(t, undefined, lang);
+  return `<div class="sheet ${t.color} about-art" aria-hidden="true" style="${escapeHtml(tableStyle(t))}">${renderSuite(t, sample, { sample: true, lang })}</div>`;
+};
+
 const feed = (file) => {
   const lang = fileLang(file);
   const copy = UI[lang].templateFeed;
@@ -423,6 +432,7 @@ const REGIONS = {
   feed,
   hero,
   signature,
+  stationery,
   occasions: occasionGrid,
   directory: occasionDirectory,
   footer: (file) => (WORK_PAGES.includes(routeForFile(file)?.key) ? shortFooter : footer)(fileLang(file)),
