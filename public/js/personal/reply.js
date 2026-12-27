@@ -115,7 +115,6 @@ export function renderReply(
 
   function finish(result, success) {
     if (result.status === 409) {
-      draft.saved(result.data.reply?.version ?? null);
       fill(result.data.reply);
     }
     if (result.status === 404 || result.status === 410) {
@@ -142,10 +141,8 @@ export function renderReply(
     fields.disabled = true;
     status.textContent = guestCopy.sendingReply;
     const first = cred.version === undefined;
-    draft.sending(replyFields.read());
-    const result = await client.savePartyReply(eventId, cred, reply);
+    const result = await draft.submit(replyFields.read(), () => client.savePartyReply(eventId, cred, reply));
     if (result.ok) {
-      draft.saved(result.data.version);
       cred.version = result.data.version;
       withdraw.hidden = false;
       showPass(reply);
@@ -161,9 +158,8 @@ export function renderReply(
     if (fields.disabled || !window.confirm(guestCopy.withdrawConfirm)) return;
     fields.disabled = true;
     status.textContent = guestCopy.withdrawingReply;
-    const result = await client.withdrawPartyReply(eventId, cred);
+    const result = await draft.withdraw(() => client.withdrawPartyReply(eventId, cred));
     if (result.ok) {
-      draft.withdrawn();
       fill(null);
     }
     finish(result, copy.withdrawn);

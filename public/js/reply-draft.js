@@ -18,6 +18,18 @@ export function replyDraft(eventId, { replyId = null, partyId = null, storage = 
       return true;
     });
   }
+  async function write(request, withdraw = false) {
+    const result = await request();
+    if (result.ok) {
+      clear();
+      version = withdraw ? null : result.data.version;
+      if (withdraw && !partyId) name = invitation;
+    } else if (result.status === 409) {
+      clear();
+      version = partyId ? (result.data.reply?.version ?? null) : result.data.version;
+    }
+    return result;
+  }
   return {
     load(savedVersion = null, closed = false) {
       version = savedVersion;
@@ -29,19 +41,12 @@ export function replyDraft(eventId, { replyId = null, partyId = null, storage = 
       return null;
     },
     save,
-    sending(values, id = undefined) {
+    submit(values, request, id = undefined) {
       const previous = name;
       if (id) name = link(id);
       if (save(values) && previous !== name) attempt(() => storage.removeItem(previous));
+      return write(request);
     },
-    saved(savedVersion) {
-      clear();
-      version = savedVersion;
-    },
-    withdrawn() {
-      clear();
-      version = null;
-      if (!partyId) name = invitation;
-    },
+    withdraw: (request) => write(request, true),
   };
 }

@@ -29,10 +29,10 @@ test('a queued edit is published and a later edit stays private on the published
   });
   state.d.title = 'Queued';
   drafts.save(state);
-  saving.resolve();
+  saving.resolve(undefined);
   const id = await started.promise;
   state.d.title = 'Private';
-  sending.resolve();
+  sending.resolve(undefined);
   assert.equal((await publishing).changed, true);
   await drafts.flush();
   assert.deepEqual(saved.at(-1), ['Private', { id, version: 1 }]);

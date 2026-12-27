@@ -300,3 +300,27 @@ test("the account export holds the account's drafts", async () => {
     ].sort(),
   );
 });
+
+test('retry after a lost publication confirmation keeps the live invitation and its replies', async () => {
+  const { client } = await setup();
+  const owner = client();
+  const drafts = accountDrafts(owner, { onAddress: () => {}, onFailed: assert.fail });
+  const state = openInvite({ search: '?t=birthday' });
+  const lost = await drafts.publish(state, async (cred, copy, id) => {
+    assert.equal((await owner.publish(cred, copy, id)).status, 201);
+    return { ok: false, status: 0, message: 'Offline' };
+  });
+  assert.equal(lost.ok, false);
+  const event = state.publishedEvent.id;
+  const guest = client(newId());
+  const link = host();
+  assert.equal(
+    (await guest.saveReply(event, link, { name: 'Ana', attending: true, partySize: 1, note: '' })).status,
+    201,
+  );
+  state.d.title = 'New title';
+  assert.equal((await drafts.publish(state, owner.publish)).ok, true);
+  assert.equal(state.publishedEvent.id, event);
+  assert.equal((await owner.loadEvent(event)).data.d.title, 'New title');
+  assert.equal((await guest.loadReply(event, link)).data.name, 'Ana');
+});

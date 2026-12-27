@@ -183,7 +183,7 @@ export function initGuestView({ state, lang, locale }) {
       line.textContent = cardCopy.replyBy(displayDate({ date: state.d.deadline }, lang));
       line.hidden = false;
     }
-    form.hidden = false;
+    form.hidden = Boolean(credential);
 
     const shortcut = document.querySelector('#guest [data-act="toReply"]');
     function showReplied(reply) {
@@ -204,7 +204,6 @@ export function initGuestView({ state, lang, locale }) {
     function takeConflict(result) {
       if (result.status === 409) {
         cred.version = result.data.version;
-        draft.saved(cred.version);
         fields.fill(result.data, 1);
       }
       saved.hidden = true;
@@ -219,16 +218,14 @@ export function initGuestView({ state, lang, locale }) {
       status.textContent = '';
       if (!reply) return;
       history.replaceState(null, '', replyLink());
-      draft.sending(fields.read(), cred.id);
       send.disabled = true;
       status.textContent = guestCopy.sendingReply;
-      const result = await client.saveReply(state.event, cred, reply);
+      const result = await draft.submit(fields.read(), () => client.saveReply(state.event, cred, reply), cred.id);
       send.disabled = false;
       if (!result.ok) {
         takeConflict(result);
         return;
       }
-      draft.saved(result.data.version);
       cred.version = result.data.version;
       status.textContent = '';
       showReplied(reply);
@@ -243,13 +240,12 @@ export function initGuestView({ state, lang, locale }) {
       if (!window.confirm(guestCopy.withdrawConfirm)) return;
       withdraw.disabled = true;
       savedLine.textContent = guestCopy.withdrawingReply;
-      const result = await client.withdrawReply(state.event, cred);
+      const result = await draft.withdraw(() => client.withdrawReply(state.event, cred));
       withdraw.disabled = false;
       if (!result.ok) {
         takeConflict(result);
         return;
       }
-      draft.withdrawn();
       Object.assign(cred, { id: newId(), secret: newSecret(), version: null });
       history.replaceState(null, '', eventLink(location.origin, state.event, lang));
       form.reset();
@@ -273,7 +269,12 @@ export function initGuestView({ state, lang, locale }) {
     if (!credential) return;
     const loaded = await client.loadReply(state.event, cred);
     if (!loaded.ok) {
-      status.textContent = loaded.status === 404 ? guestCopy.noSavedReply : loaded.message;
+      if (loaded.status !== 404) {
+        showNotice(loaded.message);
+        return;
+      }
+      form.hidden = false;
+      status.textContent = guestCopy.noSavedReply;
       restoreDraft();
       return;
     }
