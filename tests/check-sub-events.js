@@ -273,6 +273,25 @@ test('the calendar file has the invitation entry when no sub-event has a date, a
   assert.equal(buildIcs({ ...undated, date: '' }, now), null);
 });
 
+test('the opened invitation has the event title at level one and each sub-event at level two', () => {
+  const d = makeInviteData(getTemplate('wedding'), {
+    title: 'Ana & Mihai',
+    subEvents: [civil, { name: 'Church', date: '', time: '', venue: '' }],
+  });
+  for (const lang of ['en', 'ro']) {
+    for (const replies of [true, false]) {
+      const [, opened] = guestMarkup(getTemplate('wedding'), d, { lang, replies }).split('class="guestBody"');
+      const headings = [...opened.matchAll(/<h([1-6])[^>]*>(.*?)<\/h\1>/g)].map(([, level, name]) => [level, name]);
+      assert.deepEqual(headings, [
+        ['1', 'Ana &amp; Mihai'],
+        ['2', 'Civil ceremony'],
+        ['2', 'Church'],
+      ]);
+      assert.doesNotMatch(opened, /aria-level/);
+    }
+  }
+});
+
 test('the schedule lists each sub-event with its date, time and venue, escaped, in English and Romanian', () => {
   const d = makeInviteData(getTemplate('wedding'), {
     subEvents: [
@@ -282,7 +301,7 @@ test('the schedule lists each sub-event with its date, time and venue, escaped, 
   });
 
   const schedule = (record, lang) =>
-    [...guestMarkup(getTemplate('wedding'), record, { lang }).matchAll(/<h3>(.*?)<\/h3><p>(.*?)<\/p>/g)].map(
+    [...guestMarkup(getTemplate('wedding'), record, { lang }).matchAll(/<h2>(.*?)<\/h2><p>(.*?)<\/p>/g)].map(
       ([, name, line]) => [name, line],
     );
   const [first, second] = schedule(d, 'en');

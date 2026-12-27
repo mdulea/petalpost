@@ -1,8 +1,10 @@
 import { UI } from '../public/js/i18n.js';
 import {
+  GUEST_HEADINGS,
   addSubEvent,
   editorTab,
   expect,
+  expectGuestHeadings,
   manageParty,
   newBrowser,
   newHost,
@@ -11,14 +13,23 @@ import {
 } from './browser-setup.js';
 
 const LANGS = [
-  { lang: 'en', editor: 'editor.html?t=wedding' },
-  { lang: 'ro', editor: 'ro/editor.html?t=cununie-verighete' },
+  {
+    lang: 'en',
+    editor: 'editor.html?t=wedding',
+    greeting: 'Hello, Familia Radu!',
+  },
+  {
+    lang: 'ro',
+    editor: 'ro/editor.html?t=cununie-verighete',
+    greeting: 'Bună, Familia Radu!',
+  },
 ];
 
 const civil = { name: 'Civil', date: '2027-06-12', time: '11:00', venue: 'City Hall' };
 const church = { name: 'Church', date: '2027-06-12', time: '14:00', venue: 'St. Mary' };
 
-for (const { lang, editor } of LANGS) {
+for (const { lang, editor, greeting } of LANGS) {
+  const { replyHeading, thanks, pass, wish } = GUEST_HEADINGS[lang];
   const copy = UI[lang].subEventReplies;
   const words = UI[lang].guestList;
   const totals = (name, counts) => copy.totals({ name, yes: 0, no: 0, attending: 0, unanswered: 0, ...counts });
@@ -28,6 +39,7 @@ for (const { lang, editor } of LANGS) {
   }) => {
     const host = await newHost(browser);
     await host.page.goto(editor);
+    await host.page.fill('#title', 'Ana & Mihai');
     await addSubEvent(host.page, civil);
     await addSubEvent(host.page, church);
     await editorTab(host.page, 'rsvp');
@@ -80,23 +92,27 @@ for (const { lang, editor } of LANGS) {
       host.page.context().waitForEvent('page'),
       radu.getByRole('link', { name: words.preview }).click(),
     ]);
-    await expect(previewPage.locator('.guestDetails > h3')).toHaveText(['Civil']);
+    await expect(previewPage.locator('.guestDetails > h2')).toHaveText(['Civil']);
     const preview = previewPage.url();
     await previewPage.close();
     const guest = await newBrowser(browser);
     await guest.page.goto(personal);
     const form = guest.page.locator('#personalReply');
     await expect(form.getByRole('group', { name: 'Church' })).toHaveCount(0);
-    await expect(guest.page.locator('.guestDetails > h3')).toHaveText(['Civil']);
+    await expect(guest.page.locator('.guestDetails > h2')).toHaveText(['Civil']);
+    await expectGuestHeadings(guest.page, 'Ana & Mihai', ['Civil', greeting, replyHeading, wish]);
     const answer = form.getByRole('group', { name: 'Civil' });
     await answer.getByLabel(copy.yes, { exact: true }).check();
     await answer.getByLabel(copy.people).selectOption('2');
     await form.locator('button[type="submit"]').click();
     await expect(replyStatus(form)).toHaveText(UI[lang].guest.replySent);
+    await expect(guest.page.locator('#personalDone')).toBeFocused();
+    await expectGuestHeadings(guest.page, 'Ana & Mihai', ['Civil', greeting, thanks, pass, wish]);
 
     const viewer = await newBrowser(browser);
     await viewer.page.goto(preview);
-    await expect(viewer.page.locator('.guestDetails > h3')).toHaveText(['Civil']);
+    await expect(viewer.page.locator('.guestDetails > h2')).toHaveText(['Civil']);
+    await expectGuestHeadings(viewer.page, 'Ana & Mihai', ['Civil', greeting, wish]);
 
     await host.page.locator('#refreshParties').click();
     await expect(radu.locator('.sub-event-replies li')).toHaveText([

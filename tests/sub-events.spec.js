@@ -1,11 +1,28 @@
 import { UI } from '../public/js/i18n.js';
 import { MAX_SUB_EVENTS } from '../public/js/invite.js';
 import { displayDate } from '../public/js/templates.js';
-import { accept, addButton, addItem, editorTab, expect, newBrowser, newHost, test } from './browser-setup.js';
+import {
+  GUEST_HEADINGS,
+  accept,
+  addButton,
+  addItem,
+  editorTab,
+  expect,
+  expectGuestHeadings,
+  newBrowser,
+  newHost,
+  test,
+} from './browser-setup.js';
 
 const LANGS = [
-  { lang: 'en', editor: 'editor.html?t=wedding' },
-  { lang: 'ro', editor: 'ro/editor.html?t=cununie-verighete' },
+  {
+    lang: 'en',
+    editor: 'editor.html?t=wedding',
+  },
+  {
+    lang: 'ro',
+    editor: 'ro/editor.html?t=cununie-verighete',
+  },
 ];
 
 async function addSubEvent(page, { name, date, time, venue }) {
@@ -38,6 +55,7 @@ const church = { name: 'Church', date: '2027-06-12', time: '14:00', venue: 'St. 
 const dinner = { name: 'Dinner', date: '2027-06-13', time: '19:30', venue: 'Lake House' };
 
 for (const { lang, editor } of LANGS) {
+  const { replyHeading, thanks, pass, wish } = GUEST_HEADINGS[lang];
   test(`in ${lang}, a host adds, changes, reorders and removes sub-events, and guests see each one and get one calendar entry for each`, async ({
     browser,
   }) => {
@@ -70,15 +88,24 @@ for (const { lang, editor } of LANGS) {
     await expect(page.locator('#eventLink')).toHaveAttribute('href', /\/e\/[A-Za-z0-9_-]{22}$/);
     const guest = await newBrowser(browser);
     await guest.page.goto(await page.locator('#eventLink').getAttribute('href'));
-    const names = guest.page.locator('.guestDetails > h3');
+    const names = guest.page.locator('.guestDetails > h2');
     await expect(names).toHaveText(['Civil', 'Church']);
     for (const [i, part] of [civil, church].entries()) {
       await expect(names.nth(i).locator('+ p')).toHaveText(`${displayDate(part, lang)} · ${part.venue}`);
     }
+    await expectGuestHeadings(guest.page, 'Ana & Mihai', ['Civil', 'Church', replyHeading, wish]);
     expect(await calendarEntries(guest.page)).toEqual([
       ['DTSTART:20270612T110000', 'SUMMARY:Ana & Mihai: Civil'],
       ['DTSTART:20270612T140000', 'SUMMARY:Ana & Mihai: Church'],
     ]);
+    await guest.page.fill('#guestName', 'Sam');
+    for (const { name } of [civil, church]) {
+      const answer = guest.page.locator('#rsvpForm').getByRole('group', { name });
+      await answer.getByLabel(UI[lang].subEventReplies.yes, { exact: true }).check();
+    }
+    await guest.page.click('#sendReply');
+    await expect(guest.page.locator('#replySaved')).toBeFocused();
+    await expectGuestHeadings(guest.page, 'Ana & Mihai', ['Civil', 'Church', thanks, pass, wish]);
     expect([...host.problems, ...guest.problems]).toEqual([]);
   });
 
@@ -99,12 +126,15 @@ for (const { lang, editor } of LANGS) {
     const guest = await newBrowser(browser);
     await guest.page.goto(await page.locator('#eventLink').getAttribute('href'));
     await expect(guest.page.locator('#rsvpForm')).toBeVisible();
-    await expect(guest.page.locator('.guestDetails > h3')).toHaveCount(0);
+    await expect(guest.page.locator('.guestDetails > h2')).toHaveCount(0);
+    await expectGuestHeadings(guest.page, 'Ana & Mihai', [replyHeading, wish]);
     expect(await calendarEntries(guest.page)).toEqual([['DTSTART:20270612T160000', 'SUMMARY:Ana & Mihai']]);
     await guest.page.fill('#guestName', 'Sam');
     await accept(guest.page);
     await guest.page.click('#sendReply');
     await expect(guest.page.locator('#replySaved .outcome')).toHaveText(UI[lang].personal.thanks);
+    await expect(guest.page.locator('#replySaved')).toBeFocused();
+    await expectGuestHeadings(guest.page, 'Ana & Mihai', [thanks, pass, wish]);
     expect([...host.problems, ...guest.problems]).toEqual([]);
   });
 }

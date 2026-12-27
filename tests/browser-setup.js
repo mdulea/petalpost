@@ -161,6 +161,27 @@ export async function openTracker(page, link) {
   await expect(page.locator('#manageStatus')).toBeEmpty();
 }
 
+export const GUEST_HEADINGS = {
+  en: {
+    replyHeading: 'Will you be there?',
+    thanks: 'Thank you for replying',
+    pass: 'Your confirmation pass',
+    wish: 'Leave a wish',
+  },
+  ro: {
+    replyHeading: 'Vei participa?',
+    thanks: 'Îți mulțumim pentru răspuns',
+    pass: 'Confirmarea ta',
+    wish: 'Lasă o urare',
+  },
+};
+
+export async function expectGuestHeadings(view, title, sections) {
+  await expect(view.getByRole('heading', { level: 1 })).toHaveText([title]);
+  await expect(view.getByRole('heading', { level: 2 })).toHaveText(sections);
+  await expect(view.getByRole('heading')).toHaveCount(sections.length + 1);
+}
+
 export const replyStatus = (form) => form.locator('#rsvpStatus, #personalReplyStatus');
 
 export const accept = (page) =>

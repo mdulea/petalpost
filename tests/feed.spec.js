@@ -60,7 +60,7 @@ test('a design opens in a dialog that starts an invitation, and its opening play
   const modal = page.locator('#modal');
   await modal.locator('.welcome > .btn').click();
   await modal.locator('.skipOpening').click();
-  await expect(modal.locator('.guestDetails h2')).toHaveText('Sofia & Luca');
+  await expect(modal.locator('.guestDetails h1')).toHaveText('Sofia & Luca');
   await page.keyboard.press('Escape');
   await expect(modal).toBeHidden();
 

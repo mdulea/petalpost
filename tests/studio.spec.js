@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { UI } from '../public/js/i18n.js';
 import { getTemplate } from '../public/js/templates.js';
-import { editorTab, expect, newBrowser, test, watch } from './browser-setup.js';
+import { editorTab, expect, expectGuestHeadings, newBrowser, test, watch } from './browser-setup.js';
 
 const act = (page, name) => page.locator(`main [data-act="${name}"]`).filter({ visible: true }).first();
 
@@ -12,7 +12,7 @@ async function openPreview(page) {
   const preview = page.locator('dialog#modal');
   await preview.locator('.welcome > .btn').click();
   await preview.locator('.skipOpening').click();
-  await expect(preview.locator('.guestDetails h2')).toBeFocused();
+  await expect(preview.locator('.guestDetails h1')).toBeFocused();
   return preview;
 }
 
@@ -136,7 +136,8 @@ test('Guest preview opens the draft from its envelope, and its reply records not
     if (new URL(request.url()).pathname.startsWith('/api/')) sent.push(request.url());
   });
   const preview = await openPreview(page);
-  await expect(preview.locator('.guestDetails h2')).toHaveText('Elena & Toma');
+  await expect(preview.locator('.guestDetails h1')).toHaveText('Elena & Toma');
+  await expectGuestHeadings(preview, 'Elena & Toma', ['Will you be there?']);
   await preview.locator('[name="attending"][value="yes"]').check();
   await preview.getByRole('button', { name: UI.en.guestCard.tryReply }).click();
   await expect(preview.getByRole('alert')).toHaveText('Enter your name.');
@@ -144,6 +145,8 @@ test('Guest preview opens the draft from its envelope, and its reply records not
   await preview.getByLabel(UI.en.guestCard.name).fill('Sam');
   await preview.getByRole('button', { name: UI.en.guestCard.tryReply }).click();
   await expect(preview.locator('.replyDone')).toContainText(UI.en.guestCard.previewNote);
+  await expect(preview.locator('.replyDone')).toBeFocused();
+  await expectGuestHeadings(preview, 'Elena & Toma', ['Preview complete']);
   await preview.getByRole('button', { name: UI.en.guestCard.back }).click();
   await expect(preview).toBeHidden();
 
@@ -153,6 +156,7 @@ test('Guest preview opens the draft from its envelope, and its reply records not
   const eventOnly = await openPreview(page);
   await expect(eventOnly.locator('.guestDetails')).toHaveClass(/eventOnly/);
   await expect(eventOnly.locator('form')).toHaveCount(0);
+  await expectGuestHeadings(eventOnly, 'Elena & Toma', []);
   expect(sent).toEqual([]);
   expect(problems).toEqual([]);
 });
@@ -192,7 +196,7 @@ test('the PNG and the animated invitation download without an account', async ({
   await reader.setContent(html);
   await reader.locator('.welcome > .btn').click();
   await reader.locator('.skipOpening').click();
-  await expect(reader.locator('.guestDetails h2')).toHaveText('Elena & Toma');
+  await expect(reader.locator('.guestDetails h1')).toHaveText('Elena & Toma');
   await expect(reader.locator('form')).toHaveCount(0);
   expect(requests).toEqual([]);
   expect([...problems, ...readerProblems]).toEqual([]);

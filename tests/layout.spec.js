@@ -167,7 +167,7 @@ test('the sample guest invitation fits every viewport', async ({ page, isMobile 
 
   await page.press('.welcome > .btn', 'Enter');
   await page.press('.skipOpening', 'Enter');
-  await expect(page.locator('.guestDetails h2')).toBeVisible();
+  await expect(page.locator('.guestDetails h1')).toBeVisible();
   await checkAllViewports(page, isMobile);
 });
 

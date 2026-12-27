@@ -30,8 +30,8 @@ test('an invitation published in one browser opens in another', async ({ browser
   const { invitation } = await publish(host.page, 'Zoe turns 30');
   const guest = await newBrowser(browser);
   await openGuest(guest.page, invitation, 'openReply');
-  await expect(guest.page.locator('h1')).toHaveText('Zoe turns 30');
-  await expect(guest.page.locator('#guest .guestDetails h2')).toHaveText('Zoe turns 30');
+  await expect(guest.page.locator('.welcome h1')).toHaveText('Zoe turns 30');
+  await expect(guest.page.locator('#guest .guestDetails h1')).toHaveText('Zoe turns 30');
   expect([...host.problems, ...guest.problems]).toEqual([]);
 });
 
@@ -248,7 +248,7 @@ test('the published links and each reply confirmation take focus, and the confir
   sam.page.once('dialog', (dialog) => dialog.accept());
   await sam.page.click('#withdrawReply');
   await expect(sam.page.locator('#replyWithdrawn')).toBeVisible();
-  await expect(sam.page.locator('#replyWithdrawn h3')).toHaveText('Reply withdrawn');
+  await expect(sam.page.locator('#replyWithdrawn h2')).toHaveText('Reply withdrawn');
   await expect(sam.page.locator('#replyWithdrawn')).toBeFocused();
   expect(await recordedAnimations(sam.page)).toEqual([
     panelOpening('replySaved'),
@@ -528,7 +528,7 @@ test('publishing again updates the invitation, and a stale tab is told before it
   await expect(staleTab.locator('#publish')).toBeFocused();
   const guest = await newBrowser(browser);
   await openGuest(guest.page, invitation, 'openReply');
-  await expect(guest.page.locator('h1')).toHaveText('Zoe turns 31');
+  await expect(guest.page.locator('.welcome h1')).toHaveText('Zoe turns 31');
   expect([...host.problems, ...staleProblems, ...guest.problems]).toEqual([]);
 });
 
@@ -717,7 +717,7 @@ test('published /e/{id} serves dynamic OG tags and legacy ?view=1&e= links still
 
   const legacyGuest = await newBrowser(browser);
   await legacyGuest.page.goto(`editor.html?view=1&e=${eventId}`);
-  await expect(legacyGuest.page.locator('h1')).toHaveText('Zoe turns 30');
+  await expect(legacyGuest.page.locator('.welcome h1')).toHaveText('Zoe turns 30');
   await expect(legacyGuest.page.locator('#rsvpForm')).toBeVisible();
   expect([...host.problems, ...legacyGuest.problems]).toEqual([]);
 });
@@ -1104,7 +1104,7 @@ test('Romanian publishing, guest RSVP and management keep links and copy in Roma
 
   const guest = await newBrowser(browser);
   await openGuest(guest.page, invitation, 'openReply');
-  await expect(guest.page.locator('h1')).toHaveText('Botezul lui Matei');
+  await expect(guest.page.locator('.welcome h1')).toHaveText('Botezul lui Matei');
   await expect(guest.page.locator('#replyCta a').first()).toHaveAttribute('href', '/ro/ocazii.html?from=invite');
   await guest.page.fill('#guestName', 'Ștefan');
   await accept(guest.page);
@@ -1151,7 +1151,7 @@ test('Romanian publishing, guest RSVP and management keep links and copy in Roma
   });
   await guest.page.click('#withdrawReply');
   await expect(guest.page.locator('#replyWithdrawn')).toBeVisible();
-  await expect(guest.page.locator('#replyWithdrawn h3')).toHaveText('Răspuns retras');
+  await expect(guest.page.locator('#replyWithdrawn h2')).toHaveText('Răspuns retras');
   await expect(guest.page.locator('#replyAgain')).toHaveText('Răspunde din nou');
   expect({ question, url: guest.page.url() }).toEqual({
     question: 'Retragi răspunsul? Gazda nu îl va mai vedea.',
@@ -1175,7 +1175,7 @@ test('a Moț invitation publishes in Romanian and a guest replies through its li
 
   const guest = await newBrowser(browser);
   await openGuest(guest.page, invitation, 'openReply');
-  await expect(guest.page.locator('h1')).toHaveText('Moțul Sofiei');
+  await expect(guest.page.locator('.welcome h1')).toHaveText('Moțul Sofiei');
   await guest.page.fill('#guestName', 'Ioana');
   await accept(guest.page);
   await guest.page.selectOption('#partySize', '3');

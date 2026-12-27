@@ -26,7 +26,7 @@ export function wireEnvelope(root, { onOpen = undefined } = {}) {
     if (!root.isConnected || (dialog && !dialog.open)) return;
     if (dialog) dialog.scrollTop = 0;
     else window.scrollTo(0, 0);
-    body.querySelector('h2').focus({ preventScroll: true });
+    body.querySelector('h1').focus({ preventScroll: true });
     onOpen?.();
 
     if (!start || !scene || !start.width || reduce.matches) return;

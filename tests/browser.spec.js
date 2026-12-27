@@ -72,8 +72,8 @@ const contentLink = (baseURL, fields, { lang = 'en', template = 'birthday' } = {
 test('a content link opens the invitation and its calendar file without a reply form', async ({ browser, baseURL }) => {
   const { page: guest, problems } = await newBrowser(browser);
   await guest.goto(contentLink(baseURL, { title: 'Zoe turns 30' }));
-  await expect(guest.locator('.guestDetails h2')).toBeVisible();
-  await expect(guest.locator('.guestDetails h2')).toHaveText('Zoe turns 30');
+  await expect(guest.locator('.guestDetails h1')).toBeVisible();
+  await expect(guest.locator('.guestDetails h1')).toHaveText('Zoe turns 30');
   await expect(guest.locator('.guestDetails')).toHaveClass(/eventOnly/);
   await expect(guest.locator('.guestBanner')).toHaveCount(0);
   await expect(guest.locator('#rsvpForm')).toBeHidden();
@@ -89,7 +89,7 @@ async function countdownGuest(browser, baseURL, lang, now, date = '2026-12-12') 
   const { page: guest } = await newBrowser(browser, { timezoneId: 'Europe/Bucharest', reducedMotion: 'reduce' });
   await guest.clock.install({ time: new Date(now) });
   await guest.goto(contentLink(baseURL, { title: 'Zoe turns 30', date, time: '14:00' }, { lang }));
-  await expect(guest.locator('.guestDetails h2')).toBeVisible();
+  await expect(guest.locator('.guestDetails h1')).toBeVisible();
   return guest;
 }
 const HOUR = 60 * 60 * 1000;
@@ -123,10 +123,10 @@ test('the sample link opens a client-only sample invitation whose reply records 
     if (new URL(req.url()).pathname.startsWith('/api/')) apiRequests.push(req.url());
   });
   await page.goto('/editor.html?view=1&sample=1');
-  await expect(page.locator('.guestDetails h2')).toBeVisible();
+  await expect(page.locator('.guestDetails h1')).toBeVisible();
   await expect(page.locator('.guestBanner')).toContainText(UI.en.guest.sampleNotice);
   await expect(page.locator('#reportLink')).toBeHidden();
-  const title = await page.locator('.guestDetails h2').textContent();
+  const title = await page.locator('.guestDetails h1').textContent();
   expect(await readFile(await (await calendarFile(page)).path(), 'utf8')).toContain(`SUMMARY:${title}`);
 
   const send = page.getByRole('button', { name: UI.en.guestCard.tryReply });
@@ -155,7 +155,7 @@ test('the guest page opens calendars and directions in new tabs and embeds no ma
   await expect(outlook).toHaveAttribute('href', /^https:\/\/outlook\.live\.com\/calendar\/0\/action\/compose\?/);
   await expect(directions).toHaveAttribute('href', /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=/);
   await expect(page.locator('iframe, embed, object')).toHaveCount(0);
-  await page.locator('.guestDetails h2').click();
+  await page.locator('.guestDetails h1').click();
   await expect(google).toBeHidden();
   expect(problems).toEqual([]);
 });

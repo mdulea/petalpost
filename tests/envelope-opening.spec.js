@@ -65,7 +65,7 @@ test('every guest link starts from the sealed envelope, and a key press opens it
     await expect(page.locator('.skipOpening')).toBeFocused();
 
     await expect(envelope).toHaveAttribute('inert', '');
-    await expect(page.locator('.guestDetails h2'), kind).toBeFocused({ timeout: 15_000 });
+    await expect(page.locator('.guestDetails h1'), kind).toBeFocused({ timeout: 15_000 });
     await expect(welcome).toBeHidden();
     await expect(page.locator('.guestArt .card')).toBeVisible();
     await expect(page.locator('.landingTable')).toHaveCount(0);
@@ -91,7 +91,7 @@ test('on a phone the envelope fits the screen, and a tap opens it', async ({ bro
     expect(box.y + box.height, selector).toBeLessThanOrEqual(viewport.height);
   }
   await guest.page.locator('.openEnvelope').tap();
-  await expect(guest.page.locator('.guestDetails h2')).toBeFocused({ timeout: 15_000 });
+  await expect(guest.page.locator('.guestDetails h1')).toBeFocused({ timeout: 15_000 });
   await guest.page.locator('[data-act="toReply"]').tap();
   await expect(guest.page.locator('#personalReply')).toBeInViewport();
   expect(guest.problems).toEqual([]);
@@ -106,13 +106,13 @@ test('the skip button shows the details at once, and reduced motion opens them w
   await guest.page.locator('.welcome > .btn').click();
   await guest.page.getByRole('button', { name: 'Skip animation' }).click();
   await expect(guest.page.locator('.welcome')).toBeHidden();
-  await expect(guest.page.locator('.guestDetails h2')).toBeFocused();
+  await expect(guest.page.locator('.guestDetails h1')).toBeFocused();
   expect(await guest.page.locator('.guestArt .card').evaluate((el) => el.getAnimations().length)).toBe(0);
 
   const still = await guestBrowser(browser, { reducedMotion: 'reduce' });
   await still.page.goto(invitation);
   await still.page.locator('.welcome > .btn').click();
-  await expect(still.page.locator('.guestDetails h2')).toBeFocused();
+  await expect(still.page.locator('.guestDetails h1')).toBeFocused();
   expect(await still.page.evaluate(() => document.getAnimations().length)).toBe(0);
   expect([...guest.problems, ...still.problems]).toEqual([]);
 });

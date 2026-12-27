@@ -80,7 +80,7 @@ for (const lang of ['en', 'ro']) {
     const friend = await newBrowser(browser);
     await friend.page.goto(view);
     await expect(friend.page.getByRole('heading', { name: copy.greeting })).toBeVisible();
-    await expect(friend.page.locator('#guest .guestDetails h2')).toHaveText('Daria');
+    await expect(friend.page.locator('#guest .guestDetails h1')).toHaveText('Daria');
     await expect(friend.page.locator('#personalReply')).toHaveCount(0);
     await expect(friend.page.locator('#rsvpForm')).toBeHidden();
     await expect(friend.page.getByText('Fără nuci')).toHaveCount(0);

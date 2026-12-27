@@ -107,7 +107,7 @@ for (const lang of ['en', 'ro']) {
 
     const guest = await newBrowser(browser);
     await openGuest(guest.page, invitation);
-    await expect(guest.page.locator('#guest .guestDetails h2')).toHaveText(copy.title);
+    await expect(guest.page.locator('#guest .guestDetails h1')).toHaveText(copy.title);
     await expect(guest.page.locator('#replyNotice')).toHaveText(UI[lang].guestCard.usePersonalLink);
     await expect(guest.page.locator('#rsvpForm')).toBeHidden();
 

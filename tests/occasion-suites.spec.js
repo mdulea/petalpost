@@ -8,10 +8,10 @@ test('a mobile occasion opens its sample invitation and skips motion when reques
   await preview.locator('.welcome > .btn').click();
   await expect(preview.locator('.welcome')).toHaveClass(/opening/);
   await preview.locator('.skipOpening').click();
-  await expect(preview.locator('.guestDetails h2')).toBeFocused();
+  await expect(preview.locator('.guestDetails h1')).toBeFocused();
   await page.keyboard.press('Escape');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.locator('.example [data-act="sample"]').click();
   await preview.locator('.welcome > .btn').click();
-  await expect(preview.locator('.guestDetails h2')).toBeVisible();
+  await expect(preview.locator('.guestDetails h1')).toBeVisible();
 });

@@ -24,6 +24,8 @@ test('a guest leaves a wish and the host shares and hides it', async ({ browser 
   await expect(host.page.getByText('The tree is visible to guests.')).toBeVisible();
   await guest.page.reload();
   await expect(guest.page.getByText('Have a lovely day!')).toBeVisible();
+  await expect(guest.page.getByRole('heading', { name: 'Leave a wish', level: 2 })).toBeVisible();
+  await expect(guest.page.getByRole('heading', { name: 'Wishes tree', level: 3 })).toBeVisible();
 
   await host.page.getByRole('button', { name: 'Hide wish from Ana' }).click();
   await expect(host.page.getByRole('button', { name: 'Show wish from Ana' })).toBeVisible();
