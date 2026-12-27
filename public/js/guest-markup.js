@@ -15,6 +15,8 @@ export function guestMarkup(
   const code = normalizeLang(lang);
   const copy = UI[code].guestCard;
   const title = escapeHtml(d.title.trim() || UI[code].myInvitations.untitled);
+  const opening = escapeHtml(d.eyebrow?.trim() || '');
+  const headingLabel = opening ? ` aria-label="${opening} ${title}"` : '';
   const dated = calendarEntries(d).length > 0;
   const map = mapLink(d);
   const place = [d.venue, d.address].filter(Boolean).join(', ');
@@ -50,21 +52,21 @@ export function guestMarkup(
     </div>
     <div class="guestBody" hidden>
       <div class="guestArt"><div class="guestCard">
-        ${renderCard(template, d.title)}
+        ${renderCard(template, d.title, { decorative: true })}
         <div class="guestButtons"><button type="button" class="textLink" data-act="seal">${icon('mail', 18)}${copy.envelope}</button>
         ${canReply ? `<button type="button" class="textLink" data-act="toReply">${icon('down', 17)}${copy.toReply}</button>` : ''}</div>
       </div></div>
       <div class="guestDetails${replies ? '' : ' eventOnly'}">
-        ${replies ? '' : `<div class="eventHeading">${SPRIG}${escapeHtml(d.eyebrow)}</div>`}
-        <h1 tabindex="-1">${title}</h1>
-        ${!replies && d.hosts ? `<p class="hosts">${escapeHtml(d.hosts)}</p>` : ''}
+        ${replies ? '' : `<div class="eventHeading" aria-hidden="true">${SPRIG}${opening}</div>`}
+        <h1 tabindex="-1"${headingLabel}>${title}</h1>
+        ${d.hosts?.trim() ? `<p class="${replies ? 'visually-hidden' : 'hosts'}">${escapeHtml(d.hosts)}</p>` : ''}
         ${d.message ? `<p>${escapeHtml(d.message)}</p>` : ''}
         ${d.date || d.time ? `<p class="meta">${icon('calendar')}${escapeHtml(displayDate(d, code))}</p>` : ''}
         ${place ? `<p class="meta">${icon('pin')}<span>${escapeHtml(place)}</span></p>` : ''}
         ${actions ? `<div class="row">${actions}</div>` : ''}
         ${parts}
         ${gifts ? `<div role="group" aria-label="${copy.registry}">${gifts}</div>` : ''}
-        ${!replies && d.rsvp ? `<p class="replyNote">${escapeHtml(d.rsvp)}</p>` : ''}
+        ${d.rsvp?.trim() ? `<p class="${replies ? 'visually-hidden' : 'replyNote'}">${escapeHtml(d.rsvp)}</p>` : ''}
         <div class="guestReply"></div>
       </div>
     </div>`;
