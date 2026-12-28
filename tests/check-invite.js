@@ -459,7 +459,10 @@ test('matching the envelope returns it to the template and keeps the typed initi
     t: 'wedding',
     d: ctx.makeInviteData(ctx.getTemplate('wedding'), { envelope: { color: 'navy', initials: 'AB' } }),
   };
+  const previous = state.d;
   ctx.matchEnvelope(state);
+  assert.equal(previous.envelope?.color, 'navy');
+  assert.equal(state.d.envelope?.initials, 'AB');
   assert.equal(state.d.envelope?.color, undefined);
 });
 

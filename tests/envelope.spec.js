@@ -53,7 +53,20 @@ test('each choice changes the envelope, and Match design returns to the template
   await editorTab(page, 'envelope');
   await expect(envelope(page).locator('.seal')).toHaveText('E&T');
 
-  await page.click('[data-act="match"]');
+  const match = page.locator('[data-act="match"]');
+  await match.press('Space');
+  await expect(match).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#form .swatch').first()).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(match).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('#form [data-act="preview"]')).toBeFocused();
+  await expectStyle(page, templateEnvelope(getTemplate('wedding')));
+  await page.click('[data-act="undo"]');
+  await expect(page.locator('#sealInitials')).toHaveValue('E&T');
+  await expect(swatch(page, 'color', 'rose')).toHaveAttribute('aria-pressed', 'true');
+  await page.click('[data-act="redo"]');
   await expectStyle(page, templateEnvelope(getTemplate('wedding')));
   expect(problems).toEqual([]);
 });
