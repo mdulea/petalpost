@@ -75,6 +75,8 @@ interface ParentNode {
     selector:
       | '[data-act="undo"]'
       | '[data-act="redo"]'
+      | '[data-act="reset"]'
+      | '[data-act="match"]'
       | '#shareFile'
       | '#confirmDelete'
       | '[data-act="move"]'
