@@ -102,8 +102,12 @@ export async function mountGuestCard(root, template, d, { onCalendar = undefined
     onCalendar?.();
   });
   root.querySelector('[data-act=toReply]')?.addEventListener('click', () => {
+    const reply = root.querySelector('.guestReply :is(form.reply, #reply, .replyDone):not([hidden])');
+    if (!reply) return;
+    reply.tabIndex = -1;
+    reply.focus({ preventScroll: true });
     const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    root.querySelector('.guestReply').scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'instant' });
+    reply.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'instant' });
   });
   const print = root.querySelector('.guestArt canvas');
   const insert = root.querySelector('.letter canvas');

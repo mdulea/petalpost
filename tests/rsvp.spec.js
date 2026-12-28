@@ -35,6 +35,23 @@ test('an invitation published in one browser opens in another', async ({ browser
   expect([...host.problems, ...guest.problems]).toEqual([]);
 });
 
+test('the mobile RSVP shortcut moves keyboard navigation to the form and then the saved reply', async ({ browser }) => {
+  const host = await newHost(browser);
+  const { invitation } = await publish(host.page, 'Zoe turns 30');
+  const { page } = await newBrowser(browser, { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  await openGuest(page, invitation, 'openReply');
+  const shortcut = page.locator('[data-act="toReply"]');
+  await shortcut.press('Enter');
+  await expect(page.locator('#rsvpForm')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#guestName')).toBeFocused();
+  await reply(page, { name: 'Sam' });
+  await shortcut.press('Enter');
+  await expect(page.locator('#replySaved')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#replyLink')).toBeFocused();
+});
+
 test('on a phone the Share sheet says the invitation is ready, with WhatsApp in sight', async ({ browser }) => {
   const host = await newHost(browser, { viewport: { width: 390, height: 844 } });
   await publish(host.page, 'Zoe turns 30');

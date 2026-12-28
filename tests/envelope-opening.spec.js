@@ -93,7 +93,18 @@ test('on a phone the envelope fits the screen, and a tap opens it', async ({ bro
   await guest.page.locator('.openEnvelope').tap();
   await expect(guest.page.locator('.guestDetails h1')).toBeFocused({ timeout: 15_000 });
   await guest.page.locator('[data-act="toReply"]').tap();
-  await expect(guest.page.locator('#personalReply')).toBeInViewport();
+  const form = guest.page.locator('#personalReply');
+  await expect(form).toBeFocused();
+  await expect(form).toBeInViewport();
+  await guest.page.keyboard.press('Tab');
+  await expect(form.locator('input[name="attending"]:focus')).toHaveCount(1);
+  await form.locator('input[value="no"]').check();
+  await form.locator('button[type="submit"]').click();
+  await expect(guest.page.locator('#personalDone')).toBeVisible();
+  await guest.page.locator('[data-act="toReply"]').tap();
+  await expect(guest.page.locator('#personalDone')).toBeFocused();
+  await guest.page.keyboard.press('Tab');
+  await expect(guest.page.locator('#personalDone button')).toBeFocused();
   expect(guest.problems).toEqual([]);
 });
 
