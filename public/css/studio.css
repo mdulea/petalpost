@@ -226,15 +226,16 @@ body:has(> main .studio, > .studio) > #notice {
   outline-offset: 3px;
 }
 .swatch[aria-pressed='true'] {
-  outline: 2px solid var(--color);
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
 }
 
 .swatch[aria-pressed='true']:focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: 5px;
+  outline-offset: 7px;
   box-shadow:
     0 0 0 2px white,
-    0 0 0 4px var(--color);
+    0 0 0 5px var(--ink);
 }
 .stage {
   grid-area: preview;
