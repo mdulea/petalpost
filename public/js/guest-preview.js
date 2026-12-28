@@ -18,6 +18,7 @@ export function previewReply(d) {
   const text = UI[lang].personal;
   const form = document.createElement('form');
   form.id = 'reply';
+  form.tabIndex = -1;
   form.noValidate = true;
   const heading = document.createElement('h2');
   heading.textContent = guest.heading;
@@ -104,7 +105,6 @@ export async function mountGuestCard(root, template, d, { onCalendar = undefined
   root.querySelector('[data-act=toReply]')?.addEventListener('click', () => {
     const reply = root.querySelector('.guestReply :is(form.reply, #reply, .replyDone):not([hidden])');
     if (!reply) return;
-    reply.tabIndex = -1;
     reply.focus({ preventScroll: true });
     const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     reply.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'instant' });

@@ -68,6 +68,15 @@ for (const { file, html } of pages) {
   });
 }
 
+test('RSVP shortcut destinations accept programmatic focus without adding a Tab stop', () => {
+  for (const file of ['editor.html', 'ro/editor.html']) {
+    const html = read(file);
+    for (const id of ['rsvpForm', 'replySaved', 'replyWithdrawn']) {
+      assert.match(html, new RegExp(`<[^>]+id="${id}"[^>]*tabindex="-1"`), `${file} #${id}`);
+    }
+  }
+});
+
 test('every hreflang alternate points to an indexed page with a reciprocal link back', () => {
   const byUrl = new Map(
     pages.map(({ file, html }) => [attr(html, /<link rel="canonical" href="([^"]+)"/), { file, html }]),

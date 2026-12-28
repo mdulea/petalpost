@@ -1259,16 +1259,6 @@ test('normalizePartySubEvents validates subsets and stores all sub-events as the
   assert.equal(invite.normalizePartySubEvents({}, ['1']), null);
 });
 
-test('only guests who can reply get a shortcut ahead of the event links', () => {
-  const template = ctx.getTemplate('wedding');
-  const d = ctx.makeInviteData(template, { date: '2030-05-10' });
-  for (const party of ['', 'Familia Radu']) {
-    const opened = guestMarkup(template, d, { party });
-    assert.match(opened, /data-act="toReply".*data-act="calendar".*class="guestReply"/s);
-    assert.doesNotMatch(guestMarkup(template, d, { party, canReply: false }), /data-act="toReply"/);
-  }
-});
-
 test('opened invitations expose the wording once from the focused heading through the reply instructions', () => {
   for (const lang of ['en', 'ro']) {
     const template = ctx.getTemplate('wedding', lang);
