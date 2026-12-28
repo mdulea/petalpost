@@ -794,6 +794,22 @@ const references = (file) => {
     .map((path) => (!path || path.endsWith('/') ? `${path}index.html` : path));
 };
 
+test('invitation and personal links load guest scripts without host tools', () => {
+  const hostOnly = ['host-editor', 'drafts', 'session', 'share-checks', 'share-sheet', 'keepsake'];
+  for (const page of ['editor.html', 'ro/editor.html']) {
+    const scripts = new Set(references(page).filter((file) => file.endsWith('.js')));
+    for (const script of scripts) {
+      for (const dependency of references(script)) scripts.add(dependency);
+    }
+    assert.ok(scripts.has('js/guest-view.js'), page);
+    assert.deepEqual(
+      hostOnly.filter((name) => scripts.has(`js/${name}.js`)),
+      [],
+      page,
+    );
+  }
+});
+
 test('the build contains every English and Romanian page and every file the built pages load or link to', () => {
   const seen = new Set();
   const queue = [...allHtmlFiles];
