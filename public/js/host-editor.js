@@ -483,11 +483,13 @@ export function initHostEditor({ state, drafts, notice = null, share = false, la
     reset: () => {
       change(() => resetWording(state, lang));
       showTab(tab, { keep: true });
+      form.querySelector('[data-act="reset"]').focus({ preventScroll: true });
       notify(editorCopy.resetDone);
     },
     match: () => {
       change(() => matchEnvelope(state, lang));
       showTab(tab, { keep: true });
+      form.querySelector('[data-act="match"]').focus({ preventScroll: true });
     },
     liner: (_, pressed) => {
       showLiner = !showLiner;
