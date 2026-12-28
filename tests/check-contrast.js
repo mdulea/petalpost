@@ -70,3 +70,14 @@ test('every rule that sets a color and a background reaches 4.5:1', () => {
   }
   assert.deepEqual(low, []);
 });
+
+test('the selected swatch ring reaches 3:1 on white with and without keyboard focus', () => {
+  const selected = css.match(/\.swatch\[aria-pressed='true'\] \{([^}]+)\}/)?.[1];
+  const focused = css.match(/\.swatch\[aria-pressed='true'\]:focus-visible \{([^}]+)\}/)?.[1];
+  const outline = selected?.match(/outline: \d+px solid ([^;]+)/)?.[1];
+  const innerRing = focused?.match(/box-shadow:[^;]+,\s*0 0 0 \d+px ([^;]+)/)?.[1];
+  for (const color of [outline, innerRing]) {
+    const hex = resolveColor(color ?? '');
+    assert.ok(hex && ratio(hex, '#ffffff') >= 3, color);
+  }
+});
