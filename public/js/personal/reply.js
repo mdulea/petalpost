@@ -14,6 +14,7 @@ export function renderReply(
   const form = document.createElement('form');
   form.className = 'reply';
   form.id = 'personalReply';
+  form.tabIndex = -1;
   form.autocomplete = 'off';
   form.noValidate = true;
 
